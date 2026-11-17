@@ -36,6 +36,7 @@ describe('advanceMotionState keyframes and trajectory', () => {
       elapsedMotionMs: 0,
       startOriginCommonUnits: null,
       startPalmScale: null,
+      lostMs: 0,
       failedAttempts: 0,
       fallbackToStatic: false,
     });
@@ -51,6 +52,7 @@ describe('advanceMotionState keyframes and trajectory', () => {
       elapsedMotionMs: 0,
       startOriginCommonUnits: { x: 0.5, y: 0.75, z: 0 },
       startPalmScale: 0.125,
+      lostMs: 0,
       failedAttempts: 0,
       fallbackToStatic: false,
     });
@@ -94,6 +96,7 @@ describe('advanceMotionState failures and 3-strike static fallback', () => {
       elapsedMotionMs: 0,
       startOriginCommonUnits: null,
       startPalmScale: null,
+      lostMs: 0,
       failedAttempts: 1,
       fallbackToStatic: false,
     });
@@ -103,8 +106,7 @@ describe('advanceMotionState failures and 3-strike static fallback', () => {
     expect(step(tracking, [shift(FIXTURE_P, -0.0625), 100])).toMatchObject({ phase: 'ALIGNING_START', failedAttempts: 1 });
   });
 
-  it('counts losing the hand mid-motion, but not before tracking starts', () => {
-    expect(step(tracking, [null, 66])).toMatchObject({ phase: 'IDLE', failedAttempts: 1, startOriginCommonUnits: null });
+  it('never counts hand loss before tracking starts', () => {
     expect(run([[WRONG_THUMB, 66], [null, 66]])).toMatchObject({ phase: 'IDLE', failedAttempts: 0 });
   });
 
@@ -116,7 +118,7 @@ describe('advanceMotionState failures and 3-strike static fallback', () => {
   });
 
   it('honours a custom attempt limit', () => {
-    const once = advanceMotionState(tracking, null, null, null, 66, SPEC, { maxMotionAttempts: 1 });
+    const once = advanceMotionState(tracking, null, null, null, 66, SPEC, { maxMotionAttempts: 1, lossGraceMs: 0 });
     expect(once).toMatchObject({ failedAttempts: 1, fallbackToStatic: true });
   });
 });
@@ -178,5 +180,47 @@ describe('advanceMotionState rejects malformed state, poses and records', () => 
     ['a null config', { config: null }],
   ])('throws INVALID_MOTION_INPUT for %s', (_, over) => {
     expect(call(over)).toThrow(new RangeError('INVALID_MOTION_INPUT'));
+  });
+});
+
+describe('advanceMotionState loss grace while tracking', () => {
+  it('rides out a brief dropout without a strike', () => {
+    expect(step(tracking, [null, 66])).toMatchObject({ phase: 'TRACKING_MOTION', lostMs: 66, elapsedMotionMs: 66, failedAttempts: 0 });
+  });
+
+  it('resets the loss timer when the hand returns and can still complete', () => {
+    const recovered = run([[null, 66], [shift(FIXTURE_P, 0.03), 66]], tracking);
+    expect(recovered).toMatchObject({ phase: 'TRACKING_MOTION', lostMs: 0, elapsedMotionMs: 132 });
+    expect(step(recovered, [shift(FIXTURE_P, 0.0625), 150]).phase).toBe('COMPLETED');
+  });
+
+  it('allows exactly 150ms of loss and fails at 151ms', () => {
+    expect(run([[null, 100], [null, 50]], tracking)).toMatchObject({ phase: 'TRACKING_MOTION', lostMs: 150, failedAttempts: 0 });
+    expect(run([[null, 100], [null, 51]], tracking)).toMatchObject({
+      phase: 'IDLE',
+      lostMs: 0,
+      failedAttempts: 1,
+      startOriginCommonUnits: null,
+    });
+  });
+
+  it('restores immediate failure with lossGraceMs 0', () => {
+    const lost = advanceMotionState(tracking, null, null, null, 16, SPEC, { lossGraceMs: 0 });
+    expect(lost).toMatchObject({ phase: 'IDLE', failedAttempts: 1 });
+  });
+
+  it('treats running past maxDurationMs while lost as a timeout', () => {
+    const late = { ...tracking, elapsedMotionMs: 1450 };
+    expect(step(late, [null, 60])).toMatchObject({ phase: 'ALIGNING_START', failedAttempts: 1, lostMs: 0 });
+  });
+
+  it('rejects invalid grace config or loss state', () => {
+    const live = normalizeLandmarks(FIXTURE_P, 'RIGHT');
+    expect(() => advanceMotionState(tracking, live, FIXTURE_P, 'RIGHT', 66, SPEC, { lossGraceMs: -1 })).toThrow(
+      new RangeError('INVALID_MOTION_INPUT'),
+    );
+    expect(() => advanceMotionState({ ...tracking, lostMs: NaN }, live, FIXTURE_P, 'RIGHT', 66, SPEC)).toThrow(
+      new RangeError('INVALID_MOTION_INPUT'),
+    );
   });
 });
