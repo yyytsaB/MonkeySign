@@ -15,3 +15,28 @@ describe('JsonCatalogRepositoryAdapter through CatalogService', () => {
     expect(sign.creditSource.reviewedOn).toBeNull();
   });
 });
+
+describe('authored FSL seed inventory', () => {
+  const catalog = createCatalogService(createJsonCatalogRepository()).loadFslCatalog();
+
+  it('groups the approved inventory into four ordered modules', () => {
+    expect(catalog.modules.map((m) => m.slug)).toEqual([
+      'alphabet-a-m',
+      'alphabet-n-z',
+      'everyday-greetings',
+      'common-phrases',
+    ]);
+    expect(catalog.modules.map((m) => m.signs.length)).toEqual([13, 13, 3, 7]);
+    expect(catalog.modules.map((m) => m.signs.map((s) => s.id))).toEqual([
+      ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm'].map((l) => `alphabet-${l}`),
+      ['n', 'o', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z'].map((l) => `alphabet-${l}`),
+      ['hello', 'good-morning', 'goodbye'],
+      ['thank-you', 'sorry', 'yes', 'no', 'help', 'please', 'understand'],
+    ]);
+  });
+
+  it('marks every initial record as a prototype seed', () => {
+    const statuses = new Set(catalog.modules.flatMap((m) => m.signs.map((s) => s.creditSource.verificationStatus)));
+    expect([...statuses]).toEqual(['PROTOTYPE_SEED']);
+  });
+});
