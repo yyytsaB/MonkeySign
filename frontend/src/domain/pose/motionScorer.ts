@@ -7,6 +7,8 @@ export interface MotionConfig {
   posePassThreshold?: number;
   minimumFingerAgreement?: number;
   maxMotionAttempts?: number;
+  /** Consecutive hand loss tolerated while tracking (blur, dropped frames). Default 150ms. */
+  lossGraceMs?: number;
 }
 
 export interface MotionMachineState {
@@ -14,6 +16,7 @@ export interface MotionMachineState {
   elapsedMotionMs: number;
   startOriginCommonUnits: Landmark | null;
   startPalmScale: number | null;
+  lostMs: number;
   failedAttempts: number;
   fallbackToStatic: boolean;
 }
@@ -23,6 +26,7 @@ export const INITIAL_MOTION_STATE: MotionMachineState = Object.freeze({
   elapsedMotionMs: 0,
   startOriginCommonUnits: null,
   startPalmScale: null,
+  lostMs: 0,
   failedAttempts: 0,
   fallbackToStatic: false,
 });
@@ -37,9 +41,13 @@ function readConfig(config: MotionConfig) {
     passThreshold: config.posePassThreshold ?? 0.85,
     minimumFingerAgreement: config.minimumFingerAgreement ?? 0.75,
     maxMotionAttempts: config.maxMotionAttempts ?? 3,
+    lossGraceMs: config.lossGraceMs ?? 150,
   };
   const attemptsOk = Number.isInteger(resolved.maxMotionAttempts) && resolved.maxMotionAttempts > 0;
-  if (!inUnit(resolved.passThreshold) || !inUnit(resolved.minimumFingerAgreement) || !attemptsOk) throw invalid();
+  const graceOk = isNum(resolved.lossGraceMs) && resolved.lossGraceMs >= 0;
+  if (!inUnit(resolved.passThreshold) || !inUnit(resolved.minimumFingerAgreement) || !attemptsOk || !graceOk) {
+    throw invalid();
+  }
   return resolved;
 }
 
@@ -79,6 +87,7 @@ function checkState(s: MotionMachineState) {
     typeof s === 'object' && s !== null &&
     PHASES.includes(s.phase) &&
     isNum(s.elapsedMotionMs) && s.elapsedMotionMs >= 0 &&
+    isNum(s.lostMs) && s.lostMs >= 0 &&
     Number.isInteger(s.failedAttempts) && s.failedAttempts >= 0 &&
     typeof s.fallbackToStatic === 'boolean' &&
     // Tracking needs its start keyframe measurements; other phases carry none.
@@ -103,7 +112,7 @@ export function advanceMotionState(
   spec: MotionTrajectorySpec,
   config: MotionConfig = {},
 ): MotionMachineState {
-  const { maxMotionAttempts, ...scoring } = readConfig(config);
+  const { maxMotionAttempts, lossGraceMs, ...scoring } = readConfig(config);
   checkSpec(spec);
   checkState(state);
   if (!isNum(deltaMs) || deltaMs < 0) throw invalid();
@@ -119,24 +128,31 @@ export function advanceMotionState(
       elapsedMotionMs: 0,
       startOriginCommonUnits: null,
       startPalmScale: null,
+      lostMs: 0,
       failedAttempts,
       fallbackToStatic: state.fallbackToStatic || failedAttempts >= maxMotionAttempts,
     };
   };
 
-  // Lost hand: only an attempt already in motion counts as a failure.
+  // Lost hand: tolerated briefly mid-motion; only a real loss of an attempt in motion is a strike.
   if (livePose === null || rawFrame === null || handedness === null) {
-    if (state.phase === 'TRACKING_MOTION') return failedAttempt('IDLE');
-    return { ...state, phase: 'IDLE', elapsedMotionMs: 0, startOriginCommonUnits: null, startPalmScale: null };
+    if (state.phase !== 'TRACKING_MOTION') {
+      return { ...state, phase: 'IDLE', elapsedMotionMs: 0, startOriginCommonUnits: null, startPalmScale: null, lostMs: 0 };
+    }
+    const elapsedWhileLost = state.elapsedMotionMs + deltaMs;
+    const lostMs = state.lostMs + deltaMs;
+    if (elapsedWhileLost > spec.maxDurationMs) return failedAttempt('ALIGNING_START');
+    if (lostMs > lossGraceMs) return failedAttempt('IDLE');
+    return { ...state, elapsedMotionMs: elapsedWhileLost, lostMs };
   }
   if ((handedness !== 'RIGHT' && handedness !== 'LEFT') || !isUsableFrame(rawFrame)) throw invalid();
 
   if (state.phase !== 'TRACKING_MOTION' || !state.startOriginCommonUnits || !state.startPalmScale) {
     if (!scorePoseSimilarity(livePose, startReference, scoring).passes) {
-      return { ...state, phase: 'ALIGNING_START', elapsedMotionMs: 0, startOriginCommonUnits: null, startPalmScale: null };
+      return { ...state, phase: 'ALIGNING_START', elapsedMotionMs: 0, startOriginCommonUnits: null, startPalmScale: null, lostMs: 0 };
     }
     const start = measure(rawFrame, spec.trackedPointIndex);
-    return { ...state, phase: 'TRACKING_MOTION', elapsedMotionMs: 0, startOriginCommonUnits: start.point, startPalmScale: start.palm };
+    return { ...state, phase: 'TRACKING_MOTION', elapsedMotionMs: 0, startOriginCommonUnits: start.point, startPalmScale: start.palm, lostMs: 0 };
   }
 
   const elapsed = state.elapsedMotionMs + deltaMs;
@@ -160,8 +176,8 @@ export function advanceMotionState(
     elapsed >= spec.minDurationMs &&
     scorePoseSimilarity(livePose, endReference, scoring).passes
   ) {
-    return { ...state, phase: 'COMPLETED', elapsedMotionMs: elapsed };
+    return { ...state, phase: 'COMPLETED', elapsedMotionMs: elapsed, lostMs: 0 };
   }
   if (farEnough && cosine < 0) return failedAttempt('ALIGNING_START');
-  return { ...state, elapsedMotionMs: elapsed };
+  return { ...state, elapsedMotionMs: elapsed, lostMs: 0 };
 }
