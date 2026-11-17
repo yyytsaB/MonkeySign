@@ -55,7 +55,9 @@ test.describe('FSL module dashboard', () => {
         }),
       )
       .toMatch(/^showing:[1-9]/);
-    await expect(page.getByRole('button', { name: /complete|practice|camera/i })).toHaveCount(0);
+    // Practice entry arrives in M2; the module list itself never completes a sign or opens a camera.
+    await expect(page.getByRole('button', { name: /complete|camera/i })).toHaveCount(0);
+    await expect(hello.getByRole('button', { name: 'Practice Hello', exact: true })).toBeVisible();
   });
 
   test('alphabet cards load their illustration', async ({ page }) => {
