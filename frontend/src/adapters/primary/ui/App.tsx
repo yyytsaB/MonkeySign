@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { FslSignItem, LessonModule, ReferenceMedia } from '../../../domain/content/catalog.types';
+import type { LessonModule } from '../../../domain/content/catalog.types';
 import type { CatalogQueryPort } from '../../../ports/inbound/catalogQueryPort';
 import type { Theme, ThemeStoragePort } from '../../../ports/outbound/themeStoragePort';
+import { SignCard } from './SignReference';
 
 export interface AppProps {
   catalog: CatalogQueryPort;
@@ -9,8 +10,6 @@ export interface AppProps {
   initialModuleSlug?: string;
 }
 
-const PROTOTYPE_BADGE = 'Prototype reference — pending FSL educator review';
-const SYNTHETIC_NOTICE = 'Synthetic demonstration — not an FSL teaching reference';
 const NO_REVIEWED = 'Reviewed teaching references are not available yet';
 
 export function App({ catalog, themeStorage, initialModuleSlug }: AppProps) {
@@ -100,53 +99,5 @@ function ModuleDetail({ module, headingRef, onBack }: ModuleDetailProps) {
         <SignCard key={sign.id} sign={sign} />
       ))}
     </section>
-  );
-}
-
-function SignCard({ sign }: { sign: FslSignItem }) {
-  const headingId = `sign-${sign.id}`;
-  const credit = sign.creditSource;
-  return (
-    <article aria-labelledby={headingId}>
-      <h3 id={headingId}>{sign.fslGloss}</h3>
-      {credit.verificationStatus === 'PROTOTYPE_SEED' && (
-        <>
-          <p>
-            <strong>{PROTOTYPE_BADGE}</strong>
-          </p>
-          <p>{SYNTHETIC_NOTICE}</p>
-        </>
-      )}
-      <dl>
-        <dt>Filipino</dt>
-        <dd lang="fil">{sign.filipinoMeaning}</dd>
-        <dt>English</dt>
-        <dd>{sign.englishMeaning}</dd>
-      </dl>
-      {sign.fslUsageNote && <p>{sign.fslUsageNote}</p>}
-      {sign.referenceMedia.map((media) => (
-        <MediaFigure key={media.src} media={media} />
-      ))}
-      <p>
-        Source:{' '}
-        {credit.url ? <a href={credit.url}>{credit.title}</a> : credit.title}
-        {credit.verificationStatus === 'REVIEWED' && ` — reviewed by ${credit.reviewedBy} on ${credit.reviewedOn}`}
-      </p>
-    </article>
-  );
-}
-
-function MediaFigure({ media }: { media: ReferenceMedia }) {
-  return (
-    <figure>
-      {media.type === 'VIDEO' ? (
-        <video controls preload="metadata" width={320} src={media.src}>
-          <track default kind="captions" src={media.captions.src} srcLang={media.captions.language} label="Captions" />
-        </video>
-      ) : (
-        <img src={media.src} alt={media.description} width={160} />
-      )}
-      <figcaption>{media.description}</figcaption>
-    </figure>
   );
 }
