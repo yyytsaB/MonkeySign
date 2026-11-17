@@ -73,3 +73,29 @@ describe('normalizeLandmarks invariance and validity', () => {
     expect(JSON.stringify(frozen)).toBe(snapshot);
   });
 });
+
+describe('normalizeLandmarks handedness', () => {
+  const reflected = mapFrame(FIXTURE_P, (p) => ({ ...p, x: 1 - p.x }));
+
+  it('canonicalizes a reflected LEFT hand to right-hand space exactly once', () => {
+    expectPoint(normalizeLandmarks(reflected, 'LEFT').points[4], [-4, 0, 0]);
+    expectPoint(normalizeLandmarks(reflected, 'RIGHT').points[4], [4, 0, 0]);
+  });
+
+  it('leaves y and z untouched when mirroring', () => {
+    const tilted = mapFrame(reflected, (p, i) => ({ ...p, z: i === 4 ? 0.125 : 0 }));
+    expectPoint(normalizeLandmarks(tilted, 'LEFT').points[4], [-4, 0, 1]);
+  });
+
+  it('does not normalize away a 90-degree rotation', () => {
+    // Rotate P a quarter turn about the wrist: (dx, dy) -> (-dy, dx).
+    const rotated = mapFrame(FIXTURE_P, (p) => ({ x: 0.5 - (p.y - 0.75), y: 0.75 + (p.x - 0.5), z: 0 }));
+    const pose = normalizeLandmarks(rotated, 'RIGHT');
+    expectPoint(pose.points[9], [1, 0, 0]);
+    expectPoint(pose.bones[0], [0, -1, 0]);
+  });
+
+  it('rejects unknown handedness', () => {
+    expect(() => normalizeLandmarks(FIXTURE_P, 'BOTH' as never)).toThrow(new RangeError('INVALID_HANDEDNESS'));
+  });
+});
