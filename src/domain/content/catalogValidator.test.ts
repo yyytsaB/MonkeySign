@@ -122,3 +122,96 @@ describe('validateFslCatalogSchema rejects malformed records', () => {
     expect(errorsOf(withSign((s) => (s.isVerifiedFsl = true)))).toEqual([]);
   });
 });
+
+const selfCheck = (s: Json) => {
+  s.scoringMode = 'SELF_CHECK_VIDEO';
+  delete s.targetPose;
+  s.referenceMedia = [
+    {
+      type: 'VIDEO',
+      src: '/media/prototype/self-check-demo.webm',
+      description: 'Synthetic demo',
+      captions: { src: '/media/prototype/self-check-demo.en.vtt', language: 'en' },
+    },
+  ];
+};
+
+describe('validateFslCatalogSchema checks references and eligibility', () => {
+  it('accepts a structurally reviewed record with real-looking evidence', () => {
+    const c = withSign((s) => {
+      s.creditSource = {
+        title: 'Example signbank entry',
+        verificationStatus: 'REVIEWED',
+        url: 'https://example.org/fsl/a',
+        reviewedBy: 'Example Reviewer',
+        reviewedOn: '2026-02-28',
+      };
+    });
+    expect(errorsOf(c)).toEqual([]);
+  });
+
+  it('accepts a captioned self-check video sign', () => {
+    expect(errorsOf(withSign(selfCheck))).toEqual([]);
+  });
+
+  it('requires a target pose for static signs', () => {
+    expect(errorsOf(withSign((s) => delete s.targetPose))).toEqual([
+      { path: `${S}.targetPose`, code: 'MISSING_TARGET_POSE' },
+    ]);
+  });
+
+  it('forbids a target pose on self-check signs', () => {
+    const c = withSign((s) => {
+      const pose = s.targetPose;
+      selfCheck(s);
+      s.targetPose = pose;
+    });
+    expect(errorsOf(c)).toEqual([{ path: `${S}.targetPose`, code: 'UNEXPECTED_TARGET_POSE' }]);
+  });
+
+  it('requires captions on every video and a video for self-check signs', () => {
+    const uncaptioned = withSign((s) => {
+      selfCheck(s);
+      delete s.referenceMedia[0].captions;
+    });
+    expect(errorsOf(uncaptioned)).toEqual([
+      { path: `${S}.referenceMedia[0].captions`, code: 'MISSING_CAPTIONS' },
+      { path: `${S}.referenceMedia`, code: 'MISSING_CAPTIONS' },
+    ]);
+  });
+
+  it('rejects empty media and unsafe media paths', () => {
+    expect(errorsOf(withSign((s) => (s.referenceMedia = [])))).toEqual([
+      { path: `${S}.referenceMedia`, code: 'REQUIRED' },
+    ]);
+    expect(errorsOf(withSign((s) => (s.referenceMedia[0].src = 'http://cdn.example/a.svg')))).toEqual([
+      { path: `${S}.referenceMedia[0].src`, code: 'INVALID_VALUE' },
+    ]);
+  });
+
+  it('rejects wrong point counts, nonfinite values, bad dimensions and handedness', () => {
+    expect(errorsOf(withSign((s) => s.targetPose.frame.landmarks.pop()))).toEqual([
+      { path: `${S}.targetPose.frame.landmarks`, code: 'INVALID_VALUE' },
+    ]);
+    expect(errorsOf(withSign((s) => (s.targetPose.frame.landmarks[3].z = NaN)))).toEqual([
+      { path: `${S}.targetPose.frame.landmarks[3].z`, code: 'INVALID_VALUE' },
+    ]);
+    const badFrame = withSign((s) => {
+      s.targetPose.handedness = 'BOTH';
+      s.targetPose.frame.width = 0;
+      s.targetPose.frame.height = 240.5;
+    });
+    expect(errorsOf(badFrame)).toEqual([
+      { path: `${S}.targetPose.frame.width`, code: 'INVALID_VALUE' },
+      { path: `${S}.targetPose.frame.height`, code: 'INVALID_VALUE' },
+      { path: `${S}.targetPose.handedness`, code: 'INVALID_VALUE' },
+    ]);
+  });
+
+  it('accepts negative depth, out-of-frame points and degenerate geometry for M1 to judge', () => {
+    const c = withSign((s) => {
+      s.targetPose.frame.landmarks = Array.from({ length: 21 }, () => ({ x: 1.2, y: -0.1, z: -0.4 }));
+    });
+    expect(errorsOf(c)).toEqual([]);
+  });
+});
