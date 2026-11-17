@@ -50,3 +50,79 @@ describe('advanceHoldState accumulation', () => {
     );
   });
 });
+
+describe('advanceHoldState jitter grace and guards', () => {
+  const at300 = run([[MATCH, 300]]);
+  const thumbOnly = (passes: boolean): PoseScoreResult => ({
+    score: 0.86,
+    perFinger: { thumb: 0.3, index: 1, middle: 1, ring: 1, pinky: 1 },
+    passes,
+  });
+
+  it('pauses accumulation through a grace window of exactly 150ms', () => {
+    const paused = advanceHoldState(at300, MISS, 150, CONFIG);
+    expect(paused).toEqual({ phase: 'ALIGNING', matchingMs: 300, graceMs: 150 });
+    expect(advanceHoldState(paused, MATCH, 100, CONFIG)).toEqual({ phase: 'COMPLETED', matchingMs: 400, graceMs: 0 });
+  });
+
+  it('sums grace across consecutive misses and resets beyond 150ms', () => {
+    expect(advanceHoldState(at300, MISS, 151, CONFIG)).toEqual({ phase: 'ALIGNING', matchingMs: 0, graceMs: 0 });
+    expect(run([[MISS, 100], [MISS, 51]], at300)).toEqual({ phase: 'ALIGNING', matchingMs: 0, graceMs: 0 });
+  });
+
+  it('resets an unfinished hold when the hand disappears', () => {
+    expect(advanceHoldState(at300, null, 16, CONFIG)).toEqual(INITIAL_HOLD_STATE);
+  });
+
+  it('earns nothing for a weak thumb, even if a looser scorer said it passes', () => {
+    expect(run([[thumbOnly(false), 100]])).toEqual({ phase: 'ALIGNING', matchingMs: 0, graceMs: 0 });
+    expect(run([[thumbOnly(true), 100]])).toEqual({ phase: 'ALIGNING', matchingMs: 0, graceMs: 0 });
+  });
+
+  it('honours passes=false even when the numbers would qualify', () => {
+    expect(run([[uniform(0.95, false), 100]])).toEqual({ phase: 'ALIGNING', matchingMs: 0, graceMs: 0 });
+  });
+
+  it.each([
+    ['missing finger', { score: 0.9, perFinger: { thumb: 0.9, index: 0.9, middle: 0.9, ring: 0.9 }, passes: true }],
+    ['inconsistent aggregate', { ...uniform(0.8, true), score: 0.95 }],
+    ['finger above 1', uniform(1.2, true)],
+    ['bare scalar', 0.86],
+  ])('rejects a %s result', (_, result) => {
+    expect(() => advanceHoldState(INITIAL_HOLD_STATE, result as never, 100, CONFIG)).toThrow(
+      new RangeError('INVALID_HOLD_INPUT'),
+    );
+  });
+
+  it.each([
+    ['negative delta', INITIAL_HOLD_STATE, -1],
+    ['NaN delta', INITIAL_HOLD_STATE, NaN],
+    ['idle with counters', { phase: 'IDLE', matchingMs: 50, graceMs: 0 }, 10],
+    ['matched with grace', { phase: 'MATCHED', matchingMs: 50, graceMs: 10 }, 10],
+    ['matching beyond hold', { phase: 'ALIGNING', matchingMs: 500, graceMs: 0 }, 10],
+    ['unknown phase', { phase: 'DONE', matchingMs: 0, graceMs: 0 }, 10],
+  ])('rejects invalid state or duration (%s)', (_, state, delta) => {
+    expect(() => advanceHoldState(state as HoldMachineState, MATCH, delta, CONFIG)).toThrow(
+      new RangeError('INVALID_HOLD_INPUT'),
+    );
+  });
+
+  it.each([
+    { ...CONFIG, passThreshold: 0 },
+    { ...CONFIG, minimumFingerAgreement: 1.1 },
+    { ...CONFIG, holdDurationMs: 0 },
+    { ...CONFIG, graceDurationMs: -5 },
+  ])('rejects invalid config %o', (config) => {
+    expect(() => advanceHoldState(INITIAL_HOLD_STATE, MATCH, 100, config)).toThrow(new RangeError('INVALID_HOLD_CONFIG'));
+  });
+
+  it('never mutates its inputs', () => {
+    const state = Object.freeze({ phase: 'MATCHED', matchingMs: 100, graceMs: 0 } as const);
+    const result = Object.freeze({ ...MISS, perFinger: Object.freeze({ ...MISS.perFinger }) });
+    expect(advanceHoldState(state, result, 50, Object.freeze({ ...CONFIG }))).toEqual({
+      phase: 'ALIGNING',
+      matchingMs: 100,
+      graceMs: 50,
+    });
+  });
+});
