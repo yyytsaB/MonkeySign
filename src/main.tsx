@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { createCatalogService } from './application/catalog/catalogService';
 import { App } from './adapters/primary/ui/App';
 import { createJsonCatalogRepository } from './adapters/secondary/content/jsonCatalogRepositoryAdapter';
+import { createLocalStorageThemeAdapter } from './adapters/secondary/storage/localStorageThemeAdapter';
 import './styles.css';
 
 const catalog = createCatalogService(createJsonCatalogRepository(), {
@@ -15,7 +16,7 @@ const root = document.getElementById('root');
 if (root) {
   createRoot(root).render(
     <StrictMode>
-      <App catalog={catalog} initialModuleSlug={initialModuleSlug} />
+      <App catalog={catalog} themeStorage={createLocalStorageThemeAdapter()} initialModuleSlug={initialModuleSlug} />
     </StrictMode>,
   );
 }

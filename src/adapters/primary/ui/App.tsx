@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FslSignItem, LessonModule, ReferenceMedia } from '../../../domain/content/catalog.types';
 import type { CatalogQueryPort } from '../../../ports/inbound/catalogQueryPort';
+import type { Theme, ThemeStoragePort } from '../../../ports/outbound/themeStoragePort';
 
 export interface AppProps {
   catalog: CatalogQueryPort;
+  themeStorage: ThemeStoragePort;
   initialModuleSlug?: string;
 }
 
@@ -11,7 +13,8 @@ const PROTOTYPE_BADGE = 'Prototype reference — pending FSL educator review';
 const SYNTHETIC_NOTICE = 'Synthetic demonstration — not an FSL teaching reference';
 const NO_REVIEWED = 'Reviewed teaching references are not available yet';
 
-export function App({ catalog, initialModuleSlug }: AppProps) {
+export function App({ catalog, themeStorage, initialModuleSlug }: AppProps) {
+  const [theme, setTheme] = useState<Theme>(() => themeStorage.readTheme());
   const modules = useMemo(() => catalog.loadFslCatalog().modules, [catalog]);
   const [selectedSlug, setSelectedSlug] = useState(() =>
     initialModuleSlug && catalog.getModuleBySlug(initialModuleSlug) ? initialModuleSlug : null,
@@ -26,6 +29,15 @@ export function App({ catalog, initialModuleSlug }: AppProps) {
     setSelectedSlug(slug);
   };
   const backToModules = () => setSelectedSlug(null);
+  const toggleTheme = () => {
+    const next: Theme = theme === 'high-contrast' ? 'standard' : 'high-contrast';
+    setTheme(next);
+    themeStorage.writeTheme(next);
+  };
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
 
   useEffect(() => {
     if (selectedSlug) {
@@ -41,6 +53,9 @@ export function App({ catalog, initialModuleSlug }: AppProps) {
     <main>
       <p>Filipino Sign Language (FSL)</p>
       <h1>Learn Filipino Sign Language</h1>
+      <button type="button" aria-pressed={theme === 'high-contrast'} onClick={toggleTheme}>
+        High contrast
+      </button>
       {selected ? (
         <ModuleDetail module={selected} headingRef={detailHeading} onBack={backToModules} />
       ) : modules.length === 0 ? (
