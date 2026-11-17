@@ -48,3 +48,40 @@ describe('evaluateFrameQuality light and presence', () => {
     expect(evaluateFrameQuality(null as never, undefined as never)).toEqual(INVALID);
   });
 });
+
+const CLIPPED = { code: 'HAND_CLIPPED', canScore: false, tip: 'Move your whole hand inside the frame.' };
+const TOO_FAR = { code: 'HAND_TOO_FAR', canScore: false, tip: 'Move your hand closer to the camera.' };
+const scaleAboutWrist = (k: number) => mapFrame(FIXTURE_E, (p) => ({ x: 0.5 + (p.x - 0.5) * k, y: 0.7 + (p.y - 0.7) * k, z: 0 }));
+
+describe('evaluateFrameQuality framing and distance', () => {
+  it.each([0.02, 0.98])('treats a point exactly at the %s margin as clipped', (edge) => {
+    expect(evaluateFrameQuality({ meanLuminance: 0.5 }, mapFrame(FIXTURE_E, (p, i) => (i === 20 ? { ...p, x: edge } : p)))).toEqual(CLIPPED);
+    expect(evaluateFrameQuality({ meanLuminance: 0.5 }, mapFrame(FIXTURE_E, (p, i) => (i === 12 ? { ...p, y: edge } : p)))).toEqual(CLIPPED);
+  });
+
+  it('flags a hand that is too far away', () => {
+    expect(evaluateFrameQuality({ meanLuminance: 0.5 }, scaleAboutWrist(0.5))).toEqual(TOO_FAR);
+  });
+
+  it('allows a projected palm of exactly .06', () => {
+    // E moved to a (.5,.5) wrist, scaled to .6 and turned a quarter so the palm points along +x.
+    // Wrist and middle base are pinned to the spec's literal coordinates.
+    const sideways = mapFrame(FIXTURE_E, (p, i) => {
+      if (i === 0) return { x: 0.5, y: 0.5, z: 0 };
+      if (i === 9) return { x: 0.56, y: 0.5, z: 0 };
+      return { x: 0.5 - (p.y - 0.7) * 0.6, y: 0.5 + (p.x - 0.5) * 0.6, z: 0 };
+    });
+    expect(evaluateFrameQuality({ meanLuminance: 0.5 }, sideways)).toEqual(READY);
+  });
+
+  it('ranks clipping above distance and low light above clipping', () => {
+    const farAndClipped = mapFrame(scaleAboutWrist(0.5), (p, i) => (i === 20 ? { ...p, x: 0.99 } : p));
+    expect(evaluateFrameQuality({ meanLuminance: 0.5 }, farAndClipped)).toEqual(CLIPPED);
+    expect(evaluateFrameQuality({ meanLuminance: 0.1 }, farAndClipped)).toEqual(LOW_LIGHT);
+  });
+
+  it('measures distance on the image plane, ignoring depth', () => {
+    const deep = mapFrame(FIXTURE_E, (p, i) => (i === 9 ? { ...p, z: 0.5 } : p));
+    expect(evaluateFrameQuality({ meanLuminance: 0.5 }, deep)).toEqual(READY);
+  });
+});
