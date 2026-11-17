@@ -1,0 +1,25 @@
+:root {
+  color-scheme: light;
+  background: #ffffff;
+  color: #111827;
+}
+
+:root[data-theme="high-contrast"] {
+  color-scheme: dark;
+  background: #000000;
+  color: #ffffff;
+}
+
+[data-theme="high-contrast"] button {
+  background: #000000;
+  color: #ffffff;
+}
+
+[data-theme="high-contrast"] a {
+  color: #ffffff;
+}
+
+:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}
