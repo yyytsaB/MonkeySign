@@ -43,17 +43,19 @@ export const toCommonUnits = (raw: RawLandmarkFrame): Landmark[] =>
   raw.landmarks.map((p) => ({ x: p.x, y: (p.y * raw.height) / raw.width, z: p.z }));
 
 export function normalizeLandmarks(raw: RawLandmarkFrame, handedness: HandednessMode): NormalizedPose {
+  if (handedness !== 'RIGHT' && handedness !== 'LEFT') throw new RangeError('INVALID_HANDEDNESS');
   if (!isUsableFrame(raw)) throw new RangeError('INVALID_FRAME');
   const q = toCommonUnits(raw);
   const wrist = q[0];
   const palm = length(sub(q[9], wrist));
   const collapsed = FINGER_CHAINS.some((chain) => chain.slice(1).some((end, i) => length(sub(q[end], q[chain[i]])) <= EPSILON));
   if (palm <= EPSILON || collapsed) throw new RangeError('INVALID_FRAME');
+  // LEFT hands are mirrored once into canonical right-hand space; orientation is kept.
+  const mirror = handedness === 'LEFT' ? -1 : 1;
   const points = q.map((p) => {
     const c = sub(p, wrist);
-    return { x: c.x / palm, y: c.y / palm, z: c.z / palm };
+    return { x: (mirror * c.x) / palm, y: c.y / palm, z: c.z / palm };
   });
-  void handedness;
 
   const bones: Landmark[] = [];
   const angles: number[] = [];
