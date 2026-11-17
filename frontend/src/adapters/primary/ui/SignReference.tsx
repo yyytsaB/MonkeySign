@@ -4,7 +4,14 @@ const PROTOTYPE_BADGE = 'Prototype reference — pending FSL educator review';
 const SYNTHETIC_NOTICE = 'Synthetic demonstration — not an FSL teaching reference';
 
 /** One FSL reference: identity, honest provenance, bilingual meanings, captioned media. */
-export function SignCard({ sign }: { sign: FslSignItem }) {
+interface SignCardProps {
+  sign: FslSignItem;
+  /** When given, the card offers a Practice button (module list only). */
+  onPractice?: () => void;
+  practiceButtonRef?: (el: HTMLButtonElement | null) => void;
+}
+
+export function SignCard({ sign, onPractice, practiceButtonRef }: SignCardProps) {
   const headingId = `sign-${sign.id}`;
   const credit = sign.creditSource;
   return (
@@ -33,6 +40,11 @@ export function SignCard({ sign }: { sign: FslSignItem }) {
         {credit.url ? <a href={credit.url}>{credit.title}</a> : credit.title}
         {credit.verificationStatus === 'REVIEWED' && ` — reviewed by ${credit.reviewedBy} on ${credit.reviewedOn}`}
       </p>
+      {onPractice && (
+        <button type="button" ref={practiceButtonRef} onClick={onPractice}>
+          Practice {sign.englishMeaning}
+        </button>
+      )}
     </article>
   );
 }
