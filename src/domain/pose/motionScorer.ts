@@ -1,5 +1,5 @@
 import type { HandednessMode, Landmark, MotionTrajectorySpec, RawLandmarkFrame } from '../content/catalog.types';
-import { isUsableFrame, normalizeLandmarks, scorePoseSimilarity, toCommonUnits, type NormalizedPose } from './poseMath';
+import { isUsableFrame, isValidPose, normalizeLandmarks, scorePoseSimilarity, toCommonUnits, type NormalizedPose } from './poseMath';
 
 export type MotionPhase = 'IDLE' | 'ALIGNING_START' | 'TRACKING_MOTION' | 'COMPLETED';
 
@@ -32,6 +32,7 @@ const isNum = (n: unknown): n is number => typeof n === 'number' && Number.isFin
 const inUnit = (n: unknown) => isNum(n) && n >= 0 && n <= 1;
 
 function readConfig(config: MotionConfig) {
+  if (typeof config !== 'object' || config === null) throw invalid();
   const resolved = {
     passThreshold: config.posePassThreshold ?? 0.85,
     minimumFingerAgreement: config.minimumFingerAgreement ?? 0.75,
@@ -43,7 +44,8 @@ function readConfig(config: MotionConfig) {
 }
 
 function checkSpec(spec: MotionTrajectorySpec) {
-  const d = spec?.expectedDisplacement;
+  if (typeof spec !== 'object' || spec === null) throw invalid();
+  const d = spec.expectedDisplacement;
   const ok =
     Number.isInteger(spec.trackedPointIndex) &&
     spec.trackedPointIndex >= 0 &&
@@ -70,6 +72,22 @@ function referencePose(pose: MotionTrajectorySpec['startPose']): NormalizedPose 
   }
 }
 
+const PHASES: readonly MotionPhase[] = ['IDLE', 'ALIGNING_START', 'TRACKING_MOTION', 'COMPLETED'];
+
+function checkState(s: MotionMachineState) {
+  const ok =
+    typeof s === 'object' && s !== null &&
+    PHASES.includes(s.phase) &&
+    isNum(s.elapsedMotionMs) && s.elapsedMotionMs >= 0 &&
+    Number.isInteger(s.failedAttempts) && s.failedAttempts >= 0 &&
+    typeof s.fallbackToStatic === 'boolean' &&
+    // Tracking needs its start keyframe measurements; other phases carry none.
+    (s.phase === 'TRACKING_MOTION'
+      ? s.startOriginCommonUnits !== null && isNum(s.startPalmScale) && s.startPalmScale > 0
+      : s.phase === 'COMPLETED' || (s.startOriginCommonUnits === null && s.startPalmScale === null));
+  if (!ok) throw invalid();
+}
+
 /** Tracked point (common units) and 3D palm length of a live frame. */
 function measure(frame: RawLandmarkFrame, index: number) {
   const q = toCommonUnits(frame);
@@ -87,7 +105,11 @@ export function advanceMotionState(
 ): MotionMachineState {
   const { maxMotionAttempts, ...scoring } = readConfig(config);
   checkSpec(spec);
+  checkState(state);
   if (!isNum(deltaMs) || deltaMs < 0) throw invalid();
+  if (livePose !== null && !isValidPose(livePose)) throw invalid();
+  const startReference = referencePose(spec.startPose);
+  const endReference = referencePose(spec.endPose);
   if (state.phase === 'COMPLETED') return state;
 
   const failedAttempt = (phase: MotionPhase): MotionMachineState => {
@@ -110,7 +132,7 @@ export function advanceMotionState(
   if ((handedness !== 'RIGHT' && handedness !== 'LEFT') || !isUsableFrame(rawFrame)) throw invalid();
 
   if (state.phase !== 'TRACKING_MOTION' || !state.startOriginCommonUnits || !state.startPalmScale) {
-    if (!scorePoseSimilarity(livePose, referencePose(spec.startPose), scoring).passes) {
+    if (!scorePoseSimilarity(livePose, startReference, scoring).passes) {
       return { ...state, phase: 'ALIGNING_START', elapsedMotionMs: 0, startOriginCommonUnits: null, startPalmScale: null };
     }
     const start = measure(rawFrame, spec.trackedPointIndex);
@@ -136,7 +158,7 @@ export function advanceMotionState(
     farEnough &&
     cosine >= spec.directionToleranceCosine &&
     elapsed >= spec.minDurationMs &&
-    scorePoseSimilarity(livePose, referencePose(spec.endPose), scoring).passes
+    scorePoseSimilarity(livePose, endReference, scoring).passes
   ) {
     return { ...state, phase: 'COMPLETED', elapsedMotionMs: elapsed };
   }

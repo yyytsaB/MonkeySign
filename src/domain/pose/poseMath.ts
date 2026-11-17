@@ -88,7 +88,8 @@ export interface PoseScoreResult {
 const inUnitRange = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n) && n >= 0 && n <= 1;
 const isFinitePoint = (p: Landmark) => Number.isFinite(p?.x) && Number.isFinite(p?.y) && Number.isFinite(p?.z);
 
-function isValidPose(pose: NormalizedPose): boolean {
+/** Shape/finite/unit checks for a NormalizedPose (shared with the motion scorer). */
+export function isValidPose(pose: NormalizedPose): boolean {
   const { points, bones, angles } = pose ?? {};
   if (!Array.isArray(points) || !Array.isArray(bones) || !Array.isArray(angles)) return false;
   if (points.length !== 21 || bones.length !== 20 || angles.length !== 15) return false;
