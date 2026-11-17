@@ -13,7 +13,7 @@ export default defineConfig({
   grep: /hosted visibility/,
   projects: builds.map(({ name, port }) => ({ name, use: { baseURL: `http://127.0.0.1:${port}` } })),
   webServer: builds.map(({ name, flag, port }) => ({
-    command: `node node_modules/vite/bin/vite.js build --outDir .e2e-build/${name} && node node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port ${port} --strictPort --outDir .e2e-build/${name}`,
+    command: `npx vite build --outDir .e2e-build/${name} && npx vite preview --host 127.0.0.1 --port ${port} --strictPort --outDir .e2e-build/${name}`,
     url: `http://127.0.0.1:${port}`,
     reuseExistingServer: false,
     env: { VITE_REVIEWED_ONLY: flag },
