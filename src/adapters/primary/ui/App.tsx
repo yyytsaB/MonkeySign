@@ -22,7 +22,8 @@ export function App({ catalog, themeStorage, initialModuleSlug }: AppProps) {
   const selected = modules.find((m) => m.slug === selectedSlug);
   const detailHeading = useRef<HTMLHeadingElement>(null);
   const openButtons = useRef<Record<string, HTMLButtonElement | null>>({});
-  const returnFocusTo = useRef<string | null>(null);
+  // A direct ?module= link has no clicked button, so return focus to that module's button.
+  const returnFocusTo = useRef<string | null>(selectedSlug);
 
   const openModule = (slug: string) => {
     returnFocusTo.current = slug;
