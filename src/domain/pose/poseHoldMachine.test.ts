@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { PoseScoreResult } from './poseMath';
+import { evaluateFrameQuality } from './environmentCheck';
+import { normalizeLandmarks, scorePoseSimilarity, type PoseScoreResult } from './poseMath';
+import { FIXTURE_E, FIXTURE_P, mapFrame } from './poseFixtures.testdata';
 import { advanceHoldState, INITIAL_HOLD_STATE, type HoldConfig, type HoldMachineState } from './poseHoldMachine';
 
 const CONFIG: HoldConfig = { passThreshold: 0.85, minimumFingerAgreement: 0.75, holdDurationMs: 400, graceDurationMs: 150 };
@@ -124,5 +126,23 @@ describe('advanceHoldState jitter grace and guards', () => {
       matchingMs: 100,
       graceMs: 50,
     });
+  });
+});
+
+describe('seam composition: scorer -> environment -> hold', () => {
+  const reference = normalizeLandmarks(FIXTURE_P, 'RIGHT');
+  const wrongThumb = mapFrame(FIXTURE_P, (p, i) => (i >= 1 && i <= 4 ? { ...p, x: 1 - p.x } : p));
+
+  it('earns zero hold time from the real scorer result for a wrong thumb', () => {
+    const result = scorePoseSimilarity(normalizeLandmarks(wrongThumb, 'RIGHT'), reference);
+    expect(advanceHoldState(INITIAL_HOLD_STATE, result, 100, CONFIG)).toEqual({ phase: 'ALIGNING', matchingMs: 0, graceMs: 0 });
+  });
+
+  it('feeds null when the environment blocks scoring, resetting an unfinished hold', () => {
+    const matched = advanceHoldState(INITIAL_HOLD_STATE, scorePoseSimilarity(reference, reference), 300, CONFIG);
+    expect(matched.phase).toBe('MATCHED');
+    const quality = evaluateFrameQuality({ meanLuminance: 0.1 }, FIXTURE_E);
+    const next = advanceHoldState(matched, quality.canScore ? scorePoseSimilarity(reference, reference) : null, 66, CONFIG);
+    expect(next).toEqual(INITIAL_HOLD_STATE);
   });
 });
