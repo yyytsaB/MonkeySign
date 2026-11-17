@@ -70,3 +70,69 @@ export function normalizeLandmarks(raw: RawLandmarkFrame, handedness: Handedness
   }
   return { points, bones, angles };
 }
+
+export type Finger = 'thumb' | 'index' | 'middle' | 'ring' | 'pinky';
+const FINGERS: readonly Finger[] = ['thumb', 'index', 'middle', 'ring', 'pinky'];
+
+export interface ScoringConfig {
+  passThreshold?: number; // default .85
+  minimumFingerAgreement?: number; // default .75
+}
+
+export interface PoseScoreResult {
+  score: number;
+  perFinger: Readonly<Record<Finger, number>>;
+  passes: boolean;
+}
+
+const inUnitRange = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n) && n >= 0 && n <= 1;
+const isFinitePoint = (p: Landmark) => Number.isFinite(p?.x) && Number.isFinite(p?.y) && Number.isFinite(p?.z);
+
+function isValidPose(pose: NormalizedPose): boolean {
+  const { points, bones, angles } = pose ?? {};
+  if (!Array.isArray(points) || !Array.isArray(bones) || !Array.isArray(angles)) return false;
+  if (points.length !== 21 || bones.length !== 20 || angles.length !== 15) return false;
+  if (!points.every(isFinitePoint) || !bones.every(isFinitePoint)) return false;
+  if (!angles.every((a) => Number.isFinite(a) && a >= 0 && a <= Math.PI)) return false;
+  return (
+    length(points[0]) <= EPSILON &&
+    Math.abs(length(points[9]) - 1) <= EPSILON &&
+    bones.every((b) => Math.abs(length(b) - 1) <= EPSILON)
+  );
+}
+
+/** Cosine of two unit vectors, exact for identical or opposite directions. */
+function unitCosine(a: Landmark, b: Landmark): number {
+  if (a.x === b.x && a.y === b.y && a.z === b.z) return 1;
+  if (a.x === -b.x && a.y === -b.y && a.z === -b.z) return -1;
+  return Math.min(1, Math.max(-1, dot(a, b)));
+}
+
+const mean = (values: readonly number[]) => values.reduce((sum, v) => sum + v, 0) / values.length;
+const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
+
+export function scorePoseSimilarity(
+  live: NormalizedPose,
+  reference: NormalizedPose,
+  config: ScoringConfig = {},
+): PoseScoreResult {
+  const passThreshold = config.passThreshold ?? 0.85;
+  const minimumFingerAgreement = config.minimumFingerAgreement ?? 0.75;
+  if (!inUnitRange(passThreshold) || !inUnitRange(minimumFingerAgreement)) {
+    throw new RangeError('INVALID_SCORING_CONFIG');
+  }
+  if (!isValidPose(live) || !isValidPose(reference)) throw new RangeError('INVALID_POSE');
+
+  const fingerScores = FINGERS.map((_, f) => {
+    const direction = mean([0, 1, 2, 3].map((b) => Math.max(0, unitCosine(live.bones[f * 4 + b], reference.bones[f * 4 + b]))));
+    const angle = mean([0, 1, 2].map((a) => 1 - Math.abs(live.angles[f * 3 + a] - reference.angles[f * 3 + a]) / Math.PI));
+    return clamp01(0.7 * direction + 0.3 * angle);
+  });
+  const perFinger = Object.fromEntries(FINGERS.map((name, f) => [name, fingerScores[f]])) as Record<Finger, number>;
+  const score = clamp01(mean(fingerScores));
+  return {
+    score,
+    perFinger,
+    passes: score >= passThreshold && fingerScores.every((s) => s >= minimumFingerAgreement),
+  };
+}
