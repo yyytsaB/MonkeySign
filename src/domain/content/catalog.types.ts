@@ -18,6 +18,18 @@ export interface TargetPoseSpec {
   handedness: HandednessMode;
 }
 
+/** Keyframe + trajectory spec. Displacement is in canonical RIGHT-hand palm units. */
+export interface MotionTrajectorySpec {
+  startPose: TargetPoseSpec;
+  endPose: TargetPoseSpec;
+  trackedPointIndex: number;
+  expectedDisplacement: { dx: number; dy: number; dz: number };
+  minDisplacementPalmUnits: number;
+  directionToleranceCosine: number;
+  minDurationMs: number;
+  maxDurationMs: number;
+}
+
 export type SourceCredit = { title: string } & (
   | { verificationStatus: 'PROTOTYPE_SEED'; url: string | null; reviewedBy: null; reviewedOn: null }
   | { verificationStatus: 'REVIEWED'; url: string; reviewedBy: string; reviewedOn: string }
@@ -41,8 +53,10 @@ interface SignBase {
 
 export type FslSignItem = SignBase &
   (
-    | { scoringMode: 'STATIC_POSE'; targetPose: TargetPoseSpec }
-    | { scoringMode: 'SELF_CHECK_VIDEO'; targetPose?: never }
+    | { scoringMode: 'STATIC_POSE'; targetPose: TargetPoseSpec; targetMotion?: never }
+    // targetPose is the mandatory static fallback; targetMotion may be null until calibrated (prototype only).
+    | { scoringMode: 'MOTION_SEQUENCE'; targetPose: TargetPoseSpec; targetMotion?: MotionTrajectorySpec | null }
+    | { scoringMode: 'SELF_CHECK_VIDEO'; targetPose?: never; targetMotion?: never }
   );
 
 export interface LessonModule {

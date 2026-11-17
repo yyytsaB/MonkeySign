@@ -133,15 +133,62 @@ function validatePose(issues: Issues, pose: unknown, path: string) {
   }
 }
 
+const isFiniteNumber = (value: unknown): value is number => Number.isFinite(value);
+
+function validateMotion(issues: Issues, motion: unknown, path: string) {
+  if (!isRecord(motion)) {
+    issues.push({ path, code: 'INVALID_TYPE' });
+    return;
+  }
+  validatePose(issues, motion.startPose, `${path}.startPose`);
+  validatePose(issues, motion.endPose, `${path}.endPose`);
+  const index = motion.trackedPointIndex;
+  if (!Number.isInteger(index) || (index as number) < 0 || (index as number) > 20) {
+    issues.push({ path: `${path}.trackedPointIndex`, code: 'INVALID_VALUE' });
+  }
+  const d = motion.expectedDisplacement;
+  if (!isRecord(d) || ![d.dx, d.dy, d.dz].every(isFiniteNumber) || Math.hypot(d.dx as number, d.dy as number, d.dz as number) <= 1e-8) {
+    issues.push({ path: `${path}.expectedDisplacement`, code: 'INVALID_VALUE' });
+  }
+  const minDisplacement = motion.minDisplacementPalmUnits;
+  if (!isFiniteNumber(minDisplacement) || minDisplacement <= 0) {
+    issues.push({ path: `${path}.minDisplacementPalmUnits`, code: 'INVALID_VALUE' });
+  }
+  const cosine = motion.directionToleranceCosine;
+  if (!isFiniteNumber(cosine) || cosine <= 0 || cosine > 1) {
+    issues.push({ path: `${path}.directionToleranceCosine`, code: 'INVALID_VALUE' });
+  }
+  const { minDurationMs: min, maxDurationMs: max } = motion;
+  const minOk = isFiniteNumber(min) && min > 0;
+  if (!minOk) issues.push({ path: `${path}.minDurationMs`, code: 'INVALID_VALUE' });
+  if (!isFiniteNumber(max) || (minOk && max < (min as number)) || max <= 0) {
+    issues.push({ path: `${path}.maxDurationMs`, code: 'INVALID_VALUE' });
+  }
+}
+
 function validateScoring(issues: Issues, sign: Rec, path: string, hasCaptionedVideo: boolean) {
   const target = `${path}.targetPose`;
+  const motion = `${path}.targetMotion`;
   switch (sign.scoringMode) {
     case 'STATIC_POSE':
       if (sign.targetPose === undefined) issues.push({ path: target, code: 'MISSING_TARGET_POSE' });
       else validatePose(issues, sign.targetPose, target);
+      if (sign.targetMotion !== undefined) issues.push({ path: motion, code: 'UNEXPECTED_TARGET_MOTION' });
       break;
+    case 'MOTION_SEQUENCE': {
+      if (sign.targetPose === undefined) issues.push({ path: target, code: 'MISSING_TARGET_POSE' });
+      else validatePose(issues, sign.targetPose, target);
+      const reviewed = isRecord(sign.creditSource) && sign.creditSource.verificationStatus === 'REVIEWED';
+      if (sign.targetMotion === undefined || sign.targetMotion === null) {
+        if (reviewed) issues.push({ path: motion, code: 'MISSING_TARGET_MOTION' });
+      } else {
+        validateMotion(issues, sign.targetMotion, motion);
+      }
+      break;
+    }
     case 'SELF_CHECK_VIDEO':
       if (sign.targetPose !== undefined) issues.push({ path: target, code: 'UNEXPECTED_TARGET_POSE' });
+      if (sign.targetMotion !== undefined) issues.push({ path: motion, code: 'UNEXPECTED_TARGET_MOTION' });
       if (!hasCaptionedVideo) issues.push({ path: `${path}.referenceMedia`, code: 'MISSING_CAPTIONS' });
       break;
     default:
