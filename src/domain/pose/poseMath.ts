@@ -27,14 +27,28 @@ function angleBetween(a: Landmark, b: Landmark): number {
   return Math.acos(cos);
 }
 
+const EPSILON = 1e-8;
+const isPositiveInteger = (n: number) => Number.isInteger(n) && n > 0;
+
+/** Structural check on a raw frame: 21 finite points and positive integer dimensions. */
+export const isUsableFrame = (raw: RawLandmarkFrame): boolean =>
+  Array.isArray(raw?.landmarks) &&
+  raw.landmarks.length === 21 &&
+  isPositiveInteger(raw.width) &&
+  isPositiveInteger(raw.height) &&
+  raw.landmarks.every((p) => Number.isFinite(p?.x) && Number.isFinite(p?.y) && Number.isFinite(p?.z));
+
 /** Image-normalized (x, y, z) to common width units: (x, y * height / width, z). */
 export const toCommonUnits = (raw: RawLandmarkFrame): Landmark[] =>
   raw.landmarks.map((p) => ({ x: p.x, y: (p.y * raw.height) / raw.width, z: p.z }));
 
 export function normalizeLandmarks(raw: RawLandmarkFrame, handedness: HandednessMode): NormalizedPose {
+  if (!isUsableFrame(raw)) throw new RangeError('INVALID_FRAME');
   const q = toCommonUnits(raw);
   const wrist = q[0];
   const palm = length(sub(q[9], wrist));
+  const collapsed = FINGER_CHAINS.some((chain) => chain.slice(1).some((end, i) => length(sub(q[end], q[chain[i]])) <= EPSILON));
+  if (palm <= EPSILON || collapsed) throw new RangeError('INVALID_FRAME');
   const points = q.map((p) => {
     const c = sub(p, wrist);
     return { x: c.x / palm, y: c.y / palm, z: c.z / palm };
