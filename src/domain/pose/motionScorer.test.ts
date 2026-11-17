@@ -1,0 +1,153 @@
+import { describe, expect, it } from 'vitest';
+import type { HandednessMode, MotionTrajectorySpec, RawLandmarkFrame } from '../content/catalog.types';
+import { advanceMotionState, INITIAL_MOTION_STATE, type MotionMachineState } from './motionScorer';
+import { normalizeLandmarks } from './poseMath';
+import { FIXTURE_P, mapFrame } from './poseFixtures.testdata';
+
+// SYNTHETIC_TEST_ONLY: an open hand (P) sliding sideways. Not a real FSL sign.
+const SPEC: MotionTrajectorySpec = {
+  startPose: { frame: FIXTURE_P, handedness: 'RIGHT' },
+  endPose: { frame: FIXTURE_P, handedness: 'RIGHT' },
+  trackedPointIndex: 0,
+  expectedDisplacement: { dx: 1, dy: 0, dz: 0 },
+  minDisplacementPalmUnits: 0.35,
+  directionToleranceCosine: 0.7,
+  minDurationMs: 250,
+  maxDurationMs: 1500,
+};
+
+const shift = (frame: RawLandmarkFrame, dx: number, dy = 0) => mapFrame(frame, (p) => ({ ...p, x: p.x + dx, y: p.y + dy }));
+const mirror = (frame: RawLandmarkFrame) => mapFrame(frame, (p) => ({ ...p, x: 1 - p.x }));
+const WRONG_THUMB = mapFrame(FIXTURE_P, (p, i) => (i >= 1 && i <= 4 ? { ...p, x: 1 - p.x } : p));
+
+type Step = [RawLandmarkFrame | null, number, HandednessMode?];
+const step = (state: MotionMachineState, [frame, deltaMs, hand = 'RIGHT']: Step, spec = SPEC) =>
+  frame === null
+    ? advanceMotionState(state, null, null, null, deltaMs, spec)
+    : advanceMotionState(state, normalizeLandmarks(frame, hand), frame, hand, deltaMs, spec);
+const run = (steps: Step[], from = INITIAL_MOTION_STATE, spec = SPEC) => steps.reduce((s, x) => step(s, x, spec), from);
+
+const tracking = run([[FIXTURE_P, 66]]);
+
+describe('advanceMotionState keyframes and trajectory', () => {
+  it('starts idle with no failures', () => {
+    expect(INITIAL_MOTION_STATE).toEqual({
+      phase: 'IDLE',
+      elapsedMotionMs: 0,
+      startOriginCommonUnits: null,
+      startPalmScale: null,
+      failedAttempts: 0,
+      fallbackToStatic: false,
+    });
+  });
+
+  it('waits in ALIGNING_START until the start pose matches', () => {
+    expect(run([[WRONG_THUMB, 66]]).phase).toBe('ALIGNING_START');
+  });
+
+  it('begins tracking from the start keyframe and records origin and palm scale', () => {
+    expect(tracking).toEqual({
+      phase: 'TRACKING_MOTION',
+      elapsedMotionMs: 0,
+      startOriginCommonUnits: { x: 0.5, y: 0.75, z: 0 },
+      startPalmScale: 0.125,
+      failedAttempts: 0,
+      fallbackToStatic: false,
+    });
+  });
+
+  it('completes after a long-enough move in the expected direction ending on the end pose', () => {
+    expect(run([[shift(FIXTURE_P, 0.03), 150], [shift(FIXTURE_P, 0.0625), 150]], tracking).phase).toBe('COMPLETED');
+  });
+
+  it('keeps tracking when the move is too fast, too short, or ends on the wrong handshape', () => {
+    expect(step(tracking, [shift(FIXTURE_P, 0.0625), 200])).toMatchObject({ phase: 'TRACKING_MOTION', elapsedMotionMs: 200 });
+    expect(step(tracking, [shift(FIXTURE_P, 0.03), 300]).phase).toBe('TRACKING_MOTION');
+    expect(step(tracking, [shift(WRONG_THUMB, 0.0625), 300]).phase).toBe('TRACKING_MOTION');
+  });
+
+  it('accepts a diagonal move inside the direction tolerance but not outside it', () => {
+    // cos 45deg = .707 >= .70 passes; cos 46deg-ish fails, so use a steeper diagonal (cos .6).
+    expect(step(tracking, [shift(FIXTURE_P, 0.05, 0.05), 300]).phase).toBe('COMPLETED');
+    expect(step(tracking, [shift(FIXTURE_P, 0.0375, 0.05), 300]).phase).toBe('TRACKING_MOTION');
+  });
+
+  it('mirrors a LEFT hand so its leftward move satisfies the canonical rightward spec', () => {
+    const leftStart = mirror(FIXTURE_P);
+    const done = run([[leftStart, 66, 'LEFT'], [shift(leftStart, -0.0625), 300, 'LEFT']]);
+    expect(done.phase).toBe('COMPLETED');
+    const wrongWay = run([[leftStart, 66, 'LEFT'], [shift(leftStart, 0.0625), 300, 'LEFT']]);
+    expect(wrongWay.phase).toBe('ALIGNING_START');
+  });
+
+  it('latches completion until a fresh state', () => {
+    const done = step(tracking, [shift(FIXTURE_P, 0.0625), 300]);
+    expect(step(done, [null, 66])).toEqual(done);
+  });
+});
+
+describe('advanceMotionState failures and 3-strike static fallback', () => {
+  it('counts a timeout beyond maxDurationMs and returns to ALIGNING_START', () => {
+    expect(step(tracking, [FIXTURE_P, 1500]).phase).toBe('TRACKING_MOTION');
+    expect(step(tracking, [FIXTURE_P, 1501])).toEqual({
+      phase: 'ALIGNING_START',
+      elapsedMotionMs: 0,
+      startOriginCommonUnits: null,
+      startPalmScale: null,
+      failedAttempts: 1,
+      fallbackToStatic: false,
+    });
+  });
+
+  it('counts a decisive move in the opposite direction', () => {
+    expect(step(tracking, [shift(FIXTURE_P, -0.0625), 100])).toMatchObject({ phase: 'ALIGNING_START', failedAttempts: 1 });
+  });
+
+  it('counts losing the hand mid-motion, but not before tracking starts', () => {
+    expect(step(tracking, [null, 66])).toMatchObject({ phase: 'IDLE', failedAttempts: 1, startOriginCommonUnits: null });
+    expect(run([[WRONG_THUMB, 66], [null, 66]])).toMatchObject({ phase: 'IDLE', failedAttempts: 0 });
+  });
+
+  it('falls back to static scoring on the third failed attempt', () => {
+    const attempt: Step[] = [[FIXTURE_P, 66], [FIXTURE_P, 1600]];
+    const twice = run([...attempt, ...attempt]);
+    expect(twice).toMatchObject({ failedAttempts: 2, fallbackToStatic: false });
+    expect(run(attempt, twice)).toMatchObject({ failedAttempts: 3, fallbackToStatic: true });
+  });
+
+  it('honours a custom attempt limit', () => {
+    const once = advanceMotionState(tracking, null, null, null, 66, SPEC, { maxMotionAttempts: 1 });
+    expect(once).toMatchObject({ failedAttempts: 1, fallbackToStatic: true });
+  });
+});
+
+describe('advanceMotionState input validation', () => {
+  const live = normalizeLandmarks(FIXTURE_P, 'RIGHT');
+  it.each<[string, Partial<MotionTrajectorySpec>]>([
+    ['tracked index 21', { trackedPointIndex: 21 }],
+    ['fractional index', { trackedPointIndex: 1.5 }],
+    ['zero displacement', { expectedDisplacement: { dx: 0, dy: 0, dz: 0 } }],
+    ['zero minimum displacement', { minDisplacementPalmUnits: 0 }],
+    ['cosine above 1', { directionToleranceCosine: 1.1 }],
+    ['min duration above max', { minDurationMs: 2000 }],
+  ])('rejects a spec with %s', (_, override) => {
+    expect(() => advanceMotionState(INITIAL_MOTION_STATE, live, FIXTURE_P, 'RIGHT', 66, { ...SPEC, ...override })).toThrow(
+      new RangeError('INVALID_MOTION_INPUT'),
+    );
+  });
+
+  it.each([{ maxMotionAttempts: 0 }, { maxMotionAttempts: 2.5 }, { posePassThreshold: 1.5 }, { minimumFingerAgreement: -1 }])(
+    'rejects config %o',
+    (config) => {
+      expect(() => advanceMotionState(INITIAL_MOTION_STATE, live, FIXTURE_P, 'RIGHT', 66, SPEC, config)).toThrow(
+        new RangeError('INVALID_MOTION_INPUT'),
+      );
+    },
+  );
+
+  it.each([-1, NaN, Infinity])('rejects deltaMs %s', (deltaMs) => {
+    expect(() => advanceMotionState(INITIAL_MOTION_STATE, live, FIXTURE_P, 'RIGHT', deltaMs, SPEC)).toThrow(
+      new RangeError('INVALID_MOTION_INPUT'),
+    );
+  });
+});
