@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 800" role="img" aria-labelledby="title description">
+  <title id="title">Synthetic demonstration — not an FSL teaching reference</title>
+  <desc id="description">A schematic mathematical landmark fixture for development. This is not a signed letter A or a verified FSL handshape.</desc>
+  <rect width="880" height="800" fill="#ffffff" />
+  <g fill="#111827" font-family="Arial, sans-serif" text-anchor="middle">
+    <text x="440" y="55" font-size="24">Synthetic development demonstration</text>
+    <text x="440" y="95" font-size="20">Not an FSL teaching reference</text>
+    <text x="440" y="735" font-size="18">Prototype reference — pending FSL educator review</text>
+  </g>
+  <g transform="translate(40 0)" fill="none" stroke="#6D28D9" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M400 600 L300 600 L200 600 L100 600 L0 600" />
+    <path d="M400 600 L300 500 L300 400 L300 300 L300 200" />
+    <path d="M400 600 L400 500 L400 400 L400 300 L400 200" />
+    <path d="M400 600 L500 500 L500 400 L500 300 L500 200" />
+    <path d="M400 600 L600 500 L600 400 L600 300 L600 200" />
+  </g>
+</svg>

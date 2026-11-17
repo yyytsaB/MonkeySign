@@ -1,0 +1,3913 @@
+{
+  "schemaVersion": 1,
+  "modules": [
+    {
+      "slug": "alphabet-a-m",
+      "titleFilipino": "Alpabetong FSL: A–M",
+      "titleEnglish": "FSL Alphabet: A–M",
+      "notes": [
+        "Ñ/Ng teaching guidance and actual FSL letter forms remain pending FSL educator/source review."
+      ],
+      "signs": [
+        {
+          "id": "alphabet-a",
+          "slug": "alphabet-a",
+          "category": "ALPHABET",
+          "fslGloss": "A",
+          "filipinoMeaning": "Titik A",
+          "englishMeaning": "Letter A",
+          "fslUsageNote": "Prototype reference — pending FSL educator review. Synthetic demonstration — not an FSL teaching reference. This shared mathematical pose does not depict this FSL letter or establish its scoring eligibility.",
+          "creditSource": {
+            "title": "HandsOn synthetic development fixture — not an FSL teaching reference",
+            "verificationStatus": "PROTOTYPE_SEED",
+            "url": null,
+            "reviewedBy": null,
+            "reviewedOn": null
+          },
+          "scoringMode": "STATIC_POSE",
+          "targetPose": {
+            "handedness": "RIGHT",
+            "frame": {
+              "width": 800,
+              "height": 800,
+              "landmarks": [
+                {
+                  "x": 0.5,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.25,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.125,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.25,
+                  "z": 0
+                }
+              ]
+            }
+          },
+          "referenceMedia": [
+            {
+              "type": "ILLUSTRATION",
+              "src": "/media/prototype/static-hand.svg",
+              "description": "Synthetic demonstration — not an FSL teaching reference"
+            }
+          ]
+        },
+        {
+          "id": "alphabet-b",
+          "slug": "alphabet-b",
+          "category": "ALPHABET",
+          "fslGloss": "B",
+          "filipinoMeaning": "Titik B",
+          "englishMeaning": "Letter B",
+          "fslUsageNote": "Prototype reference — pending FSL educator review. Synthetic demonstration — not an FSL teaching reference. This shared mathematical pose does not depict this FSL letter or establish its scoring eligibility.",
+          "creditSource": {
+            "title": "HandsOn synthetic development fixture — not an FSL teaching reference",
+            "verificationStatus": "PROTOTYPE_SEED",
+            "url": null,
+            "reviewedBy": null,
+            "reviewedOn": null
+          },
+          "scoringMode": "STATIC_POSE",
+          "targetPose": {
+            "handedness": "RIGHT",
+            "frame": {
+              "width": 800,
+              "height": 800,
+              "landmarks": [
+                {
+                  "x": 0.5,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.25,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.125,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.25,
+                  "z": 0
+                }
+              ]
+            }
+          },
+          "referenceMedia": [
+            {
+              "type": "ILLUSTRATION",
+              "src": "/media/prototype/static-hand.svg",
+              "description": "Synthetic demonstration — not an FSL teaching reference"
+            }
+          ]
+        },
+        {
+          "id": "alphabet-c",
+          "slug": "alphabet-c",
+          "category": "ALPHABET",
+          "fslGloss": "C",
+          "filipinoMeaning": "Titik C",
+          "englishMeaning": "Letter C",
+          "fslUsageNote": "Prototype reference — pending FSL educator review. Synthetic demonstration — not an FSL teaching reference. This shared mathematical pose does not depict this FSL letter or establish its scoring eligibility.",
+          "creditSource": {
+            "title": "HandsOn synthetic development fixture — not an FSL teaching reference",
+            "verificationStatus": "PROTOTYPE_SEED",
+            "url": null,
+            "reviewedBy": null,
+            "reviewedOn": null
+          },
+          "scoringMode": "STATIC_POSE",
+          "targetPose": {
+            "handedness": "RIGHT",
+            "frame": {
+              "width": 800,
+              "height": 800,
+              "landmarks": [
+                {
+                  "x": 0.5,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.25,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.125,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.25,
+                  "z": 0
+                }
+              ]
+            }
+          },
+          "referenceMedia": [
+            {
+              "type": "ILLUSTRATION",
+              "src": "/media/prototype/static-hand.svg",
+              "description": "Synthetic demonstration — not an FSL teaching reference"
+            }
+          ]
+        },
+        {
+          "id": "alphabet-d",
+          "slug": "alphabet-d",
+          "category": "ALPHABET",
+          "fslGloss": "D",
+          "filipinoMeaning": "Titik D",
+          "englishMeaning": "Letter D",
+          "fslUsageNote": "Prototype reference — pending FSL educator review. Synthetic demonstration — not an FSL teaching reference. This shared mathematical pose does not depict this FSL letter or establish its scoring eligibility.",
+          "creditSource": {
+            "title": "HandsOn synthetic development fixture — not an FSL teaching reference",
+            "verificationStatus": "PROTOTYPE_SEED",
+            "url": null,
+            "reviewedBy": null,
+            "reviewedOn": null
+          },
+          "scoringMode": "STATIC_POSE",
+          "targetPose": {
+            "handedness": "RIGHT",
+            "frame": {
+              "width": 800,
+              "height": 800,
+              "landmarks": [
+                {
+                  "x": 0.5,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.25,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.125,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.25,
+                  "z": 0
+                }
+              ]
+            }
+          },
+          "referenceMedia": [
+            {
+              "type": "ILLUSTRATION",
+              "src": "/media/prototype/static-hand.svg",
+              "description": "Synthetic demonstration — not an FSL teaching reference"
+            }
+          ]
+        },
+        {
+          "id": "alphabet-e",
+          "slug": "alphabet-e",
+          "category": "ALPHABET",
+          "fslGloss": "E",
+          "filipinoMeaning": "Titik E",
+          "englishMeaning": "Letter E",
+          "fslUsageNote": "Prototype reference — pending FSL educator review. Synthetic demonstration — not an FSL teaching reference. This shared mathematical pose does not depict this FSL letter or establish its scoring eligibility.",
+          "creditSource": {
+            "title": "HandsOn synthetic development fixture — not an FSL teaching reference",
+            "verificationStatus": "PROTOTYPE_SEED",
+            "url": null,
+            "reviewedBy": null,
+            "reviewedOn": null
+          },
+          "scoringMode": "STATIC_POSE",
+          "targetPose": {
+            "handedness": "RIGHT",
+            "frame": {
+              "width": 800,
+              "height": 800,
+              "landmarks": [
+                {
+                  "x": 0.5,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.25,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.125,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.25,
+                  "z": 0
+                }
+              ]
+            }
+          },
+          "referenceMedia": [
+            {
+              "type": "ILLUSTRATION",
+              "src": "/media/prototype/static-hand.svg",
+              "description": "Synthetic demonstration — not an FSL teaching reference"
+            }
+          ]
+        },
+        {
+          "id": "alphabet-f",
+          "slug": "alphabet-f",
+          "category": "ALPHABET",
+          "fslGloss": "F",
+          "filipinoMeaning": "Titik F",
+          "englishMeaning": "Letter F",
+          "fslUsageNote": "Prototype reference — pending FSL educator review. Synthetic demonstration — not an FSL teaching reference. This shared mathematical pose does not depict this FSL letter or establish its scoring eligibility.",
+          "creditSource": {
+            "title": "HandsOn synthetic development fixture — not an FSL teaching reference",
+            "verificationStatus": "PROTOTYPE_SEED",
+            "url": null,
+            "reviewedBy": null,
+            "reviewedOn": null
+          },
+          "scoringMode": "STATIC_POSE",
+          "targetPose": {
+            "handedness": "RIGHT",
+            "frame": {
+              "width": 800,
+              "height": 800,
+              "landmarks": [
+                {
+                  "x": 0.5,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.25,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.125,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.25,
+                  "z": 0
+                }
+              ]
+            }
+          },
+          "referenceMedia": [
+            {
+              "type": "ILLUSTRATION",
+              "src": "/media/prototype/static-hand.svg",
+              "description": "Synthetic demonstration — not an FSL teaching reference"
+            }
+          ]
+        },
+        {
+          "id": "alphabet-g",
+          "slug": "alphabet-g",
+          "category": "ALPHABET",
+          "fslGloss": "G",
+          "filipinoMeaning": "Titik G",
+          "englishMeaning": "Letter G",
+          "fslUsageNote": "Prototype reference — pending FSL educator review. Synthetic demonstration — not an FSL teaching reference. This shared mathematical pose does not depict this FSL letter or establish its scoring eligibility.",
+          "creditSource": {
+            "title": "HandsOn synthetic development fixture — not an FSL teaching reference",
+            "verificationStatus": "PROTOTYPE_SEED",
+            "url": null,
+            "reviewedBy": null,
+            "reviewedOn": null
+          },
+          "scoringMode": "STATIC_POSE",
+          "targetPose": {
+            "handedness": "RIGHT",
+            "frame": {
+              "width": 800,
+              "height": 800,
+              "landmarks": [
+                {
+                  "x": 0.5,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.25,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.125,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.25,
+                  "z": 0
+                }
+              ]
+            }
+          },
+          "referenceMedia": [
+            {
+              "type": "ILLUSTRATION",
+              "src": "/media/prototype/static-hand.svg",
+              "description": "Synthetic demonstration — not an FSL teaching reference"
+            }
+          ]
+        },
+        {
+          "id": "alphabet-h",
+          "slug": "alphabet-h",
+          "category": "ALPHABET",
+          "fslGloss": "H",
+          "filipinoMeaning": "Titik H",
+          "englishMeaning": "Letter H",
+          "fslUsageNote": "Prototype reference — pending FSL educator review. Synthetic demonstration — not an FSL teaching reference. This shared mathematical pose does not depict this FSL letter or establish its scoring eligibility.",
+          "creditSource": {
+            "title": "HandsOn synthetic development fixture — not an FSL teaching reference",
+            "verificationStatus": "PROTOTYPE_SEED",
+            "url": null,
+            "reviewedBy": null,
+            "reviewedOn": null
+          },
+          "scoringMode": "STATIC_POSE",
+          "targetPose": {
+            "handedness": "RIGHT",
+            "frame": {
+              "width": 800,
+              "height": 800,
+              "landmarks": [
+                {
+                  "x": 0.5,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.25,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.125,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.25,
+                  "z": 0
+                }
+              ]
+            }
+          },
+          "referenceMedia": [
+            {
+              "type": "ILLUSTRATION",
+              "src": "/media/prototype/static-hand.svg",
+              "description": "Synthetic demonstration — not an FSL teaching reference"
+            }
+          ]
+        },
+        {
+          "id": "alphabet-i",
+          "slug": "alphabet-i",
+          "category": "ALPHABET",
+          "fslGloss": "I",
+          "filipinoMeaning": "Titik I",
+          "englishMeaning": "Letter I",
+          "fslUsageNote": "Prototype reference — pending FSL educator review. Synthetic demonstration — not an FSL teaching reference. This shared mathematical pose does not depict this FSL letter or establish its scoring eligibility.",
+          "creditSource": {
+            "title": "HandsOn synthetic development fixture — not an FSL teaching reference",
+            "verificationStatus": "PROTOTYPE_SEED",
+            "url": null,
+            "reviewedBy": null,
+            "reviewedOn": null
+          },
+          "scoringMode": "STATIC_POSE",
+          "targetPose": {
+            "handedness": "RIGHT",
+            "frame": {
+              "width": 800,
+              "height": 800,
+              "landmarks": [
+                {
+                  "x": 0.5,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.25,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.125,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.25,
+                  "z": 0
+                }
+              ]
+            }
+          },
+          "referenceMedia": [
+            {
+              "type": "ILLUSTRATION",
+              "src": "/media/prototype/static-hand.svg",
+              "description": "Synthetic demonstration — not an FSL teaching reference"
+            }
+          ]
+        },
+        {
+          "id": "alphabet-j",
+          "slug": "alphabet-j",
+          "category": "ALPHABET",
+          "fslGloss": "J",
+          "filipinoMeaning": "Titik J",
+          "englishMeaning": "Letter J",
+          "fslUsageNote": "Prototype reference — pending FSL educator review. Synthetic demonstration — not an FSL teaching reference. This shared mathematical pose does not depict this FSL letter or establish its scoring eligibility.",
+          "creditSource": {
+            "title": "HandsOn synthetic development fixture — not an FSL teaching reference",
+            "verificationStatus": "PROTOTYPE_SEED",
+            "url": null,
+            "reviewedBy": null,
+            "reviewedOn": null
+          },
+          "scoringMode": "STATIC_POSE",
+          "targetPose": {
+            "handedness": "RIGHT",
+            "frame": {
+              "width": 800,
+              "height": 800,
+              "landmarks": [
+                {
+                  "x": 0.5,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.25,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.125,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.25,
+                  "z": 0
+                }
+              ]
+            }
+          },
+          "referenceMedia": [
+            {
+              "type": "ILLUSTRATION",
+              "src": "/media/prototype/static-hand.svg",
+              "description": "Synthetic demonstration — not an FSL teaching reference"
+            }
+          ]
+        },
+        {
+          "id": "alphabet-k",
+          "slug": "alphabet-k",
+          "category": "ALPHABET",
+          "fslGloss": "K",
+          "filipinoMeaning": "Titik K",
+          "englishMeaning": "Letter K",
+          "fslUsageNote": "Prototype reference — pending FSL educator review. Synthetic demonstration — not an FSL teaching reference. This shared mathematical pose does not depict this FSL letter or establish its scoring eligibility.",
+          "creditSource": {
+            "title": "HandsOn synthetic development fixture — not an FSL teaching reference",
+            "verificationStatus": "PROTOTYPE_SEED",
+            "url": null,
+            "reviewedBy": null,
+            "reviewedOn": null
+          },
+          "scoringMode": "STATIC_POSE",
+          "targetPose": {
+            "handedness": "RIGHT",
+            "frame": {
+              "width": 800,
+              "height": 800,
+              "landmarks": [
+                {
+                  "x": 0.5,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.25,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.125,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.25,
+                  "z": 0
+                }
+              ]
+            }
+          },
+          "referenceMedia": [
+            {
+              "type": "ILLUSTRATION",
+              "src": "/media/prototype/static-hand.svg",
+              "description": "Synthetic demonstration — not an FSL teaching reference"
+            }
+          ]
+        },
+        {
+          "id": "alphabet-l",
+          "slug": "alphabet-l",
+          "category": "ALPHABET",
+          "fslGloss": "L",
+          "filipinoMeaning": "Titik L",
+          "englishMeaning": "Letter L",
+          "fslUsageNote": "Prototype reference — pending FSL educator review. Synthetic demonstration — not an FSL teaching reference. This shared mathematical pose does not depict this FSL letter or establish its scoring eligibility.",
+          "creditSource": {
+            "title": "HandsOn synthetic development fixture — not an FSL teaching reference",
+            "verificationStatus": "PROTOTYPE_SEED",
+            "url": null,
+            "reviewedBy": null,
+            "reviewedOn": null
+          },
+          "scoringMode": "STATIC_POSE",
+          "targetPose": {
+            "handedness": "RIGHT",
+            "frame": {
+              "width": 800,
+              "height": 800,
+              "landmarks": [
+                {
+                  "x": 0.5,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.25,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.125,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.25,
+                  "z": 0
+                }
+              ]
+            }
+          },
+          "referenceMedia": [
+            {
+              "type": "ILLUSTRATION",
+              "src": "/media/prototype/static-hand.svg",
+              "description": "Synthetic demonstration — not an FSL teaching reference"
+            }
+          ]
+        },
+        {
+          "id": "alphabet-m",
+          "slug": "alphabet-m",
+          "category": "ALPHABET",
+          "fslGloss": "M",
+          "filipinoMeaning": "Titik M",
+          "englishMeaning": "Letter M",
+          "fslUsageNote": "Prototype reference — pending FSL educator review. Synthetic demonstration — not an FSL teaching reference. This shared mathematical pose does not depict this FSL letter or establish its scoring eligibility.",
+          "creditSource": {
+            "title": "HandsOn synthetic development fixture — not an FSL teaching reference",
+            "verificationStatus": "PROTOTYPE_SEED",
+            "url": null,
+            "reviewedBy": null,
+            "reviewedOn": null
+          },
+          "scoringMode": "STATIC_POSE",
+          "targetPose": {
+            "handedness": "RIGHT",
+            "frame": {
+              "width": 800,
+              "height": 800,
+              "landmarks": [
+                {
+                  "x": 0.5,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.25,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.125,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.25,
+                  "z": 0
+                }
+              ]
+            }
+          },
+          "referenceMedia": [
+            {
+              "type": "ILLUSTRATION",
+              "src": "/media/prototype/static-hand.svg",
+              "description": "Synthetic demonstration — not an FSL teaching reference"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "alphabet-n-z",
+      "titleFilipino": "Alpabetong FSL: N–Z",
+      "titleEnglish": "FSL Alphabet: N–Z",
+      "notes": [
+        "Ñ/Ng teaching guidance and actual FSL letter forms remain pending FSL educator/source review."
+      ],
+      "signs": [
+        {
+          "id": "alphabet-n",
+          "slug": "alphabet-n",
+          "category": "ALPHABET",
+          "fslGloss": "N",
+          "filipinoMeaning": "Titik N",
+          "englishMeaning": "Letter N",
+          "fslUsageNote": "Prototype reference — pending FSL educator review. Synthetic demonstration — not an FSL teaching reference. This shared mathematical pose does not depict this FSL letter or establish its scoring eligibility.",
+          "creditSource": {
+            "title": "HandsOn synthetic development fixture — not an FSL teaching reference",
+            "verificationStatus": "PROTOTYPE_SEED",
+            "url": null,
+            "reviewedBy": null,
+            "reviewedOn": null
+          },
+          "scoringMode": "STATIC_POSE",
+          "targetPose": {
+            "handedness": "RIGHT",
+            "frame": {
+              "width": 800,
+              "height": 800,
+              "landmarks": [
+                {
+                  "x": 0.5,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.25,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.125,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.25,
+                  "z": 0
+                }
+              ]
+            }
+          },
+          "referenceMedia": [
+            {
+              "type": "ILLUSTRATION",
+              "src": "/media/prototype/static-hand.svg",
+              "description": "Synthetic demonstration — not an FSL teaching reference"
+            }
+          ]
+        },
+        {
+          "id": "alphabet-o",
+          "slug": "alphabet-o",
+          "category": "ALPHABET",
+          "fslGloss": "O",
+          "filipinoMeaning": "Titik O",
+          "englishMeaning": "Letter O",
+          "fslUsageNote": "Prototype reference — pending FSL educator review. Synthetic demonstration — not an FSL teaching reference. This shared mathematical pose does not depict this FSL letter or establish its scoring eligibility.",
+          "creditSource": {
+            "title": "HandsOn synthetic development fixture — not an FSL teaching reference",
+            "verificationStatus": "PROTOTYPE_SEED",
+            "url": null,
+            "reviewedBy": null,
+            "reviewedOn": null
+          },
+          "scoringMode": "STATIC_POSE",
+          "targetPose": {
+            "handedness": "RIGHT",
+            "frame": {
+              "width": 800,
+              "height": 800,
+              "landmarks": [
+                {
+                  "x": 0.5,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.25,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.125,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.25,
+                  "z": 0
+                }
+              ]
+            }
+          },
+          "referenceMedia": [
+            {
+              "type": "ILLUSTRATION",
+              "src": "/media/prototype/static-hand.svg",
+              "description": "Synthetic demonstration — not an FSL teaching reference"
+            }
+          ]
+        },
+        {
+          "id": "alphabet-p",
+          "slug": "alphabet-p",
+          "category": "ALPHABET",
+          "fslGloss": "P",
+          "filipinoMeaning": "Titik P",
+          "englishMeaning": "Letter P",
+          "fslUsageNote": "Prototype reference — pending FSL educator review. Synthetic demonstration — not an FSL teaching reference. This shared mathematical pose does not depict this FSL letter or establish its scoring eligibility.",
+          "creditSource": {
+            "title": "HandsOn synthetic development fixture — not an FSL teaching reference",
+            "verificationStatus": "PROTOTYPE_SEED",
+            "url": null,
+            "reviewedBy": null,
+            "reviewedOn": null
+          },
+          "scoringMode": "STATIC_POSE",
+          "targetPose": {
+            "handedness": "RIGHT",
+            "frame": {
+              "width": 800,
+              "height": 800,
+              "landmarks": [
+                {
+                  "x": 0.5,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.25,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.125,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.25,
+                  "z": 0
+                }
+              ]
+            }
+          },
+          "referenceMedia": [
+            {
+              "type": "ILLUSTRATION",
+              "src": "/media/prototype/static-hand.svg",
+              "description": "Synthetic demonstration — not an FSL teaching reference"
+            }
+          ]
+        },
+        {
+          "id": "alphabet-q",
+          "slug": "alphabet-q",
+          "category": "ALPHABET",
+          "fslGloss": "Q",
+          "filipinoMeaning": "Titik Q",
+          "englishMeaning": "Letter Q",
+          "fslUsageNote": "Prototype reference — pending FSL educator review. Synthetic demonstration — not an FSL teaching reference. This shared mathematical pose does not depict this FSL letter or establish its scoring eligibility.",
+          "creditSource": {
+            "title": "HandsOn synthetic development fixture — not an FSL teaching reference",
+            "verificationStatus": "PROTOTYPE_SEED",
+            "url": null,
+            "reviewedBy": null,
+            "reviewedOn": null
+          },
+          "scoringMode": "STATIC_POSE",
+          "targetPose": {
+            "handedness": "RIGHT",
+            "frame": {
+              "width": 800,
+              "height": 800,
+              "landmarks": [
+                {
+                  "x": 0.5,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.25,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.125,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.25,
+                  "z": 0
+                }
+              ]
+            }
+          },
+          "referenceMedia": [
+            {
+              "type": "ILLUSTRATION",
+              "src": "/media/prototype/static-hand.svg",
+              "description": "Synthetic demonstration — not an FSL teaching reference"
+            }
+          ]
+        },
+        {
+          "id": "alphabet-r",
+          "slug": "alphabet-r",
+          "category": "ALPHABET",
+          "fslGloss": "R",
+          "filipinoMeaning": "Titik R",
+          "englishMeaning": "Letter R",
+          "fslUsageNote": "Prototype reference — pending FSL educator review. Synthetic demonstration — not an FSL teaching reference. This shared mathematical pose does not depict this FSL letter or establish its scoring eligibility.",
+          "creditSource": {
+            "title": "HandsOn synthetic development fixture — not an FSL teaching reference",
+            "verificationStatus": "PROTOTYPE_SEED",
+            "url": null,
+            "reviewedBy": null,
+            "reviewedOn": null
+          },
+          "scoringMode": "STATIC_POSE",
+          "targetPose": {
+            "handedness": "RIGHT",
+            "frame": {
+              "width": 800,
+              "height": 800,
+              "landmarks": [
+                {
+                  "x": 0.5,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.25,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.125,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.25,
+                  "z": 0
+                }
+              ]
+            }
+          },
+          "referenceMedia": [
+            {
+              "type": "ILLUSTRATION",
+              "src": "/media/prototype/static-hand.svg",
+              "description": "Synthetic demonstration — not an FSL teaching reference"
+            }
+          ]
+        },
+        {
+          "id": "alphabet-s",
+          "slug": "alphabet-s",
+          "category": "ALPHABET",
+          "fslGloss": "S",
+          "filipinoMeaning": "Titik S",
+          "englishMeaning": "Letter S",
+          "fslUsageNote": "Prototype reference — pending FSL educator review. Synthetic demonstration — not an FSL teaching reference. This shared mathematical pose does not depict this FSL letter or establish its scoring eligibility.",
+          "creditSource": {
+            "title": "HandsOn synthetic development fixture — not an FSL teaching reference",
+            "verificationStatus": "PROTOTYPE_SEED",
+            "url": null,
+            "reviewedBy": null,
+            "reviewedOn": null
+          },
+          "scoringMode": "STATIC_POSE",
+          "targetPose": {
+            "handedness": "RIGHT",
+            "frame": {
+              "width": 800,
+              "height": 800,
+              "landmarks": [
+                {
+                  "x": 0.5,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.25,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.125,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.25,
+                  "z": 0
+                }
+              ]
+            }
+          },
+          "referenceMedia": [
+            {
+              "type": "ILLUSTRATION",
+              "src": "/media/prototype/static-hand.svg",
+              "description": "Synthetic demonstration — not an FSL teaching reference"
+            }
+          ]
+        },
+        {
+          "id": "alphabet-t",
+          "slug": "alphabet-t",
+          "category": "ALPHABET",
+          "fslGloss": "T",
+          "filipinoMeaning": "Titik T",
+          "englishMeaning": "Letter T",
+          "fslUsageNote": "Prototype reference — pending FSL educator review. Synthetic demonstration — not an FSL teaching reference. This shared mathematical pose does not depict this FSL letter or establish its scoring eligibility.",
+          "creditSource": {
+            "title": "HandsOn synthetic development fixture — not an FSL teaching reference",
+            "verificationStatus": "PROTOTYPE_SEED",
+            "url": null,
+            "reviewedBy": null,
+            "reviewedOn": null
+          },
+          "scoringMode": "STATIC_POSE",
+          "targetPose": {
+            "handedness": "RIGHT",
+            "frame": {
+              "width": 800,
+              "height": 800,
+              "landmarks": [
+                {
+                  "x": 0.5,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.25,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.125,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.25,
+                  "z": 0
+                }
+              ]
+            }
+          },
+          "referenceMedia": [
+            {
+              "type": "ILLUSTRATION",
+              "src": "/media/prototype/static-hand.svg",
+              "description": "Synthetic demonstration — not an FSL teaching reference"
+            }
+          ]
+        },
+        {
+          "id": "alphabet-u",
+          "slug": "alphabet-u",
+          "category": "ALPHABET",
+          "fslGloss": "U",
+          "filipinoMeaning": "Titik U",
+          "englishMeaning": "Letter U",
+          "fslUsageNote": "Prototype reference — pending FSL educator review. Synthetic demonstration — not an FSL teaching reference. This shared mathematical pose does not depict this FSL letter or establish its scoring eligibility.",
+          "creditSource": {
+            "title": "HandsOn synthetic development fixture — not an FSL teaching reference",
+            "verificationStatus": "PROTOTYPE_SEED",
+            "url": null,
+            "reviewedBy": null,
+            "reviewedOn": null
+          },
+          "scoringMode": "STATIC_POSE",
+          "targetPose": {
+            "handedness": "RIGHT",
+            "frame": {
+              "width": 800,
+              "height": 800,
+              "landmarks": [
+                {
+                  "x": 0.5,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.25,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.125,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.25,
+                  "z": 0
+                }
+              ]
+            }
+          },
+          "referenceMedia": [
+            {
+              "type": "ILLUSTRATION",
+              "src": "/media/prototype/static-hand.svg",
+              "description": "Synthetic demonstration — not an FSL teaching reference"
+            }
+          ]
+        },
+        {
+          "id": "alphabet-v",
+          "slug": "alphabet-v",
+          "category": "ALPHABET",
+          "fslGloss": "V",
+          "filipinoMeaning": "Titik V",
+          "englishMeaning": "Letter V",
+          "fslUsageNote": "Prototype reference — pending FSL educator review. Synthetic demonstration — not an FSL teaching reference. This shared mathematical pose does not depict this FSL letter or establish its scoring eligibility.",
+          "creditSource": {
+            "title": "HandsOn synthetic development fixture — not an FSL teaching reference",
+            "verificationStatus": "PROTOTYPE_SEED",
+            "url": null,
+            "reviewedBy": null,
+            "reviewedOn": null
+          },
+          "scoringMode": "STATIC_POSE",
+          "targetPose": {
+            "handedness": "RIGHT",
+            "frame": {
+              "width": 800,
+              "height": 800,
+              "landmarks": [
+                {
+                  "x": 0.5,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.25,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.125,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.25,
+                  "z": 0
+                }
+              ]
+            }
+          },
+          "referenceMedia": [
+            {
+              "type": "ILLUSTRATION",
+              "src": "/media/prototype/static-hand.svg",
+              "description": "Synthetic demonstration — not an FSL teaching reference"
+            }
+          ]
+        },
+        {
+          "id": "alphabet-w",
+          "slug": "alphabet-w",
+          "category": "ALPHABET",
+          "fslGloss": "W",
+          "filipinoMeaning": "Titik W",
+          "englishMeaning": "Letter W",
+          "fslUsageNote": "Prototype reference — pending FSL educator review. Synthetic demonstration — not an FSL teaching reference. This shared mathematical pose does not depict this FSL letter or establish its scoring eligibility.",
+          "creditSource": {
+            "title": "HandsOn synthetic development fixture — not an FSL teaching reference",
+            "verificationStatus": "PROTOTYPE_SEED",
+            "url": null,
+            "reviewedBy": null,
+            "reviewedOn": null
+          },
+          "scoringMode": "STATIC_POSE",
+          "targetPose": {
+            "handedness": "RIGHT",
+            "frame": {
+              "width": 800,
+              "height": 800,
+              "landmarks": [
+                {
+                  "x": 0.5,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.25,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.125,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.25,
+                  "z": 0
+                }
+              ]
+            }
+          },
+          "referenceMedia": [
+            {
+              "type": "ILLUSTRATION",
+              "src": "/media/prototype/static-hand.svg",
+              "description": "Synthetic demonstration — not an FSL teaching reference"
+            }
+          ]
+        },
+        {
+          "id": "alphabet-x",
+          "slug": "alphabet-x",
+          "category": "ALPHABET",
+          "fslGloss": "X",
+          "filipinoMeaning": "Titik X",
+          "englishMeaning": "Letter X",
+          "fslUsageNote": "Prototype reference — pending FSL educator review. Synthetic demonstration — not an FSL teaching reference. This shared mathematical pose does not depict this FSL letter or establish its scoring eligibility.",
+          "creditSource": {
+            "title": "HandsOn synthetic development fixture — not an FSL teaching reference",
+            "verificationStatus": "PROTOTYPE_SEED",
+            "url": null,
+            "reviewedBy": null,
+            "reviewedOn": null
+          },
+          "scoringMode": "STATIC_POSE",
+          "targetPose": {
+            "handedness": "RIGHT",
+            "frame": {
+              "width": 800,
+              "height": 800,
+              "landmarks": [
+                {
+                  "x": 0.5,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.25,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.125,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.25,
+                  "z": 0
+                }
+              ]
+            }
+          },
+          "referenceMedia": [
+            {
+              "type": "ILLUSTRATION",
+              "src": "/media/prototype/static-hand.svg",
+              "description": "Synthetic demonstration — not an FSL teaching reference"
+            }
+          ]
+        },
+        {
+          "id": "alphabet-y",
+          "slug": "alphabet-y",
+          "category": "ALPHABET",
+          "fslGloss": "Y",
+          "filipinoMeaning": "Titik Y",
+          "englishMeaning": "Letter Y",
+          "fslUsageNote": "Prototype reference — pending FSL educator review. Synthetic demonstration — not an FSL teaching reference. This shared mathematical pose does not depict this FSL letter or establish its scoring eligibility.",
+          "creditSource": {
+            "title": "HandsOn synthetic development fixture — not an FSL teaching reference",
+            "verificationStatus": "PROTOTYPE_SEED",
+            "url": null,
+            "reviewedBy": null,
+            "reviewedOn": null
+          },
+          "scoringMode": "STATIC_POSE",
+          "targetPose": {
+            "handedness": "RIGHT",
+            "frame": {
+              "width": 800,
+              "height": 800,
+              "landmarks": [
+                {
+                  "x": 0.5,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.25,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.125,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.25,
+                  "z": 0
+                }
+              ]
+            }
+          },
+          "referenceMedia": [
+            {
+              "type": "ILLUSTRATION",
+              "src": "/media/prototype/static-hand.svg",
+              "description": "Synthetic demonstration — not an FSL teaching reference"
+            }
+          ]
+        },
+        {
+          "id": "alphabet-z",
+          "slug": "alphabet-z",
+          "category": "ALPHABET",
+          "fslGloss": "Z",
+          "filipinoMeaning": "Titik Z",
+          "englishMeaning": "Letter Z",
+          "fslUsageNote": "Prototype reference — pending FSL educator review. Synthetic demonstration — not an FSL teaching reference. This shared mathematical pose does not depict this FSL letter or establish its scoring eligibility.",
+          "creditSource": {
+            "title": "HandsOn synthetic development fixture — not an FSL teaching reference",
+            "verificationStatus": "PROTOTYPE_SEED",
+            "url": null,
+            "reviewedBy": null,
+            "reviewedOn": null
+          },
+          "scoringMode": "STATIC_POSE",
+          "targetPose": {
+            "handedness": "RIGHT",
+            "frame": {
+              "width": 800,
+              "height": 800,
+              "landmarks": [
+                {
+                  "x": 0.5,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.25,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.125,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0,
+                  "y": 0.75,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.375,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.5,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.625,
+                  "y": 0.25,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.625,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.5,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.375,
+                  "z": 0
+                },
+                {
+                  "x": 0.75,
+                  "y": 0.25,
+                  "z": 0
+                }
+              ]
+            }
+          },
+          "referenceMedia": [
+            {
+              "type": "ILLUSTRATION",
+              "src": "/media/prototype/static-hand.svg",
+              "description": "Synthetic demonstration — not an FSL teaching reference"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "everyday-greetings",
+      "titleFilipino": "Pang-araw-araw na pagbati",
+      "titleEnglish": "Everyday Greetings",
+      "notes": [
+        "Provisional concept glosses and written meanings require FSL educator review."
+      ],
+      "signs": [
+        {
+          "id": "hello",
+          "slug": "hello",
+          "category": "GREETINGS",
+          "fslGloss": "HELLO",
+          "filipinoMeaning": "Kumusta",
+          "englishMeaning": "Hello",
+          "fslUsageNote": "Prototype reference — pending FSL educator review. Synthetic demonstration — not an FSL teaching reference. The shared video demonstrates self-check mechanics, not this FSL sign.",
+          "creditSource": {
+            "title": "HandsOn synthetic development fixture — not an FSL teaching reference",
+            "verificationStatus": "PROTOTYPE_SEED",
+            "url": null,
+            "reviewedBy": null,
+            "reviewedOn": null
+          },
+          "scoringMode": "SELF_CHECK_VIDEO",
+          "referenceMedia": [
+            {
+              "type": "VIDEO",
+              "src": "/media/prototype/self-check-demo.webm",
+              "description": "Synthetic demonstration — not an FSL teaching reference",
+              "captions": {
+                "src": "/media/prototype/self-check-demo.en.vtt",
+                "language": "en"
+              }
+            }
+          ]
+        },
+        {
+          "id": "good-morning",
+          "slug": "good-morning",
+          "category": "GREETINGS",
+          "fslGloss": "GOOD-MORNING",
+          "filipinoMeaning": "Magandang umaga",
+          "englishMeaning": "Good morning",
+          "fslUsageNote": "Prototype reference — pending FSL educator review. Synthetic demonstration — not an FSL teaching reference. The shared video demonstrates self-check mechanics, not this FSL sign.",
+          "creditSource": {
+            "title": "HandsOn synthetic development fixture — not an FSL teaching reference",
+            "verificationStatus": "PROTOTYPE_SEED",
+            "url": null,
+            "reviewedBy": null,
+            "reviewedOn": null
+          },
+          "scoringMode": "SELF_CHECK_VIDEO",
+          "referenceMedia": [
+            {
+              "type": "VIDEO",
+              "src": "/media/prototype/self-check-demo.webm",
+              "description": "Synthetic demonstration — not an FSL teaching reference",
+              "captions": {
+                "src": "/media/prototype/self-check-demo.en.vtt",
+                "language": "en"
+              }
+            }
+          ]
+        },
+        {
+          "id": "goodbye",
+          "slug": "goodbye",
+          "category": "GREETINGS",
+          "fslGloss": "GOODBYE",
+          "filipinoMeaning": "Paalam",
+          "englishMeaning": "Goodbye",
+          "fslUsageNote": "Prototype reference — pending FSL educator review. Synthetic demonstration — not an FSL teaching reference. The shared video demonstrates self-check mechanics, not this FSL sign.",
+          "creditSource": {
+            "title": "HandsOn synthetic development fixture — not an FSL teaching reference",
+            "verificationStatus": "PROTOTYPE_SEED",
+            "url": null,
+            "reviewedBy": null,
+            "reviewedOn": null
+          },
+          "scoringMode": "SELF_CHECK_VIDEO",
+          "referenceMedia": [
+            {
+              "type": "VIDEO",
+              "src": "/media/prototype/self-check-demo.webm",
+              "description": "Synthetic demonstration — not an FSL teaching reference",
+              "captions": {
+                "src": "/media/prototype/self-check-demo.en.vtt",
+                "language": "en"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "common-phrases",
+      "titleFilipino": "Karaniwang mga pahayag",
+      "titleEnglish": "Common Phrases",
+      "notes": [
+        "Provisional concept glosses and written meanings require FSL educator review."
+      ],
+      "signs": [
+        {
+          "id": "thank-you",
+          "slug": "thank-you",
+          "category": "COMMON_PHRASES",
+          "fslGloss": "THANK-YOU",
+          "filipinoMeaning": "Salamat",
+          "englishMeaning": "Thank you",
+          "fslUsageNote": "Prototype reference — pending FSL educator review. Synthetic demonstration — not an FSL teaching reference. The shared video demonstrates self-check mechanics, not this FSL sign.",
+          "creditSource": {
+            "title": "HandsOn synthetic development fixture — not an FSL teaching reference",
+            "verificationStatus": "PROTOTYPE_SEED",
+            "url": null,
+            "reviewedBy": null,
+            "reviewedOn": null
+          },
+          "scoringMode": "SELF_CHECK_VIDEO",
+          "referenceMedia": [
+            {
+              "type": "VIDEO",
+              "src": "/media/prototype/self-check-demo.webm",
+              "description": "Synthetic demonstration — not an FSL teaching reference",
+              "captions": {
+                "src": "/media/prototype/self-check-demo.en.vtt",
+                "language": "en"
+              }
+            }
+          ]
+        },
+        {
+          "id": "sorry",
+          "slug": "sorry",
+          "category": "COMMON_PHRASES",
+          "fslGloss": "SORRY",
+          "filipinoMeaning": "Pasensya",
+          "englishMeaning": "Sorry",
+          "fslUsageNote": "Prototype reference — pending FSL educator review. Synthetic demonstration — not an FSL teaching reference. The shared video demonstrates self-check mechanics, not this FSL sign.",
+          "creditSource": {
+            "title": "HandsOn synthetic development fixture — not an FSL teaching reference",
+            "verificationStatus": "PROTOTYPE_SEED",
+            "url": null,
+            "reviewedBy": null,
+            "reviewedOn": null
+          },
+          "scoringMode": "SELF_CHECK_VIDEO",
+          "referenceMedia": [
+            {
+              "type": "VIDEO",
+              "src": "/media/prototype/self-check-demo.webm",
+              "description": "Synthetic demonstration — not an FSL teaching reference",
+              "captions": {
+                "src": "/media/prototype/self-check-demo.en.vtt",
+                "language": "en"
+              }
+            }
+          ]
+        },
+        {
+          "id": "yes",
+          "slug": "yes",
+          "category": "COMMON_PHRASES",
+          "fslGloss": "YES",
+          "filipinoMeaning": "Oo",
+          "englishMeaning": "Yes",
+          "fslUsageNote": "Prototype reference — pending FSL educator review. Synthetic demonstration — not an FSL teaching reference. The shared video demonstrates self-check mechanics, not this FSL sign.",
+          "creditSource": {
+            "title": "HandsOn synthetic development fixture — not an FSL teaching reference",
+            "verificationStatus": "PROTOTYPE_SEED",
+            "url": null,
+            "reviewedBy": null,
+            "reviewedOn": null
+          },
+          "scoringMode": "SELF_CHECK_VIDEO",
+          "referenceMedia": [
+            {
+              "type": "VIDEO",
+              "src": "/media/prototype/self-check-demo.webm",
+              "description": "Synthetic demonstration — not an FSL teaching reference",
+              "captions": {
+                "src": "/media/prototype/self-check-demo.en.vtt",
+                "language": "en"
+              }
+            }
+          ]
+        },
+        {
+          "id": "no",
+          "slug": "no",
+          "category": "COMMON_PHRASES",
+          "fslGloss": "NO",
+          "filipinoMeaning": "Hindi",
+          "englishMeaning": "No",
+          "fslUsageNote": "Prototype reference — pending FSL educator review. Synthetic demonstration — not an FSL teaching reference. The shared video demonstrates self-check mechanics, not this FSL sign.",
+          "creditSource": {
+            "title": "HandsOn synthetic development fixture — not an FSL teaching reference",
+            "verificationStatus": "PROTOTYPE_SEED",
+            "url": null,
+            "reviewedBy": null,
+            "reviewedOn": null
+          },
+          "scoringMode": "SELF_CHECK_VIDEO",
+          "referenceMedia": [
+            {
+              "type": "VIDEO",
+              "src": "/media/prototype/self-check-demo.webm",
+              "description": "Synthetic demonstration — not an FSL teaching reference",
+              "captions": {
+                "src": "/media/prototype/self-check-demo.en.vtt",
+                "language": "en"
+              }
+            }
+          ]
+        },
+        {
+          "id": "help",
+          "slug": "help",
+          "category": "COMMON_PHRASES",
+          "fslGloss": "HELP",
+          "filipinoMeaning": "Tulong",
+          "englishMeaning": "Help",
+          "fslUsageNote": "Prototype reference — pending FSL educator review. Synthetic demonstration — not an FSL teaching reference. The shared video demonstrates self-check mechanics, not this FSL sign.",
+          "creditSource": {
+            "title": "HandsOn synthetic development fixture — not an FSL teaching reference",
+            "verificationStatus": "PROTOTYPE_SEED",
+            "url": null,
+            "reviewedBy": null,
+            "reviewedOn": null
+          },
+          "scoringMode": "SELF_CHECK_VIDEO",
+          "referenceMedia": [
+            {
+              "type": "VIDEO",
+              "src": "/media/prototype/self-check-demo.webm",
+              "description": "Synthetic demonstration — not an FSL teaching reference",
+              "captions": {
+                "src": "/media/prototype/self-check-demo.en.vtt",
+                "language": "en"
+              }
+            }
+          ]
+        },
+        {
+          "id": "please",
+          "slug": "please",
+          "category": "COMMON_PHRASES",
+          "fslGloss": "PLEASE",
+          "filipinoMeaning": "Pakiusap",
+          "englishMeaning": "Please",
+          "fslUsageNote": "Prototype reference — pending FSL educator review. Synthetic demonstration — not an FSL teaching reference. The shared video demonstrates self-check mechanics, not this FSL sign.",
+          "creditSource": {
+            "title": "HandsOn synthetic development fixture — not an FSL teaching reference",
+            "verificationStatus": "PROTOTYPE_SEED",
+            "url": null,
+            "reviewedBy": null,
+            "reviewedOn": null
+          },
+          "scoringMode": "SELF_CHECK_VIDEO",
+          "referenceMedia": [
+            {
+              "type": "VIDEO",
+              "src": "/media/prototype/self-check-demo.webm",
+              "description": "Synthetic demonstration — not an FSL teaching reference",
+              "captions": {
+                "src": "/media/prototype/self-check-demo.en.vtt",
+                "language": "en"
+              }
+            }
+          ]
+        },
+        {
+          "id": "understand",
+          "slug": "understand",
+          "category": "COMMON_PHRASES",
+          "fslGloss": "UNDERSTAND",
+          "filipinoMeaning": "Nauunawaan",
+          "englishMeaning": "Understand",
+          "fslUsageNote": "Prototype reference — pending FSL educator review. Synthetic demonstration — not an FSL teaching reference. The shared video demonstrates self-check mechanics, not this FSL sign.",
+          "creditSource": {
+            "title": "HandsOn synthetic development fixture — not an FSL teaching reference",
+            "verificationStatus": "PROTOTYPE_SEED",
+            "url": null,
+            "reviewedBy": null,
+            "reviewedOn": null
+          },
+          "scoringMode": "SELF_CHECK_VIDEO",
+          "referenceMedia": [
+            {
+              "type": "VIDEO",
+              "src": "/media/prototype/self-check-demo.webm",
+              "description": "Synthetic demonstration — not an FSL teaching reference",
+              "captions": {
+                "src": "/media/prototype/self-check-demo.en.vtt",
+                "language": "en"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
