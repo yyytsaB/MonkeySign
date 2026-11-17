@@ -151,3 +151,32 @@ describe('advanceMotionState input validation', () => {
     );
   });
 });
+
+describe('advanceMotionState rejects malformed state, poses and records', () => {
+  const live = normalizeLandmarks(FIXTURE_P, 'RIGHT');
+  const call = (over: { state?: unknown; live?: unknown; spec?: unknown; config?: unknown }) => () =>
+    advanceMotionState(
+      ('state' in over ? over.state : INITIAL_MOTION_STATE) as MotionMachineState,
+      ('live' in over ? over.live : live) as never,
+      FIXTURE_P,
+      'RIGHT',
+      66,
+      ('spec' in over ? over.spec : SPEC) as MotionTrajectorySpec,
+      over.config as never,
+    );
+  const short = { ...FIXTURE_P, landmarks: FIXTURE_P.landmarks.slice(1) };
+
+  it.each<[string, Parameters<typeof call>[0]]>([
+    ['a malformed end pose before it is needed', { spec: { ...SPEC, endPose: { frame: short, handedness: 'RIGHT' } } }],
+    ['a malformed live pose', { live: { ...live, bones: live.bones.slice(1) } }],
+    ['a malformed live pose mid-tracking', { state: tracking, live: { ...live, angles: [] } }],
+    ['tracking without an origin', { state: { ...tracking, startOriginCommonUnits: null } }],
+    ['a NaN failure counter', { state: { ...INITIAL_MOTION_STATE, failedAttempts: NaN } }],
+    ['an unknown phase', { state: { ...INITIAL_MOTION_STATE, phase: 'DONE' } }],
+    ['a null state', { state: null }],
+    ['a null spec', { spec: null }],
+    ['a null config', { config: null }],
+  ])('throws INVALID_MOTION_INPUT for %s', (_, over) => {
+    expect(call(over)).toThrow(new RangeError('INVALID_MOTION_INPUT'));
+  });
+});
