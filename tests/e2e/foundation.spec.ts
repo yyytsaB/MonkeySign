@@ -82,6 +82,15 @@ test.describe('FSL module dashboard', () => {
   });
 });
 
+test.describe('direct module links', () => {
+  test('returning from a linked module focuses that module button', async ({ page }) => {
+    await page.goto('/?module=common-phrases');
+    await expect(page.getByRole('heading', { level: 2, name: 'Common Phrases' })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('button', { name: 'Open Common Phrases', exact: true })).toBeFocused();
+  });
+});
+
 test.describe('hosted visibility', () => {
   test('prototype cards follow the exact reviewed-only flag', async ({ page }, testInfo) => {
     const reviewedOnly = testInfo.project.name === 'reviewed-only';
