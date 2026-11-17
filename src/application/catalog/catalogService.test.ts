@@ -83,3 +83,15 @@ describe('CatalogService reviewed-only gate', () => {
     expect(service.getModuleBySlug('second')?.signs.map((s) => s.id)).toEqual(['two']);
   });
 });
+
+describe('CatalogService loading cost', () => {
+  it('reads and validates the curriculum once, not on every lookup', () => {
+    let reads = 0;
+    const base = memoryRepository();
+    const service = createCatalogService({ readRawCatalog: () => (reads++, base.readRawCatalog()) });
+    service.getModuleBySlug('first');
+    service.getModuleBySlug('second');
+    service.loadFslCatalog();
+    expect(reads).toBe(1);
+  });
+});

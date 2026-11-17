@@ -27,11 +27,15 @@ export function createCatalogService(
   repository: CatalogRepositoryPort,
   options: CatalogServiceOptions = {},
 ): CatalogQueryPort {
+  // Validated once; the frozen result is safe to share between callers.
+  let cached: FslCatalog | undefined;
   const loadFslCatalog = (): FslCatalog => {
+    if (cached) return cached;
     const raw = repository.readRawCatalog();
     if (!validateFslCatalogSchema(raw).valid) throw new Error('INVALID_FSL_CATALOG');
     const catalog = raw as FslCatalog;
-    return deepFreeze(options.reviewedOnly ? keepReviewed(catalog) : catalog);
+    cached = deepFreeze(options.reviewedOnly ? keepReviewed(catalog) : catalog);
+    return cached;
   };
   return {
     loadFslCatalog,
