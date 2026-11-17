@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Landmark } from '../content/catalog.types';
-import { normalizeLandmarks } from './poseMath';
+import { normalizeLandmarks, scorePoseSimilarity } from './poseMath';
 import { FIXTURE_P, mapFrame } from './poseFixtures.testdata';
 
 const expectPoint = (actual: Landmark, [x, y, z]: [number, number, number]) => {
@@ -97,5 +97,55 @@ describe('normalizeLandmarks handedness', () => {
 
   it('rejects unknown handedness', () => {
     expect(() => normalizeLandmarks(FIXTURE_P, 'BOTH' as never)).toThrow(new RangeError('INVALID_HANDEDNESS'));
+  });
+});
+
+// Thumb points 1-4 reflected about the wrist's vertical line: bones reverse, angles stay 0.
+const THUMB_REFLECTED = mapFrame(FIXTURE_P, (p, i) => (i >= 1 && i <= 4 ? { ...p, x: 1 - p.x } : p));
+
+describe('scorePoseSimilarity', () => {
+  const reference = normalizeLandmarks(FIXTURE_P, 'RIGHT');
+
+  it('scores identical poses as a perfect pass', () => {
+    expect(scorePoseSimilarity(normalizeLandmarks(FIXTURE_P, 'RIGHT'), reference)).toEqual({
+      score: 1,
+      perFinger: { thumb: 1, index: 1, middle: 1, ring: 1, pinky: 1 },
+      passes: true,
+    });
+  });
+
+  it('exposes a wrong thumb that an average-only threshold would accept', () => {
+    const result = scorePoseSimilarity(normalizeLandmarks(THUMB_REFLECTED, 'RIGHT'), reference);
+    expect(result.perFinger.thumb).toBeCloseTo(0.3, 8);
+    expect([result.perFinger.index, result.perFinger.middle, result.perFinger.ring, result.perFinger.pinky]).toEqual([1, 1, 1, 1]);
+    expect(result.score).toBeCloseTo(0.86, 8);
+    expect(result.passes).toBe(false);
+  });
+
+  it('lets an explicit looser finger guard pass the same pose', () => {
+    const live = normalizeLandmarks(THUMB_REFLECTED, 'RIGHT');
+    expect(scorePoseSimilarity(live, reference, { minimumFingerAgreement: 0.29 }).passes).toBe(true);
+  });
+
+  it('treats thresholds as inclusive', () => {
+    const live = normalizeLandmarks(FIXTURE_P, 'RIGHT');
+    expect(scorePoseSimilarity(live, reference, { passThreshold: 1, minimumFingerAgreement: 1 }).passes).toBe(true);
+  });
+
+  it.each([{ passThreshold: 1.01 }, { minimumFingerAgreement: -0.1 }, { passThreshold: NaN }])(
+    'rejects invalid config %o',
+    (config) => {
+      expect(() => scorePoseSimilarity(reference, reference, config)).toThrow(new RangeError('INVALID_SCORING_CONFIG'));
+    },
+  );
+
+  it.each([
+    ['missing bone', { ...reference, bones: reference.bones.slice(1) }],
+    ['non-unit bone', { ...reference, bones: [{ x: 2, y: 0, z: 0 }, ...reference.bones.slice(1)] }],
+    ['angle above PI', { ...reference, angles: [4, ...reference.angles.slice(1)] }],
+    ['off-origin wrist', { ...reference, points: [{ x: 0.1, y: 0, z: 0 }, ...reference.points.slice(1)] }],
+  ])('rejects a malformed pose (%s)', (_, pose) => {
+    expect(() => scorePoseSimilarity(pose, reference)).toThrow(new RangeError('INVALID_POSE'));
+    expect(() => scorePoseSimilarity(reference, pose)).toThrow(new RangeError('INVALID_POSE'));
   });
 });
