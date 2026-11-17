@@ -55,3 +55,31 @@ describe('CatalogService', () => {
     expect(() => service.loadFslCatalog()).toThrow('INVALID_FSL_CATALOG');
   });
 });
+
+describe('CatalogService reviewed-only gate', () => {
+  const reviewedRepository = (): CatalogRepositoryPort => ({
+    readRawCatalog: () => {
+      const raw = memoryRepository().readRawCatalog() as { modules: { signs: Record<string, unknown>[] }[] };
+      raw.modules[1].signs[0].creditSource = {
+        title: 'Example signbank entry',
+        verificationStatus: 'REVIEWED',
+        url: 'https://example.org/fsl/two',
+        reviewedBy: 'Example Reviewer',
+        reviewedOn: '2026-03-01',
+      };
+      return raw;
+    },
+  });
+
+  it('keeps prototype seeds visible by default', () => {
+    const service = createCatalogService(reviewedRepository());
+    expect(service.loadFslCatalog().modules.map((m) => m.slug)).toEqual(['first', 'second']);
+  });
+
+  it('drops prototype signs and emptied modules when reviewedOnly is set', () => {
+    const service = createCatalogService(reviewedRepository(), { reviewedOnly: true });
+    expect(service.loadFslCatalog().modules.map((m) => m.slug)).toEqual(['second']);
+    expect(service.getModuleBySlug('first')).toBeUndefined();
+    expect(service.getModuleBySlug('second')?.signs.map((s) => s.id)).toEqual(['two']);
+  });
+});
