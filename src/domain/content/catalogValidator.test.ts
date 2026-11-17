@@ -215,3 +215,91 @@ describe('validateFslCatalogSchema checks references and eligibility', () => {
     expect(errorsOf(c)).toEqual([]);
   });
 });
+
+const reviewedCredit = () => ({
+  title: 'Example signbank entry',
+  verificationStatus: 'REVIEWED',
+  url: 'https://example.org/fsl/wave',
+  reviewedBy: 'Example Reviewer',
+  reviewedOn: '2026-03-01',
+});
+const validMotion = () => ({
+  startPose: { handedness: 'RIGHT', frame: { width: 800, height: 800, landmarks: landmarks() } },
+  endPose: { handedness: 'RIGHT', frame: { width: 800, height: 800, landmarks: landmarks() } },
+  trackedPointIndex: 0,
+  expectedDisplacement: { dx: 1, dy: 0, dz: 0 },
+  minDisplacementPalmUnits: 0.35,
+  directionToleranceCosine: 0.7,
+  minDurationMs: 250,
+  maxDurationMs: 1500,
+});
+const motionSign = (edit: (s: Json) => void = () => {}) =>
+  withSign((s) => {
+    s.scoringMode = 'MOTION_SEQUENCE';
+    s.targetMotion = validMotion();
+    edit(s);
+  });
+const M = `${S}.targetMotion`;
+
+describe('validateFslCatalogSchema supports MOTION_SEQUENCE with a static fallback', () => {
+  it('accepts a calibrated motion sign with its static anchor', () => {
+    expect(errorsOf(motionSign())).toEqual([]);
+    expect(errorsOf(motionSign((s) => (s.creditSource = reviewedCredit())))).toEqual([]);
+  });
+
+  it('lets prototype motion signs await calibration but not reviewed ones', () => {
+    expect(errorsOf(motionSign((s) => (s.targetMotion = null)))).toEqual([]);
+    expect(errorsOf(motionSign((s) => delete s.targetMotion))).toEqual([]);
+    const reviewed = motionSign((s) => {
+      s.creditSource = reviewedCredit();
+      s.targetMotion = null;
+    });
+    expect(errorsOf(reviewed)).toEqual([{ path: M, code: 'MISSING_TARGET_MOTION' }]);
+  });
+
+  it('requires the static fallback target pose', () => {
+    expect(errorsOf(motionSign((s) => delete s.targetPose))).toEqual([
+      { path: `${S}.targetPose`, code: 'MISSING_TARGET_POSE' },
+    ]);
+  });
+
+  it('forbids target motion on static and self-check signs', () => {
+    expect(errorsOf(withSign((s) => (s.targetMotion = validMotion())))).toEqual([
+      { path: M, code: 'UNEXPECTED_TARGET_MOTION' },
+    ]);
+    const selfCheckWithMotion = withSign((s) => {
+      selfCheck(s);
+      s.targetMotion = null;
+    });
+    expect(errorsOf(selfCheckWithMotion)).toEqual([{ path: M, code: 'UNEXPECTED_TARGET_MOTION' }]);
+  });
+
+  it('rejects invalid trajectory parameters with deterministic paths', () => {
+    const c = motionSign((s) => {
+      s.targetMotion.endPose.frame.landmarks.length = 20;
+      s.targetMotion.trackedPointIndex = 21;
+      s.targetMotion.expectedDisplacement = { dx: 0, dy: 0, dz: 0 };
+      s.targetMotion.minDisplacementPalmUnits = 0;
+      s.targetMotion.directionToleranceCosine = 1.5;
+      s.targetMotion.minDurationMs = 2000;
+    });
+    expect(errorsOf(c)).toEqual([
+      { path: `${M}.endPose.frame.landmarks`, code: 'INVALID_VALUE' },
+      { path: `${M}.trackedPointIndex`, code: 'INVALID_VALUE' },
+      { path: `${M}.expectedDisplacement`, code: 'INVALID_VALUE' },
+      { path: `${M}.minDisplacementPalmUnits`, code: 'INVALID_VALUE' },
+      { path: `${M}.directionToleranceCosine`, code: 'INVALID_VALUE' },
+      { path: `${M}.maxDurationMs`, code: 'INVALID_VALUE' },
+    ]);
+    const fractionalIndex = motionSign((s) => {
+      s.targetMotion.trackedPointIndex = 8.5;
+      s.targetMotion.directionToleranceCosine = 0;
+      s.targetMotion.expectedDisplacement.dz = Infinity;
+    });
+    expect(errorsOf(fractionalIndex)).toEqual([
+      { path: `${M}.trackedPointIndex`, code: 'INVALID_VALUE' },
+      { path: `${M}.expectedDisplacement`, code: 'INVALID_VALUE' },
+      { path: `${M}.directionToleranceCosine`, code: 'INVALID_VALUE' },
+    ]);
+  });
+});
