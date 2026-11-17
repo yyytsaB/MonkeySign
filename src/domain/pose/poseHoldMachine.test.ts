@@ -118,6 +118,11 @@ describe('advanceHoldState jitter grace and guards', () => {
     expect(() => advanceHoldState(INITIAL_HOLD_STATE, MATCH, 100, config)).toThrow(new RangeError('INVALID_HOLD_CONFIG'));
   });
 
+  it('rejects extra per-finger keys', () => {
+    const extra = { ...MATCH, perFinger: { ...MATCH.perFinger, wrist: 0.85 } };
+    expect(() => advanceHoldState(INITIAL_HOLD_STATE, extra as never, 100, CONFIG)).toThrow(new RangeError('INVALID_HOLD_INPUT'));
+  });
+
   it('never mutates its inputs', () => {
     const state = Object.freeze({ phase: 'MATCHED', matchingMs: 100, graceMs: 0 } as const);
     const result = Object.freeze({ ...MISS, perFinger: Object.freeze({ ...MISS.perFinger }) });

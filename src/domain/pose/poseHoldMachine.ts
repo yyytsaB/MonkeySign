@@ -40,6 +40,7 @@ function isFullResult(result: unknown): result is PoseScoreResult {
   if (typeof r.passes !== 'boolean' || !inUnit(r.score) || typeof r.perFinger !== 'object' || r.perFinger === null) {
     return false;
   }
+  if (Object.keys(r.perFinger).length !== FINGERS.length) return false;
   const fingers = FINGERS.map((f) => r.perFinger[f]);
   if (!fingers.every(inUnit)) return false;
   const mean = fingers.reduce((sum, v) => sum + v, 0) / fingers.length;
