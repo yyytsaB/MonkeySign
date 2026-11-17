@@ -101,3 +101,60 @@ test.describe('hosted visibility', () => {
     }
   });
 });
+
+test.describe('high contrast theme', () => {
+  const rootTheme = (page: Page) => page.evaluate(() => document.documentElement.dataset.theme);
+
+  test('applies and persists high contrast across reloads', async ({ page }) => {
+    await page.goto('/');
+    const toggle = page.getByRole('button', { name: 'High contrast', exact: true });
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    expect(await rootTheme(page)).toBe('standard');
+
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    expect(await rootTheme(page)).toBe('high-contrast');
+    expect(await page.evaluate(() => localStorage.getItem('handson.theme'))).toBe('high-contrast');
+
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'High contrast', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    expect(await rootTheme(page)).toBe('high-contrast');
+  });
+
+  test('treats an unknown stored value as standard', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('handson.theme', 'neon'));
+    await page.goto('/');
+    expect(await rootTheme(page)).toBe('standard');
+  });
+
+  for (const mode of ['methods throw', 'getter throws'] as const) {
+    test(`still works when storage ${mode}`, async ({ page }) => {
+      const errors: string[] = [];
+      page.on('pageerror', (error) => errors.push(error.message));
+      await page.addInitScript((m) => {
+        if (m === 'getter throws') {
+          Object.defineProperty(window, 'localStorage', {
+            get() {
+              throw new DOMException('denied', 'SecurityError');
+            },
+          });
+        } else {
+          Storage.prototype.getItem = () => {
+            throw new DOMException('denied', 'SecurityError');
+          };
+          Storage.prototype.setItem = () => {
+            throw new DOMException('denied', 'SecurityError');
+          };
+        }
+      }, mode);
+      await page.goto('/');
+
+      expect(await rootTheme(page)).toBe('standard');
+      await page.getByRole('button', { name: 'High contrast', exact: true }).click();
+      expect(await rootTheme(page)).toBe('high-contrast');
+      await page.getByRole('button', { name: 'Open Everyday Greetings', exact: true }).click();
+      await expect(page.getByRole('heading', { level: 2, name: 'Everyday Greetings' })).toBeFocused();
+      expect(errors).toEqual([]);
+    });
+  }
+});
