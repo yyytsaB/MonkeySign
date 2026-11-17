@@ -1,0 +1,103 @@
+import { expect, test, type Page } from '@playwright/test';
+
+const MODULES = ['FSL Alphabet: A–M', 'FSL Alphabet: N–Z', 'Everyday Greetings', 'Common Phrases'];
+const PROTOTYPE_BADGE = 'Prototype reference — pending FSL educator review';
+const SYNTHETIC_NOTICE = 'Synthetic demonstration — not an FSL teaching reference';
+
+// Records any camera request so tests can prove M0 never asks for one.
+async function trackCameraRequests(page: Page) {
+  await page.addInitScript(() => {
+    const w = window as unknown as { __cameraRequests: number };
+    w.__cameraRequests = 0;
+    if (navigator.mediaDevices) {
+      navigator.mediaDevices.getUserMedia = async () => {
+        w.__cameraRequests += 1;
+        throw new DOMException('blocked by test', 'NotAllowedError');
+      };
+    }
+  });
+}
+
+test.describe('FSL module dashboard', () => {
+  test('lists the four FSL modules without requesting a camera', async ({ page }) => {
+    await trackCameraRequests(page);
+    await page.goto('/');
+
+    await expect(page.getByRole('heading', { level: 1, name: 'Learn Filipino Sign Language' })).toBeVisible();
+    await expect(page.getByText('Filipino Sign Language (FSL)', { exact: true })).toBeVisible();
+    for (const title of MODULES) {
+      await expect(page.getByRole('button', { name: `Open ${title}`, exact: true })).toBeVisible();
+    }
+    await expect(page.locator('video, img')).toHaveCount(0);
+    expect(await page.evaluate(() => (window as unknown as { __cameraRequests: number }).__cameraRequests)).toBe(0);
+  });
+
+  test('shows bilingual prototype cards with working captioned media', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Open Everyday Greetings', exact: true }).click();
+
+    await expect(page.getByRole('heading', { level: 2, name: 'Everyday Greetings' })).toBeFocused();
+    await expect(page.getByText('Pang-araw-araw na pagbati', { exact: true })).toBeVisible();
+    const hello = page.getByRole('article', { name: 'HELLO' });
+    await expect(hello.getByText('Kumusta', { exact: true })).toBeVisible();
+    await expect(hello.getByText('Hello', { exact: true })).toBeVisible();
+    await expect(hello.getByText(PROTOTYPE_BADGE, { exact: true })).toBeVisible();
+    await expect(hello.getByText(SYNTHETIC_NOTICE, { exact: true }).first()).toBeVisible();
+    await expect(hello.getByText(/reviewed by/i)).toHaveCount(0);
+
+    const video = hello.locator('video');
+    await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.readyState)).toBeGreaterThanOrEqual(1);
+    await expect
+      .poll(() =>
+        video.evaluate((v: HTMLVideoElement) => {
+          const track = v.textTracks[0];
+          return track ? `${track.mode}:${track.cues?.length ?? 0}` : 'none';
+        }),
+      )
+      .toMatch(/^showing:[1-9]/);
+    await expect(page.getByRole('button', { name: /complete|practice|camera/i })).toHaveCount(0);
+  });
+
+  test('alphabet cards load their illustration', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Open FSL Alphabet: A–M', exact: true }).click();
+    const image = page.getByRole('article', { name: 'A' }).getByRole('img');
+    await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+  });
+
+  test('keyboard users can open a module and return with Escape or Back', async ({ page }) => {
+    await page.goto('/');
+    const open = page.getByRole('button', { name: 'Open Common Phrases', exact: true });
+    await open.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('heading', { level: 2, name: 'Common Phrases' })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(open).toBeFocused();
+
+    await page.keyboard.press('Space');
+    await expect(page.getByRole('heading', { level: 2, name: 'Common Phrases' })).toBeFocused();
+    await page.getByRole('button', { name: 'Back to modules', exact: true }).focus();
+    await page.keyboard.press('Enter');
+    await expect(open).toBeFocused();
+  });
+});
+
+test.describe('hosted visibility', () => {
+  test('prototype cards follow the exact reviewed-only flag', async ({ page }, testInfo) => {
+    const reviewedOnly = testInfo.project.name === 'reviewed-only';
+
+    await page.goto('/');
+    for (const title of MODULES) {
+      await expect(page.getByRole('button', { name: `Open ${title}`, exact: true })).toHaveCount(reviewedOnly ? 0 : 1);
+    }
+
+    await page.goto('/?module=everyday-greetings');
+    if (reviewedOnly) {
+      await expect(page.getByText('Reviewed teaching references are not available yet', { exact: true })).toBeVisible();
+      await expect(page.getByText(PROTOTYPE_BADGE, { exact: true })).toHaveCount(0);
+    } else {
+      await expect(page.getByRole('heading', { level: 2, name: 'Everyday Greetings' })).toBeVisible();
+      await expect(page.getByText(PROTOTYPE_BADGE, { exact: true })).toHaveCount(3);
+    }
+  });
+});
