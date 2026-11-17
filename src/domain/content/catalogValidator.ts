@@ -58,6 +58,97 @@ function validateCredit(issues: Issues, credit: unknown, path: string) {
   }
 }
 
+const isMediaPath = (value: unknown) =>
+  typeof value === 'string' && (/^\/media\/\S+$/.test(value) || isHttps(value));
+
+const isPositiveInteger = (value: unknown) => Number.isInteger(value) && (value as number) > 0;
+
+/** Returns true when at least one fully captioned VIDEO is present. */
+function validateMedia(issues: Issues, media: unknown, path: string): boolean {
+  if (!Array.isArray(media) || media.length === 0) {
+    issues.push({ path, code: Array.isArray(media) || media === undefined ? 'REQUIRED' : 'INVALID_TYPE' });
+    return false;
+  }
+  let captionedVideo = false;
+  media.forEach((item, i) => {
+    const at = `${path}[${i}]`;
+    if (!isRecord(item)) {
+      issues.push({ path: at, code: 'INVALID_TYPE' });
+      return;
+    }
+    if (item.type !== 'ILLUSTRATION' && item.type !== 'VIDEO') {
+      issues.push({ path: `${at}.type`, code: 'INVALID_VALUE' });
+      return;
+    }
+    if (!isMediaPath(item.src)) issues.push({ path: `${at}.src`, code: item.src === undefined ? 'REQUIRED' : 'INVALID_VALUE' });
+    requireString(issues, item.description, `${at}.description`);
+    if (item.type !== 'VIDEO') return;
+    const captions = item.captions;
+    if (!isRecord(captions)) {
+      issues.push({ path: `${at}.captions`, code: 'MISSING_CAPTIONS' });
+      return;
+    }
+    const before = issues.length;
+    if (!isMediaPath(captions.src)) issues.push({ path: `${at}.captions.src`, code: 'INVALID_VALUE' });
+    if (captions.language !== 'fil' && captions.language !== 'en') {
+      issues.push({ path: `${at}.captions.language`, code: 'INVALID_VALUE' });
+    }
+    if (issues.length === before) captionedVideo = true;
+  });
+  return captionedVideo;
+}
+
+function validateFrame(issues: Issues, frame: unknown, path: string) {
+  if (!isRecord(frame)) {
+    issues.push({ path, code: frame === undefined ? 'REQUIRED' : 'INVALID_TYPE' });
+    return;
+  }
+  const points = frame.landmarks;
+  if (!Array.isArray(points) || points.length !== 21) {
+    issues.push({ path: `${path}.landmarks`, code: Array.isArray(points) ? 'INVALID_VALUE' : 'INVALID_TYPE' });
+  } else {
+    points.forEach((point, i) => {
+      const at = `${path}.landmarks[${i}]`;
+      if (!isRecord(point)) {
+        issues.push({ path: at, code: 'INVALID_TYPE' });
+        return;
+      }
+      for (const axis of ['x', 'y', 'z'] as const) {
+        if (!Number.isFinite(point[axis])) issues.push({ path: `${at}.${axis}`, code: 'INVALID_VALUE' });
+      }
+    });
+  }
+  if (!isPositiveInteger(frame.width)) issues.push({ path: `${path}.width`, code: 'INVALID_VALUE' });
+  if (!isPositiveInteger(frame.height)) issues.push({ path: `${path}.height`, code: 'INVALID_VALUE' });
+}
+
+function validatePose(issues: Issues, pose: unknown, path: string) {
+  if (!isRecord(pose)) {
+    issues.push({ path, code: 'INVALID_TYPE' });
+    return;
+  }
+  validateFrame(issues, pose.frame, `${path}.frame`);
+  if (pose.handedness !== 'RIGHT' && pose.handedness !== 'LEFT') {
+    issues.push({ path: `${path}.handedness`, code: 'INVALID_VALUE' });
+  }
+}
+
+function validateScoring(issues: Issues, sign: Rec, path: string, hasCaptionedVideo: boolean) {
+  const target = `${path}.targetPose`;
+  switch (sign.scoringMode) {
+    case 'STATIC_POSE':
+      if (sign.targetPose === undefined) issues.push({ path: target, code: 'MISSING_TARGET_POSE' });
+      else validatePose(issues, sign.targetPose, target);
+      break;
+    case 'SELF_CHECK_VIDEO':
+      if (sign.targetPose !== undefined) issues.push({ path: target, code: 'UNEXPECTED_TARGET_POSE' });
+      if (!hasCaptionedVideo) issues.push({ path: `${path}.referenceMedia`, code: 'MISSING_CAPTIONS' });
+      break;
+    default:
+      issues.push({ path: `${path}.scoringMode`, code: sign.scoringMode === undefined ? 'REQUIRED' : 'INVALID_VALUE' });
+  }
+}
+
 interface Seen {
   ids: Set<string>;
   slugs: Set<string>;
@@ -83,6 +174,8 @@ function validateSign(issues: Issues, sign: unknown, path: string, seen: Seen) {
     issues.push({ path: `${path}.fslUsageNote`, code: sign.fslUsageNote === undefined ? 'REQUIRED' : 'INVALID_TYPE' });
   }
   validateCredit(issues, sign.creditSource, `${path}.creditSource`);
+  const hasCaptionedVideo = validateMedia(issues, sign.referenceMedia, `${path}.referenceMedia`);
+  validateScoring(issues, sign, path, hasCaptionedVideo);
 }
 
 function validateModule(issues: Issues, mod: unknown, path: string, moduleSlugs: Set<string>, seen: Seen) {
