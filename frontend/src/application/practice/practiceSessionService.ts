@@ -4,7 +4,7 @@ import { advanceMotionState, INITIAL_MOTION_STATE, type MotionMachineState } fro
 import { advanceHoldState, INITIAL_HOLD_STATE, type HoldConfig, type HoldMachineState } from '../../domain/pose/poseHoldMachine';
 import { normalizeLandmarks, scorePoseSimilarity, type NormalizedPose } from '../../domain/pose/poseMath';
 import type { CatalogQueryPort } from '../../ports/inbound/catalogQueryPort';
-import type { PracticeSessionPort, PracticeSnapshot } from '../../ports/inbound/practiceSessionPort';
+import type { FallbackReason, PracticeSessionPort, PracticeSnapshot } from '../../ports/inbound/practiceSessionPort';
 import type { HandTrackerPort, PracticeObservation } from '../../ports/outbound/handTrackerPort';
 
 /** Approved F2 hold defaults. */
@@ -57,6 +57,10 @@ export function createPracticeSessionService(
     const targetMotion = sign?.targetMotion;
     if (current().mode === 'MOTION' && targetMotion) {
       motion = advanceMotionState(motion, live?.pose ?? null, live?.frame ?? null, live?.handedness ?? null, deltaMs, targetMotion);
+      if (motion.fallbackToStatic) {
+        update({ failedMotionAttempts: motion.failedAttempts });
+        return fallBackToStatic('THREE_STRIKES');
+      }
       return update({
         phase: motion.phase,
         handMismatch,
@@ -67,6 +71,13 @@ export function createPracticeSessionService(
     const result = live && targetPose ? scorePoseSimilarity(live.pose, targetPose) : null;
     hold = advanceHoldState(hold, result, deltaMs, HOLD_CONFIG);
     return update({ phase: hold.phase, handMismatch, completed: hold.phase === 'COMPLETED' });
+  }
+
+  /** Tier 2: the camera keeps running; static timing starts fresh against targetPose. */
+  function fallBackToStatic(fallbackReason: FallbackReason): PracticeSnapshot {
+    hold = INITIAL_HOLD_STATE;
+    lastTimestampMs = null;
+    return update({ mode: 'STATIC_FALLBACK', fallbackReason, phase: hold.phase, completed: false });
   }
 
   /** Fresh hold, motion and timing baseline for a new attempt, hand, or tier. */
@@ -98,6 +109,10 @@ export function createPracticeSessionService(
     setPracticeHand(practiceHand) {
       resetAttempt();
       return update({ practiceHand, phase: 'IDLE', handMismatch: false, failedMotionAttempts: 0, completed: false });
+    },
+    useStaticFallback() {
+      if (current().mode !== 'MOTION') throw new Error('NOT_IN_MOTION');
+      return fallBackToStatic('MANUAL_TOGGLE');
     },
     switchToSelfCheck: () => update({ mode: 'SELF_CHECK', camera: 'STOPPED', selfRating: null, completed: false }),
     rateSelfCheck(rating) {

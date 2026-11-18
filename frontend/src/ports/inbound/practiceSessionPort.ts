@@ -35,6 +35,8 @@ export interface PracticeSessionPort {
   sampleFrame(nowMs: number): PracticeSnapshot;
   /** Changes the intended hand and resets the attempt. */
   setPracticeHand(hand: HandednessMode): PracticeSnapshot;
+  /** MANUAL_TOGGLE: static pose fallback with the camera kept running. */
+  useStaticFallback(): PracticeSnapshot;
   switchToSelfCheck(): PracticeSnapshot;
   rateSelfCheck(rating: SelfRating): PracticeSnapshot;
   retry(): PracticeSnapshot;
