@@ -80,6 +80,7 @@ describe('PracticeSessionPort — opening and camera-free self-check', () => {
       failedMotionAttempts: 0,
       selfRating: null,
       completed: false,
+      latestFrame: null,
     });
   });
 
@@ -273,5 +274,25 @@ describe('PracticeSessionPort — tracker ownership', () => {
     queue.push(seen(1000), seen(1150, moved(frame, PALM / 2)), seen(1300, moved(frame, PALM)));
     expect(drain(practice, queue)).toMatchObject({ mode: 'MOTION', completed: true });
     expect(calls).toEqual({ start: 1, dispose: 0 });
+  });
+});
+
+describe('PracticeSessionPort — camera start and guide data', () => {
+  it('reports a tracker that cannot start as a failed camera, with self-check still available', async () => {
+    const practice = createPracticeSessionService(catalog(), () => {
+      throw new Error('UNSUPPORTED');
+    });
+    practice.open('static-a');
+    expect(await practice.enableCamera()).toMatchObject({ camera: 'FAILED' });
+    expect(practice.switchToSelfCheck()).toMatchObject({ mode: 'SELF_CHECK' });
+  });
+
+  it('exposes the latest observed frame for the guide canvas only', async () => {
+    const { tracker, queue } = fakeTracker([seen(0), seen(80, null)]);
+    const practice = createPracticeSessionService(catalog(), () => tracker);
+    expect(practice.open('static-a')).toMatchObject({ latestFrame: null });
+    await practice.enableCamera();
+    expect(practice.sampleFrame(0)).toMatchObject({ latestFrame: frame });
+    expect(drain(practice, queue)).toMatchObject({ latestFrame: null });
   });
 });
