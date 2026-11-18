@@ -77,6 +77,7 @@ describe('PracticeSessionPort — opening and camera-free self-check', () => {
       phase: 'IDLE',
       practiceHand: 'RIGHT',
       handMismatch: false,
+      failedMotionAttempts: 0,
       selfRating: null,
       completed: false,
     });
@@ -156,5 +157,62 @@ describe('PracticeSessionPort — static guards and handedness', () => {
     await practice.enableCamera();
     expect(practice.setPracticeHand('LEFT')).toMatchObject({ practiceHand: 'LEFT', phase: 'IDLE' });
     expect(drain(practice, queue)).toMatchObject({ handMismatch: false, phase: 'COMPLETED', completed: true });
+  });
+});
+
+// SYNTHETIC_TEST_ONLY: a motion item (wrist moves one palm length to the learner's right) not in the shipped catalog.
+const PALM = 0.075; // palm length of the framed fixture in image-width units
+const moved = (f: RawLandmarkFrame, dx: number) => mapFrame(f, (p) => ({ ...p, x: p.x + dx }));
+const motionSign = (targetMotion: object | null) => ({
+  ...base('motion-a'),
+  scoringMode: 'MOTION_SEQUENCE',
+  targetPose: { handedness: 'RIGHT', frame },
+  targetMotion,
+});
+const TARGET_MOTION = {
+  startPose: { handedness: 'RIGHT', frame },
+  endPose: { handedness: 'RIGHT', frame },
+  trackedPointIndex: 0,
+  expectedDisplacement: { dx: 1, dy: 0, dz: 0 },
+  minDisplacementPalmUnits: 0.8,
+  directionToleranceCosine: 0.9,
+  minDurationMs: 250,
+  maxDurationMs: 1500,
+};
+async function motionPractice(observations: (PracticeObservation | null)[], targetMotion: object | null = TARGET_MOTION) {
+  const fake = fakeTracker(observations);
+  const practice = createPracticeSessionService(catalog([motionSign(targetMotion)]), () => fake.tracker);
+  practice.open('motion-a');
+  await practice.enableCamera();
+  return { practice, ...fake };
+}
+
+describe('PracticeSessionPort — Tier 1 motion verification', () => {
+  it('completes start pose -> trajectory -> end pose within the duration window', async () => {
+    const { practice, queue } = await motionPractice([seen(0), seen(150, moved(frame, PALM / 2))]);
+    expect(drain(practice, queue)).toMatchObject({ mode: 'MOTION', phase: 'TRACKING_MOTION', completed: false });
+    queue.push(seen(300, moved(frame, PALM)));
+    expect(practice.sampleFrame(0)).toMatchObject({ mode: 'MOTION', phase: 'COMPLETED', completed: true });
+  });
+
+  it('completes the mirrored LEFT motion once LEFT is selected', async () => {
+    const left = mirrored(frame);
+    const { practice, queue } = await motionPractice([
+      seen(0, left, 'LEFT'),
+      seen(150, moved(left, -PALM / 2), 'LEFT'),
+      seen(300, moved(left, -PALM), 'LEFT'),
+    ]);
+    practice.setPracticeHand('LEFT');
+    expect(drain(practice, queue)).toMatchObject({ mode: 'MOTION', phase: 'COMPLETED', completed: true });
+  });
+
+  it('tolerates a brief hand loss inside the loss grace without counting a strike', async () => {
+    const { practice, queue } = await motionPractice([
+      seen(0),
+      seen(100, null),
+      seen(200, moved(frame, PALM / 2)),
+      seen(300, moved(frame, PALM)),
+    ]);
+    expect(drain(practice, queue)).toMatchObject({ failedMotionAttempts: 0, phase: 'COMPLETED', completed: true });
   });
 });
