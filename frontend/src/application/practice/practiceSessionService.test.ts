@@ -76,6 +76,7 @@ describe('PracticeSessionPort — opening and camera-free self-check', () => {
       cameraEligible: true,
       phase: 'IDLE',
       practiceHand: 'RIGHT',
+      handMismatch: false,
       selfRating: null,
       completed: false,
     });
@@ -123,5 +124,37 @@ describe('PracticeSessionPort — static camera practice through the M1 pipeline
     expect(drain(practice, queue)).toMatchObject({ phase: 'MATCHED', completed: false });
     queue.push(seen(400));
     expect(practice.sampleFrame(0)).toMatchObject({ phase: 'COMPLETED', completed: true, mode: 'STATIC_FALLBACK' });
+  });
+});
+
+describe('PracticeSessionPort — static guards and handedness', () => {
+  // Thumb turned to point down: the other four fingers still match, so the mean stays high.
+  const wrongThumb = mapFrame(frame, (p, i) =>
+    i >= 1 && i <= 4 ? { x: frame.landmarks[0].x, y: frame.landmarks[0].y + i * 0.045, z: 0 } : p,
+  );
+
+  it('never completes a wrong thumb even when the average score is high', async () => {
+    const { tracker, queue } = fakeTracker(STATIC_TIMES.map((t) => seen(t, wrongThumb)));
+    const practice = createPracticeSessionService(catalog(), () => tracker);
+    practice.open('static-a');
+    await practice.enableCamera();
+    expect(drain(practice, queue)).toMatchObject({ phase: 'ALIGNING', completed: false });
+  });
+
+  it('does not score a reflected LEFT hand while RIGHT is selected', async () => {
+    const { tracker, queue } = fakeTracker(STATIC_TIMES.map((t) => seen(t, mirrored(frame), 'LEFT')));
+    const practice = createPracticeSessionService(catalog(), () => tracker);
+    practice.open('static-a');
+    await practice.enableCamera();
+    expect(drain(practice, queue)).toMatchObject({ handMismatch: true, completed: false });
+  });
+
+  it('completes the reflected LEFT sequence once LEFT is selected', async () => {
+    const { tracker, queue } = fakeTracker(STATIC_TIMES.map((t) => seen(t, mirrored(frame), 'LEFT')));
+    const practice = createPracticeSessionService(catalog(), () => tracker);
+    practice.open('static-a');
+    await practice.enableCamera();
+    expect(practice.setPracticeHand('LEFT')).toMatchObject({ practiceHand: 'LEFT', phase: 'IDLE' });
+    expect(drain(practice, queue)).toMatchObject({ handMismatch: false, phase: 'COMPLETED', completed: true });
   });
 });
