@@ -23,3 +23,8 @@
   outline: 3px solid currentColor;
   outline-offset: 3px;
 }
+
+/* Functional: the guide behaves like a mirror; scoring and drawing math stay unmirrored. */
+.mirrored-preview {
+  transform: scaleX(-1);
+}
