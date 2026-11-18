@@ -254,3 +254,24 @@ describe('PracticeSessionPort — Tier 2 static pose fallback', () => {
     expect(calls).toEqual({ start: 1, dispose: 0 });
   });
 });
+
+describe('PracticeSessionPort — tracker ownership', () => {
+  it('disposes the tracker when switching to self-check and when closing', async () => {
+    const first = await motionPractice([]);
+    first.practice.switchToSelfCheck();
+    expect(first.calls.dispose).toBe(1);
+    const second = await motionPractice([]);
+    second.practice.close();
+    expect(second.calls.dispose).toBe(1);
+  });
+
+  it('retries with the camera still running and Tier 1 motion restored', async () => {
+    const { practice, queue, calls } = await motionPractice([seen(0)]);
+    drain(practice, queue);
+    practice.useStaticFallback();
+    expect(practice.retry()).toMatchObject({ mode: 'MOTION', fallbackReason: 'NONE', camera: 'RUNNING', phase: 'IDLE' });
+    queue.push(seen(1000), seen(1150, moved(frame, PALM / 2)), seen(1300, moved(frame, PALM)));
+    expect(drain(practice, queue)).toMatchObject({ mode: 'MOTION', completed: true });
+    expect(calls).toEqual({ start: 1, dispose: 0 });
+  });
+});
