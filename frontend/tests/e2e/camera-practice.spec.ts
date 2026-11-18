@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 
 const PROTOTYPE_BADGE = 'Prototype reference — pending FSL educator review';
 const NOTICE_EN = /Camera runs only in this browser\. No camera video or images are recorded, saved, or uploaded\./;
@@ -95,5 +96,95 @@ test.describe('camera practice entry and camera-free self-check', () => {
     await expect(page.getByText('This sign is not available for practice.', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Back to references', exact: true }).click();
     await expect(page.getByRole('heading', { level: 2, name: 'FSL Alphabet: A–M' })).toBeFocused();
+  });
+});
+
+// SYNTHETIC_TEST_ONLY: Letter A's actual prototype reference, shrunk into the middle of the image so it is READY.
+type Point = { x: number; y: number; z: number };
+type Frame = { width: number; height: number; landmarks: Point[] };
+const letterA: Frame = JSON.parse(readFileSync(new URL('../../src/content/fsl.json', import.meta.url), 'utf8')).modules[0].signs[0]
+  .targetPose.frame;
+const framed = (f: Frame, map: (p: Point, i: number) => Point = (p) => p): Frame => ({
+  ...f,
+  landmarks: f.landmarks.map((p, i) => map({ x: 0.5 + (p.x - 0.5) * 0.6, y: 0.5 + (p.y - 0.5) * 0.6, z: p.z }, i)),
+});
+const reflected = (p: Point) => ({ ...p, x: 1 - p.x });
+const observations = (count: number, frame: Frame, handedness = 'RIGHT') =>
+  [0, 80, 160, 240, 320, 400].slice(0, count).map((timestampMs) => ({
+    timestampMs,
+    inferenceMs: 20,
+    frame,
+    handedness,
+    luminance: { meanLuminance: 0.6 },
+  }));
+const PROTOTYPE_MATCH = 'Prototype match complete — not a verified FSL result';
+
+async function injectAndOpen(page: Page, records: unknown[]) {
+  await page.addInitScript((r) => {
+    (window as unknown as { __HANDSON_TEST_LANDMARKS__: unknown }).__HANDSON_TEST_LANDMARKS__ = r;
+    // Records whether each stroke on the guide canvas was dashed (target) or solid (live hand).
+    const w = window as unknown as { __strokes: string[] };
+    w.__strokes = [];
+    const stroke: (this: CanvasRenderingContext2D, path?: Path2D) => void = CanvasRenderingContext2D.prototype.stroke;
+    CanvasRenderingContext2D.prototype.stroke = function (this: CanvasRenderingContext2D, path?: Path2D) {
+      w.__strokes.push(this.getLineDash().length ? 'dashed' : 'solid');
+      return path ? stroke.call(this, path) : stroke.call(this);
+    };
+  }, records);
+  await page.goto('/?module=alphabet-a-m&practice=alphabet-a');
+}
+const injectionDrained = (page: Page) =>
+  page.waitForFunction(() => (window as unknown as { __HANDSON_TEST_LANDMARKS__: unknown[] }).__HANDSON_TEST_LANDMARKS__.length === 0);
+
+test.describe('static camera practice through the injected fixture tracker', () => {
+  test('six framed correct observations complete a prototype match with a target and live guide', async ({ page }) => {
+    await watchSideEffects(page);
+    await injectAndOpen(page, observations(6, framed(letterA)));
+    await page.getByRole('button', { name: 'Enable camera', exact: true }).click();
+
+    await expect(page.getByRole('status')).toHaveText(PROTOTYPE_MATCH);
+    await expect(page.getByText('Phase: COMPLETED', { exact: true })).toBeVisible();
+    await expect(page.getByRole('img', { name: 'Target and live hand guide' })).toBeVisible();
+    const strokes = await page.evaluate(() => (window as unknown as { __strokes: string[] }).__strokes);
+    expect(strokes).toContain('dashed');
+    expect(strokes).toContain('solid');
+    await expect(page.getByRole('button', { name: 'Switch to Self-Check Mode (No Camera)', exact: true })).toBeVisible();
+    expect(await sideEffects(page)).toEqual({ camera: 0, storage: [] });
+  });
+
+  test('five observations reach MATCHED without completing', async ({ page }) => {
+    await injectAndOpen(page, observations(5, framed(letterA)));
+    await page.getByRole('button', { name: 'Enable camera', exact: true }).click();
+    await injectionDrained(page);
+    await expect(page.getByText('Phase: MATCHED', { exact: true })).toBeVisible();
+    await expect(page.getByText(PROTOTYPE_MATCH)).toHaveCount(0);
+  });
+
+  test('a wrong thumb never completes', async ({ page }) => {
+    const wrist = framed(letterA).landmarks[0];
+    const wrongThumb = framed(letterA, (p, i) => (i >= 1 && i <= 4 ? { x: wrist.x, y: wrist.y + i * 0.045, z: 0 } : p));
+    await injectAndOpen(page, observations(6, wrongThumb));
+    await page.getByRole('button', { name: 'Enable camera', exact: true }).click();
+    await injectionDrained(page);
+    await expect(page.getByText('Phase: ALIGNING', { exact: true })).toBeVisible();
+    await expect(page.getByText(PROTOTYPE_MATCH)).toHaveCount(0);
+  });
+
+  test('a reflected LEFT hand is refused with RIGHT selected', async ({ page }) => {
+    await injectAndOpen(page, observations(6, framed(letterA, reflected), 'LEFT'));
+    await page.getByRole('button', { name: 'Enable camera', exact: true }).click();
+    await expect(page.getByRole('status')).toHaveText('Use the selected hand or change the practice hand');
+    await injectionDrained(page);
+    await expect(page.getByText(PROTOTYPE_MATCH)).toHaveCount(0);
+  });
+
+  test('a reflected LEFT hand completes with Practice with left hand pressed', async ({ page }) => {
+    await injectAndOpen(page, observations(6, framed(letterA, reflected), 'LEFT'));
+    const leftHand = page.getByRole('button', { name: 'Practice with left hand', exact: true });
+    await expect(leftHand).toHaveAttribute('aria-pressed', 'false');
+    await leftHand.click();
+    await expect(leftHand).toHaveAttribute('aria-pressed', 'true');
+    await page.getByRole('button', { name: 'Enable camera', exact: true }).click();
+    await expect(page.getByRole('status')).toHaveText(PROTOTYPE_MATCH);
   });
 });
