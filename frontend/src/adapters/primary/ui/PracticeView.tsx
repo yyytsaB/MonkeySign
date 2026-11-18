@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FslSignItem } from '../../../domain/content/catalog.types';
 import type { PracticeSessionPort, PracticeSnapshot, SelfRating } from '../../../ports/inbound/practiceSessionPort';
+import { drawGhostHand, GhostHandCanvas } from './GhostHandCanvas';
 import { SignCard } from './SignReference';
 
 export interface PracticeViewProps {
@@ -17,10 +18,41 @@ const NOTICE_FIL =
 const NON_MANUAL_NOTE =
   'This sign relies on facial expressions and other non-manual grammar, which are not automatically scored. Compare yourself with the captioned reference instead.';
 const SELF_CHECK_DONE = 'Self-check attempt complete — self-reported';
+const PROTOTYPE_MATCH = 'Prototype match complete — not a verified FSL result';
+const EXPERIMENTAL_MATCH = 'Experimental pose match complete';
+const FALLBACK_NOTICE: Record<PracticeSnapshot['fallbackReason'], string> = {
+  NONE: '',
+  THREE_STRIKES: 'Motion verification switched to Static Pose Fallback after 3 attempts.',
+  UNCALIBRATED_MOTION: 'Motion for this sign is not calibrated yet, so Static Pose Fallback is active.',
+  SLOW_DEVICE: '',
+  MANUAL_TOGGLE: 'Static Pose Fallback is active.',
+};
+
+/** One written status line: completion first, then what the learner should change. */
+function statusText(snapshot: PracticeSnapshot | undefined, sign: FslSignItem): string {
+  if (!snapshot) return '';
+  if (snapshot.completed) {
+    if (snapshot.mode === 'SELF_CHECK') return SELF_CHECK_DONE;
+    return sign.creditSource.verificationStatus === 'PROTOTYPE_SEED' ? PROTOTYPE_MATCH : EXPERIMENTAL_MATCH;
+  }
+  if (snapshot.mode === 'SELF_CHECK') return '';
+  if (snapshot.camera === 'FAILED') return 'The camera could not start. Try again or switch to Self-Check Mode.';
+  if (snapshot.handMismatch) return 'Use the selected hand or change the practice hand';
+  return FALLBACK_NOTICE[snapshot.fallbackReason];
+}
+
+const modeLabel = (s: PracticeSnapshot) =>
+  s.mode === 'MOTION' ? 'Motion Verification' : s.fallbackReason === 'NONE' ? 'Static Pose' : 'Static Pose Fallback';
+
+/** Fields whose change is worth a React render; everything else stays in the loop. */
+const VISIBLE_FIELDS = ['mode', 'fallbackReason', 'camera', 'phase', 'practiceHand', 'handMismatch', 'completed'] as const;
+const sameVisible = (a: PracticeSnapshot, b: PracticeSnapshot) => VISIBLE_FIELDS.every((k) => a[k] === b[k]);
 
 export default function PracticeView({ practice, sign, onBack }: PracticeViewProps) {
   const heading = useRef<HTMLHeadingElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
   const [snapshot, setSnapshot] = useState<PracticeSnapshot | undefined>();
+  const running = snapshot?.camera === 'RUNNING';
 
   // One attempt per mounted sign; closing on unmount also survives StrictMode's double mount.
   useEffect(() => {
@@ -30,9 +62,26 @@ export default function PracticeView({ practice, sign, onBack }: PracticeViewPro
 
   useEffect(() => heading.current?.focus(), []);
 
+  // One rAF loop while the camera runs: sample, draw, and re-render only on visible changes.
+  useEffect(() => {
+    if (!running || !sign) return;
+    let frameId = 0;
+    const loop = (now: number) => {
+      const next = practice.sampleFrame(now);
+      if (canvas.current) drawGhostHand(canvas.current, next, sign);
+      setSnapshot((shown) => (shown && sameVisible(shown, next) ? shown : next));
+      frameId = requestAnimationFrame(loop);
+    };
+    frameId = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(frameId);
+  }, [running, practice, sign]);
+
   const switchToSelfCheck = () => setSnapshot(practice.switchToSelfCheck());
   const rate = (rating: SelfRating) => setSnapshot(practice.rateSelfCheck(rating));
   const retry = () => setSnapshot(practice.retry());
+  const enableCamera = async () => setSnapshot(await practice.enableCamera());
+  const toggleLeftHand = () => setSnapshot(practice.setPracticeHand(snapshot?.practiceHand === 'LEFT' ? 'RIGHT' : 'LEFT'));
+  const useStaticFallback = () => setSnapshot(practice.useStaticFallback());
 
   if (!sign) {
     return (
@@ -63,9 +112,35 @@ export default function PracticeView({ practice, sign, onBack }: PracticeViewPro
           <h3>Minor &amp; Guardian Privacy Notice</h3>
           <p>{NOTICE_EN}</p>
           <p lang="fil">{NOTICE_FIL}</p>
+          {!running && (
+            <button type="button" onClick={enableCamera}>
+              Enable camera
+            </button>
+          )}{' '}
           <button type="button" onClick={switchToSelfCheck}>
             Switch to Self-Check Mode (No Camera)
+          </button>{' '}
+          <button type="button" aria-pressed={snapshot.practiceHand === 'LEFT'} onClick={toggleLeftHand}>
+            Practice with left hand
           </button>
+          {running && (
+            <>
+              <h3>{modeLabel(snapshot)}</h3>
+              <p>Phase: {snapshot.phase}</p>
+              {snapshot.mode === 'MOTION' && (
+                <button type="button" onClick={useStaticFallback}>
+                  Use Static Pose Fallback
+                </button>
+              )}
+              {snapshot.completed && (
+                <button type="button" onClick={retry}>
+                  Retry
+                </button>
+              )}
+              <p>Guide: dashed line is the target hand, solid line is your hand.</p>
+              <GhostHandCanvas ref={canvas} />
+            </>
+          )}
         </>
       )}
 
@@ -90,7 +165,7 @@ export default function PracticeView({ practice, sign, onBack }: PracticeViewPro
           )}
         </>
       )}
-      <p role="status">{snapshot?.completed ? SELF_CHECK_DONE : ''}</p>
+      <p role="status">{statusText(snapshot, sign)}</p>
 
       <SignCard sign={sign} />
     </section>
