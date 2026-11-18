@@ -20,6 +20,7 @@ export interface PracticeSnapshot {
   practiceHand: HandednessMode;
   /** A hand was seen, but not the selected one. */
   handMismatch: boolean;
+  failedMotionAttempts: number;
   selfRating: SelfRating | null;
   completed: boolean;
 }
