@@ -11,7 +11,9 @@ import './styles.css';
 const catalog = createCatalogService(createJsonCatalogRepository(), {
   reviewedOnly: import.meta.env.VITE_REVIEWED_ONLY === 'true',
 });
-const practice = createPracticeSessionService(catalog);
+const practice = createPracticeSessionService(catalog, () => {
+  throw new Error('UNSUPPORTED');
+});
 const params = new URLSearchParams(window.location.search);
 const initialModuleSlug = params.get('module') ?? undefined;
 const initialPracticeId = params.get('practice') ?? undefined;

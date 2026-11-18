@@ -1,3 +1,7 @@
+import type { HandednessMode } from '../../domain/content/catalog.types';
+import type { GhostHandState } from '../../domain/pose/poseHoldMachine';
+import type { MotionPhase } from '../../domain/pose/motionScorer';
+
 export type ActiveVerificationMode = 'MOTION' | 'STATIC_FALLBACK' | 'SELF_CHECK';
 export type FallbackReason = 'NONE' | 'UNCALIBRATED_MOTION' | 'THREE_STRIKES' | 'SLOW_DEVICE' | 'MANUAL_TOGGLE';
 export type CameraStatus = 'NOTICE' | 'STARTING' | 'RUNNING' | 'FAILED' | 'STOPPED';
@@ -11,6 +15,9 @@ export interface PracticeSnapshot {
   camera: CameraStatus;
   /** True when the sign can be practiced with a camera at all (not SELF_CHECK_VIDEO). */
   cameraEligible: boolean;
+  /** Hold phase in static modes, motion phase in MOTION. */
+  phase: GhostHandState | MotionPhase;
+  practiceHand: HandednessMode;
   selfRating: SelfRating | null;
   completed: boolean;
 }
@@ -19,6 +26,10 @@ export interface PracticeSnapshot {
 export interface PracticeSessionPort {
   /** Starts a fresh attempt; undefined when the sign is unknown or filtered out (reviewed-only). */
   open(signId: string): PracticeSnapshot | undefined;
+  /** Explicit learner click only; starts the hand tracker. */
+  enableCamera(): Promise<PracticeSnapshot>;
+  /** Called by the UI loop: pulls at most one new observation from the tracker and scores it. */
+  sampleFrame(nowMs: number): PracticeSnapshot;
   switchToSelfCheck(): PracticeSnapshot;
   rateSelfCheck(rating: SelfRating): PracticeSnapshot;
   retry(): PracticeSnapshot;
