@@ -80,6 +80,11 @@ export function createPracticeSessionService(
     return update({ mode: 'STATIC_FALLBACK', fallbackReason, phase: hold.phase, completed: false });
   }
 
+  function disposeTracker() {
+    tracker?.dispose();
+    tracker = null;
+  }
+
   /** Fresh hold, motion and timing baseline for a new attempt, hand, or tier. */
   function resetAttempt() {
     hold = INITIAL_HOLD_STATE;
@@ -114,17 +119,23 @@ export function createPracticeSessionService(
       if (current().mode !== 'MOTION') throw new Error('NOT_IN_MOTION');
       return fallBackToStatic('MANUAL_TOGGLE');
     },
-    switchToSelfCheck: () => update({ mode: 'SELF_CHECK', camera: 'STOPPED', selfRating: null, completed: false }),
+    switchToSelfCheck() {
+      disposeTracker();
+      return update({ mode: 'SELF_CHECK', camera: 'STOPPED', selfRating: null, completed: false });
+    },
     rateSelfCheck(rating) {
       if (current().mode !== 'SELF_CHECK') throw new Error('NOT_IN_SELF_CHECK');
       return update({ selfRating: rating, completed: true });
     },
     retry() {
       // A self-check attempt stays camera-free; any other attempt restarts at its initial tier.
-      if (current().mode === 'SELF_CHECK') return update({ selfRating: null, completed: false });
-      return (snapshot = initialSnapshot(sign as FslSignItem));
+      const { mode, camera, practiceHand } = current();
+      if (mode === 'SELF_CHECK') return update({ selfRating: null, completed: false });
+      resetAttempt();
+      return (snapshot = { ...initialSnapshot(sign as FslSignItem), camera, practiceHand });
     },
     close() {
+      disposeTracker();
       sign = undefined;
       snapshot = undefined;
     },
