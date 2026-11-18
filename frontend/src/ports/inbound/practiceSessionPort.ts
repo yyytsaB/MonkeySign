@@ -18,6 +18,8 @@ export interface PracticeSnapshot {
   /** Hold phase in static modes, motion phase in MOTION. */
   phase: GhostHandState | MotionPhase;
   practiceHand: HandednessMode;
+  /** A hand was seen, but not the selected one. */
+  handMismatch: boolean;
   selfRating: SelfRating | null;
   completed: boolean;
 }
@@ -30,6 +32,8 @@ export interface PracticeSessionPort {
   enableCamera(): Promise<PracticeSnapshot>;
   /** Called by the UI loop: pulls at most one new observation from the tracker and scores it. */
   sampleFrame(nowMs: number): PracticeSnapshot;
+  /** Changes the intended hand and resets the attempt. */
+  setPracticeHand(hand: HandednessMode): PracticeSnapshot;
   switchToSelfCheck(): PracticeSnapshot;
   rateSelfCheck(rating: SelfRating): PracticeSnapshot;
   retry(): PracticeSnapshot;

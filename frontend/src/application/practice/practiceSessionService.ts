@@ -11,7 +11,7 @@ const HOLD_CONFIG: HoldConfig = { passThreshold: 0.85, minimumFingerAgreement: 0
 
 /** Tier chosen when an attempt starts: motion if calibrated, else static, else self-check. */
 function initialSnapshot(sign: FslSignItem): PracticeSnapshot {
-  const common = { signId: sign.id, phase: 'IDLE', practiceHand: 'RIGHT', selfRating: null, completed: false } as const;
+  const common = { signId: sign.id, phase: 'IDLE', practiceHand: 'RIGHT', handMismatch: false, selfRating: null, completed: false } as const;
   switch (sign.scoringMode) {
     case 'SELF_CHECK_VIDEO':
       return { ...common, mode: 'SELF_CHECK', fallbackReason: 'NONE', camera: 'STOPPED', cameraEligible: false };
@@ -44,14 +44,15 @@ export function createPracticeSessionService(
   /** Static tiers: a READY frame of the selected hand is scored against targetPose, anything else is null. */
   function scoreStatic(o: PracticeObservation): PracticeSnapshot {
     const quality = evaluateFrameQuality(o.luminance, o.frame);
+    const handMismatch = o.frame !== null && o.handedness !== current().practiceHand;
     const result =
-      quality.canScore && o.frame && targetPose && o.handedness === current().practiceHand
+      quality.canScore && !handMismatch && o.frame && o.handedness && targetPose
         ? scorePoseSimilarity(normalizeLandmarks(o.frame, o.handedness), targetPose)
         : null;
     const deltaMs = lastTimestampMs === null ? 0 : o.timestampMs - lastTimestampMs;
     lastTimestampMs = o.timestampMs;
     hold = advanceHoldState(hold, result, deltaMs, HOLD_CONFIG);
-    return update({ phase: hold.phase, completed: hold.phase === 'COMPLETED' });
+    return update({ phase: hold.phase, handMismatch, completed: hold.phase === 'COMPLETED' });
   }
 
   return {
@@ -73,6 +74,11 @@ export function createPracticeSessionService(
     sampleFrame(nowMs) {
       const observation = tracker?.sampleFrame(nowMs) ?? null;
       return observation ? scoreStatic(observation) : current();
+    },
+    setPracticeHand(practiceHand) {
+      hold = INITIAL_HOLD_STATE;
+      lastTimestampMs = null;
+      return update({ practiceHand, phase: hold.phase, handMismatch: false, completed: false });
     },
     switchToSelfCheck: () => update({ mode: 'SELF_CHECK', camera: 'STOPPED', selfRating: null, completed: false }),
     rateSelfCheck(rating) {
