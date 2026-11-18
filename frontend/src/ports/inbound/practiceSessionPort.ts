@@ -1,4 +1,4 @@
-import type { HandednessMode } from '../../domain/content/catalog.types';
+import type { HandednessMode, RawLandmarkFrame } from '../../domain/content/catalog.types';
 import type { GhostHandState } from '../../domain/pose/poseHoldMachine';
 import type { MotionPhase } from '../../domain/pose/motionScorer';
 
@@ -23,6 +23,8 @@ export interface PracticeSnapshot {
   failedMotionAttempts: number;
   selfRating: SelfRating | null;
   completed: boolean;
+  /** For the guide canvas only; never persisted. */
+  latestFrame: RawLandmarkFrame | null;
 }
 
 /** Driving port: what the practice screen may ask of the application. */
