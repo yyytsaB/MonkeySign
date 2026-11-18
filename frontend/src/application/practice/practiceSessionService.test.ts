@@ -216,3 +216,41 @@ describe('PracticeSessionPort — Tier 1 motion verification', () => {
     expect(drain(practice, queue)).toMatchObject({ failedMotionAttempts: 0, phase: 'COMPLETED', completed: true });
   });
 });
+
+describe('PracticeSessionPort — Tier 2 static pose fallback', () => {
+  const holdAfter = (startMs: number) => STATIC_TIMES.map((t) => seen(startMs + t));
+  // Start pose, then a full palm the wrong way: one failed motion attempt.
+  const strike = (t: number) => [seen(t), seen(t + 80, moved(frame, -PALM))];
+
+  it('switches to static fallback after three failed motion attempts and completes by holding', async () => {
+    const { practice, queue, calls } = await motionPractice([...strike(0), ...strike(160), ...strike(320)]);
+    expect(drain(practice, queue)).toMatchObject({
+      mode: 'STATIC_FALLBACK',
+      fallbackReason: 'THREE_STRIKES',
+      failedMotionAttempts: 3,
+      phase: 'IDLE',
+      completed: false,
+    });
+    queue.push(...holdAfter(480));
+    expect(drain(practice, queue)).toMatchObject({ mode: 'STATIC_FALLBACK', phase: 'COMPLETED', completed: true });
+    expect(calls).toEqual({ start: 1, dispose: 0 });
+  });
+
+  it('practices an uncalibrated motion sign as static pose from the start', async () => {
+    const { practice, queue } = await motionPractice(holdAfter(0), null);
+    expect(drain(practice, queue)).toMatchObject({
+      mode: 'STATIC_FALLBACK',
+      fallbackReason: 'UNCALIBRATED_MOTION',
+      completed: true,
+    });
+  });
+
+  it('switches to static fallback on the manual toggle without restarting the tracker', async () => {
+    const { practice, queue, calls } = await motionPractice([seen(0)]);
+    expect(drain(practice, queue)).toMatchObject({ mode: 'MOTION', phase: 'TRACKING_MOTION' });
+    expect(practice.useStaticFallback()).toMatchObject({ mode: 'STATIC_FALLBACK', fallbackReason: 'MANUAL_TOGGLE', phase: 'IDLE' });
+    queue.push(...holdAfter(80));
+    expect(drain(practice, queue)).toMatchObject({ mode: 'STATIC_FALLBACK', completed: true });
+    expect(calls).toEqual({ start: 1, dispose: 0 });
+  });
+});
