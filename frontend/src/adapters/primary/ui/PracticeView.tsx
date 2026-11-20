@@ -55,13 +55,21 @@ const CAMERA_ADVICE: Record<TrackerStartFailure, string> = {
   MODEL_FAILED: 'Hand tracking could not run on this device. Try again, or use Camera-Free Self-Check Mode.',
 };
 
+/** Non-blocking watchdog notice; never claims a scored result. */
+const slowNotice = (s: PracticeSnapshot) =>
+  s.fallbackReason === 'SLOW_DEVICE'
+    ? 'This device is processing slowly. Static Pose Fallback is active — or you can switch to Camera-Free Self-Check Mode.'
+    : 'This device is processing slowly. You can switch to Camera-Free Self-Check Mode.';
+
 const handName = (hand: HandednessMode) => (hand === 'LEFT' ? 'Left hand' : 'Right hand');
 
 const modeLabel = (s: PracticeSnapshot) =>
   s.mode === 'MOTION' ? 'Motion Verification' : s.fallbackReason === 'NONE' ? 'Static Pose' : 'Static Pose Fallback';
 
 /** Fields whose change is worth a React render; everything else stays in the loop. */
-const VISIBLE_FIELDS = ['mode', 'fallbackReason', 'camera', 'cameraFailure', 'phase', 'practiceHand', 'detectedHand', 'handMismatch', 'completed'] as const;
+const VISIBLE_FIELDS = ['mode', 'fallbackReason', 'camera', 'cameraFailure', 'phase', 'practiceHand', 'detectedHand', 'handMismatch', 'completed', 'slowDevice'] as const;
+/** Numeric readouts (hold progress) re-render at most 5 times a second. */
+const NUMBERS_EVERY_MS = 200;
 const sameVisible = (a: PracticeSnapshot, b: PracticeSnapshot) =>
   VISIBLE_FIELDS.every((k) => a[k] === b[k]) && a.advice?.code === b.advice?.code;
 
@@ -71,6 +79,7 @@ export default function PracticeView({ practice, sign, cameraVideo, devRecorder,
   const [snapshot, setSnapshot] = useState<PracticeSnapshot | undefined>();
   // Newest loop sample; React state only re-renders on visible changes.
   const latest = useRef<PracticeSnapshot | undefined>(undefined);
+  const numbersShownAt = useRef(0);
   const running = snapshot?.camera === 'RUNNING';
 
   // One attempt per mounted sign; closing on unmount also survives StrictMode's double mount.
@@ -89,7 +98,12 @@ export default function PracticeView({ practice, sign, cameraVideo, devRecorder,
       const next = practice.sampleFrame(now);
       latest.current = next;
       if (canvas.current) drawGhostHand(canvas.current, next, sign);
-      setSnapshot((shown) => (shown && sameVisible(shown, next) ? shown : next));
+      const numbersDue = now - numbersShownAt.current >= NUMBERS_EVERY_MS;
+      setSnapshot((shown) => {
+        if (shown && sameVisible(shown, next) && (!numbersDue || shown.holdProgress === next.holdProgress)) return shown;
+        numbersShownAt.current = now;
+        return next;
+      });
       frameId = requestAnimationFrame(loop);
     };
     frameId = requestAnimationFrame(loop);
@@ -150,6 +164,8 @@ export default function PracticeView({ practice, sign, cameraVideo, devRecorder,
               <p>Phase: {snapshot.phase}</p>
               <p>Detected hand: {snapshot.detectedHand ? handName(snapshot.detectedHand) : 'none'}</p>
               {snapshot.advice && <p>{snapshot.advice.tip}</p>}
+              {snapshot.slowDevice && <p>{slowNotice(snapshot)}</p>}
+              {snapshot.mode !== 'MOTION' && <p>Hold progress: {Math.round(snapshot.holdProgress * 100)}%</p>}
               {snapshot.mode === 'MOTION' && (
                 <button type="button" onClick={useStaticFallback}>
                   Use Static Pose Fallback
