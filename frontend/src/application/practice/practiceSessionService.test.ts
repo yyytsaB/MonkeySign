@@ -81,6 +81,7 @@ describe('PracticeSessionPort — opening and camera-free self-check', () => {
       failedMotionAttempts: 0,
       selfRating: null,
       completed: false,
+      sourceSize: null,
       latestFrame: null,
     });
   });
@@ -344,5 +345,15 @@ describe('PracticeSessionPort — camera failures and recovery', () => {
     finishStart();
     await expect(pending).resolves.toMatchObject({ signId: 'static-a' });
     expect(fake.calls.dispose).toBeGreaterThanOrEqual(1);
+  });
+});
+
+describe('PracticeSessionPort — camera source size', () => {
+  it('exposes the actual source size reported by the tracker once running', async () => {
+    const { tracker } = fakeTracker();
+    tracker.start = async () => ({ width: 240, height: 180 });
+    const practice = createPracticeSessionService(catalog(), () => tracker);
+    expect(practice.open('static-a')).toMatchObject({ sourceSize: null });
+    expect(await practice.enableCamera()).toMatchObject({ sourceSize: { width: 240, height: 180 } });
   });
 });
