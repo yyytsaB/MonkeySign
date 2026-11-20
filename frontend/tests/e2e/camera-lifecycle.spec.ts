@@ -133,7 +133,7 @@ test.describe('real MediaPipe adapter behind browser-boundary stubs', () => {
 
   test('enable requests low-end capture, configures one-hand CPU video tracking and completes a match', async ({ page }) => {
     const errors = watchPageErrors(page);
-    await stubCamera(page, { results: detected('Left', 8) });
+    await stubCamera(page, { results: detected('Right', 8) });
     await page.goto(PRACTICE_A);
     await enable(page);
 
@@ -158,9 +158,9 @@ test.describe('real MediaPipe adapter behind browser-boundary stubs', () => {
     expect(errors).toEqual([]);
   });
 
-  // Verified on a real webcam (Nov 20, 2026): unmirrored video labels the learner's right hand "Left".
-  test('the detector label is swapped: Right means the learner used their left hand', async ({ page }) => {
-    await stubCamera(page, { results: detected('Right', 8) });
+  // Verified on a real webcam (Nov 20, 2026, readout-confirmed): a raised right hand is labelled "Right".
+  test("the detector label is the learner's actual hand: Left means the left hand", async ({ page }) => {
+    await stubCamera(page, { results: detected('Left', 8) });
     await page.goto(PRACTICE_A);
     await enable(page);
     await expect(page.getByRole('status')).toHaveText('Use the selected hand or change the practice hand');
