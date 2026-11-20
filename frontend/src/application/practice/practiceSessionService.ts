@@ -10,6 +10,20 @@ import type { HandTrackerPort, PracticeObservation, TrackerStartFailure } from '
 /** Approved F2 hold defaults. */
 const HOLD_CONFIG: HoldConfig = { passThreshold: 0.85, minimumFingerAgreement: 0.75, holdDurationMs: 400, graceDurationMs: 150 };
 
+/** Cadence-relative continuity limits (Slice 5 adds the slow 125ms interval). */
+const INTERVAL_MS = 80;
+const MAX_INFERENCE_MS = 2 * INTERVAL_MS;
+const MAX_GAP_MS = 2.5 * INTERVAL_MS;
+/** A discontinuity during motion counts as a loss longer than any grace: never invented time. */
+const DISCONTINUITY_MS = Number.MAX_SAFE_INTEGER;
+
+const isTime = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n) && n >= 0;
+/** Valid timing, inference within the limit, and a positive start-to-start gap within the limit. */
+function isContinuous(o: PracticeObservation, lastTimestampMs: number | null): boolean {
+  if (!isTime(o.timestampMs) || !isTime(o.inferenceMs) || o.inferenceMs > MAX_INFERENCE_MS) return false;
+  return lastTimestampMs === null || (o.timestampMs > lastTimestampMs && o.timestampMs - lastTimestampMs <= MAX_GAP_MS);
+}
+
 const FAILURES: readonly TrackerStartFailure[] = ['PERMISSION_DENIED', 'NO_CAMERA', 'UNSUPPORTED', 'PLAYBACK_FAILED', 'MODEL_FAILED'];
 const toFailure = (error: unknown): TrackerStartFailure => {
   const message = error instanceof Error ? error.message : '';
@@ -52,21 +66,30 @@ export function createPracticeSessionService(
   };
   const update = (changes: Partial<PracticeSnapshot>) => (snapshot = { ...current(), ...changes });
 
-  /** Quality, handedness and timing shared by every tier; only a READY frame of the selected hand is scoreable. */
+  /**
+   * Quality, handedness and continuity shared by every tier. Only a READY frame of the selected hand is scoreable;
+   * a timing discontinuity resets the unfinished hold or motion attempt, and the next sample starts at delta 0.
+   */
   function observe(o: PracticeObservation): PracticeSnapshot {
     const quality = evaluateFrameQuality(o.luminance, o.frame);
-    const handMismatch = o.frame !== null && o.handedness !== current().practiceHand;
+    const frame = quality.code === 'INVALID_INPUT' ? null : o.frame; // malformed data never reaches the guide
+    const handMismatch = frame !== null && o.handedness !== current().practiceHand;
     const live =
-      quality.canScore && !handMismatch && o.frame && o.handedness
-        ? { pose: normalizeLandmarks(o.frame, o.handedness), frame: o.frame, handedness: o.handedness }
+      quality.canScore && !handMismatch && frame && o.handedness
+        ? { pose: normalizeLandmarks(frame, o.handedness), frame, handedness: o.handedness }
         : null;
-    update({ advice: quality, latestFrame: o.frame, detectedHand: o.frame ? o.handedness : null });
-    const deltaMs = lastTimestampMs === null ? 0 : o.timestampMs - lastTimestampMs;
-    lastTimestampMs = o.timestampMs;
+    update({ advice: quality, latestFrame: frame, detectedHand: frame ? o.handedness : null });
+    const continuous = isContinuous(o, lastTimestampMs);
+    const deltaMs = continuous && lastTimestampMs !== null ? o.timestampMs - lastTimestampMs : 0;
+    const motionMode = current().mode === 'MOTION';
+    // Static modes restart timing after any refused sample; motion keeps it so the M1 loss grace can apply.
+    lastTimestampMs = continuous && (live || motionMode) ? o.timestampMs : null;
 
     const targetMotion = sign?.targetMotion;
-    if (current().mode === 'MOTION' && targetMotion) {
-      motion = advanceMotionState(motion, live?.pose ?? null, live?.frame ?? null, live?.handedness ?? null, deltaMs, targetMotion);
+    if (motionMode && targetMotion) {
+      motion = continuous
+        ? advanceMotionState(motion, live?.pose ?? null, live?.frame ?? null, live?.handedness ?? null, deltaMs, targetMotion)
+        : advanceMotionState(motion, null, null, null, DISCONTINUITY_MS, targetMotion);
       if (motion.fallbackToStatic) {
         update({ failedMotionAttempts: motion.failedAttempts });
         return fallBackToStatic('THREE_STRIKES');
@@ -78,7 +101,7 @@ export function createPracticeSessionService(
         completed: motion.phase === 'COMPLETED',
       });
     }
-    const result = live && targetPose ? scorePoseSimilarity(live.pose, targetPose) : null;
+    const result = continuous && live && targetPose ? scorePoseSimilarity(live.pose, targetPose) : null;
     hold = advanceHoldState(hold, result, deltaMs, holdConfig);
     return update({ phase: hold.phase, handMismatch, completed: hold.phase === 'COMPLETED' });
   }
