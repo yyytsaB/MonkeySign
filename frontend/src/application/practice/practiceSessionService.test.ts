@@ -77,6 +77,7 @@ describe('PracticeSessionPort — opening and camera-free self-check', () => {
       cameraEligible: true,
       phase: 'IDLE',
       practiceHand: 'RIGHT',
+      detectedHand: null,
       handMismatch: false,
       failedMotionAttempts: 0,
       selfRating: null,
@@ -355,5 +356,16 @@ describe('PracticeSessionPort — camera source size', () => {
     const practice = createPracticeSessionService(catalog(), () => tracker);
     expect(practice.open('static-a')).toMatchObject({ sourceSize: null });
     expect(await practice.enableCamera()).toMatchObject({ sourceSize: { width: 240, height: 180 } });
+  });
+});
+
+describe('PracticeSessionPort — detected hand readout', () => {
+  it('reports the hand the tracker detected, and none when no hand is in view', async () => {
+    const { tracker, queue } = fakeTracker([seen(0, mirrored(frame), 'LEFT'), seen(80, null)]);
+    const practice = createPracticeSessionService(catalog(), () => tracker);
+    expect(practice.open('static-a')).toMatchObject({ detectedHand: null });
+    await practice.enableCamera();
+    expect(practice.sampleFrame(0)).toMatchObject({ detectedHand: 'LEFT', practiceHand: 'RIGHT', handMismatch: true });
+    expect(drain(practice, queue)).toMatchObject({ detectedHand: null });
   });
 });
