@@ -190,3 +190,75 @@ test.describe('static camera practice through the injected fixture tracker', () 
     await expect(page.getByRole('status')).toHaveText(PROTOTYPE_MATCH);
   });
 });
+
+test.describe('bad observations and discontinuities cannot earn hold time', () => {
+  const at = (timestampMs: number, extra: object = {}) => ({
+    timestampMs,
+    inferenceMs: 20,
+    frame: framed(letterA),
+    handedness: 'RIGHT',
+    luminance: { meanLuminance: 0.6 },
+    ...extra,
+  });
+  const selfCheck = (page: Page) => page.getByRole('button', { name: 'Switch to Self-Check Mode (No Camera)', exact: true });
+  const enable = (page: Page) => page.getByRole('button', { name: 'Enable camera', exact: true }).click();
+
+  test('low light after 320ms shows its advice and the hold starts over', async ({ page }) => {
+    // 320ms held, a dark frame, then only 320ms more: not enough after the reset.
+    await injectAndOpen(page, [...[0, 80, 160, 240, 320].map((t) => at(t)), at(400, { luminance: { meanLuminance: 0.05 } })]);
+    await enable(page);
+    await injectionDrained(page);
+    await expect(page.getByText('Move to a brighter area.', { exact: true })).toBeVisible();
+    await expect(page.getByText('Phase: IDLE', { exact: true })).toBeVisible();
+    await expect(selfCheck(page)).toBeVisible();
+
+    await page.evaluate((records) => {
+      (window as unknown as { __HANDSON_TEST_LANDMARKS__: unknown[] }).__HANDSON_TEST_LANDMARKS__.push(...records);
+    }, [480, 560, 640, 720, 800].map((t) => at(t)));
+    await injectionDrained(page);
+    await expect(page.getByText('Phase: MATCHED', { exact: true })).toBeVisible();
+    await expect(page.getByText(PROTOTYPE_MATCH)).toHaveCount(0);
+    await expect(page.getByText('Ready to practice.', { exact: true })).toBeVisible();
+  });
+
+  test('a 190ms gap still counts toward the hold', async ({ page }) => {
+    await injectAndOpen(page, [0, 80, 160, 350, 430].map((t) => at(t)));
+    await enable(page);
+    await expect(page.getByRole('status')).toHaveText(PROTOTYPE_MATCH);
+  });
+
+  test('a gap over 200ms, slow inference, or broken records never complete or throw', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await injectAndOpen(page, [
+      ...[0, 80, 160].map((t) => at(t)),
+      at(361), // gap 201ms
+      at(441),
+      at(521, { inferenceMs: 161 }),
+      at(601),
+      at(Number.NaN),
+      {},
+      at(681, { frame: { width: 1 } }),
+      at(761),
+      at(841),
+    ]);
+    await enable(page);
+    await injectionDrained(page);
+    await expect(page.getByText('Phase: MATCHED', { exact: true })).toBeVisible();
+    await expect(page.getByText(PROTOTYPE_MATCH)).toHaveCount(0);
+    await expect(selfCheck(page)).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test('Retry clears a completed match and the used-up injection never repeats it', async ({ page }) => {
+    await injectAndOpen(page, observations(6, framed(letterA)));
+    await enable(page);
+    await expect(page.getByRole('status')).toHaveText(PROTOTYPE_MATCH);
+    await page.getByRole('button', { name: 'Retry', exact: true }).click();
+    await expect(page.getByText('Phase: IDLE', { exact: true })).toBeVisible();
+    await page.waitForTimeout(500);
+    await expect(page.getByText(PROTOTYPE_MATCH)).toHaveCount(0);
+    await expect(page.getByText('Phase: IDLE', { exact: true })).toBeVisible();
+    await expect(selfCheck(page)).toBeVisible();
+  });
+});
