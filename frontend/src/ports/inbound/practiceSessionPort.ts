@@ -52,5 +52,10 @@ export interface PracticeSessionPort {
   switchToSelfCheck(): PracticeSnapshot;
   rateSelfCheck(rating: SelfRating): PracticeSnapshot;
   retry(): PracticeSnapshot;
+  /**
+   * Moves on to another sign with a fresh attempt, keeping a running camera, its size and the practice hand
+   * (e.g. the next letter of an alphabet run). Undefined, with the current attempt kept, for an unknown sign.
+   */
+  continueWith(signId: string): PracticeSnapshot | undefined;
   close(): void;
 }

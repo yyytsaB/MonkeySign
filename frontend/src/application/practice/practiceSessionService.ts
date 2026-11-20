@@ -99,13 +99,19 @@ export function createPracticeSessionService(
     lastTimestampMs = null;
   }
 
+  // The filtered catalog is the only lookup, so reviewed-only builds cannot reach prototypes.
+  const findSign = (signId: string) => catalog.loadFslCatalog().modules.flatMap((m) => m.signs).find((s) => s.id === signId);
+
+  /** Makes `next` the active sign: reference pose normalized once, with its own recorded handedness. */
+  function select(next: FslSignItem | undefined) {
+    sign = next;
+    targetPose = next?.targetPose ? normalizeLandmarks(next.targetPose.frame, next.targetPose.handedness) : null;
+    resetAttempt();
+  }
+
   return {
     open(signId) {
-      // The filtered catalog is the only lookup, so reviewed-only builds cannot reach prototypes.
-      sign = catalog.loadFslCatalog().modules.flatMap((m) => m.signs).find((s) => s.id === signId);
-      // Reference poses are normalized once, with their own recorded handedness.
-      targetPose = sign?.targetPose ? normalizeLandmarks(sign.targetPose.frame, sign.targetPose.handedness) : null;
-      resetAttempt();
+      select(findSign(signId));
       snapshot = sign && initialSnapshot(sign);
       return snapshot;
     },
@@ -164,6 +170,18 @@ export function createPracticeSessionService(
       if (mode === 'SELF_CHECK') return update({ selfRating: null, completed: false });
       resetAttempt();
       return (snapshot = { ...initialSnapshot(sign as FslSignItem), camera, practiceHand });
+    },
+    continueWith(signId) {
+      const next = findSign(signId);
+      if (!next) return undefined;
+      const { camera, cameraFailure, sourceSize, practiceHand } = current();
+      select(next);
+      const fresh = initialSnapshot(next);
+      if (!fresh.cameraEligible) {
+        disposeTracker(); // a camera-free sign never keeps the camera
+        return (snapshot = fresh);
+      }
+      return (snapshot = { ...fresh, camera, cameraFailure, sourceSize, practiceHand });
     },
     close() {
       disposeTracker();
