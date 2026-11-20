@@ -5,14 +5,20 @@ import { advanceHoldState, INITIAL_HOLD_STATE, type HoldConfig, type HoldMachine
 import { normalizeLandmarks, scorePoseSimilarity, type NormalizedPose } from '../../domain/pose/poseMath';
 import type { CatalogQueryPort } from '../../ports/inbound/catalogQueryPort';
 import type { FallbackReason, PracticeSessionPort, PracticeSnapshot } from '../../ports/inbound/practiceSessionPort';
-import type { HandTrackerPort, PracticeObservation } from '../../ports/outbound/handTrackerPort';
+import type { HandTrackerPort, PracticeObservation, TrackerStartFailure } from '../../ports/outbound/handTrackerPort';
 
 /** Approved F2 hold defaults. */
 const HOLD_CONFIG: HoldConfig = { passThreshold: 0.85, minimumFingerAgreement: 0.75, holdDurationMs: 400, graceDurationMs: 150 };
 
+const FAILURES: readonly TrackerStartFailure[] = ['PERMISSION_DENIED', 'NO_CAMERA', 'UNSUPPORTED', 'PLAYBACK_FAILED', 'MODEL_FAILED'];
+const toFailure = (error: unknown): TrackerStartFailure => {
+  const message = error instanceof Error ? error.message : '';
+  return FAILURES.find((f) => f === message) ?? 'UNSUPPORTED';
+};
+
 /** Tier chosen when an attempt starts: motion if calibrated, else static, else self-check. */
 function initialSnapshot(sign: FslSignItem): PracticeSnapshot {
-  const common = { signId: sign.id, phase: 'IDLE', practiceHand: 'RIGHT', handMismatch: false, failedMotionAttempts: 0, selfRating: null, completed: false, latestFrame: null } as const;
+  const common = { signId: sign.id, cameraFailure: null, phase: 'IDLE', practiceHand: 'RIGHT', handMismatch: false, failedMotionAttempts: 0, selfRating: null, completed: false, latestFrame: null } as const;
   switch (sign.scoringMode) {
     case 'SELF_CHECK_VIDEO':
       return { ...common, mode: 'SELF_CHECK', fallbackReason: 'NONE', camera: 'STOPPED', cameraEligible: false };
@@ -104,17 +110,35 @@ export function createPracticeSessionService(
       return snapshot;
     },
     async enableCamera() {
+      disposeTracker();
+      const before = current();
+      let mine: HandTrackerPort | null = null;
       try {
-        tracker = createTracker();
-        await tracker.start();
-        return update({ camera: 'RUNNING' });
-      } catch {
+        mine = tracker = createTracker();
+        await mine.start();
+      } catch (error) {
+        if (tracker !== mine) {
+          mine?.dispose();
+          return snapshot ?? before;
+        }
         disposeTracker();
-        return update({ camera: 'FAILED' });
+        return update({ camera: 'FAILED', cameraFailure: toFailure(error) });
       }
+      // Closed, switched to self-check, or restarted while starting: this tracker must not attach.
+      if (tracker !== mine) {
+        mine.dispose();
+        return snapshot ?? before;
+      }
+      return update({ camera: 'RUNNING', cameraFailure: null });
     },
     sampleFrame(nowMs) {
-      const observation = tracker?.sampleFrame(nowMs) ?? null;
+      let observation: PracticeObservation | null;
+      try {
+        observation = tracker?.sampleFrame(nowMs) ?? null;
+      } catch {
+        disposeTracker();
+        return update({ camera: 'FAILED', cameraFailure: 'MODEL_FAILED' });
+      }
       return observation ? observe(observation) : current();
     },
     setPracticeHand(practiceHand) {

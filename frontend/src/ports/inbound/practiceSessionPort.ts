@@ -1,6 +1,7 @@
 import type { HandednessMode, RawLandmarkFrame } from '../../domain/content/catalog.types';
 import type { GhostHandState } from '../../domain/pose/poseHoldMachine';
 import type { MotionPhase } from '../../domain/pose/motionScorer';
+import type { TrackerStartFailure } from '../outbound/handTrackerPort';
 
 export type ActiveVerificationMode = 'MOTION' | 'STATIC_FALLBACK' | 'SELF_CHECK';
 export type FallbackReason = 'NONE' | 'UNCALIBRATED_MOTION' | 'THREE_STRIKES' | 'SLOW_DEVICE' | 'MANUAL_TOGGLE';
@@ -13,6 +14,8 @@ export interface PracticeSnapshot {
   mode: ActiveVerificationMode;
   fallbackReason: FallbackReason;
   camera: CameraStatus;
+  /** Why the camera is FAILED; null otherwise. */
+  cameraFailure: TrackerStartFailure | null;
   /** True when the sign can be practiced with a camera at all (not SELF_CHECK_VIDEO). */
   cameraEligible: boolean;
   /** Hold phase in static modes, motion phase in MOTION. */
