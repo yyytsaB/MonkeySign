@@ -77,6 +77,7 @@ describe('PracticeSessionPort — opening and camera-free self-check', () => {
       cameraEligible: true,
       phase: 'IDLE',
       practiceHand: 'RIGHT',
+      advice: null,
       detectedHand: null,
       handMismatch: false,
       failedMotionAttempts: 0,
@@ -367,5 +368,18 @@ describe('PracticeSessionPort — detected hand readout', () => {
     await practice.enableCamera();
     expect(practice.sampleFrame(0)).toMatchObject({ detectedHand: 'LEFT', practiceHand: 'RIGHT', handMismatch: true });
     expect(drain(practice, queue)).toMatchObject({ detectedHand: null });
+  });
+});
+
+describe('PracticeSessionPort — frame quality advice', () => {
+  it('reports the latest frame quality, null before the first sample', async () => {
+    const dark = { ...seen(80), luminance: { meanLuminance: 0.05 } };
+    const { tracker, queue } = fakeTracker([seen(0), dark, seen(160, null)]);
+    const practice = createPracticeSessionService(catalog(), () => tracker);
+    expect(practice.open('static-a')).toMatchObject({ advice: null });
+    await practice.enableCamera();
+    expect(practice.sampleFrame(0)).toMatchObject({ advice: { code: 'READY', canScore: true } });
+    expect(practice.sampleFrame(0)).toMatchObject({ advice: { code: 'LOW_LIGHT', tip: 'Move to a brighter area.' } });
+    expect(drain(practice, queue)).toMatchObject({ advice: { code: 'NO_HAND' } });
   });
 });
