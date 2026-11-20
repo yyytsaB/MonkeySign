@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sourceHand, titleAtMediaTime, unmirrorFrame } from './filePoseCapture';
+import { sourceHand, titleAtMediaTime, unmirrorFrame } from './fileCaptureFrame';
 
 // SYNTHETIC_TEST_ONLY: three arbitrary points stand in for a detected file frame.
 const frame = {
