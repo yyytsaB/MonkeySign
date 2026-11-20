@@ -3,6 +3,7 @@ import type { LessonModule } from '../../../domain/content/catalog.types';
 import type { CatalogQueryPort } from '../../../ports/inbound/catalogQueryPort';
 import type { PracticeSessionPort } from '../../../ports/inbound/practiceSessionPort';
 import type { Theme, ThemeStoragePort } from '../../../ports/outbound/themeStoragePort';
+import type { DevRecorder } from './PoseRecorder';
 import { SignCard } from './SignReference';
 
 // Practice code loads only when a learner opens practice; the MediaPipe SDK only on Enable camera.
@@ -13,6 +14,8 @@ export interface AppProps {
   practice: PracticeSessionPort;
   /** Filled by the practice view with its live camera <video> for the camera adapter. */
   cameraVideo: RefObject<HTMLVideoElement | null>;
+  /** DEV + ?devRecord=1 only. */
+  devRecorder?: DevRecorder;
   themeStorage: ThemeStoragePort;
   initialModuleSlug?: string;
   initialPracticeId?: string;
@@ -20,7 +23,7 @@ export interface AppProps {
 
 const NO_REVIEWED = 'Reviewed teaching references are not available yet';
 
-export function App({ catalog, practice, cameraVideo, themeStorage, initialModuleSlug, initialPracticeId }: AppProps) {
+export function App({ catalog, practice, cameraVideo, devRecorder, themeStorage, initialModuleSlug, initialPracticeId }: AppProps) {
   const [theme, setTheme] = useState<Theme>(() => themeStorage.readTheme());
   const modules = useMemo(() => catalog.loadFslCatalog().modules, [catalog]);
   const [selectedSlug, setSelectedSlug] = useState(() =>
@@ -89,7 +92,13 @@ export function App({ catalog, practice, cameraVideo, themeStorage, initialModul
   if (selected && practiceId) {
     view = (
       <Suspense fallback={<p>Loading practice…</p>}>
-        <PracticeView practice={practice} sign={practiceSign} cameraVideo={cameraVideo} onBack={closePractice} />
+        <PracticeView
+          practice={practice}
+          sign={practiceSign}
+          cameraVideo={cameraVideo}
+          devRecorder={devRecorder}
+          onBack={closePractice}
+        />
       </Suspense>
     );
   } else if (selected) {

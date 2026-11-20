@@ -3,6 +3,7 @@ import type { FslSignItem, HandednessMode } from '../../../domain/content/catalo
 import type { PracticeSessionPort, PracticeSnapshot, SelfRating } from '../../../ports/inbound/practiceSessionPort';
 import type { TrackerStartFailure } from '../../../ports/outbound/handTrackerPort';
 import { drawGhostHand, GhostHandCanvas } from './GhostHandCanvas';
+import { PoseRecorder, type DevRecorder } from './PoseRecorder';
 import { SignCard } from './SignReference';
 
 export interface PracticeViewProps {
@@ -11,6 +12,8 @@ export interface PracticeViewProps {
   sign: FslSignItem | undefined;
   /** Live camera element handed to the camera adapter by the composition root. */
   cameraVideo: RefObject<HTMLVideoElement | null>;
+  /** DEV + ?devRecord=1 only. */
+  devRecorder?: DevRecorder;
   onBack: () => void;
 }
 
@@ -59,12 +62,15 @@ const modeLabel = (s: PracticeSnapshot) =>
 
 /** Fields whose change is worth a React render; everything else stays in the loop. */
 const VISIBLE_FIELDS = ['mode', 'fallbackReason', 'camera', 'cameraFailure', 'phase', 'practiceHand', 'detectedHand', 'handMismatch', 'completed'] as const;
-const sameVisible = (a: PracticeSnapshot, b: PracticeSnapshot) => VISIBLE_FIELDS.every((k) => a[k] === b[k]);
+const sameVisible = (a: PracticeSnapshot, b: PracticeSnapshot) =>
+  VISIBLE_FIELDS.every((k) => a[k] === b[k]) && a.advice?.code === b.advice?.code;
 
-export default function PracticeView({ practice, sign, cameraVideo, onBack }: PracticeViewProps) {
+export default function PracticeView({ practice, sign, cameraVideo, devRecorder, onBack }: PracticeViewProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [snapshot, setSnapshot] = useState<PracticeSnapshot | undefined>();
+  // Newest loop sample; React state only re-renders on visible changes.
+  const latest = useRef<PracticeSnapshot | undefined>(undefined);
   const running = snapshot?.camera === 'RUNNING';
 
   // One attempt per mounted sign; closing on unmount also survives StrictMode's double mount.
@@ -81,6 +87,7 @@ export default function PracticeView({ practice, sign, cameraVideo, onBack }: Pr
     let frameId = 0;
     const loop = (now: number) => {
       const next = practice.sampleFrame(now);
+      latest.current = next;
       if (canvas.current) drawGhostHand(canvas.current, next, sign);
       setSnapshot((shown) => (shown && sameVisible(shown, next) ? shown : next));
       frameId = requestAnimationFrame(loop);
@@ -183,6 +190,9 @@ export default function PracticeView({ practice, sign, cameraVideo, onBack }: Pr
         </>
       )}
       <p role="status">{statusText(snapshot, sign)}</p>
+
+      {/* The literal DEV check keeps the recorder out of production bundles. */}
+      {import.meta.env.DEV && devRecorder && <PoseRecorder recorder={devRecorder} sign={sign} snapshot={snapshot} latest={() => latest.current} />}
 
       <SignCard sign={sign} />
     </section>

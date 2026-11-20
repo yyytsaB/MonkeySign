@@ -7,6 +7,7 @@ import { App } from './adapters/primary/ui/App';
 import { createFixtureHandTracker } from './adapters/secondary/mediapipe/fixtureHandTrackerAdapter';
 import { createMediaPipeHandTracker } from './adapters/secondary/mediapipe/mediaPipeHandTrackerAdapter';
 import { createJsonCatalogRepository } from './adapters/secondary/content/jsonCatalogRepositoryAdapter';
+import { createJsonPoseExporter } from './adapters/secondary/storage/jsonPoseExporterAdapter';
 import { createLocalStorageThemeAdapter } from './adapters/secondary/storage/localStorageThemeAdapter';
 import './styles.css';
 
@@ -16,8 +17,12 @@ const catalog = createCatalogService(createJsonCatalogRepository(), {
 // Practice renders this <video>; the camera adapter receives it at construction, never through a port.
 const cameraVideo: { current: HTMLVideoElement | null } = { current: null };
 // Chosen when the learner clicks Enable camera: the DEV-only E2E fixture if injected, else the real camera.
+let usingFixture = false;
 const createTracker = () => {
+  usingFixture = false;
+  // The literal DEV check lets production builds drop the fixture and its window hook entirely.
   if (import.meta.env.DEV && window.__HANDSON_TEST_LANDMARKS__ !== undefined) {
+    usingFixture = true;
     return createFixtureHandTracker(window.__HANDSON_TEST_LANDMARKS__);
   }
   if (!cameraVideo.current) throw new Error('UNSUPPORTED');
@@ -27,6 +32,11 @@ const practice = createPracticeSessionService(catalog, createTracker);
 const params = new URLSearchParams(window.location.search);
 const initialModuleSlug = params.get('module') ?? undefined;
 const initialPracticeId = params.get('practice') ?? undefined;
+// DEV-only reference pose recorder: needs both a development build and ?devRecord=1; never fixture data.
+const devRecorder =
+  import.meta.env.DEV && params.get('devRecord') === '1'
+    ? { exporter: createJsonPoseExporter(), isRealCamera: () => !usingFixture }
+    : undefined;
 
 const root = document.getElementById('root');
 if (root) {
@@ -36,6 +46,7 @@ if (root) {
         catalog={catalog}
         practice={practice}
         cameraVideo={cameraVideo}
+        devRecorder={devRecorder}
         themeStorage={createLocalStorageThemeAdapter()}
         initialModuleSlug={initialModuleSlug}
         initialPracticeId={initialPracticeId}
