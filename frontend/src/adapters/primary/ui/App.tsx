@@ -1,16 +1,18 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import type { LessonModule } from '../../../domain/content/catalog.types';
 import type { CatalogQueryPort } from '../../../ports/inbound/catalogQueryPort';
 import type { PracticeSessionPort } from '../../../ports/inbound/practiceSessionPort';
 import type { Theme, ThemeStoragePort } from '../../../ports/outbound/themeStoragePort';
 import { SignCard } from './SignReference';
 
-// Practice code (and later the camera adapter) loads only when a learner opens practice.
+// Practice code loads only when a learner opens practice; the MediaPipe SDK only on Enable camera.
 const PracticeView = lazy(() => import('./PracticeView'));
 
 export interface AppProps {
   catalog: CatalogQueryPort;
   practice: PracticeSessionPort;
+  /** Filled by the practice view with its live camera <video> for the camera adapter. */
+  cameraVideo: RefObject<HTMLVideoElement | null>;
   themeStorage: ThemeStoragePort;
   initialModuleSlug?: string;
   initialPracticeId?: string;
@@ -18,7 +20,7 @@ export interface AppProps {
 
 const NO_REVIEWED = 'Reviewed teaching references are not available yet';
 
-export function App({ catalog, practice, themeStorage, initialModuleSlug, initialPracticeId }: AppProps) {
+export function App({ catalog, practice, cameraVideo, themeStorage, initialModuleSlug, initialPracticeId }: AppProps) {
   const [theme, setTheme] = useState<Theme>(() => themeStorage.readTheme());
   const modules = useMemo(() => catalog.loadFslCatalog().modules, [catalog]);
   const [selectedSlug, setSelectedSlug] = useState(() =>
@@ -87,7 +89,7 @@ export function App({ catalog, practice, themeStorage, initialModuleSlug, initia
   if (selected && practiceId) {
     view = (
       <Suspense fallback={<p>Loading practice…</p>}>
-        <PracticeView practice={practice} sign={practiceSign} onBack={closePractice} />
+        <PracticeView practice={practice} sign={practiceSign} cameraVideo={cameraVideo} onBack={closePractice} />
       </Suspense>
     );
   } else if (selected) {

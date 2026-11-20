@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { FslSignItem } from '../../../domain/content/catalog.types';
 import type { PracticeSessionPort, PracticeSnapshot, SelfRating } from '../../../ports/inbound/practiceSessionPort';
+import type { TrackerStartFailure } from '../../../ports/outbound/handTrackerPort';
 import { drawGhostHand, GhostHandCanvas } from './GhostHandCanvas';
 import { SignCard } from './SignReference';
 
@@ -8,6 +9,8 @@ export interface PracticeViewProps {
   practice: PracticeSessionPort;
   /** Undefined when the requested sign is unknown or filtered out. */
   sign: FslSignItem | undefined;
+  /** Live camera element handed to the camera adapter by the composition root. */
+  cameraVideo: RefObject<HTMLVideoElement | null>;
   onBack: () => void;
 }
 
@@ -36,19 +39,27 @@ function statusText(snapshot: PracticeSnapshot | undefined, sign: FslSignItem): 
     return sign.creditSource.verificationStatus === 'PROTOTYPE_SEED' ? PROTOTYPE_MATCH : EXPERIMENTAL_MATCH;
   }
   if (snapshot.mode === 'SELF_CHECK') return '';
-  if (snapshot.camera === 'FAILED') return 'The camera could not start. Try again or switch to Self-Check Mode.';
+  if (snapshot.camera === 'FAILED') return CAMERA_ADVICE[snapshot.cameraFailure ?? 'UNSUPPORTED'];
   if (snapshot.handMismatch) return 'Use the selected hand or change the practice hand';
   return FALLBACK_NOTICE[snapshot.fallbackReason];
 }
+
+const CAMERA_ADVICE: Record<TrackerStartFailure, string> = {
+  PERMISSION_DENIED: 'Camera permission was denied. Allow camera access for this site and try again, or use Camera-Free Self-Check Mode.',
+  NO_CAMERA: 'No camera was found. Connect a camera and try again, or use Camera-Free Self-Check Mode.',
+  UNSUPPORTED: 'This browser cannot use a camera here. Try another browser, or use Camera-Free Self-Check Mode.',
+  PLAYBACK_FAILED: 'The camera video could not start playing. Try again, or use Camera-Free Self-Check Mode.',
+  MODEL_FAILED: 'Hand tracking could not run on this device. Try again, or use Camera-Free Self-Check Mode.',
+};
 
 const modeLabel = (s: PracticeSnapshot) =>
   s.mode === 'MOTION' ? 'Motion Verification' : s.fallbackReason === 'NONE' ? 'Static Pose' : 'Static Pose Fallback';
 
 /** Fields whose change is worth a React render; everything else stays in the loop. */
-const VISIBLE_FIELDS = ['mode', 'fallbackReason', 'camera', 'phase', 'practiceHand', 'handMismatch', 'completed'] as const;
+const VISIBLE_FIELDS = ['mode', 'fallbackReason', 'camera', 'cameraFailure', 'phase', 'practiceHand', 'handMismatch', 'completed'] as const;
 const sameVisible = (a: PracticeSnapshot, b: PracticeSnapshot) => VISIBLE_FIELDS.every((k) => a[k] === b[k]);
 
-export default function PracticeView({ practice, sign, onBack }: PracticeViewProps) {
+export default function PracticeView({ practice, sign, cameraVideo, onBack }: PracticeViewProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [snapshot, setSnapshot] = useState<PracticeSnapshot | undefined>();
@@ -114,7 +125,7 @@ export default function PracticeView({ practice, sign, onBack }: PracticeViewPro
           <p lang="fil">{NOTICE_FIL}</p>
           {!running && (
             <button type="button" onClick={enableCamera}>
-              Enable camera
+              {snapshot.camera === 'FAILED' ? 'Try camera again' : 'Enable camera'}
             </button>
           )}{' '}
           <button type="button" onClick={switchToSelfCheck}>
@@ -141,6 +152,8 @@ export default function PracticeView({ practice, sign, onBack }: PracticeViewPro
               <GhostHandCanvas ref={canvas} />
             </>
           )}
+          {/* Present before Enable so the camera adapter has its element; shown only while running. */}
+          <video ref={cameraVideo} className="mirrored-preview" hidden={!running} autoPlay muted playsInline />
         </>
       )}
 
