@@ -40,6 +40,20 @@ describe('authored FSL seed inventory', () => {
     expect([...statuses]).toEqual(['PROTOTYPE_SEED']);
   });
 
+  it('uses the credited dataset capture for Letter A while it stays an unreviewed prototype', () => {
+    const [a, b] = catalog.modules[0].signs;
+    expect(a.targetPose?.frame).not.toEqual(b.targetPose?.frame); // no longer the shared synthetic pose
+    expect(a.targetPose).toMatchObject({ handedness: 'RIGHT', frame: { width: 224, height: 224 } });
+    expect(a.creditSource).toEqual({
+      title: expect.stringContaining('FSL Alphabet dataset (CC0)'),
+      verificationStatus: 'PROTOTYPE_SEED',
+      url: 'https://www.kaggle.com/datasets/japorton/fsl-dataset/data',
+      reviewedBy: null,
+      reviewedOn: null,
+    });
+    expect(a.fslUsageNote).toContain('pending FSL reviewer sign-off');
+  });
+
   it('shows every target pose palm toward the camera, as fingerspelling faces the viewer', () => {
     const poses = catalog.modules.flatMap((m) =>
       m.signs.flatMap((s) => [s.targetPose, s.targetMotion?.startPose, s.targetMotion?.endPose]),
