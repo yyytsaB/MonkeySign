@@ -12,13 +12,13 @@ const INTERVAL_MS = 80;
 const SAMPLE_SIZE = { width: 32, height: 24 };
 
 /**
- * MediaPipe labels the subject's actual hand for an unmirrored image (tasks-vision 1.2.3 docs:
- * "Passing a horizontally mirrored image will invert these outputs"). We feed unmirrored video,
- * so labels map directly. Confirm on a real device; if wrong, flip only this function.
+ * Detector label -> the learner's actual hand. Verified on a real webcam (Nov 20, 2026): with
+ * unmirrored video, a raised right hand is labelled "Left" (selfie convention), despite the
+ * tasks-vision 1.2.3 doc comment. Keep this the single place that knows the mapping.
  */
 export function toLearnerHand(label: string | undefined): HandednessMode | null {
-  if (label === 'Right') return 'RIGHT';
-  if (label === 'Left') return 'LEFT';
+  if (label === 'Left') return 'RIGHT';
+  if (label === 'Right') return 'LEFT';
   return null;
 }
 
