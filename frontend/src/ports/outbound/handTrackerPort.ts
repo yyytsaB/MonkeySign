@@ -19,8 +19,8 @@ export type TrackerStartFailure = 'PERMISSION_DENIED' | 'NO_CAMERA' | 'UNSUPPORT
 export interface HandTrackerPort {
   /** Resolves with the actual source size; rejects with Error(<TrackerStartFailure>). */
   start(): Promise<{ width: number; height: number }>;
-  /** Null when no new decoded frame is available yet. */
-  sampleFrame(nowMs: number): PracticeObservation | null;
+  /** Null when no new decoded frame is available yet, or `intervalMs` has not passed since the last detection start. */
+  sampleFrame(nowMs: number, intervalMs: number): PracticeObservation | null;
   /** Idempotent: stops tracks and closes the model. */
   dispose(): void;
 }

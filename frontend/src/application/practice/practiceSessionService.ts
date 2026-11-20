@@ -1,4 +1,5 @@
 import type { FslSignItem } from '../../domain/content/catalog.types';
+import { advanceCadenceWatchdog, INITIAL_CADENCE_WATCHDOG, type CadenceWatchdogState } from '../../domain/pose/cadenceWatchdog';
 import { evaluateFrameQuality } from '../../domain/pose/environmentCheck';
 import { advanceMotionState, INITIAL_MOTION_STATE, type MotionMachineState } from '../../domain/pose/motionScorer';
 import { advanceHoldState, INITIAL_HOLD_STATE, type HoldConfig, type HoldMachineState } from '../../domain/pose/poseHoldMachine';
@@ -10,18 +11,18 @@ import type { HandTrackerPort, PracticeObservation, TrackerStartFailure } from '
 /** Approved F2 hold defaults. */
 const HOLD_CONFIG: HoldConfig = { passThreshold: 0.85, minimumFingerAgreement: 0.75, holdDurationMs: 400, graceDurationMs: 150 };
 
-/** Cadence-relative continuity limits (Slice 5 adds the slow 125ms interval). */
-const INTERVAL_MS = 80;
-const MAX_INFERENCE_MS = 2 * INTERVAL_MS;
-const MAX_GAP_MS = 2.5 * INTERVAL_MS;
+/** Continuity limits relative to the current cadence: 160/200ms normally, 250/312.5ms on a slow device. */
+const MAX_INFERENCE_INTERVALS = 2;
+const MAX_GAP_INTERVALS = 2.5;
 /** A discontinuity during motion counts as a loss longer than any grace: never invented time. */
 const DISCONTINUITY_MS = Number.MAX_SAFE_INTEGER;
 
 const isTime = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n) && n >= 0;
 /** Valid timing, inference within the limit, and a positive start-to-start gap within the limit. */
-function isContinuous(o: PracticeObservation, lastTimestampMs: number | null): boolean {
-  if (!isTime(o.timestampMs) || !isTime(o.inferenceMs) || o.inferenceMs > MAX_INFERENCE_MS) return false;
-  return lastTimestampMs === null || (o.timestampMs > lastTimestampMs && o.timestampMs - lastTimestampMs <= MAX_GAP_MS);
+function isContinuous(o: PracticeObservation, lastTimestampMs: number | null, intervalMs: number): boolean {
+  if (!isTime(o.timestampMs) || !isTime(o.inferenceMs) || o.inferenceMs > MAX_INFERENCE_INTERVALS * intervalMs) return false;
+  const gap = lastTimestampMs === null ? 0 : o.timestampMs - lastTimestampMs;
+  return lastTimestampMs === null || (gap > 0 && gap <= MAX_GAP_INTERVALS * intervalMs);
 }
 
 const FAILURES: readonly TrackerStartFailure[] = ['PERMISSION_DENIED', 'NO_CAMERA', 'UNSUPPORTED', 'PLAYBACK_FAILED', 'MODEL_FAILED'];
@@ -30,9 +31,11 @@ const toFailure = (error: unknown): TrackerStartFailure => {
   return FAILURES.find((f) => f === message) ?? 'UNSUPPORTED';
 };
 
+const INITIAL_ATTEMPT = { slowDevice: false, intervalMs: 80, holdProgress: 0 } as const;
+
 /** Tier chosen when an attempt starts: motion if calibrated, else static, else self-check. */
 function initialSnapshot(sign: FslSignItem): PracticeSnapshot {
-  const common = { signId: sign.id, cameraFailure: null, phase: 'IDLE', practiceHand: 'RIGHT', advice: null, detectedHand: null, handMismatch: false, failedMotionAttempts: 0, selfRating: null, completed: false, sourceSize: null, latestFrame: null } as const;
+  const common = { signId: sign.id, cameraFailure: null, phase: 'IDLE', practiceHand: 'RIGHT', advice: null, detectedHand: null, handMismatch: false, failedMotionAttempts: 0, selfRating: null, completed: false, sourceSize: null, latestFrame: null, ...INITIAL_ATTEMPT } as const;
   switch (sign.scoringMode) {
     case 'SELF_CHECK_VIDEO':
       return { ...common, mode: 'SELF_CHECK', fallbackReason: 'NONE', camera: 'STOPPED', cameraEligible: false };
@@ -59,6 +62,7 @@ export function createPracticeSessionService(
   let hold: HoldMachineState = INITIAL_HOLD_STATE;
   let motion: MotionMachineState = INITIAL_MOTION_STATE;
   let lastTimestampMs: number | null = null;
+  let cadence: CadenceWatchdogState = INITIAL_CADENCE_WATCHDOG;
 
   const current = (): PracticeSnapshot => {
     if (!snapshot) throw new Error('NO_ACTIVE_PRACTICE');
@@ -79,7 +83,10 @@ export function createPracticeSessionService(
         ? { pose: normalizeLandmarks(frame, o.handedness), frame, handedness: o.handedness }
         : null;
     update({ advice: quality, latestFrame: frame, detectedHand: frame ? o.handedness : null });
-    const continuous = isContinuous(o, lastTimestampMs);
+    const continuous = isContinuous(o, lastTimestampMs, cadence.intervalMs);
+    // Every measured detection feeds the watchdog, even one too slow to score.
+    if (isTime(o.inferenceMs)) cadence = advanceCadenceWatchdog(cadence, o.inferenceMs);
+    update({ slowDevice: cadence.slowDevice, intervalMs: cadence.intervalMs });
     const deltaMs = continuous && lastTimestampMs !== null ? o.timestampMs - lastTimestampMs : 0;
     const motionMode = current().mode === 'MOTION';
     // Static modes restart timing after any refused sample; motion keeps it so the M1 loss grace can apply.
@@ -94,6 +101,8 @@ export function createPracticeSessionService(
         update({ failedMotionAttempts: motion.failedAttempts });
         return fallBackToStatic('THREE_STRIKES');
       }
+      // Slow frame spacing would penalize motion timing: hold the static pose instead.
+      if (cadence.slowDevice && motion.phase !== 'COMPLETED') return fallBackToStatic('SLOW_DEVICE');
       return update({
         phase: motion.phase,
         handMismatch,
@@ -103,14 +112,19 @@ export function createPracticeSessionService(
     }
     const result = continuous && live && targetPose ? scorePoseSimilarity(live.pose, targetPose) : null;
     hold = advanceHoldState(hold, result, deltaMs, holdConfig);
-    return update({ phase: hold.phase, handMismatch, completed: hold.phase === 'COMPLETED' });
+    return update({
+      phase: hold.phase,
+      handMismatch,
+      completed: hold.phase === 'COMPLETED',
+      holdProgress: hold.matchingMs / holdConfig.holdDurationMs,
+    });
   }
 
   /** Tier 2: the camera keeps running; static timing starts fresh against targetPose. */
   function fallBackToStatic(fallbackReason: FallbackReason): PracticeSnapshot {
     hold = INITIAL_HOLD_STATE;
     lastTimestampMs = null;
-    return update({ mode: 'STATIC_FALLBACK', fallbackReason, phase: hold.phase, completed: false });
+    return update({ mode: 'STATIC_FALLBACK', fallbackReason, phase: hold.phase, completed: false, holdProgress: 0 });
   }
 
   function disposeTracker() {
@@ -118,11 +132,12 @@ export function createPracticeSessionService(
     tracker = null;
   }
 
-  /** Fresh hold, motion and timing baseline for a new attempt, hand, or tier. */
+  /** Fresh hold, motion, timing baseline and watchdog window for a new attempt, hand, or sign. */
   function resetAttempt() {
     hold = INITIAL_HOLD_STATE;
     motion = INITIAL_MOTION_STATE;
     lastTimestampMs = null;
+    cadence = INITIAL_CADENCE_WATCHDOG;
   }
 
   // The filtered catalog is the only lookup, so reviewed-only builds cannot reach prototypes.
@@ -167,7 +182,7 @@ export function createPracticeSessionService(
     sampleFrame(nowMs) {
       let observation: PracticeObservation | null;
       try {
-        observation = tracker?.sampleFrame(nowMs) ?? null;
+        observation = tracker?.sampleFrame(nowMs, cadence.intervalMs) ?? null;
       } catch {
         disposeTracker();
         return update({ camera: 'FAILED', cameraFailure: 'MODEL_FAILED' });
@@ -176,7 +191,8 @@ export function createPracticeSessionService(
     },
     setPracticeHand(practiceHand) {
       resetAttempt();
-      return update({ practiceHand, phase: 'IDLE', detectedHand: null, handMismatch: false, failedMotionAttempts: 0, completed: false });
+      const { slowDevice, intervalMs, holdProgress } = INITIAL_ATTEMPT;
+      return update({ practiceHand, phase: 'IDLE', detectedHand: null, handMismatch: false, failedMotionAttempts: 0, completed: false, slowDevice, intervalMs, holdProgress });
     },
     useStaticFallback() {
       if (current().mode !== 'MOTION') throw new Error('NOT_IN_MOTION');

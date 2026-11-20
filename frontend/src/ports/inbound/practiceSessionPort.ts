@@ -35,6 +35,12 @@ export interface PracticeSnapshot {
   sourceSize: { width: number; height: number } | null;
   /** For the guide canvas only; never persisted. */
   latestFrame: RawLandmarkFrame | null;
+  /** The cadence watchdog found this device slow for the current attempt. */
+  slowDevice: boolean;
+  /** Start-to-start inference spacing for the current attempt. */
+  intervalMs: 80 | 125;
+  /** 0..1 of the static hold; 0 in MOTION. */
+  holdProgress: number;
 }
 
 /** Driving port: what the practice screen may ask of the application. */
