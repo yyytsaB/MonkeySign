@@ -40,24 +40,34 @@ describe('authored FSL seed inventory', () => {
     expect([...statuses]).toEqual(['PROTOTYPE_SEED']);
   });
 
-  it('uses the credited dataset capture for Letter A while it stays an unreviewed prototype', () => {
-    const [a, b] = catalog.modules[0].signs;
-    expect(a.targetPose?.frame).not.toEqual(b.targetPose?.frame); // no longer the shared synthetic pose
-    expect(a.targetPose).toMatchObject({ handedness: 'RIGHT', frame: { width: 224, height: 224 } });
-    expect(a.creditSource).toEqual({
-      title: expect.stringContaining('FSL Alphabet dataset (CC0)'),
-      verificationStatus: 'PROTOTYPE_SEED',
-      url: 'https://www.kaggle.com/datasets/japorton/fsl-dataset/data',
-      reviewedBy: null,
-      reviewedOn: null,
-    });
-    expect(a.fslUsageNote).toContain('pending FSL reviewer sign-off');
+  const KAGGLE = 'https://www.kaggle.com/datasets/japorton/fsl-dataset/data';
+  const synthetic = (s: { creditSource: { url: string | null } }) => s.creditSource.url === null;
+
+  it('uses a credited dataset capture for each letter A-M while they stay unreviewed prototypes', () => {
+    const aToM = catalog.modules[0].signs;
+    expect(aToM.map((s) => s.fslGloss)).toEqual('ABCDEFGHIJKLM'.split(''));
+    const frames = new Set(aToM.map((s) => JSON.stringify(s.targetPose?.frame)));
+    expect(frames.size).toBe(aToM.length); // each letter has its own pose, none shared
+    for (const sign of aToM) {
+      expect(sign.targetPose?.handedness).toBe('RIGHT');
+      expect(sign.targetPose?.frame.landmarks).toHaveLength(21);
+      expect(sign.creditSource).toEqual({
+        title: expect.stringContaining(`FSL Alphabet dataset (CC0) / ${sign.fslGloss} /`),
+        verificationStatus: 'PROTOTYPE_SEED',
+        url: expect.stringContaining(KAGGLE),
+        reviewedBy: null,
+        reviewedOn: null,
+      });
+      expect(sign.fslUsageNote).toContain('pending FSL reviewer sign-off');
+    }
+    // J is a motion letter: only its handshape is checked for now, and the note says so.
+    expect(aToM[9].fslUsageNote).toContain('the J motion is not checked');
   });
 
-  it('shows every target pose palm toward the camera, as fingerspelling faces the viewer', () => {
-    const poses = catalog.modules.flatMap((m) =>
-      m.signs.flatMap((s) => [s.targetPose, s.targetMotion?.startPose, s.targetMotion?.endPose]),
-    );
+  it('shows every synthetic placeholder pose palm toward the camera', () => {
+    // Real captures (e.g. sideways G, downward P) keep the signer's orientation for the reviewer to judge.
+    const placeholders = catalog.modules.flatMap((m) => m.signs.filter(synthetic));
+    const poses = placeholders.flatMap((s) => [s.targetPose, s.targetMotion?.startPose, s.targetMotion?.endPose]);
     const targets = poses.filter((p) => p !== undefined && p !== null);
     expect(targets.length).toBeGreaterThan(0);
     // Unmirrored camera image: a right palm facing the camera has its thumb tip (4)
