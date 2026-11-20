@@ -43,6 +43,7 @@ function statusText(snapshot: PracticeSnapshot | undefined, sign: FslSignItem): 
   }
   if (snapshot.mode === 'SELF_CHECK') return '';
   if (snapshot.camera === 'FAILED') return CAMERA_ADVICE[snapshot.cameraFailure ?? 'UNSUPPORTED'];
+  if (snapshot.camera === 'STOPPED') return 'Camera paused. Select Enable camera to continue.';
   if (snapshot.handMismatch) return 'Use the selected hand or change the practice hand';
   return FALLBACK_NOTICE[snapshot.fallbackReason];
 }
@@ -89,6 +90,19 @@ export default function PracticeView({ practice, sign, cameraVideo, devRecorder,
   }, [practice, sign]);
 
   useEffect(() => heading.current?.focus(), []);
+
+  // A hidden or unloading page stops the camera; coming back needs an explicit Enable (never auto-restarts).
+  useEffect(() => {
+    if (!sign) return; // unavailable sign: no attempt to interrupt
+    const interrupt = () => setSnapshot(practice.interrupt());
+    const onVisibility = () => document.visibilityState === 'hidden' && interrupt();
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pagehide', interrupt);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pagehide', interrupt);
+    };
+  }, [practice, sign]);
 
   // One rAF loop while the camera runs: sample, draw, and re-render only on visible changes.
   useEffect(() => {
