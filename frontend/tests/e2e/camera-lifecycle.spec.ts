@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { detected, setStub, stub, stubCamera } from './support/cameraStubs';
+import { detected, endCameraTracks, releaseStub, setStub, stub, stubCamera } from './support/cameraStubs';
 
 /** Any request for the SDK, model or WASM (not our own adapter source files). */
 function watchMediaPipeRequests(page: Page) {
@@ -161,4 +161,84 @@ test.describe('bounded inference cadence and the slow-device watchdog', () => {
     await expect(page.getByText(PROTOTYPE_MATCH)).toHaveCount(0);
     expect(errors).toEqual([]);
   });
+});
+
+test.describe('one camera owner across exits, races and interruptions', () => {
+  const PAUSED = 'Camera paused. Select Enable camera to continue.';
+  const back = (page: Page) => page.getByRole('button', { name: 'Back to references', exact: true }).click();
+  /** Long enough for any wrongly restarted loop to detect several frames. */
+  const settle = (page: Page) => page.waitForTimeout(400);
+
+  for (const [name, hold] of [['permission prompt', { holdGum: true }], ['model download', { holdModel: true }]] as const) {
+    for (const [exit, leave] of [
+      ['Back', back],
+      ['Escape', (page: Page) => page.keyboard.press('Escape')],
+      ['Self-Check', (page: Page) => selfCheck(page).click()],
+    ] as const) {
+      test(`${exit} during a pending ${name} stops the late stream and closes the late model`, async ({ page }) => {
+        const errors = watchPageErrors(page);
+        await stubCamera(page, hold);
+        await page.goto(PRACTICE_A);
+        await enable(page);
+        await expect.poll(async () => (await stub(page)).pending).toBe(1);
+        await leave(page);
+        await releaseStub(page);
+        await settle(page);
+        const s = await stub(page);
+        expect(s).toMatchObject({ liveTracks: 0, detections: 0 });
+        expect(s.closed).toBe(s.modelsCreated);
+        await expect(page.getByText(/^Phase: /)).toHaveCount(0);
+        expect(errors).toEqual([]);
+      });
+    }
+  }
+
+  test('pressing Enable twice while the first start is pending leaves one stream and one open model', async ({ page }) => {
+    await stubCamera(page, { holdGum: true });
+    await page.goto(PRACTICE_A);
+    await enable(page);
+    await enable(page);
+    await expect.poll(async () => (await stub(page)).pending).toBe(2);
+    await releaseStub(page);
+    await expect(page.getByText(/^Phase: /)).toBeVisible();
+    await settle(page);
+    const s = await stub(page);
+    expect(s.gumCalls).toHaveLength(2);
+    expect(s.liveTracks).toBe(1);
+    expect(s.modelsCreated - s.closed).toBe(1);
+  });
+
+  const setVisibility = (page: Page, state: 'hidden' | 'visible') =>
+    page.evaluate((v) => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => v });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, state);
+
+  for (const [name, interrupt] of [
+    ['a hidden page', (page: Page) => setVisibility(page, 'hidden')],
+    ['pagehide', (page: Page) => page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true })))],
+    ['an ended camera track', endCameraTracks],
+  ] as const) {
+    test(`${name} stops the camera; returning needs an explicit Enable`, async ({ page }) => {
+      const errors = watchPageErrors(page);
+      await stubCamera(page, {});
+      await page.goto(PRACTICE_A);
+      await enable(page);
+      await expect(page.getByText(/^Phase: /)).toBeVisible();
+      await interrupt(page);
+      await expect(page.getByRole('status')).toHaveText(PAUSED);
+      await expect(page.getByRole('button', { name: 'Enable camera', exact: true })).toBeVisible();
+      await setVisibility(page, 'visible');
+      await settle(page);
+      const s = await stub(page);
+      expect(s).toMatchObject({ liveTracks: 0, closed: 1, modelsCreated: 1 });
+      expect(s.gumCalls).toHaveLength(1); // never auto-restarted
+      await expect(selfCheck(page)).toBeVisible();
+
+      await enable(page);
+      await expect(page.getByText(/^Phase: /)).toBeVisible();
+      expect((await stub(page)).liveTracks).toBe(1);
+      expect(errors).toEqual([]);
+    });
+  }
 });

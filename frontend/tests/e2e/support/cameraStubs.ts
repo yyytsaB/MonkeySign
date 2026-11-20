@@ -15,6 +15,9 @@ export interface StubConfig {
   imageResults?: unknown[];
   /** Simulated VIDEO-mode inference cost: each detection blocks the main thread this long. */
   inferenceDelayMs?: number;
+  /** Keep the permission prompt / model download pending until `releaseStub` (a slow user or network). */
+  holdGum?: boolean;
+  holdModel?: boolean;
 }
 interface StubState {
   config: StubConfig;
@@ -28,7 +31,9 @@ interface StubState {
   /** Per VIDEO detection: the timestamp passed in, the clock on entry, and the decoded frame time. */
   videoDetections: { timestampMs: number; enteredAt: number; currentTime: number; overlapped: boolean }[];
   busy: boolean;
+  modelsCreated: number;
   closed: number;
+  pending: (() => void)[];
 }
 
 const SDK_STUB = `
@@ -38,7 +43,9 @@ export const HandLandmarker = {
   createFromOptions: async (fileset, options) => {
     if (options.runningMode === 'IMAGE') s.imageOptions = options;
     else s.options = options;
+    if (s.config.holdModel) await new Promise((release) => s.pending.push(release));
     if (s.config.model === 'fail') throw new Error('model failed to load');
+    s.modelsCreated += 1;
     return {
       detect: (media) => {
         s.imageDetections.push({ tag: media.tagName, currentTime: media.tagName === 'VIDEO' ? media.currentTime : null });
@@ -77,7 +84,9 @@ export async function stubCamera(page: Page, config: StubConfig) {
       detections: 0,
       videoDetections: [],
       busy: false,
+      modelsCreated: 0,
       closed: 0,
+      pending: [],
     };
     (window as unknown as { __stub: StubState }).__stub = state;
     if (c.gum === 'missing') {
@@ -86,6 +95,7 @@ export async function stubCamera(page: Page, config: StubConfig) {
     }
     navigator.mediaDevices.getUserMedia = async (constraints) => {
       state.gumCalls.push(constraints);
+      if (state.config.holdGum) await new Promise<void>((release) => state.pending.push(release));
       if (state.config.gum === 'deny') throw new DOMException('denied', 'NotAllowedError');
       if (state.config.gum === 'notfound') throw new DOMException('none', 'NotFoundError');
       const canvas = document.createElement('canvas');
@@ -121,10 +131,24 @@ export const stub = (page: Page) => page.evaluate(() => {
     imageDetections: s.imageDetections,
     detections: s.detections,
     videoDetections: s.videoDetections,
+    modelsCreated: s.modelsCreated,
     closed: s.closed,
+    pending: s.pending.length,
     liveTracks: s.streams.flatMap((m) => m.getTracks()).filter((t) => t.readyState === 'live').length,
   };
 });
+/** Resolves every held permission prompt / model download. */
+export const releaseStub = (page: Page) =>
+  page.evaluate(() => {
+    const s = (window as unknown as { __stub: StubState }).__stub;
+    s.config.holdGum = s.config.holdModel = false;
+    s.pending.splice(0).forEach((release) => release());
+  });
+/** The camera goes away (unplugged or permission revoked): every track ends. */
+export const endCameraTracks = (page: Page) =>
+  page.evaluate(() =>
+    (window as unknown as { __stub: StubState }).__stub.streams.forEach((m) => m.getTracks().forEach((t) => t.stop())),
+  );
 export const setStub = (page: Page, config: StubConfig) =>
   page.evaluate((c) => Object.assign((window as unknown as { __stub: StubState }).__stub.config, c), config);
 
