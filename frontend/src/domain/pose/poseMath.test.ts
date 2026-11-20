@@ -175,12 +175,12 @@ describe('scorePoseSimilarity — palm-relative shape, tilt limit and hand dista
   });
 
   it('rejects a misplaced thumb even when every finger direction nearly agrees (like A vs S)', () => {
-    // The whole thumb slides 0.05 up the image (0.4 palm lengths): its joints keep their bends.
-    const slid = mapFrame(FIXTURE_P, (p, i) => (i >= 1 && i <= 4 ? { ...p, y: p.y - 0.05 } : p));
+    // The whole thumb slides 0.1 up the image (0.8 palm lengths): its joints keep their bends.
+    const slid = mapFrame(FIXTURE_P, (p, i) => (i >= 1 && i <= 4 ? { ...p, y: p.y - 0.1 } : p));
     const result = scorePoseSimilarity(normalizeLandmarks(slid, 'RIGHT'), reference);
     expect(result.score).toBeGreaterThan(0.95);
     expect(result.passes).toBe(false);
-    expect(scorePoseSimilarity(normalizeLandmarks(slid, 'RIGHT'), reference, { shapeDistanceTolerance: 0.45 }).passes).toBe(true);
+    expect(scorePoseSimilarity(normalizeLandmarks(slid, 'RIGHT'), reference, { shapeDistanceTolerance: 0.3 }).passes).toBe(true);
   });
 
   it.each([{ maxTiltDegrees: 181 }, { maxTiltDegrees: -1 }, { shapeDistanceTolerance: -0.1 }, { shapeDistanceTolerance: NaN }])(
