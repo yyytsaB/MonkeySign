@@ -44,12 +44,13 @@ const catalog = (extraSigns: object[] = []) =>
 /** In-memory tracker: hands out queued observations one per sample, like the DEV fixture. */
 function fakeTracker(queue: (PracticeObservation | null)[] = []) {
   const calls = { start: 0, dispose: 0 };
+  const intervals: number[] = []; // the start-to-start spacing the service asked for on each sample
   const tracker: HandTrackerPort = {
     start: async () => (calls.start++, { width: 800, height: 800 }),
-    sampleFrame: () => queue.shift() ?? null,
+    sampleFrame: (_nowMs, intervalMs) => (intervals.push(intervalMs), queue.shift() ?? null),
     dispose: () => void calls.dispose++,
   };
-  return { tracker, calls, queue };
+  return { tracker, calls, queue, intervals };
 }
 const seen = (timestampMs: number, f: RawLandmarkFrame | null = frame, handedness: HandednessMode | null = 'RIGHT') => ({
   timestampMs,
@@ -85,6 +86,9 @@ describe('PracticeSessionPort — opening and camera-free self-check', () => {
       completed: false,
       sourceSize: null,
       latestFrame: null,
+      slowDevice: false,
+      intervalMs: 80,
+      holdProgress: 0,
     });
   });
 
@@ -555,5 +559,85 @@ describe('PracticeSessionPort — continuity in Tier 1 motion', () => {
     const after = drain(practice, queue);
     expect(after).toMatchObject({ mode: 'MOTION', failedMotionAttempts: 1, completed: false });
     expect(after.phase).not.toBe('TRACKING_MOTION');
+  });
+});
+
+describe('PracticeSessionPort — slow-device cadence watchdog', () => {
+  /** No hand in view, but each detection took `inferenceMs`: feeds the watchdog without earning hold time. */
+  const slowEmpty = (count: number, inferenceMs = 101, from = 0) =>
+    Array.from({ length: count }, (_, i) => ({ ...seen(from + i * 80, null), inferenceMs }));
+  async function staticPractice(observations: PracticeObservation[]) {
+    const fake = fakeTracker(observations);
+    const practice = createPracticeSessionService(catalog(), () => fake.tracker);
+    practice.open('static-a');
+    await practice.enableCamera();
+    return { practice, ...fake };
+  }
+
+  it('keeps the normal 80ms cadence when ten detections average exactly 100ms', async () => {
+    const { practice, queue } = await staticPractice(slowEmpty(10, 100));
+    expect(drain(practice, queue)).toMatchObject({ slowDevice: false, intervalMs: 80 });
+  });
+
+  it('switches to 125ms after ten detections averaging 101ms, and asks the tracker for that spacing', async () => {
+    const { practice, queue, intervals } = await staticPractice(slowEmpty(10));
+    expect(drain(practice, queue)).toMatchObject({ slowDevice: true, intervalMs: 125, mode: 'STATIC_FALLBACK', fallbackReason: 'NONE' });
+    practice.sampleFrame(0);
+    expect(intervals.slice(0, 10)).toEqual(Array(10).fill(80));
+    expect(intervals.at(-1)).toBe(125);
+  });
+
+  it('counts slow detections that broke continuity too', async () => {
+    const { practice, queue } = await staticPractice(slowEmpty(10, 300));
+    expect(drain(practice, queue)).toMatchObject({ slowDevice: true });
+  });
+
+  it('switches an active motion attempt to static fallback (SLOW_DEVICE) without restarting the tracker', async () => {
+    const { practice, queue, calls } = await motionPractice(Array.from({ length: 10 }, (_, i) => ({ ...seen(i * 80), inferenceMs: 101 })));
+    expect(drain(practice, queue)).toMatchObject({
+      mode: 'STATIC_FALLBACK',
+      fallbackReason: 'SLOW_DEVICE',
+      slowDevice: true,
+      intervalMs: 125,
+      phase: 'IDLE',
+      completed: false,
+    });
+    queue.push(...[0, 125, 250, 375, 500].map((t) => ({ ...seen(1000 + t), inferenceMs: 101 })));
+    expect(drain(practice, queue)).toMatchObject({ mode: 'STATIC_FALLBACK', completed: true });
+    expect(calls).toEqual({ start: 1, dispose: 0 });
+  });
+
+  it('uses the slow limits: a 190ms or 312ms gap and 250ms inference still count', async () => {
+    const { practice, queue } = await staticPractice(slowEmpty(10));
+    drain(practice, queue);
+    queue.push(seen(2000), { ...seen(2312), inferenceMs: 250 });
+    expect(drain(practice, queue)).toMatchObject({ phase: 'MATCHED', completed: false });
+    queue.push(seen(2502)); // 190ms later: 502ms held
+    expect(practice.sampleFrame(0)).toMatchObject({ phase: 'COMPLETED', completed: true });
+  });
+
+  it.each([
+    ['a 313ms gap', [seen(2000), seen(2313), seen(2443), seen(2573), seen(2703)]],
+    ['251ms inference', [seen(2000), seen(2125), { ...seen(2250), inferenceMs: 251 }, seen(2375), seen(2500), seen(2625)]],
+  ])('still resets on %s at the slow cadence', async (_, after) => {
+    const { practice, queue } = await staticPractice(slowEmpty(10));
+    drain(practice, queue);
+    queue.push(...(after as PracticeObservation[]));
+    expect(drain(practice, queue)).toMatchObject({ phase: 'MATCHED', completed: false });
+  });
+
+  it('resets the watchdog window on Retry', async () => {
+    const { practice, queue } = await staticPractice(slowEmpty(10));
+    expect(drain(practice, queue)).toMatchObject({ slowDevice: true });
+    expect(practice.retry()).toMatchObject({ slowDevice: false, intervalMs: 80, camera: 'RUNNING' });
+    queue.push(...slowEmpty(9, 101, 2000));
+    expect(drain(practice, queue)).toMatchObject({ slowDevice: false });
+  });
+
+  it('reports static hold progress from 0 to 1', async () => {
+    const { practice, queue } = await staticPractice([seen(0), seen(80), seen(160)]);
+    expect(drain(practice, queue).holdProgress).toBeCloseTo(0.4);
+    queue.push(seen(240), seen(320), seen(400));
+    expect(drain(practice, queue)).toMatchObject({ holdProgress: 1, completed: true });
   });
 });
