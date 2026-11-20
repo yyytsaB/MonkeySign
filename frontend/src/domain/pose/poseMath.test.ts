@@ -124,7 +124,8 @@ describe('scorePoseSimilarity', () => {
 
   it('lets an explicit looser finger guard pass the same pose', () => {
     const live = normalizeLandmarks(THUMB_REFLECTED, 'RIGHT');
-    expect(scorePoseSimilarity(live, reference, { minimumFingerAgreement: 0.29 }).passes).toBe(true);
+    // The reflected thumb tip also lands far from the reference's, so that guard is loosened too.
+    expect(scorePoseSimilarity(live, reference, { minimumFingerAgreement: 0.29, fingertipTolerance: 10 }).passes).toBe(true);
   });
 
   it('treats thresholds as inclusive', () => {
@@ -148,4 +149,44 @@ describe('scorePoseSimilarity', () => {
     expect(() => scorePoseSimilarity(pose, reference)).toThrow(new RangeError('INVALID_POSE'));
     expect(() => scorePoseSimilarity(reference, pose)).toThrow(new RangeError('INVALID_POSE'));
   });
+});
+
+// In-plane turn of P about its wrist by `deg` degrees (image space, z unchanged).
+const turned = (deg: number) => {
+  const [c, s] = [Math.cos((deg * Math.PI) / 180), Math.sin((deg * Math.PI) / 180)];
+  return mapFrame(FIXTURE_P, (p) => {
+    const [dx, dy] = [p.x - 0.5, p.y - 0.75];
+    return { x: 0.5 + dx * c - dy * s, y: 0.75 + dx * s + dy * c, z: 0 };
+  });
+};
+
+describe('scorePoseSimilarity — palm-relative shape, tilt limit and fingertip placement', () => {
+  const reference = normalizeLandmarks(FIXTURE_P, 'RIGHT');
+
+  it('forgives a whole-hand tilt within the limit: the handshape is compared relative to the palm', () => {
+    const result = scorePoseSimilarity(normalizeLandmarks(turned(45), 'RIGHT'), reference);
+    expect(result.score).toBeCloseTo(1, 8);
+    expect(result.passes).toBe(true);
+  });
+
+  it('still rejects a hand turned past the tilt limit, since orientation can change the letter', () => {
+    expect(scorePoseSimilarity(normalizeLandmarks(turned(90), 'RIGHT'), reference).passes).toBe(false);
+    expect(scorePoseSimilarity(normalizeLandmarks(turned(45), 'RIGHT'), reference, { maxTiltDegrees: 40 }).passes).toBe(false);
+  });
+
+  it('rejects a misplaced thumb tip even when every finger direction nearly agrees (like A vs S)', () => {
+    // The whole thumb slides 0.05 up the image (0.4 palm lengths): its joints keep their bends.
+    const slid = mapFrame(FIXTURE_P, (p, i) => (i >= 1 && i <= 4 ? { ...p, y: p.y - 0.05 } : p));
+    const result = scorePoseSimilarity(normalizeLandmarks(slid, 'RIGHT'), reference);
+    expect(result.score).toBeGreaterThan(0.95);
+    expect(result.passes).toBe(false);
+    expect(scorePoseSimilarity(normalizeLandmarks(slid, 'RIGHT'), reference, { fingertipTolerance: 0.45 }).passes).toBe(true);
+  });
+
+  it.each([{ maxTiltDegrees: 181 }, { maxTiltDegrees: -1 }, { fingertipTolerance: -0.1 }, { fingertipTolerance: NaN }])(
+    'rejects invalid tilt or fingertip config %o',
+    (config) => {
+      expect(() => scorePoseSimilarity(reference, reference, config)).toThrow(new RangeError('INVALID_SCORING_CONFIG'));
+    },
+  );
 });
