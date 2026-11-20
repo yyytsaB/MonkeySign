@@ -8,9 +8,6 @@ export const CAMERA_CONSTRAINTS: MediaStreamConstraints = {
   audio: false,
   video: { width: { ideal: 320 }, height: { ideal: 240 }, frameRate: { ideal: 15, max: 24 } },
 };
-/** Normal start-to-start inference spacing (12.5Hz). The slow-device watchdog arrives later. */
-const INTERVAL_MS = 80;
-
 /**
  * Detector label -> the learner's actual hand. tasks-vision 1.2.3 labels the subject's own hand for
  * unmirrored input, and we feed unmirrored video, so labels map directly. Confirmed on a real webcam
@@ -81,11 +78,12 @@ export function createMediaPipeHandTracker(video: HTMLVideoElement): HandTracker
       }
     },
 
-    sampleFrame() {
+    /** `intervalMs` comes from the practice service's slow-device watchdog (80ms, or 125ms when slow). */
+    sampleFrame(_nowMs, intervalMs) {
       if (!landmarker || !scratch || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return null;
-      // Only a newly decoded frame, never closer than the start-to-start interval, never overlapping.
+      // Only a newly decoded frame, never closer than the start-to-start interval, never overlapping or catching up.
       const startedAt = performance.now();
-      if (video.currentTime === lastVideoTime || startedAt - lastStartedAt < INTERVAL_MS) return null;
+      if (video.currentTime === lastVideoTime || startedAt - lastStartedAt < intervalMs) return null;
       lastVideoTime = video.currentTime;
       lastStartedAt = startedAt;
 
