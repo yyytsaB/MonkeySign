@@ -262,3 +262,34 @@ test.describe('bad observations and discontinuities cannot earn hold time', () =
     await expect(selfCheck(page)).toBeVisible();
   });
 });
+
+test.describe('slow-device watchdog through the injected fixture tracker', () => {
+  const SLOW_NOTICE = 'This device is processing slowly. You can switch to Camera-Free Self-Check Mode.';
+  const timed = (inferenceMs: number) =>
+    Array.from({ length: 10 }, (_, i) => ({ timestampMs: i * 80, inferenceMs, frame: null, handedness: null, luminance: { meanLuminance: 0.6 } }));
+
+  test('ten detections averaging 101ms show the non-blocking notice beside the quality advice', async ({ page }) => {
+    await injectAndOpen(page, timed(101));
+    await page.getByRole('button', { name: 'Enable camera', exact: true }).click();
+    await expect(page.getByText(SLOW_NOTICE, { exact: true })).toBeVisible();
+    await expect(page.getByText('Place one hand in view.', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Switch to Self-Check Mode (No Camera)', exact: true })).toBeVisible();
+    await expect(page.getByText(PROTOTYPE_MATCH)).toHaveCount(0);
+  });
+
+  test('ten detections of exactly 100ms keep the normal cadence and show no notice', async ({ page }) => {
+    await injectAndOpen(page, timed(100));
+    await page.getByRole('button', { name: 'Enable camera', exact: true }).click();
+    await injectionDrained(page);
+    await expect(page.getByText('Place one hand in view.', { exact: true })).toBeVisible();
+    await expect(page.getByText(SLOW_NOTICE)).toHaveCount(0);
+  });
+
+  test('shows hold progress, reaching 100% on completion', async ({ page }) => {
+    await injectAndOpen(page, observations(6, framed(letterA)));
+    await expect(page.getByText(/^Hold progress:/)).toHaveCount(0); // camera not running yet
+    await page.getByRole('button', { name: 'Enable camera', exact: true }).click();
+    await expect(page.getByRole('status')).toHaveText(PROTOTYPE_MATCH);
+    await expect(page.getByText('Hold progress: 100%', { exact: true })).toBeVisible();
+  });
+});
