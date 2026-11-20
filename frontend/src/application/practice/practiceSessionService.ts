@@ -34,7 +34,10 @@ function initialSnapshot(sign: FslSignItem): PracticeSnapshot {
 export function createPracticeSessionService(
   catalog: CatalogQueryPort,
   createTracker: () => HandTrackerPort,
+  /** Composition-root tuning, e.g. a longer lock-in hold for the DEV alphabet run. */
+  options: { holdDurationMs?: number } = {},
 ): PracticeSessionPort {
+  const holdConfig: HoldConfig = { ...HOLD_CONFIG, holdDurationMs: options.holdDurationMs ?? HOLD_CONFIG.holdDurationMs };
   let sign: FslSignItem | undefined;
   let snapshot: PracticeSnapshot | undefined;
   let tracker: HandTrackerPort | null = null;
@@ -76,7 +79,7 @@ export function createPracticeSessionService(
       });
     }
     const result = live && targetPose ? scorePoseSimilarity(live.pose, targetPose) : null;
-    hold = advanceHoldState(hold, result, deltaMs, HOLD_CONFIG);
+    hold = advanceHoldState(hold, result, deltaMs, holdConfig);
     return update({ phase: hold.phase, handMismatch, completed: hold.phase === 'COMPLETED' });
   }
 
