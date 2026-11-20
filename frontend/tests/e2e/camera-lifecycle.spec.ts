@@ -138,6 +138,7 @@ test.describe('real MediaPipe adapter behind browser-boundary stubs', () => {
     await enable(page);
 
     await expect(page.getByRole('status')).toHaveText(PROTOTYPE_MATCH);
+    await expect(page.getByText('Detected hand: none', { exact: true })).toBeVisible(); // detections exhausted
     const s = await stub(page);
     expect(s.gumCalls).toEqual([
       { audio: false, video: { width: { ideal: 320 }, height: { ideal: 240 }, frameRate: { ideal: 15, max: 24 } } },
@@ -163,6 +164,7 @@ test.describe('real MediaPipe adapter behind browser-boundary stubs', () => {
     await page.goto(PRACTICE_A);
     await enable(page);
     await expect(page.getByRole('status')).toHaveText('Use the selected hand or change the practice hand');
+    await expect(page.getByText('Detected hand: Left hand', { exact: true })).toBeVisible();
   });
 
   test('leaving practice stops the camera tracks and closes the model', async ({ page }) => {

@@ -182,8 +182,10 @@ test.describe('static camera practice through the injected fixture tracker', () 
     await injectAndOpen(page, observations(6, framed(letterA, reflected), 'LEFT'));
     const leftHand = page.getByRole('button', { name: 'Practice with left hand', exact: true });
     await expect(leftHand).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.getByText('Selected practice hand: Right hand', { exact: true })).toBeVisible();
     await leftHand.click();
     await expect(leftHand).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByText('Selected practice hand: Left hand', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Enable camera', exact: true }).click();
     await expect(page.getByRole('status')).toHaveText(PROTOTYPE_MATCH);
   });
