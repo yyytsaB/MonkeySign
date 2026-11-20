@@ -1,5 +1,6 @@
 import type { HandednessMode, RawLandmarkFrame } from '../../domain/content/catalog.types';
 import type { GhostHandState } from '../../domain/pose/poseHoldMachine';
+import type { EnvironmentStatus } from '../../domain/pose/environmentCheck';
 import type { MotionPhase } from '../../domain/pose/motionScorer';
 import type { TrackerStartFailure } from '../outbound/handTrackerPort';
 
@@ -21,6 +22,8 @@ export interface PracticeSnapshot {
   /** Hold phase in static modes, motion phase in MOTION. */
   phase: GhostHandState | MotionPhase;
   practiceHand: HandednessMode;
+  /** Latest frame-quality advice; null before the first sample. */
+  advice: EnvironmentStatus | null;
   /** The hand in view in the latest observation (null when none). */
   detectedHand: HandednessMode | null;
   /** A hand was seen, but not the selected one. */
