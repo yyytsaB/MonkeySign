@@ -47,6 +47,8 @@ const devRecorder =
 // DEV-only alphabet run (?alphabetRun=1): the literal DEV check drops the page from production bundles.
 const AlphabetRunView = import.meta.env.DEV ? lazy(() => import('./adapters/primary/ui/AlphabetRunView')) : null;
 const alphabetRun = import.meta.env.DEV && params.get('alphabetRun') === '1';
+// The run locks each letter in with a 2s hold (normal practice keeps the approved 400ms).
+const runPractice = alphabetRun ? createPracticeSessionService(catalog, createTracker, { holdDurationMs: 2000 }) : practice;
 
 const root = document.getElementById('root');
 if (root) {
@@ -54,7 +56,7 @@ if (root) {
     <StrictMode>
       {AlphabetRunView && alphabetRun ? (
         <Suspense fallback={<p>Loading alphabet run…</p>}>
-          <AlphabetRunView catalog={catalog} practice={practice} cameraVideo={cameraVideo} />
+          <AlphabetRunView catalog={catalog} practice={runPractice} cameraVideo={cameraVideo} />
         </Suspense>
       ) : (
         <App
