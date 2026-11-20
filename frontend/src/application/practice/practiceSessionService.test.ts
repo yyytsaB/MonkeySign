@@ -73,6 +73,7 @@ describe('PracticeSessionPort — opening and camera-free self-check', () => {
       mode: 'STATIC_FALLBACK',
       fallbackReason: 'NONE',
       camera: 'NOTICE',
+      cameraFailure: null,
       cameraEligible: true,
       phase: 'IDLE',
       practiceHand: 'RIGHT',
@@ -294,5 +295,54 @@ describe('PracticeSessionPort — camera start and guide data', () => {
     await practice.enableCamera();
     expect(practice.sampleFrame(0)).toMatchObject({ latestFrame: frame });
     expect(drain(practice, queue)).toMatchObject({ latestFrame: null });
+  });
+});
+
+describe('PracticeSessionPort — camera failures and recovery', () => {
+  const failingStart = (message: string) => () => ({ ...fakeTracker().tracker, start: () => Promise.reject(new Error(message)) });
+
+  it('reports the typed reason a tracker failed to start', async () => {
+    const practice = createPracticeSessionService(catalog(), failingStart('PERMISSION_DENIED'));
+    practice.open('static-a');
+    expect(await practice.enableCamera()).toMatchObject({ camera: 'FAILED', cameraFailure: 'PERMISSION_DENIED' });
+  });
+
+  it('treats an unrecognised start error as unsupported', async () => {
+    const practice = createPracticeSessionService(catalog(), failingStart('boom'));
+    practice.open('static-a');
+    expect(await practice.enableCamera()).toMatchObject({ camera: 'FAILED', cameraFailure: 'UNSUPPORTED' });
+  });
+
+  it('stops the tracker and reports a model failure when inference throws', async () => {
+    const fake = fakeTracker();
+    fake.tracker.sampleFrame = () => {
+      throw new Error('inference');
+    };
+    const practice = createPracticeSessionService(catalog(), () => fake.tracker);
+    practice.open('static-a');
+    await practice.enableCamera();
+    expect(practice.sampleFrame(0)).toMatchObject({ camera: 'FAILED', cameraFailure: 'MODEL_FAILED' });
+    expect(fake.calls.dispose).toBe(1);
+  });
+
+  it('tries the camera again with a fresh tracker after a failure', async () => {
+    const trackers = [failingStart('NO_CAMERA')(), fakeTracker().tracker];
+    const practice = createPracticeSessionService(catalog(), () => trackers.shift() as HandTrackerPort);
+    practice.open('static-a');
+    await practice.enableCamera();
+    expect(await practice.enableCamera()).toMatchObject({ camera: 'RUNNING', cameraFailure: null });
+  });
+
+  it('disposes a tracker whose start finishes after practice was closed', async () => {
+    let finishStart = () => {};
+    const fake = fakeTracker();
+    fake.tracker.start = () => new Promise((resolve) => (finishStart = () => resolve({ width: 320, height: 240 })));
+    const practice = createPracticeSessionService(catalog(), () => fake.tracker);
+    practice.open('static-a');
+    const pending = practice.enableCamera();
+    practice.close();
+    finishStart();
+    await expect(pending).resolves.toMatchObject({ signId: 'static-a' });
+    expect(fake.calls.dispose).toBeGreaterThanOrEqual(1);
   });
 });
