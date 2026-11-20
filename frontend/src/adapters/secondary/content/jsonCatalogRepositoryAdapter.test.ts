@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { createJsonCatalogRepository } from './jsonCatalogRepositoryAdapter';
 import { createCatalogService } from '../../../application/catalog/catalogService';
 import { normalizeLandmarks, scorePoseSimilarity } from '../../../domain/pose/poseMath';
-import { WEBCAM_LETTER_C } from './webcamSamples.testdata';
+import { WEBCAM_LETTER_C, WEBCAM_LETTER_G } from './webcamSamples.testdata';
 
 describe('JsonCatalogRepositoryAdapter through CatalogService', () => {
   it('loads the first prototype FSL entry', () => {
@@ -91,9 +91,12 @@ describe('authored FSL seed inventory', () => {
     expect(confusable).toEqual([]);
   });
 
-  it('matches a real webcam Letter C, signed side-on, to the C target and to no other letter', () => {
-    const live = normalizeLandmarks(WEBCAM_LETTER_C, 'RIGHT');
+  it.each([
+    ['C', WEBCAM_LETTER_C], // side-on
+    ['G', WEBCAM_LETTER_G], // pointing sideways, foreshortened, different hand proportions
+  ] as const)('matches a real webcam Letter %s to its own target and to no other letter', (gloss, frame) => {
+    const live = normalizeLandmarks(frame, 'RIGHT');
     const passing = alphabet.filter((s) => scorePoseSimilarity(live, normalizeLandmarks(s.targetPose!.frame, s.targetPose!.handedness)).passes);
-    expect(passing.map((s) => s.fslGloss)).toEqual(['C']);
+    expect(passing.map((s) => s.fslGloss)).toEqual([gloss]);
   });
 });
