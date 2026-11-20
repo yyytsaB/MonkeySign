@@ -46,21 +46,28 @@ describe('authored FSL seed inventory', () => {
   const KAGGLE = 'https://www.kaggle.com/datasets/japorton/fsl-dataset/data';
   const alphabet = catalog.modules.slice(0, 2).flatMap((m) => m.signs);
 
-  it('uses a credited dataset capture for each letter A-Z while they stay unreviewed prototypes', () => {
+  // Letters whose dataset pose needed an awkward side-on arm: the team's comfortable orientation instead.
+  const TEAM_CAPTURED = ['P', 'Q', 'X'];
+
+  it('uses a credited capture for each letter A-Z while they stay unreviewed prototypes', () => {
     expect(alphabet.map((s) => s.fslGloss)).toEqual('ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''));
     const frames = new Set(alphabet.map((s) => JSON.stringify(s.targetPose?.frame)));
     expect(frames.size).toBe(alphabet.length); // each letter has its own pose, none shared
     for (const sign of alphabet) {
       expect(sign.targetPose?.handedness).toBe('RIGHT');
       expect(sign.targetPose?.frame.landmarks).toHaveLength(21);
+      const team = TEAM_CAPTURED.includes(sign.fslGloss);
       expect(sign.creditSource).toEqual({
-        title: expect.stringContaining(`FSL Alphabet dataset (CC0) / ${sign.fslGloss} /`),
+        title: team
+          ? expect.stringContaining('HandsOn team capture (comfortable orientation)')
+          : expect.stringContaining(`FSL Alphabet dataset (CC0) / ${sign.fslGloss} /`),
         verificationStatus: 'PROTOTYPE_SEED',
-        url: expect.stringContaining(KAGGLE),
+        url: team ? null : expect.stringContaining(KAGGLE),
         reviewedBy: null,
         reviewedOn: null,
       });
       expect(sign.fslUsageNote).toContain('pending FSL reviewer sign-off');
+      if (team) expect(sign.fslUsageNote).toContain('palm turned toward the signer');
     }
     // J and Z are motion letters: only their handshapes are checked for now, and the notes say so.
     expect(alphabet[9].fslUsageNote).toContain('the J motion is not checked');
@@ -74,7 +81,9 @@ describe('authored FSL seed inventory', () => {
         {
           type: 'ILLUSTRATION',
           src,
-          description: `Unreviewed reference photo of Letter ${sign.fslGloss} from a CC0 FSL alphabet dataset`,
+          description: TEAM_CAPTURED.includes(sign.fslGloss)
+            ? `Unreviewed reference photo of Letter ${sign.fslGloss} from a CC0 FSL alphabet dataset, shown side-on; the practice target turns the palm toward you`
+            : `Unreviewed reference photo of Letter ${sign.fslGloss} from a CC0 FSL alphabet dataset`,
         },
       ]);
       expect(existsSync(new URL(`../../../../public${src}`, import.meta.url))).toBe(true);
