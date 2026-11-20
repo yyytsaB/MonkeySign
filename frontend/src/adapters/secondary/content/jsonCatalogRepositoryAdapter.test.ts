@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { createJsonCatalogRepository } from './jsonCatalogRepositoryAdapter';
 import { createCatalogService } from '../../../application/catalog/catalogService';
+import { normalizeLandmarks, scorePoseSimilarity } from '../../../domain/pose/poseMath';
 
 describe('JsonCatalogRepositoryAdapter through CatalogService', () => {
   it('loads the first prototype FSL entry', () => {
@@ -77,5 +78,15 @@ describe('authored FSL seed inventory', () => {
       ]);
       expect(existsSync(new URL(`../../../../public${src}`, import.meta.url))).toBe(true);
     }
+  });
+
+  it('never lets one letter target pass as another (e.g. M vs N, U vs V)', () => {
+    const poses = alphabet.map((s) => normalizeLandmarks(s.targetPose!.frame, s.targetPose!.handedness));
+    const confusable = poses.flatMap((live, i) =>
+      poses.flatMap((reference, j) =>
+        i !== j && scorePoseSimilarity(live, reference).passes ? [`${alphabet[i].fslGloss}->${alphabet[j].fslGloss}`] : [],
+      ),
+    );
+    expect(confusable).toEqual([]);
   });
 });
