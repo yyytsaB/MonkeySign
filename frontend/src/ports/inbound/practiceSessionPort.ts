@@ -59,6 +59,11 @@ export interface PracticeSessionPort {
   rateSelfCheck(rating: SelfRating): PracticeSnapshot;
   retry(): PracticeSnapshot;
   /**
+   * Hidden page, pagehide or an ended camera track: stops the camera (camera STOPPED) and resets an unfinished
+   * attempt, keeping a completed result latched. Only an explicit enableCamera() resumes, from delta 0.
+   */
+  interrupt(): PracticeSnapshot;
+  /**
    * Moves on to another sign with a fresh attempt, keeping a running camera, its size and the practice hand
    * (e.g. the next letter of an alphabet run). Undefined, with the current attempt kept, for an unknown sign.
    */

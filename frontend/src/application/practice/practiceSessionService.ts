@@ -140,6 +140,14 @@ export function createPracticeSessionService(
     cadence = INITIAL_CADENCE_WATCHDOG;
   }
 
+  /** Camera stopped by an interruption: a completed result stays latched, anything unfinished starts over. */
+  function pause(): PracticeSnapshot {
+    if (current().completed) return update({ camera: 'STOPPED' });
+    resetAttempt();
+    const { practiceHand, sourceSize } = current();
+    return (snapshot = { ...initialSnapshot(sign as FslSignItem), camera: 'STOPPED', practiceHand, sourceSize });
+  }
+
   // The filtered catalog is the only lookup, so reviewed-only builds cannot reach prototypes.
   const findSign = (signId: string) => catalog.loadFslCatalog().modules.flatMap((m) => m.signs).find((s) => s.id === signId);
 
@@ -183,8 +191,9 @@ export function createPracticeSessionService(
       let observation: PracticeObservation | null;
       try {
         observation = tracker?.sampleFrame(nowMs, cadence.intervalMs) ?? null;
-      } catch {
+      } catch (error) {
         disposeTracker();
+        if (error instanceof Error && error.message === 'TRACK_ENDED') return pause();
         return update({ camera: 'FAILED', cameraFailure: 'MODEL_FAILED' });
       }
       return observation ? observe(observation) : current();
@@ -212,6 +221,11 @@ export function createPracticeSessionService(
       if (mode === 'SELF_CHECK') return update({ selfRating: null, completed: false });
       resetAttempt();
       return (snapshot = { ...initialSnapshot(sign as FslSignItem), camera, practiceHand });
+    },
+    interrupt() {
+      if (!tracker) return current(); // nothing running or starting: notice and self-check are unaffected
+      disposeTracker();
+      return pause();
     },
     continueWith(signId) {
       const next = findSign(signId);
