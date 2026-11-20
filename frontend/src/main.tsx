@@ -1,5 +1,5 @@
 // Composition root: the only place that knows every concrete adapter.
-import { StrictMode } from 'react';
+import { lazy, StrictMode, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createCatalogService } from './application/catalog/catalogService';
 import { createPracticeSessionService } from './application/practice/practiceSessionService';
@@ -44,19 +44,29 @@ const devRecorder =
       }
     : undefined;
 
+// DEV-only alphabet run (?alphabetRun=1): the literal DEV check drops the page from production bundles.
+const AlphabetRunView = import.meta.env.DEV ? lazy(() => import('./adapters/primary/ui/AlphabetRunView')) : null;
+const alphabetRun = import.meta.env.DEV && params.get('alphabetRun') === '1';
+
 const root = document.getElementById('root');
 if (root) {
   createRoot(root).render(
     <StrictMode>
-      <App
-        catalog={catalog}
-        practice={practice}
-        cameraVideo={cameraVideo}
-        devRecorder={devRecorder}
-        themeStorage={createLocalStorageThemeAdapter()}
-        initialModuleSlug={initialModuleSlug}
-        initialPracticeId={initialPracticeId}
-      />
+      {AlphabetRunView && alphabetRun ? (
+        <Suspense fallback={<p>Loading alphabet run…</p>}>
+          <AlphabetRunView catalog={catalog} practice={practice} cameraVideo={cameraVideo} />
+        </Suspense>
+      ) : (
+        <App
+          catalog={catalog}
+          practice={practice}
+          cameraVideo={cameraVideo}
+          devRecorder={devRecorder}
+          themeStorage={createLocalStorageThemeAdapter()}
+          initialModuleSlug={initialModuleSlug}
+          initialPracticeId={initialPracticeId}
+        />
+      )}
     </StrictMode>,
   );
 }
