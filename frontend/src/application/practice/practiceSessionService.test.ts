@@ -432,3 +432,18 @@ describe('PracticeSessionPort — continuing with the next sign (alphabet run)',
     expect(calls.dispose).toBe(1);
   });
 });
+
+describe('PracticeSessionPort — configurable hold duration', () => {
+  it('needs the longer hold before completing when one is configured', async () => {
+    const times = Array.from({ length: 26 }, (_, i) => i * 80); // 0..2000ms
+    const { tracker, queue } = fakeTracker(times.slice(0, 6).map((t) => seen(t)));
+    const practice = createPracticeSessionService(catalog(), () => tracker, { holdDurationMs: 2000 });
+    practice.open('static-a');
+    await practice.enableCamera();
+    expect(drain(practice, queue)).toMatchObject({ phase: 'MATCHED', completed: false }); // 400ms is not enough
+    queue.push(...times.slice(6, 25).map((t) => seen(t)));
+    expect(drain(practice, queue)).toMatchObject({ completed: false });
+    queue.push(seen(times[25]));
+    expect(practice.sampleFrame(0)).toMatchObject({ phase: 'COMPLETED', completed: true });
+  });
+});
