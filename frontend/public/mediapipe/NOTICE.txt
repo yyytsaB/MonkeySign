@@ -1,0 +1,16 @@
+HandsOn — bundled MediaPipe assets
+
+hand_landmarker.task
+  Source:   https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task
+  Version:  float16/1 (Last-Modified Wed, 26 Apr 2023 03:33:24 GMT)
+  SHA-256:  fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1
+  MD5:      FTGEMOo4UWcP6ZFBFqnPrQ== (base64, matches the server x-goog-hash)
+  Size:     7819105 bytes
+  Licence:  Apache License 2.0 (Google MediaPipe)
+
+wasm/ (not committed)
+  Copied at dev/build time from the pinned npm package @mediapipe/tasks-vision@1.2.3
+  (Apache License 2.0): vision_wasm_internal.js, vision_wasm_internal.wasm.
+
+The model and WASM run entirely in the browser. No camera frames or images are sent anywhere.
+Privacy notice for MediaPipe: https://goo.gle/mediapipe-privacy
