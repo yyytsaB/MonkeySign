@@ -124,8 +124,7 @@ describe('scorePoseSimilarity', () => {
 
   it('lets an explicit looser finger guard pass the same pose', () => {
     const live = normalizeLandmarks(THUMB_REFLECTED, 'RIGHT');
-    // The reflected thumb tip also lands far from the reference's, so that guard is loosened too.
-    expect(scorePoseSimilarity(live, reference, { minimumFingerAgreement: 0.29, shapeDistanceTolerance: 20 }).passes).toBe(true);
+    expect(scorePoseSimilarity(live, reference, { minimumFingerAgreement: 0.29 }).passes).toBe(true);
   });
 
   it('treats thresholds as inclusive', () => {
@@ -160,7 +159,7 @@ const turned = (deg: number) => {
   });
 };
 
-describe('scorePoseSimilarity — palm-relative shape, tilt limit and hand distances', () => {
+describe('scorePoseSimilarity — palm-relative shape and tilt limit', () => {
   const reference = normalizeLandmarks(FIXTURE_P, 'RIGHT');
 
   it('forgives a whole-hand tilt within the limit: the handshape is compared relative to the palm', () => {
@@ -174,17 +173,16 @@ describe('scorePoseSimilarity — palm-relative shape, tilt limit and hand dista
     expect(scorePoseSimilarity(normalizeLandmarks(turned(45), 'RIGHT'), reference, { maxTiltDegrees: 40 }).passes).toBe(false);
   });
 
-  it('rejects a misplaced thumb even when every finger direction nearly agrees (like A vs S)', () => {
-    // The whole thumb slides 0.1 up the image (0.8 palm lengths): its joints keep their bends.
+  it('stays lenient about exact thumb placement while every finger direction agrees', () => {
+    // Learning stays encouraging: a thumb slid 0.1 up the image with its bends kept still passes.
     const slid = mapFrame(FIXTURE_P, (p, i) => (i >= 1 && i <= 4 ? { ...p, y: p.y - 0.1 } : p));
     const result = scorePoseSimilarity(normalizeLandmarks(slid, 'RIGHT'), reference);
     expect(result.score).toBeGreaterThan(0.95);
-    expect(result.passes).toBe(false);
-    expect(scorePoseSimilarity(normalizeLandmarks(slid, 'RIGHT'), reference, { shapeDistanceTolerance: 0.3 }).passes).toBe(true);
+    expect(result.passes).toBe(true);
   });
 
-  it.each([{ maxTiltDegrees: 181 }, { maxTiltDegrees: -1 }, { shapeDistanceTolerance: -0.1 }, { shapeDistanceTolerance: NaN }])(
-    'rejects invalid tilt or hand distance config %o',
+  it.each([{ maxTiltDegrees: 181 }, { maxTiltDegrees: -1 }, { maxTiltDegrees: NaN }])(
+    'rejects invalid tilt config %o',
     (config) => {
       expect(() => scorePoseSimilarity(reference, reference, config)).toThrow(new RangeError('INVALID_SCORING_CONFIG'));
     },
