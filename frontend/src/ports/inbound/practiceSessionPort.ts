@@ -26,6 +26,8 @@ export interface PracticeSnapshot {
   failedMotionAttempts: number;
   selfRating: SelfRating | null;
   completed: boolean;
+  /** Actual camera size once running (the browser may not honour the ideal request). */
+  sourceSize: { width: number; height: number } | null;
   /** For the guide canvas only; never persisted. */
   latestFrame: RawLandmarkFrame | null;
 }

@@ -18,7 +18,7 @@ const toFailure = (error: unknown): TrackerStartFailure => {
 
 /** Tier chosen when an attempt starts: motion if calibrated, else static, else self-check. */
 function initialSnapshot(sign: FslSignItem): PracticeSnapshot {
-  const common = { signId: sign.id, cameraFailure: null, phase: 'IDLE', practiceHand: 'RIGHT', handMismatch: false, failedMotionAttempts: 0, selfRating: null, completed: false, latestFrame: null } as const;
+  const common = { signId: sign.id, cameraFailure: null, phase: 'IDLE', practiceHand: 'RIGHT', handMismatch: false, failedMotionAttempts: 0, selfRating: null, completed: false, sourceSize: null, latestFrame: null } as const;
   switch (sign.scoringMode) {
     case 'SELF_CHECK_VIDEO':
       return { ...common, mode: 'SELF_CHECK', fallbackReason: 'NONE', camera: 'STOPPED', cameraEligible: false };
@@ -113,9 +113,10 @@ export function createPracticeSessionService(
       disposeTracker();
       const before = current();
       let mine: HandTrackerPort | null = null;
+      let sourceSize: PracticeSnapshot['sourceSize'];
       try {
         mine = tracker = createTracker();
-        await mine.start();
+        sourceSize = await mine.start();
       } catch (error) {
         if (tracker !== mine) {
           mine?.dispose();
@@ -129,7 +130,7 @@ export function createPracticeSessionService(
         mine.dispose();
         return snapshot ?? before;
       }
-      return update({ camera: 'RUNNING', cameraFailure: null });
+      return update({ camera: 'RUNNING', cameraFailure: null, sourceSize });
     },
     sampleFrame(nowMs) {
       let observation: PracticeObservation | null;

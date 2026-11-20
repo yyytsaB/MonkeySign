@@ -36,7 +36,7 @@ const canonical = (pose: TargetPoseSpec): readonly Landmark[] => normalizeLandma
 /** Draws the latest target and live skeletons. Called from the practice loop, never from React state. */
 export function drawGhostHand(canvas: HTMLCanvasElement, snapshot: PracticeSnapshot, sign: FslSignItem) {
   const live = snapshot.latestFrame;
-  const size = live ?? EMPTY_SIZE;
+  const size = snapshot.sourceSize ?? EMPTY_SIZE;
   if (canvas.width !== size.width) canvas.width = size.width;
   if (canvas.height !== size.height) canvas.height = size.height;
   const ctx = canvas.getContext('2d');
