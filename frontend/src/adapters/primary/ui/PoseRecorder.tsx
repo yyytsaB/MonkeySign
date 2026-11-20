@@ -2,12 +2,15 @@ import { useEffect, useState } from 'react';
 import type { FslSignItem } from '../../../domain/content/catalog.types';
 import type { PracticeSnapshot } from '../../../ports/inbound/practiceSessionPort';
 import type { PoseExporterPort } from '../../../ports/outbound/poseExporterPort';
+import { FilePoseCapture, type StillFrameDetector } from './FilePoseCapture';
 
 /** DEV-only recorder wiring, supplied by the composition root only with ?devRecord=1. */
 export interface DevRecorder {
   exporter: PoseExporterPort;
   /** False while an injected test fixture (not a real camera) supplies observations. */
   isRealCamera: () => boolean;
+  /** Still image / paused video frame detection for file captures. */
+  fileDetector: StillFrameDetector;
 }
 
 export interface PoseRecorderProps {
@@ -78,6 +81,14 @@ export function PoseRecorder({ recorder, sign, snapshot, latest }: PoseRecorderP
       <button type="button" disabled={!canExport(snapshot, recorder)} onClick={download}>
         Download reference pose JSON
       </button>
+      <FilePoseCapture
+        detector={recorder.fileDetector}
+        exporter={recorder.exporter}
+        sign={sign}
+        sourceTitle={sourceTitle}
+        sourceUrl={sourceUrl}
+        capturedBy={capturedBy}
+      />
     </section>
   );
 }

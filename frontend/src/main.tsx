@@ -6,6 +6,7 @@ import { createPracticeSessionService } from './application/practice/practiceSes
 import { App } from './adapters/primary/ui/App';
 import { createFixtureHandTracker } from './adapters/secondary/mediapipe/fixtureHandTrackerAdapter';
 import { createMediaPipeHandTracker } from './adapters/secondary/mediapipe/mediaPipeHandTrackerAdapter';
+import { createMediaPipeStillFrameDetector } from './adapters/secondary/mediapipe/mediaPipeStillFrameDetector';
 import { createJsonCatalogRepository } from './adapters/secondary/content/jsonCatalogRepositoryAdapter';
 import { createJsonPoseExporter } from './adapters/secondary/storage/jsonPoseExporterAdapter';
 import { createLocalStorageThemeAdapter } from './adapters/secondary/storage/localStorageThemeAdapter';
@@ -32,10 +33,15 @@ const practice = createPracticeSessionService(catalog, createTracker);
 const params = new URLSearchParams(window.location.search);
 const initialModuleSlug = params.get('module') ?? undefined;
 const initialPracticeId = params.get('practice') ?? undefined;
-// DEV-only reference pose recorder: needs both a development build and ?devRecord=1; never fixture data.
+// DEV-only reference pose recorder (live camera or a chosen file): needs both a development build and
+// ?devRecord=1; never fixture data.
 const devRecorder =
   import.meta.env.DEV && params.get('devRecord') === '1'
-    ? { exporter: createJsonPoseExporter(), isRealCamera: () => !usingFixture }
+    ? {
+        exporter: createJsonPoseExporter(),
+        isRealCamera: () => !usingFixture,
+        fileDetector: createMediaPipeStillFrameDetector(),
+      }
     : undefined;
 
 const root = document.getElementById('root');
