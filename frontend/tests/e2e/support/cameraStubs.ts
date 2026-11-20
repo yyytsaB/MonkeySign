@@ -1,0 +1,104 @@
+import type { Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+
+// Browser-boundary stubs: getUserMedia returns a real canvas stream and the MediaPipe SDK module is
+// replaced by a recorder. The real MediaPipeHandTrackerAdapter and practice service run in between.
+export interface StubConfig {
+  gum?: 'ok' | 'deny' | 'notfound' | 'missing';
+  play?: 'ok' | 'fail';
+  model?: 'ok' | 'fail';
+  inference?: 'ok' | 'fail';
+  results?: unknown[];
+  /** Keep returning the last remaining result instead of running out (a hand held still). */
+  repeat?: boolean;
+}
+interface StubState {
+  config: StubConfig;
+  gumCalls: unknown[];
+  streams: MediaStream[];
+  wasmPath: string | null;
+  options: unknown;
+  detections: number;
+  closed: number;
+}
+
+const SDK_STUB = `
+const s = window.__stub;
+export const FilesetResolver = { forVisionTasks: async (path) => ((s.wasmPath = path), { path }) };
+export const HandLandmarker = {
+  createFromOptions: async (fileset, options) => {
+    s.options = options;
+    if (s.config.model === 'fail') throw new Error('model failed to load');
+    return {
+      detectForVideo: () => {
+        s.detections += 1;
+        if (s.config.inference === 'fail') throw new Error('inference failed');
+        const r = s.config.results;
+        return (s.config.repeat && r.length === 1 ? r[0] : r.shift()) ?? { landmarks: [], worldLandmarks: [], handedness: [] };
+      },
+      close: () => void (s.closed += 1),
+    };
+  },
+};`;
+
+export async function stubCamera(page: Page, config: StubConfig) {
+  await page.addInitScript((c: StubConfig) => {
+    const state: StubState = { config: { results: [], ...c }, gumCalls: [], streams: [], wasmPath: null, options: null, detections: 0, closed: 0 };
+    (window as unknown as { __stub: StubState }).__stub = state;
+    if (c.gum === 'missing') {
+      Object.defineProperty(navigator, 'mediaDevices', { value: undefined });
+      return;
+    }
+    navigator.mediaDevices.getUserMedia = async (constraints) => {
+      state.gumCalls.push(constraints);
+      if (state.config.gum === 'deny') throw new DOMException('denied', 'NotAllowedError');
+      if (state.config.gum === 'notfound') throw new DOMException('none', 'NotFoundError');
+      const canvas = document.createElement('canvas');
+      canvas.width = 240;
+      canvas.height = 240;
+      const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
+      let tick = 0;
+      setInterval(() => {
+        ctx.fillStyle = `rgb(170, 170, ${170 + (tick++ % 2)})`; // bright, and changing so new frames decode
+        ctx.fillRect(0, 0, 240, 240);
+      }, 30);
+      const stream = canvas.captureStream();
+      state.streams.push(stream);
+      return stream;
+    };
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
+      if (state.config.play === 'fail') return Promise.reject(new DOMException('blocked', 'NotAllowedError'));
+      return play.call(this);
+    };
+  }, config);
+  await page.route('**/@mediapipe_tasks-vision.js*', (route) =>
+    route.fulfill({ contentType: 'text/javascript', body: SDK_STUB }),
+  );
+}
+export const stub = (page: Page) => page.evaluate(() => {
+  const s = (window as unknown as { __stub: StubState }).__stub;
+  return {
+    gumCalls: s.gumCalls,
+    wasmPath: s.wasmPath,
+    options: s.options,
+    detections: s.detections,
+    closed: s.closed,
+    liveTracks: s.streams.flatMap((m) => m.getTracks()).filter((t) => t.readyState === 'live').length,
+  };
+});
+export const setStub = (page: Page, config: StubConfig) =>
+  page.evaluate((c) => Object.assign((window as unknown as { __stub: StubState }).__stub.config, c), config);
+
+// SYNTHETIC_TEST_ONLY: Letter A's prototype reference, framed, as the detector would report it on the 240x240 stream.
+type Point = { x: number; y: number; z: number };
+const letterA: Point[] = JSON.parse(readFileSync(new URL('../../../src/content/fsl.json', import.meta.url), 'utf8')).modules[0].signs[0]
+  .targetPose.frame.landmarks;
+export const framedA = letterA.map((p) => ({ x: 0.5 + (p.x - 0.5) * 0.6, y: 0.5 + (p.y - 0.5) * 0.6, z: p.z }));
+export const detected = (categoryName: string, count: number) =>
+  Array.from({ length: count }, () => ({
+    landmarks: [framedA],
+    worldLandmarks: [[]],
+    handedness: [[{ categoryName, displayName: categoryName, score: 0.95, index: 0 }]],
+  }));
+
