@@ -18,7 +18,7 @@ const toFailure = (error: unknown): TrackerStartFailure => {
 
 /** Tier chosen when an attempt starts: motion if calibrated, else static, else self-check. */
 function initialSnapshot(sign: FslSignItem): PracticeSnapshot {
-  const common = { signId: sign.id, cameraFailure: null, phase: 'IDLE', practiceHand: 'RIGHT', handMismatch: false, failedMotionAttempts: 0, selfRating: null, completed: false, sourceSize: null, latestFrame: null } as const;
+  const common = { signId: sign.id, cameraFailure: null, phase: 'IDLE', practiceHand: 'RIGHT', detectedHand: null, handMismatch: false, failedMotionAttempts: 0, selfRating: null, completed: false, sourceSize: null, latestFrame: null } as const;
   switch (sign.scoringMode) {
     case 'SELF_CHECK_VIDEO':
       return { ...common, mode: 'SELF_CHECK', fallbackReason: 'NONE', camera: 'STOPPED', cameraEligible: false };
@@ -57,7 +57,7 @@ export function createPracticeSessionService(
       quality.canScore && !handMismatch && o.frame && o.handedness
         ? { pose: normalizeLandmarks(o.frame, o.handedness), frame: o.frame, handedness: o.handedness }
         : null;
-    update({ latestFrame: o.frame });
+    update({ latestFrame: o.frame, detectedHand: o.frame ? o.handedness : null });
     const deltaMs = lastTimestampMs === null ? 0 : o.timestampMs - lastTimestampMs;
     lastTimestampMs = o.timestampMs;
 
@@ -144,7 +144,7 @@ export function createPracticeSessionService(
     },
     setPracticeHand(practiceHand) {
       resetAttempt();
-      return update({ practiceHand, phase: 'IDLE', handMismatch: false, failedMotionAttempts: 0, completed: false });
+      return update({ practiceHand, phase: 'IDLE', detectedHand: null, handMismatch: false, failedMotionAttempts: 0, completed: false });
     },
     useStaticFallback() {
       if (current().mode !== 'MOTION') throw new Error('NOT_IN_MOTION');

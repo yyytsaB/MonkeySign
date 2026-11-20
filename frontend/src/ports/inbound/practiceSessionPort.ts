@@ -21,6 +21,8 @@ export interface PracticeSnapshot {
   /** Hold phase in static modes, motion phase in MOTION. */
   phase: GhostHandState | MotionPhase;
   practiceHand: HandednessMode;
+  /** The hand in view in the latest observation (null when none). */
+  detectedHand: HandednessMode | null;
   /** A hand was seen, but not the selected one. */
   handMismatch: boolean;
   failedMotionAttempts: number;
