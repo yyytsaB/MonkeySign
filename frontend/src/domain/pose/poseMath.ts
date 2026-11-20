@@ -77,6 +77,10 @@ const FINGERS: readonly Finger[] = ['thumb', 'index', 'middle', 'ring', 'pinky']
 export interface ScoringConfig {
   passThreshold?: number; // default .85
   minimumFingerAgreement?: number; // default .75
+  /** Largest whole-hand tilt between live and reference palms that is forgiven, in degrees. Default 60. */
+  maxTiltDegrees?: number;
+  /** Largest distance of any fingertip (thumb included) from the reference's, in palm lengths. Default .35. */
+  fingertipTolerance?: number;
 }
 
 export interface PoseScoreResult {
@@ -109,6 +113,36 @@ function unitCosine(a: Landmark, b: Landmark): number {
   return Math.min(1, Math.max(-1, dot(a, b)));
 }
 
+const FINGERTIPS = [4, 8, 12, 16, 20] as const;
+const scale = (v: Landmark, k: number): Landmark => ({ x: v.x * k, y: v.y * k, z: v.z * k });
+const crossProduct = (a: Landmark, b: Landmark): Landmark => ({
+  x: a.y * b.z - a.z * b.y,
+  y: a.z * b.x - a.x * b.z,
+  z: a.x * b.y - a.y * b.x,
+});
+type PalmAxes = readonly [Landmark, Landmark, Landmark];
+
+/**
+ * The hand's own axes: across the knuckles (index to pinky), up the palm (wrist to middle knuckle),
+ * and the palm normal. Null when the knuckles give no usable direction across the palm.
+ */
+function palmAxes(points: readonly Landmark[]): PalmAxes | null {
+  const up = scale(points[9], 1 / length(points[9]));
+  const knuckles = sub(points[17], points[5]);
+  const across = sub(knuckles, scale(up, dot(knuckles, up)));
+  const span = length(across);
+  if (span <= EPSILON) return null;
+  const a = scale(across, 1 / span);
+  return [a, up, crossProduct(up, a)];
+}
+const toPalm = (v: Landmark, axes: PalmAxes): Landmark => ({ x: dot(v, axes[0]), y: dot(v, axes[1]), z: dot(v, axes[2]) });
+
+/** Rotation angle between two palms' axes, in degrees. */
+function tiltBetween(a: PalmAxes, b: PalmAxes): number {
+  const cos = (dot(a[0], b[0]) + dot(a[1], b[1]) + dot(a[2], b[2]) - 1) / 2;
+  return (Math.acos(Math.min(1, Math.max(-1, cos))) * 180) / Math.PI;
+}
+
 const mean = (values: readonly number[]) => values.reduce((sum, v) => sum + v, 0) / values.length;
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 
@@ -119,21 +153,42 @@ export function scorePoseSimilarity(
 ): PoseScoreResult {
   const passThreshold = config.passThreshold ?? 0.85;
   const minimumFingerAgreement = config.minimumFingerAgreement ?? 0.75;
-  if (!inUnitRange(passThreshold) || !inUnitRange(minimumFingerAgreement)) {
+  const maxTiltDegrees = config.maxTiltDegrees ?? 60;
+  const fingertipTolerance = config.fingertipTolerance ?? 0.35;
+  const validTilt = Number.isFinite(maxTiltDegrees) && maxTiltDegrees >= 0 && maxTiltDegrees <= 180;
+  const validTolerance = Number.isFinite(fingertipTolerance) && fingertipTolerance >= 0;
+  if (!inUnitRange(passThreshold) || !inUnitRange(minimumFingerAgreement) || !validTilt || !validTolerance) {
     throw new RangeError('INVALID_SCORING_CONFIG');
   }
   if (!isValidPose(live) || !isValidPose(reference)) throw new RangeError('INVALID_POSE');
 
+  // Finger shape is compared in each hand's own palm axes, so a modest whole-hand tilt is forgiven;
+  // the tilt itself is then limited separately, because orientation can distinguish letters (K vs P).
+  const liveAxes = palmAxes(live.points);
+  const referenceAxes = palmAxes(reference.points);
+  if (!liveAxes || !referenceAxes) return { score: 0, perFinger: { thumb: 0, index: 0, middle: 0, ring: 0, pinky: 0 }, passes: false };
+  const liveBones = live.bones.map((b) => toPalm(b, liveAxes));
+  const referenceBones = reference.bones.map((b) => toPalm(b, referenceAxes));
+
   const fingerScores = FINGERS.map((_, f) => {
-    const direction = mean([0, 1, 2, 3].map((b) => Math.max(0, unitCosine(live.bones[f * 4 + b], reference.bones[f * 4 + b]))));
+    const direction = mean([0, 1, 2, 3].map((b) => Math.max(0, unitCosine(liveBones[f * 4 + b], referenceBones[f * 4 + b]))));
     const angle = mean([0, 1, 2].map((a) => 1 - Math.abs(live.angles[f * 3 + a] - reference.angles[f * 3 + a]) / Math.PI));
     return clamp01(0.7 * direction + 0.3 * angle);
   });
   const perFinger = Object.fromEntries(FINGERS.map((name, f) => [name, fingerScores[f]])) as Record<Finger, number>;
   const score = clamp01(mean(fingerScores));
+  // Where the tips end up (thumb across or beside the fist, fingers together or spread) separates
+  // letters whose finger directions agree, such as A/M/N/S or U/V.
+  const tipsInPlace = FINGERTIPS.every(
+    (i) => length(sub(toPalm(live.points[i], liveAxes), toPalm(reference.points[i], referenceAxes))) <= fingertipTolerance,
+  );
   return {
     score,
     perFinger,
-    passes: score >= passThreshold && fingerScores.every((s) => s >= minimumFingerAgreement),
+    passes:
+      score >= passThreshold &&
+      fingerScores.every((s) => s >= minimumFingerAgreement) &&
+      tiltBetween(liveAxes, referenceAxes) <= maxTiltDegrees &&
+      tipsInPlace,
   };
 }
