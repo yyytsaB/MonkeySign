@@ -293,3 +293,53 @@ test.describe('slow-device watchdog through the injected fixture tracker', () =>
     await expect(page.getByText('Hold progress: 100%', { exact: true })).toBeVisible();
   });
 });
+
+test.describe('interruptions and theme changes through the injected fixture tracker', () => {
+  const push = (page: Page, records: unknown[]) =>
+    page.evaluate((r) => (window as unknown as { __HANDSON_TEST_LANDMARKS__: unknown[] }).__HANDSON_TEST_LANDMARKS__.push(...r), records);
+  const setVisibility = (page: Page, state: 'hidden' | 'visible') =>
+    page.evaluate((v) => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => v });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, state);
+
+  test('background time never completes a hold: after hiding, the hold restarts from zero', async ({ page }) => {
+    await injectAndOpen(page, observations(5, framed(letterA)));
+    await page.getByRole('button', { name: 'Enable camera', exact: true }).click();
+    await injectionDrained(page);
+    await expect(page.getByText('Hold progress: 80%', { exact: true })).toBeVisible();
+    await setVisibility(page, 'hidden');
+    await expect(page.getByRole('status')).toHaveText('Camera paused. Select Enable camera to continue.');
+    await setVisibility(page, 'visible');
+    // One more matching sample 60s later, after an explicit Enable: a fresh delta-0 start, not a completed hold.
+    await push(page, [{ ...observations(1, framed(letterA))[0], timestampMs: 60_000 }]);
+    await page.getByRole('button', { name: 'Enable camera', exact: true }).click();
+    await injectionDrained(page);
+    await expect(page.getByText('Phase: MATCHED', { exact: true })).toBeVisible();
+    await expect(page.getByText('Hold progress: 0%', { exact: true })).toBeVisible();
+    await expect(page.getByText(PROTOTYPE_MATCH)).toHaveCount(0);
+  });
+
+  test('switching to high contrast repaints the guide strokes without resetting progress', async ({ page }) => {
+    await page.addInitScript(() => {
+      const w = window as unknown as { __colors: string[] };
+      w.__colors = [];
+      const stroke: (this: CanvasRenderingContext2D, path?: Path2D) => void = CanvasRenderingContext2D.prototype.stroke;
+      CanvasRenderingContext2D.prototype.stroke = function (this: CanvasRenderingContext2D, path?: Path2D) {
+        w.__colors.push(String(this.strokeStyle));
+        return path ? stroke.call(this, path) : stroke.call(this);
+      };
+    });
+    await injectAndOpen(page, observations(5, framed(letterA)));
+    await page.getByRole('button', { name: 'Enable camera', exact: true }).click();
+    await injectionDrained(page);
+    await expect(page.getByText('Phase: MATCHED', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'High contrast', exact: true }).click();
+    await page.evaluate(() => ((window as unknown as { __colors: string[] }).__colors.length = 0));
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as { __colors: string[] }).__colors))
+      .toEqual(expect.arrayContaining(['#00ffff', '#00ff00']));
+    await expect(page.getByText('Phase: MATCHED', { exact: true })).toBeVisible();
+    await expect(page.getByText('Hold progress: 80%', { exact: true })).toBeVisible();
+  });
+});
