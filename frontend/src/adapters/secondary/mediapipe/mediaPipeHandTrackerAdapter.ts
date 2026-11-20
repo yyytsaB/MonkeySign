@@ -12,13 +12,13 @@ const INTERVAL_MS = 80;
 const SAMPLE_SIZE = { width: 32, height: 24 };
 
 /**
- * Detector label -> the learner's actual hand. Verified on a real webcam (Nov 20, 2026): with
- * unmirrored video, a raised right hand is labelled "Left" (selfie convention), despite the
- * tasks-vision 1.2.3 doc comment. Keep this the single place that knows the mapping.
+ * Detector label -> the learner's actual hand. tasks-vision 1.2.3 labels the subject's own hand for
+ * unmirrored input, and we feed unmirrored video, so labels map directly. Confirmed on a real webcam
+ * (Nov 20, 2026) with the selected/detected hand readouts: a raised right hand reads "Right".
  */
 export function toLearnerHand(label: string | undefined): HandednessMode | null {
-  if (label === 'Left') return 'RIGHT';
-  if (label === 'Right') return 'LEFT';
+  if (label === 'Right') return 'RIGHT';
+  if (label === 'Left') return 'LEFT';
   return null;
 }
 
