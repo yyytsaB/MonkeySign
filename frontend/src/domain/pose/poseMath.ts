@@ -77,10 +77,10 @@ const FINGERS: readonly Finger[] = ['thumb', 'index', 'middle', 'ring', 'pinky']
 export interface ScoringConfig {
   passThreshold?: number; // default .85
   minimumFingerAgreement?: number; // default .75
-  /** Largest whole-hand tilt between live and reference palms that is forgiven, in degrees. Default 60. */
+  /** Largest whole-hand tilt between live and reference palms that is forgiven, in degrees. Default 90. */
   maxTiltDegrees?: number;
-  /** Largest distance of any fingertip (thumb included) from the reference's, in palm lengths. Default .35. */
-  fingertipTolerance?: number;
+  /** Largest change in any HAND_DISTANCES pair versus the reference, in palm lengths. Default .3. */
+  shapeDistanceTolerance?: number;
 }
 
 export interface PoseScoreResult {
@@ -113,7 +113,16 @@ function unitCosine(a: Landmark, b: Landmark): number {
   return Math.min(1, Math.max(-1, dot(a, b)));
 }
 
-const FINGERTIPS = [4, 8, 12, 16, 20] as const;
+/**
+ * Point pairs whose distances pin down where the thumb rests (beside, across or under the fingers)
+ * and how far fingertips spread or curl: what separates A/M/N/S, R/U/V and I/Y. Distances need no
+ * axes, so they stay reliable for side-on letters whose palm axes depend on poorly estimated depth.
+ */
+const HAND_DISTANCES = [
+  [4, 5], [4, 9], [4, 13], [4, 17], [4, 6], [4, 10], [4, 14], [4, 18], [4, 7], [4, 11], [4, 8], [4, 12], [4, 16], [4, 20],
+  [8, 12], [12, 16], [16, 20],
+  [8, 5], [12, 9], [16, 13], [20, 17],
+] as const;
 const scale = (v: Landmark, k: number): Landmark => ({ x: v.x * k, y: v.y * k, z: v.z * k });
 const crossProduct = (a: Landmark, b: Landmark): Landmark => ({
   x: a.y * b.z - a.z * b.y,
@@ -153,10 +162,10 @@ export function scorePoseSimilarity(
 ): PoseScoreResult {
   const passThreshold = config.passThreshold ?? 0.85;
   const minimumFingerAgreement = config.minimumFingerAgreement ?? 0.75;
-  const maxTiltDegrees = config.maxTiltDegrees ?? 60;
-  const fingertipTolerance = config.fingertipTolerance ?? 0.35;
+  const maxTiltDegrees = config.maxTiltDegrees ?? 90;
+  const shapeDistanceTolerance = config.shapeDistanceTolerance ?? 0.3;
   const validTilt = Number.isFinite(maxTiltDegrees) && maxTiltDegrees >= 0 && maxTiltDegrees <= 180;
-  const validTolerance = Number.isFinite(fingertipTolerance) && fingertipTolerance >= 0;
+  const validTolerance = Number.isFinite(shapeDistanceTolerance) && shapeDistanceTolerance >= 0;
   if (!inUnitRange(passThreshold) || !inUnitRange(minimumFingerAgreement) || !validTilt || !validTolerance) {
     throw new RangeError('INVALID_SCORING_CONFIG');
   }
@@ -177,10 +186,9 @@ export function scorePoseSimilarity(
   });
   const perFinger = Object.fromEntries(FINGERS.map((name, f) => [name, fingerScores[f]])) as Record<Finger, number>;
   const score = clamp01(mean(fingerScores));
-  // Where the tips end up (thumb across or beside the fist, fingers together or spread) separates
-  // letters whose finger directions agree, such as A/M/N/S or U/V.
-  const tipsInPlace = FINGERTIPS.every(
-    (i) => length(sub(toPalm(live.points[i], liveAxes), toPalm(reference.points[i], referenceAxes))) <= fingertipTolerance,
+  const distance = (pose: NormalizedPose, [i, j]: readonly [number, number]) => length(sub(pose.points[i], pose.points[j]));
+  const shapeInPlace = HAND_DISTANCES.every(
+    (pair) => Math.abs(distance(live, pair) - distance(reference, pair)) <= shapeDistanceTolerance,
   );
   return {
     score,
@@ -189,6 +197,6 @@ export function scorePoseSimilarity(
       score >= passThreshold &&
       fingerScores.every((s) => s >= minimumFingerAgreement) &&
       tiltBetween(liveAxes, referenceAxes) <= maxTiltDegrees &&
-      tipsInPlace,
+      shapeInPlace,
   };
 }
