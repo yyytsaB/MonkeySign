@@ -11,6 +11,8 @@ export interface StubConfig {
   results?: unknown[];
   /** Keep returning the last remaining result instead of running out (a hand held still). */
   repeat?: boolean;
+  /** IMAGE-mode (file capture) results; the last one repeats. */
+  imageResults?: unknown[];
 }
 interface StubState {
   config: StubConfig;
@@ -18,6 +20,8 @@ interface StubState {
   streams: MediaStream[];
   wasmPath: string | null;
   options: unknown;
+  imageOptions: unknown;
+  imageDetections: { tag: string; currentTime: number | null }[];
   detections: number;
   closed: number;
 }
@@ -27,9 +31,15 @@ const s = window.__stub;
 export const FilesetResolver = { forVisionTasks: async (path) => ((s.wasmPath = path), { path }) };
 export const HandLandmarker = {
   createFromOptions: async (fileset, options) => {
-    s.options = options;
+    if (options.runningMode === 'IMAGE') s.imageOptions = options;
+    else s.options = options;
     if (s.config.model === 'fail') throw new Error('model failed to load');
     return {
+      detect: (media) => {
+        s.imageDetections.push({ tag: media.tagName, currentTime: media.tagName === 'VIDEO' ? media.currentTime : null });
+        const r = s.config.imageResults;
+        return (r.length > 1 ? r.shift() : r[0]) ?? { landmarks: [], worldLandmarks: [], handedness: [] };
+      },
       detectForVideo: () => {
         s.detections += 1;
         if (s.config.inference === 'fail') throw new Error('inference failed');
@@ -43,7 +53,17 @@ export const HandLandmarker = {
 
 export async function stubCamera(page: Page, config: StubConfig) {
   await page.addInitScript((c: StubConfig) => {
-    const state: StubState = { config: { results: [], ...c }, gumCalls: [], streams: [], wasmPath: null, options: null, detections: 0, closed: 0 };
+    const state: StubState = {
+      config: { results: [], imageResults: [], ...c },
+      gumCalls: [],
+      streams: [],
+      wasmPath: null,
+      options: null,
+      imageOptions: null,
+      imageDetections: [],
+      detections: 0,
+      closed: 0,
+    };
     (window as unknown as { __stub: StubState }).__stub = state;
     if (c.gum === 'missing') {
       Object.defineProperty(navigator, 'mediaDevices', { value: undefined });
@@ -82,6 +102,8 @@ export const stub = (page: Page) => page.evaluate(() => {
     gumCalls: s.gumCalls,
     wasmPath: s.wasmPath,
     options: s.options,
+    imageOptions: s.imageOptions,
+    imageDetections: s.imageDetections,
     detections: s.detections,
     closed: s.closed,
     liveTracks: s.streams.flatMap((m) => m.getTracks()).filter((t) => t.readyState === 'live').length,
