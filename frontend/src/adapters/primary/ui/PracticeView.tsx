@@ -149,6 +149,7 @@ export default function PracticeView({ practice, sign, cameraVideo, devRecorder,
               <h3>{modeLabel(snapshot)}</h3>
               <p>Phase: {snapshot.phase}</p>
               <p>Detected hand: {snapshot.detectedHand ? handName(snapshot.detectedHand) : 'none'}</p>
+              {snapshot.advice && <p>{snapshot.advice.tip}</p>}
               {snapshot.mode === 'MOTION' && (
                 <button type="button" onClick={useStaticFallback}>
                   Use Static Pose Fallback
