@@ -126,3 +126,39 @@ test.describe('camera failures give written advice, Try camera again, and a work
     expect((await stub(page)).liveTracks).toBe(1);
   });
 });
+
+test.describe('bounded inference cadence and the slow-device watchdog', () => {
+  const SLOW_NOTICE = 'This device is processing slowly. You can switch to Camera-Free Self-Check Mode.';
+  const spacing = (d: { timestampMs: number }[]) => d.slice(1).map((x, i) => x.timestampMs - d[i].timestampMs);
+
+  test('detects each decoded frame once, never overlapping, at least 80ms start to start', async ({ page }) => {
+    await stubCamera(page, {});
+    await page.goto(PRACTICE_A);
+    await enable(page);
+    await expect.poll(async () => (await stub(page)).videoDetections.length).toBeGreaterThanOrEqual(12);
+    const d = (await stub(page)).videoDetections;
+    expect(Math.min(...spacing(d))).toBeGreaterThanOrEqual(80);
+    expect(new Set(d.map((x) => x.currentTime)).size).toBe(d.length);
+    expect(d.some((x) => x.overlapped)).toBe(false);
+    // The observation timestamp is the detection start, taken just before the detector runs.
+    for (const x of d) expect(x.enteredAt - x.timestampMs).toBeGreaterThanOrEqual(0);
+    await expect(page.getByText(SLOW_NOTICE)).toHaveCount(0);
+  });
+
+  test('ten 101ms detections switch to 125ms spacing and show the slow-device notice', async ({ page }) => {
+    const errors = watchPageErrors(page);
+    await stubCamera(page, { inferenceDelayMs: 101 });
+    await page.goto(PRACTICE_A);
+    await enable(page);
+    await expect(page.getByText(SLOW_NOTICE, { exact: true })).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByText('Place one hand in view.', { exact: true })).toBeVisible(); // advice still shown
+    await expect.poll(async () => (await stub(page)).videoDetections.length, { timeout: 10_000 }).toBeGreaterThanOrEqual(16);
+    const after = spacing((await stub(page)).videoDetections.slice(11));
+    expect(Math.min(...after)).toBeGreaterThanOrEqual(125);
+    // Processing consumes the interval: no extra 125ms wait after each 101ms detection.
+    expect(Math.min(...after)).toBeLessThan(101 + 125);
+    await expect(selfCheck(page)).toBeVisible();
+    await expect(page.getByText(PROTOTYPE_MATCH)).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+});

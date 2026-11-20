@@ -13,6 +13,8 @@ export interface StubConfig {
   repeat?: boolean;
   /** IMAGE-mode (file capture) results; the last one repeats. */
   imageResults?: unknown[];
+  /** Simulated VIDEO-mode inference cost: each detection blocks the main thread this long. */
+  inferenceDelayMs?: number;
 }
 interface StubState {
   config: StubConfig;
@@ -23,6 +25,9 @@ interface StubState {
   imageOptions: unknown;
   imageDetections: { tag: string; currentTime: number | null }[];
   detections: number;
+  /** Per VIDEO detection: the timestamp passed in, the clock on entry, and the decoded frame time. */
+  videoDetections: { timestampMs: number; enteredAt: number; currentTime: number; overlapped: boolean }[];
+  busy: boolean;
   closed: number;
 }
 
@@ -40,11 +45,19 @@ export const HandLandmarker = {
         const r = s.config.imageResults;
         return (r.length > 1 ? r.shift() : r[0]) ?? { landmarks: [], worldLandmarks: [], handedness: [] };
       },
-      detectForVideo: () => {
+      detectForVideo: (video, timestampMs) => {
+        const enteredAt = performance.now();
+        s.videoDetections.push({ timestampMs, enteredAt, currentTime: video.currentTime, overlapped: s.busy });
+        s.busy = true;
         s.detections += 1;
-        if (s.config.inference === 'fail') throw new Error('inference failed');
-        const r = s.config.results;
-        return (s.config.repeat && r.length === 1 ? r[0] : r.shift()) ?? { landmarks: [], worldLandmarks: [], handedness: [] };
+        try {
+          while (performance.now() - enteredAt < (s.config.inferenceDelayMs ?? 0)) {} // simulated slow CPU
+          if (s.config.inference === 'fail') throw new Error('inference failed');
+          const r = s.config.results;
+          return (s.config.repeat && r.length === 1 ? r[0] : r.shift()) ?? { landmarks: [], worldLandmarks: [], handedness: [] };
+        } finally {
+          s.busy = false;
+        }
       },
       close: () => void (s.closed += 1),
     };
@@ -62,6 +75,8 @@ export async function stubCamera(page: Page, config: StubConfig) {
       imageOptions: null,
       imageDetections: [],
       detections: 0,
+      videoDetections: [],
+      busy: false,
       closed: 0,
     };
     (window as unknown as { __stub: StubState }).__stub = state;
@@ -105,6 +120,7 @@ export const stub = (page: Page) => page.evaluate(() => {
     imageOptions: s.imageOptions,
     imageDetections: s.imageDetections,
     detections: s.detections,
+    videoDetections: s.videoDetections,
     closed: s.closed,
     liveTracks: s.streams.flatMap((m) => m.getTracks()).filter((t) => t.readyState === 'live').length,
   };
