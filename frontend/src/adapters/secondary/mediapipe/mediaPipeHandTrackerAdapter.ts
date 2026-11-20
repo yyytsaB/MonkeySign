@@ -1,6 +1,7 @@
 import type { HandLandmarker } from '@mediapipe/tasks-vision';
 import type { HandednessMode } from '../../../domain/content/catalog.types';
 import type { HandTrackerPort, PracticeObservation, TrackerStartFailure } from '../../../ports/outbound/handTrackerPort';
+import { createLuminanceSampler, loadHandLandmarker, meanLuminance } from './handLandmarkerLoader';
 
 /** Low-end (Celeron) capture request; the browser may deliver a different actual size. */
 export const CAMERA_CONSTRAINTS: MediaStreamConstraints = {
@@ -9,7 +10,6 @@ export const CAMERA_CONSTRAINTS: MediaStreamConstraints = {
 };
 /** Normal start-to-start inference spacing (12.5Hz). The slow-device watchdog arrives later. */
 const INTERVAL_MS = 80;
-const SAMPLE_SIZE = { width: 32, height: 24 };
 
 /**
  * Detector label -> the learner's actual hand. tasks-vision 1.2.3 labels the subject's own hand for
@@ -28,23 +28,6 @@ function cameraFailure(error: unknown): Error {
   if (name === 'NotAllowedError' || name === 'SecurityError') return fail('PERMISSION_DENIED');
   if (name === 'NotFoundError' || name === 'OverconstrainedError' || name === 'NotReadableError') return fail('NO_CAMERA');
   return fail('UNSUPPORTED');
-}
-
-/**
- * Mean Rec.709 luma in [0,1] of a tiny downsample of the current frame; pixels never leave memory.
- * A failed read yields NaN, which frame quality reports as unavailable input (never scoreable).
- */
-function meanLuminance(ctx: CanvasRenderingContext2D, video: HTMLVideoElement): number {
-  let data: Uint8ClampedArray;
-  try {
-    ctx.drawImage(video, 0, 0, SAMPLE_SIZE.width, SAMPLE_SIZE.height);
-    data = ctx.getImageData(0, 0, SAMPLE_SIZE.width, SAMPLE_SIZE.height).data;
-  } catch {
-    return Number.NaN;
-  }
-  let sum = 0;
-  for (let i = 0; i < data.length; i += 4) sum += 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2];
-  return sum / (data.length / 4) / 255;
 }
 
 /** Real camera + MediaPipe Hand Landmarker. The UI owns `video`; the SDK loads only on start(). */
@@ -85,24 +68,11 @@ export function createMediaPipeHandTracker(video: HTMLVideoElement): HandTracker
           throw fail('PLAYBACK_FAILED');
         });
         ensureLive();
-        landmarker = await import('@mediapipe/tasks-vision')
-          .then(async ({ FilesetResolver, HandLandmarker }) =>
-            HandLandmarker.createFromOptions(await FilesetResolver.forVisionTasks('/mediapipe/wasm'), {
-              baseOptions: { modelAssetPath: '/mediapipe/hand_landmarker.task', delegate: 'CPU' },
-              runningMode: 'VIDEO',
-              numHands: 1,
-              minHandDetectionConfidence: 0.5,
-              minHandPresenceConfidence: 0.5,
-              minTrackingConfidence: 0.5,
-            }),
-          )
-          .catch(() => {
-            throw fail('MODEL_FAILED');
-          });
+        landmarker = await loadHandLandmarker('VIDEO').catch(() => {
+          throw fail('MODEL_FAILED');
+        });
         ensureLive();
-        const canvas = document.createElement('canvas');
-        Object.assign(canvas, SAMPLE_SIZE);
-        scratch = canvas.getContext('2d', { willReadFrequently: true });
+        scratch = createLuminanceSampler();
         if (!scratch || !video.videoWidth || !video.videoHeight) throw fail('PLAYBACK_FAILED');
         return { width: video.videoWidth, height: video.videoHeight };
       } catch (error) {
