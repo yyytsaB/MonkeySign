@@ -641,3 +641,79 @@ describe('PracticeSessionPort — slow-device cadence watchdog', () => {
     expect(drain(practice, queue)).toMatchObject({ holdProgress: 1, completed: true });
   });
 });
+
+describe('PracticeSessionPort — interruptions (hidden page, pagehide, camera track ended)', () => {
+  async function running(observations: PracticeObservation[]) {
+    const trackers: ReturnType<typeof fakeTracker>[] = [];
+    const practice = createPracticeSessionService(catalog(), () => {
+      const fake = fakeTracker(trackers.length === 0 ? observations : []);
+      trackers.push(fake);
+      return fake.tracker;
+    });
+    practice.open('static-a');
+    await practice.enableCamera();
+    return { practice, trackers };
+  }
+
+  it('stops the camera and resets an unfinished hold; only an explicit Enable resumes, from delta 0', async () => {
+    const { practice, trackers } = await running([0, 80, 160, 240, 320].map((t) => seen(t)));
+    expect(drain(practice, trackers[0].queue)).toMatchObject({ phase: 'MATCHED', holdProgress: 0.8 });
+
+    expect(practice.interrupt()).toMatchObject({ camera: 'STOPPED', mode: 'STATIC_FALLBACK', phase: 'IDLE', holdProgress: 0, completed: false });
+    expect(trackers[0].calls.dispose).toBe(1);
+    expect(practice.sampleFrame(0)).toMatchObject({ camera: 'STOPPED', phase: 'IDLE' }); // no tracker: nothing accrues
+
+    expect(await practice.enableCamera()).toMatchObject({ camera: 'RUNNING' });
+    expect(trackers).toHaveLength(2);
+    // Resumes after a long background pause: the first sample starts at delta 0, so 320ms is not yet a hold.
+    trackers[1].queue.push(...[0, 80, 160, 240, 320].map((t) => seen(60_000 + t)));
+    expect(drain(practice, trackers[1].queue)).toMatchObject({ phase: 'MATCHED', completed: false });
+  });
+
+  it('keeps a completed result latched while stopping the camera', async () => {
+    const { practice, trackers } = await running(STATIC_TIMES.map((t) => seen(t)));
+    expect(drain(practice, trackers[0].queue)).toMatchObject({ completed: true });
+    expect(practice.interrupt()).toMatchObject({ camera: 'STOPPED', phase: 'COMPLETED', completed: true });
+    expect(trackers[0].calls.dispose).toBe(1);
+  });
+
+  it('keeps the practice hand and restores Tier 1 motion for the next attempt', async () => {
+    const { practice, queue, calls } = await motionPractice([seen(0, mirrored(frame), 'LEFT')]);
+    practice.setPracticeHand('LEFT');
+    practice.useStaticFallback();
+    drain(practice, queue);
+    expect(practice.interrupt()).toMatchObject({ camera: 'STOPPED', mode: 'MOTION', fallbackReason: 'NONE', practiceHand: 'LEFT' });
+    expect(calls.dispose).toBe(1);
+  });
+
+  it('disposes a tracker still starting, which then never attaches', async () => {
+    const fake = fakeTracker();
+    let finishStart = () => {};
+    fake.tracker.start = () => new Promise((resolve) => (finishStart = () => resolve({ width: 320, height: 240 })));
+    const practice = createPracticeSessionService(catalog(), () => fake.tracker);
+    practice.open('static-a');
+    const starting = practice.enableCamera();
+    expect(practice.interrupt()).toMatchObject({ camera: 'STOPPED' });
+    finishStart();
+    expect(await starting).toMatchObject({ camera: 'STOPPED' });
+    expect(fake.calls.dispose).toBe(2); // once on interrupt, once more when the late start resolved
+  });
+
+  it('leaves camera-free self-check and a not-yet-enabled notice untouched', () => {
+    const practice = createPracticeSessionService(catalog(), () => fakeTracker().tracker);
+    expect(practice.open('static-a')).toMatchObject({ camera: 'NOTICE' });
+    expect(practice.interrupt()).toMatchObject({ camera: 'NOTICE' });
+    practice.switchToSelfCheck();
+    practice.rateSelfCheck('PRACTICED');
+    expect(practice.interrupt()).toMatchObject({ mode: 'SELF_CHECK', camera: 'STOPPED', completed: true });
+  });
+
+  it('treats a camera track that ended as an interruption, not a model failure', async () => {
+    const { practice, trackers } = await running([seen(0)]);
+    trackers[0].tracker.sampleFrame = () => {
+      throw new Error('TRACK_ENDED');
+    };
+    expect(practice.sampleFrame(0)).toMatchObject({ camera: 'STOPPED', cameraFailure: null, phase: 'IDLE' });
+    expect(trackers[0].calls.dispose).toBe(1);
+  });
+});
