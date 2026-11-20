@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import type { FslSignItem } from '../../../domain/content/catalog.types';
+import type { FslSignItem, HandednessMode } from '../../../domain/content/catalog.types';
 import type { PracticeSessionPort, PracticeSnapshot, SelfRating } from '../../../ports/inbound/practiceSessionPort';
 import type { TrackerStartFailure } from '../../../ports/outbound/handTrackerPort';
 import { drawGhostHand, GhostHandCanvas } from './GhostHandCanvas';
@@ -52,11 +52,13 @@ const CAMERA_ADVICE: Record<TrackerStartFailure, string> = {
   MODEL_FAILED: 'Hand tracking could not run on this device. Try again, or use Camera-Free Self-Check Mode.',
 };
 
+const handName = (hand: HandednessMode) => (hand === 'LEFT' ? 'Left hand' : 'Right hand');
+
 const modeLabel = (s: PracticeSnapshot) =>
   s.mode === 'MOTION' ? 'Motion Verification' : s.fallbackReason === 'NONE' ? 'Static Pose' : 'Static Pose Fallback';
 
 /** Fields whose change is worth a React render; everything else stays in the loop. */
-const VISIBLE_FIELDS = ['mode', 'fallbackReason', 'camera', 'cameraFailure', 'phase', 'practiceHand', 'handMismatch', 'completed'] as const;
+const VISIBLE_FIELDS = ['mode', 'fallbackReason', 'camera', 'cameraFailure', 'phase', 'practiceHand', 'detectedHand', 'handMismatch', 'completed'] as const;
 const sameVisible = (a: PracticeSnapshot, b: PracticeSnapshot) => VISIBLE_FIELDS.every((k) => a[k] === b[k]);
 
 export default function PracticeView({ practice, sign, cameraVideo, onBack }: PracticeViewProps) {
@@ -134,10 +136,12 @@ export default function PracticeView({ practice, sign, cameraVideo, onBack }: Pr
           <button type="button" aria-pressed={snapshot.practiceHand === 'LEFT'} onClick={toggleLeftHand}>
             Practice with left hand
           </button>
+          <p>Selected practice hand: {handName(snapshot.practiceHand)}</p>
           {running && (
             <>
               <h3>{modeLabel(snapshot)}</h3>
               <p>Phase: {snapshot.phase}</p>
+              <p>Detected hand: {snapshot.detectedHand ? handName(snapshot.detectedHand) : 'none'}</p>
               {snapshot.mode === 'MOTION' && (
                 <button type="button" onClick={useStaticFallback}>
                   Use Static Pose Fallback
