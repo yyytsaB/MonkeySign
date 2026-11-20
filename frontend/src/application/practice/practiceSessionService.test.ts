@@ -383,3 +383,52 @@ describe('PracticeSessionPort — frame quality advice', () => {
     expect(drain(practice, queue)).toMatchObject({ advice: { code: 'NO_HAND' } });
   });
 });
+
+describe('PracticeSessionPort — continuing with the next sign (alphabet run)', () => {
+  // SYNTHETIC_TEST_ONLY: a second static sign whose thumb points down, so static-a's pose never matches it.
+  const thumbDown = mapFrame(frame, (p, i) =>
+    i >= 1 && i <= 4 ? { x: frame.landmarks[0].x, y: frame.landmarks[0].y + i * 0.045, z: 0 } : p,
+  );
+  const withB = () =>
+    catalog([{ ...base('static-b'), scoringMode: 'STATIC_POSE', targetPose: { handedness: 'RIGHT', frame: thumbDown } }]);
+
+  it('keeps the running camera, hand and source size while starting a fresh attempt on the next sign', async () => {
+    const { tracker, calls, queue } = fakeTracker(STATIC_TIMES.map((t) => seen(t)));
+    const practice = createPracticeSessionService(withB(), () => tracker);
+    practice.open('static-a');
+    await practice.enableCamera();
+    expect(drain(practice, queue)).toMatchObject({ signId: 'static-a', completed: true });
+
+    expect(practice.continueWith('static-b')).toMatchObject({
+      signId: 'static-b',
+      camera: 'RUNNING',
+      sourceSize: { width: 800, height: 800 },
+      practiceHand: 'RIGHT',
+      phase: 'IDLE',
+      completed: false,
+    });
+    expect(calls).toEqual({ start: 1, dispose: 0 });
+
+    queue.push(...STATIC_TIMES.map((t) => seen(1000 + t))); // still signing static-a: no match for B
+    expect(drain(practice, queue)).toMatchObject({ signId: 'static-b', completed: false });
+    queue.push(...STATIC_TIMES.map((t) => seen(2000 + t, thumbDown)));
+    expect(drain(practice, queue)).toMatchObject({ signId: 'static-b', phase: 'COMPLETED', completed: true });
+  });
+
+  it('returns undefined for an unknown sign and keeps the current attempt', async () => {
+    const practice = createPracticeSessionService(withB(), () => fakeTracker().tracker);
+    practice.open('static-a');
+    await practice.enableCamera();
+    expect(practice.continueWith('missing')).toBeUndefined();
+    expect(practice.sampleFrame(0)).toMatchObject({ signId: 'static-a', camera: 'RUNNING' });
+  });
+
+  it('stops the camera when continuing with a camera-free self-check sign', async () => {
+    const { tracker, calls } = fakeTracker();
+    const practice = createPracticeSessionService(withB(), () => tracker);
+    practice.open('static-a');
+    await practice.enableCamera();
+    expect(practice.continueWith('wave')).toMatchObject({ signId: 'wave', mode: 'SELF_CHECK', camera: 'STOPPED' });
+    expect(calls.dispose).toBe(1);
+  });
+});
