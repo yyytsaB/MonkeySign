@@ -27,6 +27,9 @@ const sameShown = (a: PracticeSnapshot, b: PracticeSnapshot) =>
   a.handMismatch === b.handMismatch &&
   a.advice?.code === b.advice?.code;
 
+/** After each match: time to read the next photo and change the hand before scoring resumes. */
+const GET_READY_MS = 1500;
+
 const photoOf = (sign: FslSignItem) => sign.referenceMedia.find((m) => m.type === 'ILLUSTRATION')?.src;
 const handName = (hand: string | null) => (hand === 'LEFT' ? 'Left hand' : hand === 'RIGHT' ? 'Right hand' : 'none');
 
@@ -40,9 +43,10 @@ export default function AlphabetRunView({ catalog, practice, cameraVideo }: Alph
   const canvas = useRef<HTMLCanvasElement>(null);
   const [index, setIndex] = useState(0);
   const [finished, setFinished] = useState(false);
+  const [gettingReady, setGettingReady] = useState(false);
   const [snapshot, setSnapshot] = useState<PracticeSnapshot | undefined>();
   // The loop reads the live position without re-subscribing on every letter.
-  const position = useRef({ index: 0, finished: false });
+  const position = useRef({ index: 0, finished: false, readyAt: 0 });
   const running = snapshot?.camera === 'RUNNING';
   const sign = letters[index];
 
@@ -59,13 +63,21 @@ export default function AlphabetRunView({ catalog, practice, cameraVideo }: Alph
     let frameId = 0;
     const loop = (now: number) => {
       const at = position.current;
+      // Nothing is sampled or scored during the get-ready pause, so a held previous letter cannot carry over.
+      if (now < at.readyAt) {
+        frameId = requestAnimationFrame(loop);
+        return;
+      }
+      setGettingReady(false);
       let next = practice.sampleFrame(now);
       if (canvas.current && !at.finished) drawGhostHand(canvas.current, next, letters[at.index]);
       if (next.completed && !at.finished) {
         if (at.index + 1 < letters.length) {
           at.index += 1;
+          at.readyAt = now + GET_READY_MS;
           next = practice.continueWith(letters[at.index].id) ?? next;
           setIndex(at.index);
+          setGettingReady(true);
         } else {
           at.finished = true;
           setFinished(true);
@@ -80,15 +92,21 @@ export default function AlphabetRunView({ catalog, practice, cameraVideo }: Alph
 
   const enableCamera = async () => setSnapshot(await practice.enableCamera());
   const restart = () => {
-    position.current = { index: 0, finished: false };
+    position.current = { index: 0, finished: false, readyAt: performance.now() + GET_READY_MS };
     setIndex(0);
+    setGettingReady(true);
     setFinished(false);
     setSnapshot(practice.continueWith(letters[0].id));
   };
 
   if (!sign) return <p>No camera-scored alphabet letters are available.</p>;
   const signed = letters.slice(0, finished ? letters.length : index).map((s) => s.fslGloss);
-  const status = finished ? `All ${letters.length} letters signed in order` : `Sign ${sign.englishMeaning}`;
+  const previous = letters[index - 1];
+  const status = finished
+    ? `All ${letters.length} letters signed in order`
+    : gettingReady
+      ? `${previous ? `${previous.englishMeaning} matched. ` : ''}Get ready for ${sign.englishMeaning}`
+      : `Sign ${sign.englishMeaning}`;
   const photo = photoOf(sign);
 
   return (
@@ -98,7 +116,8 @@ export default function AlphabetRunView({ catalog, practice, cameraVideo }: Alph
       </h1>
       <p>
         Development check of the unreviewed letter targets: sign each letter from A to Z in order with your right hand.
-        The next letter unlocks only after the current letter matches. The camera runs only in this browser; nothing is
+        Hold each letter still for 2 seconds to lock it in; the next letter unlocks only after that, with a short
+        pause to get ready. The camera runs only in this browser; nothing is
         recorded or uploaded.
       </p>
       <p>
