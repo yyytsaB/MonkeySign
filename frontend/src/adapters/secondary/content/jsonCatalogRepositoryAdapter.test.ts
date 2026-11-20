@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { createJsonCatalogRepository } from './jsonCatalogRepositoryAdapter';
 import { createCatalogService } from '../../../application/catalog/catalogService';
@@ -62,5 +63,19 @@ describe('authored FSL seed inventory', () => {
     // J and Z are motion letters: only their handshapes are checked for now, and the notes say so.
     expect(alphabet[9].fslUsageNote).toContain('the J motion is not checked');
     expect(alphabet[25].fslUsageNote).toContain('the Z motion is not checked');
+  });
+
+  it('shows each letter with its unreviewed dataset photo, shipped with the app', () => {
+    for (const sign of alphabet) {
+      const src = `/media/prototype/alphabet/letter-${sign.fslGloss.toLowerCase()}.jpg`;
+      expect(sign.referenceMedia).toEqual([
+        {
+          type: 'ILLUSTRATION',
+          src,
+          description: `Unreviewed reference photo of Letter ${sign.fslGloss} from a CC0 FSL alphabet dataset`,
+        },
+      ]);
+      expect(existsSync(new URL(`../../../../public${src}`, import.meta.url))).toBe(true);
+    }
   });
 });
