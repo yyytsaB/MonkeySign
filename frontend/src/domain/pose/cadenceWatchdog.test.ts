@@ -19,8 +19,9 @@ describe('advanceCadenceWatchdog', () => {
   });
 
   it('judges the rolling last ten only', () => {
-    // Old slow samples roll out of the window: the last ten average 100ms.
-    expect(feed([...Array(5).fill(500), ...Array(10).fill(100)])).toMatchObject({ slowDevice: false });
+    // An early fast sample rolls out: the last ten average 101ms (an all-time mean would be about 96ms).
+    expect(feed([50, ...Array(9).fill(100)])).toMatchObject({ slowDevice: false });
+    expect(feed([50, ...Array(9).fill(100), 110])).toMatchObject({ slowDevice: true });
     expect(feed([...Array(9).fill(100), 110])).toMatchObject({ slowDevice: true }); // mean 101
     expect(feed(Array(30).fill(20)).recentInferenceMs).toHaveLength(10);
   });
