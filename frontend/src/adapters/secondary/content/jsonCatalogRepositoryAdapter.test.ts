@@ -41,14 +41,13 @@ describe('authored FSL seed inventory', () => {
   });
 
   const KAGGLE = 'https://www.kaggle.com/datasets/japorton/fsl-dataset/data';
-  const synthetic = (s: { creditSource: { url: string | null } }) => s.creditSource.url === null;
+  const alphabet = catalog.modules.slice(0, 2).flatMap((m) => m.signs);
 
-  it('uses a credited dataset capture for each letter A-M while they stay unreviewed prototypes', () => {
-    const aToM = catalog.modules[0].signs;
-    expect(aToM.map((s) => s.fslGloss)).toEqual('ABCDEFGHIJKLM'.split(''));
-    const frames = new Set(aToM.map((s) => JSON.stringify(s.targetPose?.frame)));
-    expect(frames.size).toBe(aToM.length); // each letter has its own pose, none shared
-    for (const sign of aToM) {
+  it('uses a credited dataset capture for each letter A-Z while they stay unreviewed prototypes', () => {
+    expect(alphabet.map((s) => s.fslGloss)).toEqual('ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''));
+    const frames = new Set(alphabet.map((s) => JSON.stringify(s.targetPose?.frame)));
+    expect(frames.size).toBe(alphabet.length); // each letter has its own pose, none shared
+    for (const sign of alphabet) {
       expect(sign.targetPose?.handedness).toBe('RIGHT');
       expect(sign.targetPose?.frame.landmarks).toHaveLength(21);
       expect(sign.creditSource).toEqual({
@@ -60,22 +59,8 @@ describe('authored FSL seed inventory', () => {
       });
       expect(sign.fslUsageNote).toContain('pending FSL reviewer sign-off');
     }
-    // J is a motion letter: only its handshape is checked for now, and the note says so.
-    expect(aToM[9].fslUsageNote).toContain('the J motion is not checked');
-  });
-
-  it('shows every synthetic placeholder pose palm toward the camera', () => {
-    // Real captures (e.g. sideways G, downward P) keep the signer's orientation for the reviewer to judge.
-    const placeholders = catalog.modules.flatMap((m) => m.signs.filter(synthetic));
-    const poses = placeholders.flatMap((s) => [s.targetPose, s.targetMotion?.startPose, s.targetMotion?.endPose]);
-    const targets = poses.filter((p) => p !== undefined && p !== null);
-    expect(targets.length).toBeGreaterThan(0);
-    // Unmirrored camera image: a right palm facing the camera has its thumb tip (4)
-    // to the image-right of the pinky tip (20); a left palm the opposite.
-    const facingCamera = targets.filter(({ handedness, frame }) => {
-      const thumbRightOfPinky = frame.landmarks[4].x > frame.landmarks[20].x;
-      return handedness === 'RIGHT' ? thumbRightOfPinky : !thumbRightOfPinky;
-    });
-    expect(facingCamera).toHaveLength(targets.length);
+    // J and Z are motion letters: only their handshapes are checked for now, and the notes say so.
+    expect(alphabet[9].fslUsageNote).toContain('the J motion is not checked');
+    expect(alphabet[25].fslUsageNote).toContain('the Z motion is not checked');
   });
 });
