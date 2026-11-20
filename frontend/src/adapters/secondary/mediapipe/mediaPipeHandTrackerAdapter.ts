@@ -39,8 +39,9 @@ export function createMediaPipeHandTracker(video: HTMLVideoElement): HandTracker
   function dispose() {
     disposed = true;
     stream?.getTracks().forEach((t) => t.stop());
+    // The video element is shared: a late-disposed earlier start must not detach a newer owner's stream.
+    if (stream && video.srcObject === stream) video.srcObject = null;
     stream = null;
-    video.srcObject = null;
     landmarker?.close();
     landmarker = null;
   }
@@ -80,6 +81,7 @@ export function createMediaPipeHandTracker(video: HTMLVideoElement): HandTracker
 
     /** `intervalMs` comes from the practice service's slow-device watchdog (80ms, or 125ms when slow). */
     sampleFrame(_nowMs, intervalMs) {
+      if (stream?.getTracks().some((t) => t.readyState === 'ended')) throw new Error('TRACK_ENDED');
       if (!landmarker || !scratch || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return null;
       // Only a newly decoded frame, never closer than the start-to-start interval, never overlapping or catching up.
       const startedAt = performance.now();
