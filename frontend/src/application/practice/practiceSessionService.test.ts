@@ -411,7 +411,7 @@ describe('PracticeSessionPort — continuing with the next sign (alphabet run)',
 
     queue.push(...STATIC_TIMES.map((t) => seen(1000 + t))); // still signing static-a: no match for B
     expect(drain(practice, queue)).toMatchObject({ signId: 'static-b', completed: false });
-    queue.push(...STATIC_TIMES.map((t) => seen(2000 + t, thumbDown)));
+    queue.push(...STATIC_TIMES.map((t) => seen(1480 + t, thumbDown))); // continuous timing: no stall
     expect(drain(practice, queue)).toMatchObject({ signId: 'static-b', phase: 'COMPLETED', completed: true });
   });
 
@@ -445,5 +445,115 @@ describe('PracticeSessionPort — configurable hold duration', () => {
     expect(drain(practice, queue)).toMatchObject({ completed: false });
     queue.push(seen(times[25]));
     expect(practice.sampleFrame(0)).toMatchObject({ phase: 'COMPLETED', completed: true });
+  });
+});
+
+describe('PracticeSessionPort — continuity: bad observations cannot earn hold time', () => {
+  // SYNTHETIC_TEST_ONLY observations that frame quality or handedness must refuse.
+  const shrunk = mapFrame(frame, (p) => ({ x: 0.5 + (p.x - 0.5) * 0.7, y: 0.5 + (p.y - 0.5) * 0.7, z: 0 }));
+  const BAD: [string, (t: number) => object, string | null][] = [
+    ['low light', (t) => ({ ...seen(t), luminance: { meanLuminance: 0.05 } }), 'LOW_LIGHT'],
+    ['no hand', (t) => seen(t, null), 'NO_HAND'],
+    ['a clipped hand', (t) => seen(t, moved(frame, 0.45)), 'HAND_CLIPPED'],
+    ['a hand too far away', (t) => seen(t, shrunk), 'HAND_TOO_FAR'],
+    ['malformed landmarks', (t) => seen(t, { ...frame, landmarks: frame.landmarks.slice(0, 20) }), 'INVALID_INPUT'],
+    ['a missing handedness', (t) => ({ ...seen(t), handedness: null }), 'READY'],
+    ['the other hand', (t) => seen(t, mirrored(frame), 'LEFT'), 'READY'],
+    ['a NaN timestamp', () => seen(NaN), null],
+    ['a negative timestamp', () => seen(-1), null],
+    ['an infinite timestamp', () => seen(Infinity), null],
+    ['a timestamp going backwards', () => seen(300), null],
+    ['a repeated timestamp', () => seen(320), null],
+    ['inference over twice the interval', (t) => ({ ...seen(t), inferenceMs: 161 }), 'READY'],
+    ['an invalid inference duration', (t) => ({ ...seen(t), inferenceMs: -1 }), 'READY'],
+    ['a start-to-start gap over 2.5x the interval', () => seen(521), 'READY'],
+  ];
+
+  it.each(BAD)('%s resets an unfinished hold and the next good sample starts at delta 0', async (_, bad, code) => {
+    // 320ms of qualified hold, the bad observation, then 320ms more: only 320ms counts after the reset.
+    const after = [0, 80, 160, 240, 320].map((t) => seen(600 + t));
+    const { tracker, queue } = fakeTracker([...[0, 80, 160, 240, 320].map((t) => seen(t)), bad(400) as PracticeObservation]);
+    const practice = createPracticeSessionService(catalog(), () => tracker);
+    practice.open('static-a');
+    await practice.enableCamera();
+    const reset = drain(practice, queue);
+    expect(reset).toMatchObject({ phase: 'IDLE', completed: false });
+    if (code) expect(reset.advice?.code).toBe(code);
+    queue.push(...after);
+    expect(drain(practice, queue)).toMatchObject({ phase: 'MATCHED', completed: false });
+    queue.push(seen(1000));
+    expect(practice.sampleFrame(0)).toMatchObject({ phase: 'COMPLETED', completed: true });
+  });
+
+  it('shows the low-light advice', async () => {
+    const { tracker, queue } = fakeTracker([{ ...seen(0), luminance: { meanLuminance: 0.05 } }]);
+    const practice = createPracticeSessionService(catalog(), () => tracker);
+    practice.open('static-a');
+    await practice.enableCamera();
+    expect(drain(practice, queue).advice?.tip).toBe('Move to a brighter area.');
+  });
+
+  it('still counts a 190ms gap and exactly 160ms of inference (the old fixed 150ms limit would not)', async () => {
+    const { tracker, queue } = fakeTracker([seen(0), seen(80), { ...seen(160), inferenceMs: 160 }, seen(350)]);
+    const practice = createPracticeSessionService(catalog(), () => tracker);
+    practice.open('static-a');
+    await practice.enableCamera();
+    expect(drain(practice, queue)).toMatchObject({ phase: 'MATCHED', completed: false });
+    queue.push(seen(400));
+    expect(practice.sampleFrame(0)).toMatchObject({ phase: 'COMPLETED', completed: true });
+  });
+
+  it('keeps timing continuity and jitter grace for a READY pose that scores but does not match', async () => {
+    const wrongThumb = mapFrame(frame, (p, i) =>
+      i >= 1 && i <= 4 ? { x: frame.landmarks[0].x, y: frame.landmarks[0].y + i * 0.045, z: 0 } : p,
+    );
+    // 240ms matched, one 80ms jitter (grace: kept, not reset), then two more samples complete the 400ms hold.
+    const { tracker, queue } = fakeTracker([seen(0), seen(80), seen(160), seen(240), seen(320, wrongThumb), seen(400)]);
+    const practice = createPracticeSessionService(catalog(), () => tracker);
+    practice.open('static-a');
+    await practice.enableCamera();
+    expect(drain(practice, queue)).toMatchObject({ phase: 'MATCHED', completed: false });
+    queue.push(seen(480));
+    expect(practice.sampleFrame(0)).toMatchObject({ phase: 'COMPLETED', completed: true });
+  });
+
+  it('survives a malformed record without throwing, hiding its frame from the guide', async () => {
+    const { tracker } = fakeTracker([{} as PracticeObservation, seen(0), { ...seen(80), frame: { width: 1 } } as never]);
+    const practice = createPracticeSessionService(catalog(), () => tracker);
+    practice.open('static-a');
+    await practice.enableCamera();
+    expect(practice.sampleFrame(0)).toMatchObject({ phase: 'IDLE', latestFrame: null });
+    expect(practice.sampleFrame(0)).toMatchObject({ phase: 'MATCHED' });
+    expect(practice.sampleFrame(0)).toMatchObject({ phase: 'IDLE', latestFrame: null });
+    expect(practice.sampleFrame(0).advice?.code).toBe('INVALID_INPUT');
+  });
+
+  it('never repeats a match once the observation source is exhausted', async () => {
+    const { tracker, queue } = fakeTracker(STATIC_TIMES.slice(0, 5).map((t) => seen(t)));
+    const practice = createPracticeSessionService(catalog(), () => tracker);
+    practice.open('static-a');
+    await practice.enableCamera();
+    drain(practice, queue);
+    for (let i = 0; i < 20; i++) expect(practice.sampleFrame(1000 + i * 80)).toMatchObject({ phase: 'MATCHED', completed: false });
+  });
+});
+
+describe('PracticeSessionPort — continuity in Tier 1 motion', () => {
+  const dark = (t: number) => ({ ...seen(t), luminance: { meanLuminance: 0.05 } });
+
+  it('counts low light lasting past the loss grace as a failed motion attempt', async () => {
+    const { practice, queue } = await motionPractice([seen(0), dark(100), dark(200)]);
+    expect(drain(practice, queue)).toMatchObject({ mode: 'MOTION', phase: 'IDLE', failedMotionAttempts: 1, completed: false });
+  });
+
+  it.each([
+    ['a start-to-start gap over 2.5x the interval', seen(201, moved(frame, PALM / 2))],
+    ['inference over twice the interval', { ...seen(80, moved(frame, PALM / 2)), inferenceMs: 161 }],
+    ['an invalid timestamp', seen(NaN, moved(frame, PALM / 2))],
+  ])('counts %s during tracking as a failed attempt, without throwing', async (_, broken) => {
+    const { practice, queue } = await motionPractice([seen(0), broken as PracticeObservation]);
+    const after = drain(practice, queue);
+    expect(after).toMatchObject({ mode: 'MOTION', failedMotionAttempts: 1, completed: false });
+    expect(after.phase).not.toBe('TRACKING_MOTION');
   });
 });
