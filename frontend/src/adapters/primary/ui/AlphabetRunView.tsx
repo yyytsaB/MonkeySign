@@ -3,6 +3,7 @@ import type { FslSignItem, HandednessMode } from '../../../domain/content/catalo
 import type { CatalogQueryPort } from '../../../ports/inbound/catalogQueryPort';
 import type { PracticeSessionPort, PracticeSnapshot } from '../../../ports/inbound/practiceSessionPort';
 import { drawGhostHand, GhostHandCanvas } from './GhostHandCanvas';
+import { PrivacyNotice } from './PrivacyNotice';
 
 export interface AlphabetRunViewProps {
   catalog: CatalogQueryPort;
@@ -30,11 +31,15 @@ const sameShown = (a: PracticeSnapshot, b: PracticeSnapshot) =>
 /** After each match: time to read the next photo and change the hand before scoring resumes. */
 const GET_READY_MS = 1500;
 
+const PROTOTYPE_BADGE = 'Prototype reference — pending FSL educator review';
+const CAMERA_FAILED = 'The camera could not start. Allow camera access, then select Try camera again.';
+const CAMERA_PAUSED = 'Camera paused. Select Enable camera to continue.';
+
 const photoOf = (sign: FslSignItem) => sign.referenceMedia.find((m) => m.type === 'ILLUSTRATION')?.src;
 const handName = (hand: HandednessMode | null) => (hand === 'LEFT' ? 'Left hand' : hand === 'RIGHT' ? 'Right hand' : 'none');
 
 /**
- * DEV-only check of every letter target: sign A to Z in order; the next letter unlocks only after the
+ * Hosted team check of every letter target (reachable only via ?alphabetRun=1): sign A to Z in order; the next letter unlocks only after the
  * current one holds a match. The camera keeps running between letters.
  */
 export default function AlphabetRunView({ catalog, practice, cameraVideo }: AlphabetRunViewProps) {
@@ -57,6 +62,19 @@ export default function AlphabetRunView({ catalog, practice, cameraVideo }: Alph
   }, [practice, letters]);
 
   useEffect(() => heading.current?.focus(), []);
+
+  // A hidden or unloading page stops the camera; coming back needs Enable camera (never auto-restarts).
+  useEffect(() => {
+    if (letters.length === 0) return;
+    const interrupt = () => setSnapshot(practice.interrupt());
+    const onVisibility = () => document.visibilityState === 'hidden' && interrupt();
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pagehide', interrupt);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pagehide', interrupt);
+    };
+  }, [practice, letters]);
 
   useEffect(() => {
     if (!running) return;
@@ -102,59 +120,95 @@ export default function AlphabetRunView({ catalog, practice, cameraVideo }: Alph
     setSnapshot(practice.continueWith(letters[0].id));
   };
 
-  if (!sign) return <p>No camera-scored alphabet letters are available.</p>;
+  const header = (
+    <header className="app-header">
+      <p>Filipino Sign Language (FSL)</p>
+      <a href="/">Exit alphabet run</a>
+    </header>
+  );
+  if (!sign) {
+    return (
+      <>
+        {header}
+        <main>
+          <h1 ref={heading} tabIndex={-1}>
+            Alphabet run
+          </h1>
+          <p>No camera-scored alphabet letters are available.</p>
+        </main>
+      </>
+    );
+  }
   const signed = letters.slice(0, finished ? letters.length : index).map((s) => s.fslGloss);
   const previous = letters[index - 1];
   const status = finished
     ? `All ${letters.length} letters signed in order`
-    : gettingReady
-      ? `${previous ? `${previous.englishMeaning} matched. ` : ''}Get ready for ${sign.englishMeaning}`
-      : `Sign ${sign.englishMeaning}`;
+    : snapshot?.camera === 'FAILED'
+      ? CAMERA_FAILED
+      : snapshot?.camera === 'STOPPED'
+        ? CAMERA_PAUSED
+        : gettingReady
+          ? `${previous ? `${previous.englishMeaning} matched. ` : ''}Get ready for ${sign.englishMeaning}`
+          : `Sign ${sign.englishMeaning}`;
   const photo = photoOf(sign);
 
   return (
-    <main>
-      <h1 ref={heading} tabIndex={-1}>
-        Alphabet run
-      </h1>
-      <p>
-        Development check of the unreviewed letter targets: sign each letter from A to Z in order with your right hand.
-        Hold each letter still for 2 seconds to lock it in; the next letter unlocks only after that, with a short
-        pause to get ready. The camera runs only in this browser; nothing is
-        recorded or uploaded.
-      </p>
-      <p>
-        <a href="/">Exit alphabet run</a>
-      </p>
-      <p>
-        Letter {index + 1} of {letters.length}: {sign.fslGloss}
-      </p>
-      <p role="status">{status}</p>
-      <p>Signed so far: {signed.length ? signed.join(' ') : 'none'}</p>
-      {!running && (
-        <button type="button" onClick={enableCamera}>
-          {snapshot?.camera === 'FAILED' ? 'Try camera again' : 'Enable camera'}
-        </button>
-      )}{' '}
-      <button type="button" onClick={restart} disabled={!running}>
-        Restart from A
-      </button>
-      {running && (
-        <>
-          <p>Phase: {snapshot.phase}</p>
-          <p>Detected hand: {handName(snapshot.detectedHand)}</p>
-          <p>{snapshot.handMismatch ? 'Use your right hand.' : (snapshot.advice?.tip ?? '')}</p>
-        </>
-      )}
-      {/* Reference and camera side by side; both mirrored like a mirror so they compare directly. */}
-      <p>
-        {photo && (
-          <img src={photo} alt={`Reference photo for ${sign.englishMeaning}`} width={240} className="mirrored-preview" />
-        )}{' '}
-        <video ref={cameraVideo} className="mirrored-preview" hidden={!running} autoPlay muted playsInline />{' '}
-        {running && <GhostHandCanvas ref={canvas} />}
-      </p>
-      <p>Guide: dashed line is the target hand, solid line is your hand. The reference photo is shown mirrored.</p>
-    </main>
+    <>
+      {header}
+      <main>
+        <h1 ref={heading} tabIndex={-1}>
+          Alphabet run
+        </h1>
+        <p>
+          <strong>{PROTOTYPE_BADGE}</strong>
+        </p>
+        {/* Instructions and the notice are needed before permission; while signing, the comparison comes first. */}
+        {!running && (
+          <>
+            <p>
+              Sign each letter from A to Z in order with your right hand. Hold each letter still for 2 seconds to lock
+              it in; the next letter unlocks only after that, with a short pause to get ready. The letter targets are
+              unreviewed prototypes.
+            </p>
+            <PrivacyNotice heading="h2" />
+            <p>
+              <a href="/?module=alphabet-a-m">Practise the alphabet without a camera</a>
+            </p>
+          </>
+        )}
+        <progress aria-label="Alphabet progress" value={signed.length} max={letters.length} />
+        <p>
+          Letter {index + 1} of {letters.length}: {sign.fslGloss}
+        </p>
+        <p>Signed so far: {signed.length ? signed.join(' ') : 'none'}</p>
+        {running && (
+          <>
+            <p>Phase: {snapshot.phase}</p>
+            <p>Detected hand: {handName(snapshot.detectedHand)}</p>
+            <p aria-live="polite">{snapshot.handMismatch ? 'Use your right hand.' : (snapshot.advice?.tip ?? '')}</p>
+          </>
+        )}
+        {/* Reference and camera side by side (stacked on narrow screens); both mirrored so they compare directly. */}
+        <div className="compare">
+          {photo && (
+            <img src={photo} alt={`Reference photo for ${sign.englishMeaning}`} width={240} className="mirrored-preview" />
+          )}
+          <video ref={cameraVideo} className="mirrored-preview" hidden={!running} autoPlay muted playsInline />
+          {running && <GhostHandCanvas ref={canvas} />}
+        </div>
+        <p>Guide: dashed line is the target hand, solid line is your hand. The reference photo is shown mirrored.</p>
+        <div className="step-actions">
+          <p role="status">{status}</p>
+          {!running && (
+            <button type="button" onClick={enableCamera}>
+              {snapshot?.camera === 'FAILED' ? 'Try camera again' : 'Enable camera'}
+            </button>
+          )}{' '}
+          <button type="button" onClick={restart} disabled={!running}>
+            Restart from A
+          </button>
+        </div>
+      </main>
+    </>
   );
 }

@@ -116,3 +116,11 @@ progress {
 canvas {
   border: 1px solid currentColor;
 }
+
+/* Reference photo and camera guide side by side; they wrap onto separate rows on narrow screens. */
+.compare {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+}
