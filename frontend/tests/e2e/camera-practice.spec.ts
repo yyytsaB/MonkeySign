@@ -334,3 +334,26 @@ test.describe('guide before the camera starts', () => {
     expect(await sideEffects(page)).toEqual({ camera: 0, storage: [] });
   });
 });
+
+test.describe('status line placement', () => {
+  test('the pause notice is visible without scrolling on a laptop-sized window', async ({ page }) => {
+    await page.setViewportSize({ width: 1093, height: 520 }); // a 1366x768 laptop at 125% Windows scaling, minus browser chrome
+    await injectAndOpen(page, observations(3, framed(letterA)));
+    await page.getByRole('button', { name: 'Enable camera', exact: true }).click();
+    await injectionDrained(page);
+    await setVisibility(page, 'hidden');
+    await setVisibility(page, 'visible');
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(page.getByRole('status')).toHaveText('Camera paused. Select Enable camera to continue.');
+    await expect(page.getByRole('status')).toBeInViewport();
+  });
+
+  test('a completed hold still says the camera paused when the tab is hidden', async ({ page }) => {
+    await injectAndOpen(page, observations(6, framed(letterA)));
+    await page.getByRole('button', { name: 'Enable camera', exact: true }).click();
+    await expect(page.getByRole('status')).toHaveText(PROTOTYPE_MATCH);
+    await setVisibility(page, 'hidden');
+    await expect(page.getByRole('status')).toHaveText(`${PROTOTYPE_MATCH}. Camera paused. Select Enable camera to continue.`);
+    await expect(page.getByRole('button', { name: 'Enable camera', exact: true })).toBeVisible();
+  });
+});
