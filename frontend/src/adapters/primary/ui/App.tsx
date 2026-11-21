@@ -203,16 +203,14 @@ function ModuleDetail({ module, lessons, onStartLesson, lessonButtonRef, heading
       <ol>
         {lessons.map((l) => (
           <li key={l.number}>
-            <span>
-              Lesson {l.number} · {l.signCount} signs
-            </span>{' '}
+            <span>{l.bonus ? `Bonus · ${l.signCount} slang words to spell` : `Lesson ${l.number} · ${l.signCount} signs`}</span>{' '}
             <button
               type="button"
               ref={(el) => lessonButtonRef(l.number, el)}
               disabled={!l.available}
               onClick={() => onStartLesson(l.number)}
             >
-              Start Lesson {l.number}
+              {l.bonus ? 'Start Bonus round' : `Start Lesson ${l.number}`}
             </button>{' '}
             {l.completed && <span>Done</span>}
             {!l.available && <span>Locked — finish Lesson {l.number - 1} first</span>}

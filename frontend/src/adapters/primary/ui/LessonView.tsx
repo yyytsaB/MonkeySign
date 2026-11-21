@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import type { FslSignItem, LessonModule } from '../../../domain/content/catalog.types';
+import type { LessonStep } from '../../../domain/lesson/lessonSteps';
 import type { LessonQuizPort, LessonRun } from '../../../ports/inbound/lessonQuizPort';
 import type { PracticeSessionPort } from '../../../ports/inbound/practiceSessionPort';
 import { LessonCamera, type CameraTarget } from './LessonCamera';
@@ -17,18 +18,25 @@ export interface LessonViewProps {
 }
 
 const LABEL = 'prototype references, pending FSL educator review';
-const lessonDone = ({ lessonNumber, score }: LessonRun) => {
-  if (score.total === 0) return `Lesson ${lessonNumber} complete — ${LABEL}`;
+const lessonDone = ({ lessonNumber, score, bonus }: LessonRun) => {
+  const name = bonus ? 'Bonus round' : `Lesson ${lessonNumber}`;
+  if (score.total === 0) return `${name} complete — ${LABEL}`;
   const notes = [
     score.cardPicks > 0 ? `; ${score.cardPicks} by card pick instead of the camera` : '',
     score.shownReferences > 0 ? `; Show me used on ${score.shownReferences} sign${score.shownReferences === 1 ? '' : 's'}` : '',
     score.retried > 0 ? `; ${score.retried} mistake${score.retried === 1 ? '' : 's'} fixed by retrying` : '',
   ].join('');
-  return `Lesson ${lessonNumber} complete — ${score.correct} of ${score.total} correct${notes} (${LABEL})`;
+  return `${name} complete — ${score.correct} of ${score.total} correct${notes} (${LABEL})`;
 };
 const englishOf = (run: LessonRun, id: string) => run.options.find((o) => o.id === id)?.englishMeaning;
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const feedback = (run: LessonRun) => {
-  const { answer, sign, match } = run;
+  const { answer, sign, match, spell, step } = run;
+  if (spell && step?.kind === 'SPELL_WORD') {
+    if (answer) return spell.mistakes === 0 ? `Correct — ${step.word} spelled` : `${step.word} spelled — ${plural(spell.mistakes, 'wrong tile')}`;
+    if (!spell.lastTry) return '';
+    return spell.lastTry.correct ? `Spelled: ${step.word.slice(0, spell.spelledCount)}` : 'Not the next letter — try again';
+  }
   if (match) {
     const { mistakes, lastTry } = match;
     if (answer) return mistakes === 0 ? 'Correct — all pairs matched' : `All pairs matched — ${mistakes} wrong ${mistakes === 1 ? 'try' : 'tries'}`;
@@ -55,6 +63,8 @@ export default function LessonView({ lessons, practice, cameraVideo, module, les
   const [run, setRun] = useState<LessonRun | undefined | null>(null);
   useEffect(() => setRun(lessons.startLesson(module.slug, lessonNumber)), [lessons, module.slug, lessonNumber]);
   const [tryingIndex, setTryingIndex] = useState<number | null>(null);
+  // Once chosen, the camera spells every remaining word of the bonus round (tiles stay available).
+  const [spellByCamera, setSpellByCamera] = useState(false);
 
   useEffect(() => heading.current?.focus(), []);
   // Controls come and go between steps: keep keyboard focus on what the learner needs next.
@@ -84,10 +94,12 @@ export default function LessonView({ lessons, practice, cameraVideo, module, les
     setRun(lessons.backLesson());
   };
 
-  const title = `Lesson ${lessonNumber} — ${module.titleEnglish}`;
+  const title = `${run?.bonus ? 'Bonus round' : `Lesson ${lessonNumber}`} — ${module.titleEnglish}`;
   const step = run?.step;
   // The camera checks the intro sign after Try it, and a "sign it" sign until it is answered or becomes a card pick.
-  const signItLive = step?.kind === 'SIGN_IT' && !run?.signIt?.cardPick && !run?.answer;
+  // A spelling step checks its next letter (run.sign) by camera once the learner chose to.
+  const signItLive =
+    (step?.kind === 'SIGN_IT' && !run?.signIt?.cardPick && !run?.answer) || (step?.kind === 'SPELL_WORD' && spellByCamera);
   const cameraTarget: CameraTarget | null =
     run?.sign && signItLive
       ? { sign: run.sign, purpose: 'SIGN_IT' }
@@ -105,6 +117,7 @@ export default function LessonView({ lessons, practice, cameraVideo, module, les
       <button type="button" ref={backButton} onClick={onBack}>
         Back to lessons
       </button>
+      {run?.bonus && <p>Fingerspell modern Filipino slang that usually has no sign of its own (draft word list, for the team to edit).</p>}
       {run === undefined && <p>This lesson is locked or does not exist. Finish the lesson before it first.</p>}
       {run && step && (
         <>
@@ -124,6 +137,15 @@ export default function LessonView({ lessons, practice, cameraVideo, module, les
               rightIds={step.rightIds}
               promptRef={prompt}
               onTry={(left, right) => setRun(lessons.matchPair(left, right))}
+            />
+          ) : step.kind === 'SPELL_WORD' ? (
+            <SpellWord
+              run={run}
+              step={step}
+              promptRef={prompt}
+              byCamera={spellByCamera}
+              onPick={(id) => setRun(lessons.spellLetter(id))}
+              onUseCamera={() => setSpellByCamera(true)}
             />
           ) : !run.sign ? null : step.kind === 'INTRO' ? (
             <>
@@ -200,14 +222,23 @@ interface ExerciseProps {
 /** A multiple-choice exercise. Captions and figure captions are left out here: they would name the answer. */
 function Exercise({ run, sign, promptRef, onAnswer }: ExerciseProps) {
   const pickSign = run.step?.kind === 'PICK_SIGN' || run.step?.kind === 'SIGN_IT'; // SIGN_IT here: its card pick
-  const shown = sign.referenceMedia[0];
+  const shown = run.situation ? undefined : sign.referenceMedia[0];
   const mark = (option: FslSignItem) =>
     !run.answer ? '' : option.id === sign.id ? ' (correct answer)' : option.id === run.answer.choiceId ? ' (your answer)' : '';
   return (
     <div role="group" aria-labelledby="exercise-prompt">
       <h3 id="exercise-prompt" ref={promptRef} tabIndex={-1}>
-        {pickSign ? `Which picture shows “${sign.englishMeaning}”?` : 'What does this sign mean?'}
+        {pickSign ? `Which picture shows “${sign.englishMeaning}”?` : run.situation ? 'What would you sign?' : 'What does this sign mean?'}
       </h3>
+      {run.situation && (
+        <>
+          {/* The Pinoy tone for now; Classroom Mode (Slice 7) will switch to run.situation.classroom. */}
+          <p className="scenario" lang="fil">
+            {run.situation.pinoy}
+          </p>
+          {run.situation.draft && <p>Draft scenario — the team will edit it</p>}
+        </>
+      )}
       {!pickSign && shown && (
         <div className="exercise-media">
           {shown.type === 'VIDEO' ? (
@@ -298,6 +329,45 @@ function MatchPairs({ run, withPictures, rightIds, promptRef, onTry }: MatchPair
             </button>
           ))}
         </div>
+      </div>
+    </div>
+  );
+}
+
+interface SpellWordProps {
+  run: LessonRun;
+  step: Extract<LessonStep, { kind: 'SPELL_WORD' }>;
+  promptRef: RefObject<HTMLHeadingElement | null>;
+  byCamera: boolean;
+  onPick: (letterId: string) => void;
+  onUseCamera: () => void;
+}
+
+/** Fingerspell a word: pick its letters' picture tiles in order, or sign them one by one to the camera. */
+function SpellWord({ run, step, promptRef, byCamera, onPick, onUseCamera }: SpellWordProps) {
+  const spelled = step.word.slice(0, run.spell?.spelledCount ?? 0);
+  return (
+    <div role="group" aria-labelledby="exercise-prompt">
+      <h3 id="exercise-prompt" ref={promptRef} tabIndex={-1}>
+        Fingerspell “{step.word}”
+      </h3>
+      <p>
+        Spelled so far: {spelled || 'nothing yet'} ({spelled.length} of {step.word.length} letters)
+      </p>
+      {!run.answer && !byCamera && (
+        <button type="button" onClick={onUseCamera}>
+          Spell with the camera
+        </button>
+      )}
+      <div className="choices" role="group" aria-label="Letter tiles">
+        {run.options.map((option) => {
+          const picture = pictureOf(option);
+          return (
+            <button key={option.id} type="button" disabled={run.answer !== null} onClick={() => onPick(option.id)}>
+              {picture ? <img src={picture.src} alt={picture.description} width={96} /> : option.fslGloss}
+            </button>
+          );
+        })}
       </div>
     </div>
   );
