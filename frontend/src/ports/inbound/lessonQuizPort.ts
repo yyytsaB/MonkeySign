@@ -31,9 +31,14 @@ export interface LessonRun {
   } | null;
   /**
    * Correct first answers so far, out of every exercise in the lesson (prototype content), and how many
-   * "sign it" steps were answered by card pick instead of the camera, or after Show me.
+   * "sign it" steps were answered by card pick instead of the camera, or after Show me, and how many first
+   * answers were wrong (each was asked again until answered right).
    */
-  score: { correct: number; total: number; cardPicks: number; shownReferences: number };
+  score: { correct: number; total: number; cardPicks: number; shownReferences: number; retried: number };
+  /** This step asks a missed exercise again (retries do not change the score). */
+  isRetry: boolean;
+  /** A step before this one can be shown again (not on the first step or the summary). */
+  canGoBack: boolean;
   /** On a "sign it" step: whether it became a card pick, and whether Show me was used (null elsewhere). */
   signIt: { cardPick: boolean; shownReference: boolean } | null;
   finished: boolean;
@@ -58,9 +63,11 @@ export interface LessonQuizPort {
   useCardPick(): LessonRun;
   /** Tries one pair on a matching-pairs step (sign ids; a pair is right when they are equal). Throws NOT_A_MATCH elsewhere. */
   matchPair(leftId: string, rightId: string): LessonRun;
+  /** Shows the step before this one, as it was answered (answered exercises stay locked). */
+  backLesson(): LessonRun;
   /**
-   * Moves to the next step (an exercise must be answered first: ANSWER_REQUIRED); after the last one the
-   * lesson is finished and the next lesson opens.
+   * Moves to the next step (an exercise must be answered first: ANSWER_REQUIRED). A wrong answer adds a retry at
+   * the end, so the lesson finishes, and the next lesson opens, only once every exercise has been answered right.
    */
   continueLesson(): LessonRun;
 }

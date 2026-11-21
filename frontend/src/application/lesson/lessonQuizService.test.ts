@@ -197,7 +197,11 @@ describe('LessonQuizPort — exercises', () => {
     const second = port.continueLesson();
     port.useCardPick();
     port.answerStep(askedId(second));
-    expect(port.continueLesson()).toMatchObject({ finished: true, score: { correct: 10, total: 11, cardPicks: 2 } });
+    const retry = port.continueLesson(); // the missed card pick, asked again
+    expect(retry).toMatchObject({ isRetry: true, step: { kind: 'SIGN_IT', signId: askedId(run) }, signIt: { cardPick: false } });
+    port.useCardPick();
+    port.answerStep(askedId(retry));
+    expect(port.continueLesson()).toMatchObject({ finished: true, score: { correct: 10, total: 11, cardPicks: 3, retried: 1 } });
   });
 
   it('refuses "sign it" actions on other steps', () => {
@@ -233,4 +237,59 @@ describe('LessonQuizPort — exercises', () => {
     expect(order(() => 0.1)).toEqual(order(() => 0.1));
     expect(order(() => 0.1)).not.toEqual(order(() => 0.9));
   });
+
+  const wrongOf = (run: Run) => run.options.find((o) => o.id !== askedId(run))!.id;
+
+  it('asks a mistake again at the end, again and again, and only then finishes the lesson', () => {
+    const port = lessons();
+    let run = toKind(port, 'PICK_MEANING');
+    const missed = askedId(run);
+    expect(port.answerStep(wrongOf(run))).toMatchObject({ stepCount: 16, isRetry: false }); // one retry added
+    run = port.continueLesson();
+    while (run.stepIndex < 15) run = solve(port, run);
+    expect(run).toMatchObject({ stepIndex: 15, isRetry: true, step: { kind: 'PICK_MEANING', signId: missed }, answer: null });
+    expect(port.answerStep(wrongOf(run)).stepCount).toBe(17); // still wrong: asked once more
+    run = port.continueLesson();
+    expect(run).toMatchObject({ stepIndex: 16, isRetry: true, finished: false });
+    expect(port.listLessons('letters')[0].completed).toBe(false);
+    port.answerStep(missed);
+    expect(port.continueLesson()).toMatchObject({
+      finished: true,
+      score: { correct: 10, total: 11, retried: 1 }, // the score counts first answers only
+    });
+    expect(port.listLessons('letters')[0].completed).toBe(true);
+  });
+
+  it('treats a match with a wrong pair as a mistake to retry', () => {
+    const port = lessons();
+    const run = toKind(port, 'MATCH_PAIRS');
+    const step = run.step as Extract<Run['step'], { kind: 'MATCH_PAIRS' }>;
+    port.matchPair(step.leftIds[0], step.leftIds[1]);
+    for (const id of step.leftIds) port.matchPair(id, id);
+    expect(port.continueLesson().stepCount).toBe(16);
+  });
+
+  it('goes back one step and shows it as it was answered; going forward again adds nothing', () => {
+    const port = lessons();
+    const run = toKind(port, 'PICK_MEANING');
+    port.answerStep(wrongOf(run));
+    port.continueLesson();
+    expect(port.backLesson()).toMatchObject({ stepIndex: 4, answer: { correct: false }, stepCount: 16 });
+    expect(port.answerStep(askedId(run)).answer?.correct).toBe(false); // answered steps stay locked
+    expect(port.backLesson()).toMatchObject({ stepIndex: 3, step: { kind: 'INTRO' } });
+    port.continueLesson();
+    expect(port.continueLesson()).toMatchObject({ stepIndex: 5, stepCount: 16 });
+  });
+
+  it('cannot go back before the first step or from the summary', () => {
+    const port = lessons();
+    expect(port.startLesson('letters', 1)).toMatchObject({ canGoBack: false });
+    expect(port.backLesson()).toMatchObject({ stepIndex: 0 });
+    let run = port.continueLesson();
+    expect(run.canGoBack).toBe(true);
+    while (!run.finished) run = solve(port, run);
+    expect(run.canGoBack).toBe(false);
+    expect(port.backLesson()).toMatchObject({ finished: true });
+  });
 });
+

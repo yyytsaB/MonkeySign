@@ -1,13 +1,16 @@
 import type { FslSignItem } from '../../domain/content/catalog.types';
 import { buildLessonPath, isLessonAvailable } from '../../domain/lesson/lessonPath';
-import { buildLessonSteps, checkAnswer, type LessonStep } from '../../domain/lesson/lessonSteps';
+import { buildLessonSteps, checkAnswer, retryStep, type LessonStep } from '../../domain/lesson/lessonSteps';
 import type { CatalogQueryPort } from '../../ports/inbound/catalogQueryPort';
 import type { LessonQuizPort, LessonRun } from '../../ports/inbound/lessonQuizPort';
 
 interface ActiveLesson {
   moduleSlug: string;
   lessonNumber: number;
-  steps: readonly LessonStep[];
+  /** The built steps, then one retry appended for every wrong answer (retries of retries too). */
+  steps: LessonStep[];
+  /** How many steps were built; later ones are retries. */
+  builtCount: number;
   signs: ReadonlyMap<string, FslSignItem>;
   stepIndex: number;
   /** First answers (or completed matches), by step index. */
@@ -39,6 +42,8 @@ export function createLessonQuizService(catalog: CatalogQueryPort, random: () =>
   const snapshot = (a: ActiveLesson): LessonRun => {
     const step = a.steps[a.stepIndex] ?? null;
     const signOf = (id: string) => a.signs.get(id);
+    const built = (i: number) => i < a.builtCount;
+    const firstAnswers = [...a.answers.entries()].filter(([i]) => built(i)).map(([, x]) => x);
     return {
       moduleSlug: a.moduleSlug,
       lessonNumber: a.lessonNumber,
@@ -52,14 +57,24 @@ export function createLessonQuizService(catalog: CatalogQueryPort, random: () =>
       answer: a.answers.get(a.stepIndex) ?? null,
       match: step?.kind === 'MATCH_PAIRS' ? (a.matches.get(a.stepIndex) ?? NO_MATCH_YET) : null,
       score: {
-        correct: [...a.answers.values()].filter((x) => x.correct).length,
-        total: a.steps.filter((s) => s.kind !== 'INTRO').length,
+        correct: firstAnswers.filter((x) => x.correct).length,
+        total: a.steps.filter((s, i) => built(i) && s.kind !== 'INTRO').length,
+        retried: firstAnswers.filter((x) => !x.correct).length,
         cardPicks: [...a.signIts.values()].filter((x) => x.cardPick).length,
         shownReferences: [...a.signIts.values()].filter((x) => x.shownReference).length,
       },
       signIt: step?.kind === 'SIGN_IT' ? (a.signIts.get(a.stepIndex) ?? SIGN_IT_START) : null,
+      isRetry: step !== null && !built(a.stepIndex),
+      canGoBack: step !== null && a.stepIndex > 0,
       finished: step === null,
     };
+  };
+
+  /** Keeps the first answer to the current step; a wrong one is asked again at the end of the lesson. */
+  const record = (a: ActiveLesson, answer: { choiceId: string; correct: boolean }) => {
+    if (a.answers.has(a.stepIndex)) return;
+    a.answers.set(a.stepIndex, answer);
+    if (!answer.correct) a.steps.push(retryStep(a.steps[a.stepIndex], random));
   };
 
   const current = () => {
@@ -89,10 +104,12 @@ export function createLessonQuizService(catalog: CatalogQueryPort, random: () =>
       const lesson = path?.lessons.find((l) => l.number === lessonNumber);
       if (!path || !lesson || !isLessonAvailable(lessonNumber, completedIn(moduleSlug))) return undefined;
       const lessonSigns = path.module.signs.filter((s) => lesson.signIds.includes(s.id));
+      const steps = buildLessonSteps(lessonSigns, path.module.signs, random, everySign());
       active = {
         moduleSlug,
         lessonNumber,
-        steps: buildLessonSteps(lessonSigns, path.module.signs, random, everySign()),
+        steps,
+        builtCount: steps.length,
         signs: new Map(path.module.signs.map((s) => [s.id, s])),
         stepIndex: 0,
         answers: new Map(),
@@ -106,7 +123,7 @@ export function createLessonQuizService(catalog: CatalogQueryPort, random: () =>
       const step = a.steps[a.stepIndex];
       const cardPick = step?.kind === 'SIGN_IT' && a.signIts.get(a.stepIndex)?.cardPick;
       if (step?.kind !== 'PICK_MEANING' && step?.kind !== 'PICK_SIGN' && !cardPick) throw new Error('NOT_A_CHOICE');
-      if (!a.answers.has(a.stepIndex)) a.answers.set(a.stepIndex, { choiceId, correct: checkAnswer(step, choiceId) });
+      record(a, { choiceId, correct: checkAnswer(step, choiceId) });
       return snapshot(a);
     },
     showReference() {
@@ -117,7 +134,7 @@ export function createLessonQuizService(catalog: CatalogQueryPort, random: () =>
       const step = a.steps[a.stepIndex];
       if (step?.kind !== 'SIGN_IT') throw new Error('NOT_A_SIGN_IT');
       if (a.signIts.get(a.stepIndex)?.cardPick) throw new Error('CARD_PICK_CHOSEN');
-      if (!a.answers.has(a.stepIndex)) a.answers.set(a.stepIndex, { choiceId: step.signId, correct: true });
+      record(a, { choiceId: step.signId, correct: true });
       return snapshot(a);
     },
     useCardPick() {
@@ -136,9 +153,12 @@ export function createLessonQuizService(catalog: CatalogQueryPort, random: () =>
         lastTry: { leftId, rightId, correct },
       };
       a.matches.set(a.stepIndex, now);
-      if (now.matchedIds.length === step.leftIds.length) {
-        a.answers.set(a.stepIndex, { choiceId: rightId, correct: now.mistakes === 0 });
-      }
+      if (now.matchedIds.length === step.leftIds.length) record(a, { choiceId: rightId, correct: now.mistakes === 0 });
+      return snapshot(a);
+    },
+    backLesson() {
+      const a = current();
+      if (a.stepIndex > 0 && a.stepIndex < a.steps.length) a.stepIndex -= 1;
       return snapshot(a);
     },
     continueLesson() {
