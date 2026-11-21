@@ -37,13 +37,16 @@ export default function LessonView({ lessons, module, lessonNumber, onBack }: Le
       {!run && <p>This lesson is locked or does not exist. Finish the lesson before it first.</p>}
       {run && !run.finished && run.sign && (
         <>
+          <progress aria-label="Lesson progress" value={run.stepIndex + 1} max={run.stepCount} />
           <p>
             Step {run.stepIndex + 1} of {run.stepCount}
           </p>
           <SignCard sign={run.sign} />
-          <button type="button" onClick={() => setRun(lessons.continueLesson())}>
-            Continue
-          </button>
+          <div className="step-actions">
+            <button type="button" onClick={() => setRun(lessons.continueLesson())}>
+              Continue
+            </button>
+          </div>
         </>
       )}
     </section>

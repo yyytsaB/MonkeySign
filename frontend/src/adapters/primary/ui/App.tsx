@@ -153,14 +153,18 @@ export function App({ catalog, practice, lessons, cameraVideo, devRecorder, them
   }
 
   return (
-    <main>
-      <p>Filipino Sign Language (FSL)</p>
-      <h1>Learn Filipino Sign Language</h1>
-      <button type="button" aria-pressed={theme === 'high-contrast'} onClick={toggleTheme}>
-        High contrast
-      </button>
-      {view}
-    </main>
+    <>
+      <header className="app-header">
+        <div>
+          <p>Filipino Sign Language (FSL)</p>
+          <h1>Learn Filipino Sign Language</h1>
+        </div>
+        <button type="button" aria-pressed={theme === 'high-contrast'} onClick={toggleTheme}>
+          High contrast
+        </button>
+      </header>
+      <main>{view}</main>
+    </>
   );
 }
 
