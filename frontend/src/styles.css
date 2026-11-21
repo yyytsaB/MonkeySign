@@ -28,3 +28,91 @@
 .mirrored-preview {
   transform: scaleX(-1);
 }
+
+/* Low-fidelity layout (approved Nov 21, 2026): placement, spacing and target sizes only.
+   No fonts, brand colours, images or decoration; the M4 Figma pass restyles this markup. */
+body {
+  margin: 0;
+}
+
+.app-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 8px 16px;
+  border-bottom: 1px solid currentColor;
+}
+
+.app-header h1,
+.app-header p {
+  margin: 0;
+}
+
+main {
+  box-sizing: border-box;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+button {
+  min-height: 44px;
+  padding: 0 16px;
+}
+
+main ul,
+main ol {
+  padding-left: 0;
+  list-style: none;
+}
+
+main li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-block: 8px;
+}
+
+article,
+fieldset {
+  margin-block: 12px;
+  padding: 12px;
+  border: 1px solid currentColor;
+}
+
+figure {
+  margin: 8px 0;
+}
+
+/* Media never overflow a narrow screen; intrinsic sizes still set their natural width. */
+img,
+video,
+canvas {
+  max-width: 100%;
+  height: auto;
+}
+
+progress {
+  width: 100%;
+}
+
+/* A step's main action stays reachable below tall content (Duolingo-style bottom bar). */
+.step-actions {
+  position: sticky;
+  bottom: 0;
+  padding-block: 8px;
+  background: #ffffff;
+  border-top: 1px solid currentColor;
+}
+
+[data-theme="high-contrast"] .step-actions {
+  background: #000000;
+}
+
+/* The camera guide area is visible even before the camera starts. */
+canvas {
+  border: 1px solid currentColor;
+}
