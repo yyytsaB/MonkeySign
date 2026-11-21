@@ -193,19 +193,28 @@ test.describe('one camera owner across exits, races and interruptions', () => {
     }
   }
 
-  test('pressing Enable twice while the first start is pending leaves one stream and one open model', async ({ page }) => {
+  test('while the camera starts, Enable shows Starting camera and cannot be pressed again; self-check still works', async ({ page }) => {
     await stubCamera(page, { holdGum: true });
     await page.goto(PRACTICE_A);
     await enable(page);
-    await enable(page);
-    await expect.poll(async () => (await stub(page)).pending).toBe(2);
+    await expect(page.getByRole('button', { name: 'Starting camera…', exact: true })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Enable camera', exact: true })).toHaveCount(0);
+    await expect(selfCheck(page)).toBeEnabled();
     await releaseStub(page);
     await expect(page.getByText(/^Phase: /)).toBeVisible();
     await settle(page);
     const s = await stub(page);
-    expect(s.gumCalls).toHaveLength(2);
+    expect(s.gumCalls).toHaveLength(1);
     expect(s.liveTracks).toBe(1);
     expect(s.modelsCreated - s.closed).toBe(1);
+  });
+
+  test('announces the quality tip and the slow-device notice politely', async ({ page }) => {
+    await stubCamera(page, { inferenceDelayMs: 101 });
+    await page.goto(PRACTICE_A);
+    await enable(page);
+    await expect(page.getByText('Place one hand in view.', { exact: true })).toHaveAttribute('aria-live', 'polite');
+    await expect(page.getByText(/^This device is processing slowly/)).toHaveAttribute('aria-live', 'polite', { timeout: 10_000 });
   });
 
   const setVisibility = (page: Page, state: 'hidden' | 'visible') =>
