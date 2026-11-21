@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
-import type { FslSignItem, LessonModule } from '../../../domain/content/catalog.types';
+import type { LessonModule } from '../../../domain/content/catalog.types';
 import type { LessonStep } from '../../../domain/lesson/lessonSteps';
 import type { MascotEvent, MascotTone } from '../../../domain/lesson/mascotLines';
 import type { LessonQuizPort, LessonRun } from '../../../ports/inbound/lessonQuizPort';
 import type { PracticeSessionPort } from '../../../ports/inbound/practiceSessionPort';
+import { ChoiceExercise, pictureOf } from './ChoiceExercise';
 import { LessonCamera, type CameraTarget } from './LessonCamera';
 import { SignCard } from './SignReference';
 
@@ -50,7 +51,6 @@ const feedback = (run: LessonRun) => {
   return answer ? (answer.correct ? 'Correct' : `Incorrect — the answer is ${sign?.englishMeaning}`) : '';
 };
 
-const pictureOf = (sign: FslSignItem) => sign.referenceMedia.find((m) => m.type === 'ILLUSTRATION');
 
 /** What the mascot reacts to in the bottom bar: the finished lesson, or the current step's answer. */
 const answerEvent = (run: LessonRun): MascotEvent | null =>
@@ -182,7 +182,16 @@ export default function LessonView({ lessons, practice, cameraVideo, module, les
               )}
             </div>
           ) : (
-            <Exercise run={run} sign={run.sign} tone={tone} promptRef={prompt} onAnswer={(id) => setRun(lessons.answerStep(id))} />
+            <ChoiceExercise
+              step={run.step}
+              sign={run.sign}
+              options={run.options}
+              answer={run.answer}
+              situation={run.situation}
+              tone={tone}
+              promptRef={prompt}
+              onAnswer={(id) => setRun(lessons.answerStep(id))}
+            />
           )}
         </>
       )}
@@ -223,59 +232,6 @@ export default function LessonView({ lessons, practice, cameraVideo, module, les
         </div>
       )}
     </section>
-  );
-}
-
-interface ExerciseProps {
-  run: LessonRun;
-  sign: FslSignItem;
-  tone: MascotTone;
-  promptRef: RefObject<HTMLHeadingElement | null>;
-  onAnswer: (choiceId: string) => void;
-}
-
-/** A multiple-choice exercise. Captions and figure captions are left out here: they would name the answer. */
-function Exercise({ run, sign, tone, promptRef, onAnswer }: ExerciseProps) {
-  const pickSign = run.step?.kind === 'PICK_SIGN' || run.step?.kind === 'SIGN_IT'; // SIGN_IT here: its card pick
-  const shown = run.situation ? undefined : sign.referenceMedia[0];
-  const mark = (option: FslSignItem) =>
-    !run.answer ? '' : option.id === sign.id ? ' (correct answer)' : option.id === run.answer.choiceId ? ' (your answer)' : '';
-  return (
-    <div role="group" aria-labelledby="exercise-prompt">
-      <h3 id="exercise-prompt" ref={promptRef} tabIndex={-1}>
-        {pickSign ? `Which picture shows “${sign.englishMeaning}”?` : run.situation ? 'What would you sign?' : 'What does this sign mean?'}
-      </h3>
-      {run.situation && (
-        <>
-          {/* The Pinoy line is Tagalog/Taglish; the Classroom line is English. */}
-          <p className="scenario" lang={tone === 'CLASSROOM' ? 'en' : 'fil'}>
-            {tone === 'CLASSROOM' ? run.situation.classroom : run.situation.pinoy}
-          </p>
-          {run.situation.draft && <p>Draft scenario — the team will edit it</p>}
-        </>
-      )}
-      {!pickSign && shown && (
-        <div className="exercise-media">
-          {shown.type === 'VIDEO' ? (
-            // The reference videos have no audio; their captions name the sign, so they stay on the intro card.
-            <video controls muted preload="metadata" width={320} src={shown.src} />
-          ) : (
-            <img src={shown.src} alt={shown.description} width={160} />
-          )}
-        </div>
-      )}
-      <div className="choices">
-        {run.options.map((option) => {
-          const picture = pictureOf(option);
-          return (
-            <button key={option.id} type="button" disabled={run.answer !== null} onClick={() => onAnswer(option.id)}>
-              {pickSign && picture ? <img src={picture.src} alt={picture.description} width={120} /> : option.englishMeaning}
-              {mark(option)}
-            </button>
-          );
-        })}
-      </div>
-    </div>
   );
 }
 
