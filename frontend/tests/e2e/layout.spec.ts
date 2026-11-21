@@ -47,12 +47,12 @@ test.describe('low-fidelity layout', () => {
     await page.getByRole('button', { name: 'Start Lesson 1', exact: true }).click();
     const bar = page.getByRole('progressbar', { name: 'Lesson progress' });
     await expect(bar).toHaveAttribute('value', '1');
-    await expect(bar).toHaveAttribute('max', '16');
+    await expect(bar).toHaveAttribute('max', '18');
     // Like Duolingo, Continue stays on screen below a tall sign card, without scrolling.
     await expect(page.getByRole('button', { name: 'Continue', exact: true })).toBeInViewport();
     await page.getByRole('button', { name: 'Continue', exact: true }).click();
     await expect(bar).toHaveAttribute('value', '2');
-    await expect(page.getByText('Step 2 of 16', { exact: true })).toBeVisible();
+    await expect(page.getByText('Step 2 of 18', { exact: true })).toBeVisible();
     await expectTallButtons(page);
     await expectNoHorizontalScroll(page);
   });

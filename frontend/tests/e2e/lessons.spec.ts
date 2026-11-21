@@ -1,89 +1,21 @@
-import { readFileSync } from 'node:fs';
-import { expect, test, type Page } from '@playwright/test';
-
-interface Sign {
-  englishMeaning: string;
-  filipinoMeaning: string;
-  referenceMedia: { type: string; src: string }[];
-}
-const signs: Sign[] = JSON.parse(readFileSync(new URL('../../src/content/fsl.json', import.meta.url), 'utf8')).modules.flatMap(
-  (m: { signs: Sign[] }) => m.signs,
-);
-const pictureOf = (sign: Sign) => sign.referenceMedia.find((m) => m.type === 'ILLUSTRATION')?.src;
-
-const start = (page: Page, n: number) => page.getByRole('button', { name: `Start Lesson ${n}`, exact: true });
-const cont = (page: Page) => page.getByRole('button', { name: 'Continue', exact: true });
-const prompt = (page: Page) => page.locator('#exercise-prompt');
-const status = (page: Page) => page.getByRole('status');
-const choicesOf = (page: Page) => page.getByRole('group', { name: /^(What does this sign mean\?|Which picture shows)/ }).getByRole('button');
-const leftOf = (page: Page) => page.getByRole('group', { name: /^(Signs|Filipino words)$/ }).getByRole('button');
-const rightOf = (page: Page) => page.getByRole('group', { name: 'English meanings' }).getByRole('button');
-const LABEL = 'prototype references, pending FSL educator review';
-const LESSON_DONE = (n: number, correct: number, total: number) => `Lesson ${n} complete — ${correct} of ${total} correct (${LABEL})`;
-
-type Kind = 'MEANING' | 'PICTURE' | 'MATCH';
-async function kindOf(page: Page): Promise<Kind> {
-  const text = (await prompt(page).textContent()) ?? '';
-  return text.startsWith('Match') ? 'MATCH' : text.startsWith('Which picture') ? 'PICTURE' : 'MEANING';
-}
-
-/** The sign a choice exercise asks about, read from what the learner sees. */
-async function askedSign(page: Page): Promise<Sign> {
-  const meaning = /“(.+)”/.exec((await prompt(page).textContent()) ?? '')?.[1];
-  if (meaning) return signs.find((s) => s.englishMeaning === meaning)!; // picture choice
-  const src = await page.locator('.exercise-media img, .exercise-media video').getAttribute('src');
-  return signs.find((s) => s.referenceMedia[0].src === src)!; // meaning choice
-}
-
-/** Answers the current choice exercise right or wrong and returns the correct answer's text. */
-async function answer(page: Page, right: boolean): Promise<string> {
-  const sign = await askedSign(page);
-  const picture = pictureOf(sign);
-  const count = await choicesOf(page).count();
-  for (let i = 0; i < count; i++) {
-    const option = choicesOf(page).nth(i);
-    const isAsked =
-      picture && (await option.locator('img').count()) > 0
-        ? (await option.locator('img').getAttribute('src')) === picture
-        : (await option.textContent()) === sign.englishMeaning;
-    if (isAsked === right) {
-      await option.click();
-      break;
-    }
-  }
-  return sign.englishMeaning;
-}
-
-/** The sign a left-column match button stands for (its picture or its Filipino word). */
-async function leftSign(page: Page, i: number): Promise<Sign> {
-  const button = leftOf(page).nth(i);
-  const src = (await button.locator('img').count()) > 0 ? await button.locator('img').getAttribute('src') : null;
-  const text = (await button.textContent()) ?? '';
-  return signs.find((s) => (src ? pictureOf(s) === src : s.filipinoMeaning === text))!;
-}
-
-/** Matches every pair correctly, by keyboard: choose a left button, then its English meaning. */
-async function matchAll(page: Page) {
-  const count = await leftOf(page).count();
-  for (let i = 0; i < count; i++) {
-    const sign = await leftSign(page, i);
-    await leftOf(page).nth(i).click();
-    await rightOf(page).getByText(sign.englishMeaning, { exact: true }).click();
-  }
-}
-
-/** Solves the current exercise (right, or the first choice wrong) and continues; returns its kind. */
-async function solve(page: Page, right = true): Promise<Kind> {
-  const kind = await kindOf(page);
-  if (kind === 'MATCH') await matchAll(page);
-  else await answer(page, right);
-  await cont(page).click();
-  return kind;
-}
-
-async function skipIntros(page: Page, count: number) {
-  for (let i = 0; i < count; i++) await cont(page).click();
-}
+import { expect, test } from '@playwright/test';
+import {
+  answer,
+  cardPick,
+  choicesOf,
+  cont,
+  kindOf,
+  leftOf,
+  leftSign,
+  LESSON_DONE,
+  prompt,
+  rightOf,
+  skipIntros,
+  solve,
+  start,
+  status,
+  type Kind,
+} from './support/lessonSteps';
 
 test.describe('lesson path (session-only unlocks)', () => {
   test('FSL Alphabet A–M is three short lessons with only Lesson 1 open', async ({ page }) => {
@@ -98,12 +30,12 @@ test.describe('lesson path (session-only unlocks)', () => {
     await expect(page.getByText('Locked — finish Lesson 1 first', { exact: true })).toBeVisible();
   });
 
-  test('Lesson 1 introduces five letters, mixes eleven exercises, scores them, then opens Lesson 2', async ({ page }) => {
+  test('Lesson 1 introduces five letters, mixes eleven exercises, ends with two sign it steps, then opens Lesson 2', async ({ page }) => {
     await page.goto('/?module=alphabet-a-m');
     await start(page, 1).click();
     await expect(page.getByRole('heading', { level: 2, name: 'Lesson 1 — FSL Alphabet: A–M' })).toBeFocused();
     for (const [i, letter] of ['A', 'B', 'C', 'D', 'E'].entries()) {
-      await expect(page.getByText(`Step ${i + 1} of 16`, { exact: true })).toBeVisible();
+      await expect(page.getByText(`Step ${i + 1} of 18`, { exact: true })).toBeVisible();
       await expect(page.getByRole('article', { name: letter })).toBeVisible();
       await cont(page).click();
     }
@@ -119,15 +51,16 @@ test.describe('lesson path (session-only unlocks)', () => {
     await cont(page).click();
 
     const kinds: Kind[] = ['MEANING'];
-    for (let step = 7; step <= 16; step++) {
-      await expect(page.getByText(`Step ${step} of 16`, { exact: true })).toBeVisible();
+    for (let step = 7; step <= 18; step++) {
+      await expect(page.getByText(`Step ${step} of 18`, { exact: true })).toBeVisible();
       await expect(prompt(page)).toBeFocused();
       kinds.push(await solve(page));
     }
     expect(kinds.filter((k) => k === 'MEANING')).toHaveLength(5);
     expect(kinds.filter((k) => k === 'PICTURE')).toHaveLength(5);
     expect(kinds.filter((k) => k === 'MATCH')).toHaveLength(1);
-    await expect(status(page)).toHaveText(LESSON_DONE(1, 10, 11));
+    expect(kinds.slice(-2)).toEqual(['SIGN', 'SIGN']); // signing from memory comes last
+    await expect(status(page)).toHaveText(LESSON_DONE(1, 12, 13, '; 2 by card pick instead of the camera'));
     await expect(cont(page)).toHaveCount(0);
 
     await page.getByRole('button', { name: 'Back to lessons', exact: true }).click();
@@ -228,5 +161,20 @@ test.describe('lesson path (session-only unlocks)', () => {
     await expect(leftOf(page).getByText('Paalam', { exact: true })).toHaveAttribute('lang', 'fil');
     await solve(page);
     await expect(status(page)).toHaveText(LESSON_DONE(1, 3, 3));
+  });
+
+  test('"No camera?" turns sign it into a scored picture card pick', async ({ page }) => {
+    await page.goto('/?module=alphabet-a-m');
+    await start(page, 1).click();
+    await skipIntros(page, 5);
+    while ((await kindOf(page)) !== 'SIGN') await solve(page);
+    await expect(prompt(page)).toHaveText(/^Sign “Letter [A-E]”$/);
+    await expect(page.getByRole('heading', { name: 'Minor & Guardian Privacy Notice' })).toBeVisible();
+    await cardPick(page).click();
+    await expect(prompt(page)).toHaveText(/^Which picture shows “Letter [A-E]”\?$/);
+    await expect(prompt(page)).toBeFocused();
+    await expect(choicesOf(page)).toHaveCount(4);
+    const correct = await answer(page, false);
+    await expect(status(page)).toHaveText(`Incorrect — the answer is ${correct}`);
   });
 });
