@@ -12,6 +12,7 @@ import { createJsonCatalogRepository } from './adapters/secondary/content/jsonCa
 import { createJsonLessonContentRepository } from './adapters/secondary/content/jsonLessonContentAdapter';
 import { createJsonPoseExporter } from './adapters/secondary/storage/jsonPoseExporterAdapter';
 import { createLocalStorageThemeAdapter } from './adapters/secondary/storage/localStorageThemeAdapter';
+import { createLocalStorageToneAdapter } from './adapters/secondary/storage/localStorageToneAdapter';
 import './styles.css';
 
 const catalog = createCatalogService(createJsonCatalogRepository(), {
@@ -76,6 +77,7 @@ if (root) {
           cameraVideo={cameraVideo}
           devRecorder={devRecorder}
           themeStorage={themeStorage}
+          toneStorage={createLocalStorageToneAdapter()}
           initialModuleSlug={initialModuleSlug}
           initialPracticeId={initialPracticeId}
         />

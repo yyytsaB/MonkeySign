@@ -3,7 +3,9 @@ import type { LessonModule } from '../../../domain/content/catalog.types';
 import type { CatalogQueryPort } from '../../../ports/inbound/catalogQueryPort';
 import type { LessonQuizPort, LessonSummary } from '../../../ports/inbound/lessonQuizPort';
 import type { PracticeSessionPort } from '../../../ports/inbound/practiceSessionPort';
+import type { MascotTone } from '../../../domain/lesson/mascotLines';
 import type { Theme, ThemeStoragePort } from '../../../ports/outbound/themeStoragePort';
+import type { ToneStoragePort } from '../../../ports/outbound/toneStoragePort';
 import type { DevRecorder } from './PoseRecorder';
 import { SignCard } from './SignReference';
 
@@ -22,14 +24,17 @@ export interface AppProps {
   /** DEV + ?devRecord=1 only. */
   devRecorder?: DevRecorder;
   themeStorage: ThemeStoragePort;
+  /** Remembers Classroom Mode (the mascot's formal tone) on this device. */
+  toneStorage: ToneStoragePort;
   initialModuleSlug?: string;
   initialPracticeId?: string;
 }
 
 const NO_REVIEWED = 'Reviewed teaching references are not available yet';
 
-export function App({ catalog, practice, lessonPractice, lessons, cameraVideo, devRecorder, themeStorage, initialModuleSlug, initialPracticeId }: AppProps) {
+export function App({ catalog, practice, lessonPractice, lessons, cameraVideo, devRecorder, themeStorage, toneStorage, initialModuleSlug, initialPracticeId }: AppProps) {
   const [theme, setTheme] = useState<Theme>(() => themeStorage.readTheme());
+  const [tone, setTone] = useState<MascotTone>(() => toneStorage.readTone());
   const modules = useMemo(() => catalog.loadFslCatalog().modules, [catalog]);
   const [selectedSlug, setSelectedSlug] = useState(() =>
     initialModuleSlug && catalog.getModuleBySlug(initialModuleSlug) ? initialModuleSlug : null,
@@ -69,6 +74,11 @@ export function App({ catalog, practice, lessonPractice, lessons, cameraVideo, d
     const next: Theme = theme === 'high-contrast' ? 'standard' : 'high-contrast';
     setTheme(next);
     themeStorage.writeTheme(next);
+  };
+  const toggleTone = () => {
+    const next: MascotTone = tone === 'CLASSROOM' ? 'PINOY' : 'CLASSROOM';
+    setTone(next);
+    toneStorage.writeTone(next);
   };
 
   useEffect(() => {
@@ -125,6 +135,7 @@ export function App({ catalog, practice, lessonPractice, lessons, cameraVideo, d
           lessons={lessons}
           practice={lessonPractice}
           cameraVideo={cameraVideo}
+          tone={tone}
           module={selected}
           lessonNumber={lessonNumber}
           onBack={closeLesson}
@@ -168,9 +179,14 @@ export function App({ catalog, practice, lessonPractice, lessons, cameraVideo, d
           <p>Filipino Sign Language (FSL)</p>
           <h1>Learn Filipino Sign Language</h1>
         </div>
-        <button type="button" aria-pressed={theme === 'high-contrast'} onClick={toggleTheme}>
-          High contrast
-        </button>
+        <div>
+          <button type="button" aria-pressed={tone === 'CLASSROOM'} onClick={toggleTone}>
+            Classroom Mode
+          </button>{' '}
+          <button type="button" aria-pressed={theme === 'high-contrast'} onClick={toggleTheme}>
+            High contrast
+          </button>
+        </div>
       </header>
       <main>{view}</main>
     </>
