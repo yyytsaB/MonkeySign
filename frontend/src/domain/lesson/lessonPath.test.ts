@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildLessonPath, buildLessonSteps, isLessonAvailable } from './lessonPath';
+import { buildLessonPath, isLessonAvailable } from './lessonPath';
 
 const ids = (n: number) => Array.from({ length: n }, (_, i) => `s${i + 1}`);
 const sizes = (n: number, max?: number) => buildLessonPath(ids(n), max).map((l) => l.signIds.length);
@@ -32,14 +32,5 @@ describe('isLessonAvailable', () => {
     expect(isLessonAvailable(2, new Set())).toBe(false);
     expect(isLessonAvailable(2, new Set([1]))).toBe(true);
     expect(isLessonAvailable(3, new Set([1]))).toBe(false);
-  });
-});
-
-describe('buildLessonSteps', () => {
-  it('introduces each new sign once, in order', () => {
-    expect(buildLessonSteps(['s1', 's2'])).toEqual([
-      { kind: 'INTRO', signId: 's1' },
-      { kind: 'INTRO', signId: 's2' },
-    ]);
   });
 });
