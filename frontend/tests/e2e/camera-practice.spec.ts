@@ -343,3 +343,16 @@ test.describe('interruptions and theme changes through the injected fixture trac
     await expect(page.getByText('Hold progress: 80%', { exact: true })).toBeVisible();
   });
 });
+
+test.describe('guide before the camera starts', () => {
+  test('shows an empty 320x240 guide and its legend at the notice, before any camera request', async ({ page }) => {
+    await watchSideEffects(page);
+    await page.goto('/?module=alphabet-a-m&practice=alphabet-a');
+    const guide = page.getByRole('img', { name: 'Target and live hand guide' });
+    await expect(guide).toBeVisible();
+    await expect(guide).toHaveAttribute('width', '320');
+    await expect(guide).toHaveAttribute('height', '240');
+    await expect(page.getByText('Guide: dashed line is the target hand, solid line is your hand.', { exact: true })).toBeVisible();
+    expect(await sideEffects(page)).toEqual({ camera: 0, storage: [] });
+  });
+});
