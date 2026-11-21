@@ -1,6 +1,7 @@
 import type { FslSignItem } from '../../domain/content/catalog.types';
 import { validateLessonContent, type LessonContent } from '../../domain/lesson/lessonContent';
 import { buildLessonPath, isLessonAvailable } from '../../domain/lesson/lessonPath';
+import { mascotLine } from '../../domain/lesson/mascotLines';
 import { buildLessonSteps, buildSpellSteps, checkAnswer, checkLetter, retryStep, type LessonStep } from '../../domain/lesson/lessonSteps';
 import type { CatalogQueryPort } from '../../ports/inbound/catalogQueryPort';
 import type { LessonQuizPort, LessonRun } from '../../ports/inbound/lessonQuizPort';
@@ -207,6 +208,7 @@ export function createLessonQuizService(
     useCardPick() {
       return signIt({ cardPick: true });
     },
+    mascotLine,
     spellLetter(letterId) {
       const a = current();
       const step = a.steps[a.stepIndex];

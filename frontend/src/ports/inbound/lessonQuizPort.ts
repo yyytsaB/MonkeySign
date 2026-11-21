@@ -1,5 +1,6 @@
 import type { FslSignItem } from '../../domain/content/catalog.types';
 import type { SituationalPrompt } from '../../domain/lesson/lessonContent';
+import type { MascotEvent, MascotTone } from '../../domain/lesson/mascotLines';
 import type { LessonStep } from '../../domain/lesson/lessonSteps';
 
 /** One lesson on a module's path, as the path screen shows it. */
@@ -86,6 +87,8 @@ export interface LessonQuizPort {
   matchPair(leftId: string, rightId: string): LessonRun;
   /** Picks the next letter tile on a spelling step (a sign id). Throws NOT_A_SPELL_WORD elsewhere. */
   spellLetter(letterId: string): LessonRun;
+  /** The mascot's line (draft copy) for an event, in Pinoy or Classroom tone. */
+  mascotLine(event: MascotEvent, tone: MascotTone): string;
   /** Shows the step before this one, as it was answered (answered exercises stay locked). */
   backLesson(): LessonRun;
   /**
