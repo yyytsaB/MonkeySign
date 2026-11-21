@@ -117,7 +117,7 @@ describe('LessonQuizPort — exercises', () => {
     const step = run.step!;
     if (step.kind === 'MATCH_PAIRS') for (const id of step.leftIds) port.matchPair(id, id);
     else if (step.kind === 'SIGN_IT') port.recordCameraMatch();
-    else if (step.kind !== 'INTRO') port.answerStep(step.signId);
+    else if (step.kind !== 'INTRO' && 'signId' in step) port.answerStep(step.signId);
     return port.continueLesson();
   };
   const askedId = (run: Run) => (run.step && 'signId' in run.step ? run.step.signId : '');

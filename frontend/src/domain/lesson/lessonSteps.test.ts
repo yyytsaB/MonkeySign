@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import catalogJson from '../../content/fsl.json';
+import promptsJson from '../../content/prompts.json';
 import type { FslCatalog, FslSignItem } from '../content/catalog.types';
+import { validateLessonContent } from './lessonContent';
 import { buildLessonPath } from './lessonPath';
-import { buildLessonSteps, checkAnswer, retryStep, type LessonStep } from './lessonSteps';
+import { buildLessonSteps, buildSpellSteps, checkAnswer, checkLetter, retryStep, type LessonStep } from './lessonSteps';
 
 const catalog = catalogJson as unknown as FslCatalog;
+const { situations: prompts, spellWords } = validateLessonContent(promptsJson);
 
 /** Small seeded generator (mulberry32) so every lesson below is reproducible. */
 const seeded = (seed: number) => () => {
@@ -22,13 +25,12 @@ const lessonSigns = (slug: string, n: number) => {
 };
 type Choice = Extract<LessonStep, { optionIds: readonly string[] }>;
 type Match = Extract<LessonStep, { kind: 'MATCH_PAIRS' }>;
-const choices = (steps: LessonStep[]) =>
-  steps.filter((s): s is Choice => s.kind === 'PICK_MEANING' || s.kind === 'PICK_SIGN' || s.kind === 'SIGN_IT');
+const choices = (steps: LessonStep[]) => steps.filter((s): s is Choice => 'optionIds' in s);
 const matches = (steps: LessonStep[]) => steps.filter((s): s is Match => s.kind === 'MATCH_PAIRS');
 const kindsOf = (steps: LessonStep[], kind: Choice['kind'] | 'INTRO') =>
   steps.flatMap((s) => (s.kind === kind && 'signId' in s ? [s.signId] : []));
 /** Sign ids a step is about (all of a match's pairs). */
-const signsIn = (step: LessonStep) => ('signId' in step ? [step.signId] : step.leftIds);
+const signsIn = (step: LessonStep) => ('signId' in step ? [step.signId] : 'leftIds' in step ? step.leftIds : step.letterIds);
 const pictureOf = (sign: FslSignItem) => sign.referenceMedia.find((m) => m.type === 'ILLUSTRATION')?.src;
 
 describe('buildLessonSteps', () => {
@@ -98,10 +100,31 @@ describe('buildLessonSteps', () => {
     }
   });
 
+  it('asks every greeting in its daily-life scenario, with four choices drawn from greetings and phrases', () => {
+    const { lesson, pool } = lessonSigns('everyday-greetings', 1);
+    const everySign = catalog.modules.flatMap((m) => m.signs);
+    const steps = buildLessonSteps(lesson, pool, seeded(4), everySign, prompts);
+    const situations = steps.filter((s) => s.kind === 'SITUATION');
+    expect(situations.map((s) => ('signId' in s ? s.signId : '')).sort()).toEqual(['good-morning', 'goodbye', 'hello']);
+    const prompted = new Set(prompts.map((p) => p.signId));
+    for (const step of choices(situations)) {
+      expect(step.optionIds).toHaveLength(4); // greetings alone has only three signs
+      expect(step.optionIds.every((id) => prompted.has(id))).toBe(true);
+      expect(step).toMatchObject({ prompt: prompts.find((p) => p.signId === step.signId) });
+    }
+  });
+
+  it('has no scenarios for letters or without prompts', () => {
+    const letters = lessonSigns('alphabet-a-m', 1);
+    expect(buildLessonSteps(letters.lesson, letters.pool, seeded(4), letters.pool, prompts).some((s) => s.kind === 'SITUATION')).toBe(false);
+    const phrases = lessonSigns('common-phrases', 1);
+    expect(buildLessonSteps(phrases.lesson, phrases.pool, seeded(4)).some((s) => s.kind === 'SITUATION')).toBe(false);
+  });
+
   it('offers fewer options when the module is smaller than four signs', () => {
     const { lesson, pool } = lessonSigns('everyday-greetings', 1);
     const steps = choices(buildLessonSteps(lesson, pool, seeded(9)));
-    expect(steps.length).toBeGreaterThan(0);
+    expect(steps.length).toBeGreaterThan(0); // (scenarios draw from the phrases too: see above)
     for (const step of steps) expect(step.optionIds).toHaveLength(3);
   });
 
@@ -121,9 +144,9 @@ describe('buildLessonSteps', () => {
   const shared = new Set(['goodbye', 'sorry', 'help', 'please']); // the synthetic placeholder video
   it.each(cases)('builds sound, well-mixed steps for %s lesson %i', (slug, n) => {
     const { lesson, pool } = lessonSigns(slug, n);
-    const byId = new Map(pool.map((s) => [s.id, s]));
+    const byId = new Map(everySign.map((s) => [s.id, s]));
     for (const seed of [1, 2, 3, 42, 1234]) {
-      const steps = buildLessonSteps(lesson, pool, seeded(seed), everySign);
+      const steps = buildLessonSteps(lesson, pool, seeded(seed), everySign, prompts);
       const exercises = steps.filter((s) => s.kind !== 'INTRO');
       // No exercise type three times in a row.
       exercises.forEach((s, i) => i >= 2 && expect([exercises[i - 2].kind, exercises[i - 1].kind, s.kind]).not.toEqual([s.kind, s.kind, s.kind]));
@@ -136,16 +159,51 @@ describe('buildLessonSteps', () => {
         expect(types.size).toBeGreaterThanOrEqual(shared.has(sign.id) ? 1 : 2);
       }
       for (const step of choices(steps)) {
-        expect(step.optionIds).toHaveLength(Math.min(4, pool.length));
+        expect(step.optionIds).toHaveLength(step.kind === 'SITUATION' ? 4 : Math.min(4, pool.length));
         expect(new Set(step.optionIds).size).toBe(step.optionIds.length);
         expect(step.optionIds.filter((id) => checkAnswer(step, id))).toEqual([step.signId]);
-        if (step.kind !== 'PICK_MEANING') {
+        if (step.kind === 'PICK_SIGN' || step.kind === 'SIGN_IT') {
           const pictures = step.optionIds.map((id) => pictureOf(byId.get(id)!));
           expect(pictures.every(Boolean)).toBe(true);
           expect(new Set(pictures).size).toBe(pictures.length);
         }
       }
     }
+  });
+});
+
+describe('buildSpellSteps', () => {
+  const letters = catalog.modules.slice(0, 2).flatMap((m) => m.signs); // every letter, A–Z
+  const words = spellWords.find((l) => l.moduleSlug === 'alphabet-n-z')!.words;
+  type Spell = Extract<LessonStep, { kind: 'SPELL_WORD' }>;
+  const build = (seed: number, from: readonly FslSignItem[] = letters) => buildSpellSteps(words, from, seeded(seed)) as Spell[];
+
+  it('asks every word once, in a seeded order, spelled letter by letter', () => {
+    expect(build(5)).toEqual(build(5));
+    expect(build(5).map((s) => s.word).sort()).toEqual([...words].sort());
+    const umay = build(5).find((s) => s.word === 'UMAY')!;
+    expect(umay.letterIds).toEqual(['alphabet-u', 'alphabet-m', 'alphabet-a', 'alphabet-y']);
+  });
+
+  it('offers each letter of the word once as a picture tile, plus up to three other taught letters', () => {
+    for (const step of build(9)) {
+      const own = new Set(step.letterIds);
+      expect(new Set(step.tileIds).size).toBe(step.tileIds.length);
+      expect([...own].every((id) => step.tileIds.includes(id))).toBe(true);
+      expect(step.tileIds.length).toBe(own.size + 3);
+    }
+  });
+
+  it('skips a word whose letters are not all available', () => {
+    const aToM = catalog.modules[0].signs;
+    expect(build(1, aToM)).toEqual([]); // every N–Z word needs a letter after M
+  });
+
+  it('checks the next letter only', () => {
+    const [step] = build(2);
+    expect(checkLetter(step, 0, step.letterIds[0])).toBe(true);
+    expect(checkLetter(step, 1, step.letterIds[0])).toBe(step.letterIds[1] === step.letterIds[0]);
+    expect(checkLetter(step, step.letterIds.length, step.letterIds[0])).toBe(false);
   });
 });
 
@@ -167,6 +225,13 @@ describe('retryStep', () => {
     expect(again).toEqual(retryStep(step, seeded(3))); // reproducible
     expect([...(again as typeof step).optionIds].sort()).toEqual(['a', 'b', 'c', 'd']);
     expect([0.1, 0.5, 0.9].some((r) => retryStep(step, () => r) !== step)).toBe(true);
+  });
+
+  it('reshuffles the tiles of a missed word, keeping its spelling', () => {
+    const step: LessonStep = { kind: 'SPELL_WORD', word: 'EME', letterIds: ['e', 'm', 'e'], tileIds: ['e', 'm', 'a', 'b', 'c'] };
+    const again = retryStep(step, seeded(4)) as typeof step;
+    expect(again.letterIds).toEqual(['e', 'm', 'e']);
+    expect([...again.tileIds].sort()).toEqual(['a', 'b', 'c', 'e', 'm']);
   });
 
   it('reshuffles both columns of a missed match', () => {
