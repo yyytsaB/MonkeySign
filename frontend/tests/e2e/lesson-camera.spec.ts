@@ -1,0 +1,98 @@
+import { expect, test, type Page } from '@playwright/test';
+import { detected, stub, stubCamera } from './support/cameraStubs';
+import { injectLandmarks, type Frame } from './support/practiceFixtures';
+import { askedSign, cont, kindOf, LESSON_DONE, prompt, signs, skipIntros, solve, start, status } from './support/lessonSteps';
+
+const LESSON_URL = '/?module=alphabet-a-m';
+const tryIt = (page: Page) => page.getByRole('button', { name: 'Try it', exact: true });
+const enable = (page: Page) => page.getByRole('button', { name: 'Enable camera', exact: true });
+const showMe = (page: Page) => page.getByRole('button', { name: 'Show me', exact: true });
+const cameraCheck = (page: Page) => page.getByRole('heading', { name: 'Camera check', exact: true });
+const cameraStatus = (page: Page) => page.locator('#camera-status');
+const TRY_DONE = 'Matched — practice only, not scored (prototype target)';
+
+/** The shipped target frame of the sign with this English meaning (an unreviewed prototype capture). */
+const targetOf = (englishMeaning: string) =>
+  (signs.find((s) => s.englishMeaning === englishMeaning) as unknown as { targetPose: { frame: Frame } }).targetPose.frame;
+
+let clock = 0;
+/** Feeds the DEV fixture tracker six 80ms-spaced READY observations of `frame`: the default 400ms hold. */
+const holdLive = (page: Page, frame: Frame) =>
+  page.evaluate(
+    (records) => (window as unknown as { __HANDSON_TEST_LANDMARKS__: unknown[] }).__HANDSON_TEST_LANDMARKS__.push(...records),
+    Array.from({ length: 6 }, () => ({
+      timestampMs: (clock += 80),
+      inferenceMs: 20,
+      frame,
+      handedness: 'RIGHT',
+      luminance: { meanLuminance: 0.6 },
+    })),
+  );
+
+test.describe('camera in lessons', () => {
+  test('Try it checks an intro sign, unscored; permission is asked once; leaving the lesson stops the camera', async ({
+    page,
+  }) => {
+    await stubCamera(page, { results: detected('Right', 8) }); // Letter A, held still
+    await page.goto(LESSON_URL);
+    await start(page, 1).click();
+    await tryIt(page).click();
+    await expect(cameraCheck(page)).toBeFocused();
+    await expect(page.getByRole('heading', { name: 'Minor & Guardian Privacy Notice' })).toBeVisible();
+    expect((await stub(page)).gumCalls).toHaveLength(0); // nothing before the explicit click
+    await enable(page).click();
+    await expect(cameraStatus(page)).toHaveText(TRY_DONE);
+    await expect(status(page)).toHaveText(''); // practice only: the lesson score is untouched
+
+    await cont(page).click(); // Letter B: the camera is still on, so Try it goes straight to the check
+    await tryIt(page).click();
+    await expect(enable(page)).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Minor & Guardian Privacy Notice' })).toHaveCount(0);
+    const s = await stub(page);
+    expect(s.gumCalls).toHaveLength(1);
+    expect(s.liveTracks).toBe(1);
+
+    await page.keyboard.press('Escape');
+    await expect(start(page, 1)).toBeFocused();
+    expect((await stub(page)).liveTracks).toBe(0);
+  });
+
+  test('sign it is scored by a camera match from memory; Show me reveals the reference and is counted', async ({ page }) => {
+    await injectLandmarks(page, []); // frames are pushed once the asked letter is known
+    await page.goto(LESSON_URL);
+    await start(page, 1).click();
+    await skipIntros(page, 5);
+    while ((await kindOf(page)) !== 'SIGN') await solve(page);
+
+    const first = await askedSign(page);
+    await expect(prompt(page)).toHaveText(`Sign “${first.englishMeaning}”`);
+    await expect(page.getByRole('img', { name: `Reference photo for ${first.englishMeaning}` })).toHaveCount(0); // from memory
+    await enable(page).click();
+    await showMe(page).click();
+    await expect(page.getByRole('img', { name: `Reference photo for ${first.englishMeaning}` })).toBeVisible();
+    await expect(showMe(page)).toHaveCount(0);
+    await holdLive(page, targetOf(first.englishMeaning));
+    await expect(status(page)).toHaveText('Correct — camera match (prototype target)');
+    await expect(cont(page)).toBeFocused();
+    await cont(page).click();
+
+    const second = await askedSign(page);
+    await expect(enable(page)).toHaveCount(0); // the camera carried over
+    await holdLive(page, targetOf(second.englishMeaning));
+    await expect(status(page)).toHaveText('Correct — camera match (prototype target)');
+    await cont(page).click();
+    await expect(status(page)).toHaveText(LESSON_DONE(1, 13, 13, '; Show me used on 1 sign'));
+  });
+
+  test('a phrase intro offers a self-check Try it that never scores and never asks for the camera', async ({ page }) => {
+    await stubCamera(page, {});
+    await page.goto('/?module=common-phrases');
+    await start(page, 1).click();
+    await tryIt(page).click();
+    await expect(page.getByRole('heading', { name: 'Self-check', exact: true })).toBeFocused();
+    await page.getByRole('button', { name: 'I practiced this reference', exact: true }).click();
+    await expect(cameraStatus(page)).toHaveText('Self-check — self-reported, not scored');
+    await expect(enable(page)).toHaveCount(0);
+    expect((await stub(page)).gumCalls).toHaveLength(0);
+  });
+});
