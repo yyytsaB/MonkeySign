@@ -1,7 +1,6 @@
 import type { FslSignItem, ReferenceMedia } from '../../../domain/content/catalog.types';
 
 const PROTOTYPE_BADGE = 'Prototype reference — pending FSL educator review';
-const SYNTHETIC_NOTICE = 'Synthetic demonstration — not an FSL teaching reference';
 
 /** One FSL reference: identity, honest provenance, bilingual meanings, captioned media. */
 interface SignCardProps {
@@ -17,13 +16,11 @@ export function SignCard({ sign, onPractice, practiceButtonRef }: SignCardProps)
   return (
     <article aria-labelledby={headingId}>
       <h3 id={headingId}>{sign.fslGloss}</h3>
+      {/* Synthetic placeholder media say so in their own caption; real signer media must not be labelled synthetic. */}
       {credit.verificationStatus === 'PROTOTYPE_SEED' && (
-        <>
-          <p>
-            <strong>{PROTOTYPE_BADGE}</strong>
-          </p>
-          <p>{SYNTHETIC_NOTICE}</p>
-        </>
+        <p>
+          <strong>{PROTOTYPE_BADGE}</strong>
+        </p>
       )}
       <dl>
         <dt>Filipino</dt>
