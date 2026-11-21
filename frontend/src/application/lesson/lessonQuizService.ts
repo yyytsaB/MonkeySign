@@ -2,9 +2,18 @@ import type { FslSignItem } from '../../domain/content/catalog.types';
 import { validateLessonContent, type LessonContent } from '../../domain/lesson/lessonContent';
 import { buildLessonPath, isLessonAvailable } from '../../domain/lesson/lessonPath';
 import { mascotLine } from '../../domain/lesson/mascotLines';
-import { buildLessonSteps, buildSpellSteps, checkAnswer, checkLetter, retryStep, type LessonStep } from '../../domain/lesson/lessonSteps';
+import {
+  buildLessonSteps,
+  buildQuizQuestions,
+  buildSpellSteps,
+  checkAnswer,
+  checkLetter,
+  retryStep,
+  type LessonStep,
+} from '../../domain/lesson/lessonSteps';
+import { scoreQuiz } from '../../domain/lesson/quizScore';
 import type { CatalogQueryPort } from '../../ports/inbound/catalogQueryPort';
-import type { LessonQuizPort, LessonRun } from '../../ports/inbound/lessonQuizPort';
+import type { LessonQuizPort, LessonRun, QuizRun } from '../../ports/inbound/lessonQuizPort';
 import type { LessonContentRepositoryPort } from '../../ports/outbound/lessonContentRepositoryPort';
 
 interface ActiveLesson {
@@ -27,6 +36,15 @@ interface ActiveLesson {
   spells: Map<number, NonNullable<LessonRun['spell']>>;
 }
 
+interface ActiveQuiz {
+  moduleSlug: string;
+  questions: LessonStep[];
+  signs: ReadonlyMap<string, FslSignItem>;
+  index: number;
+  /** First answers (sign ids), by question index. */
+  answers: (string | null)[];
+}
+
 const SIGN_IT_START: NonNullable<LessonRun['signIt']> = { cardPick: false, shownReference: false };
 
 const NO_MATCH_YET: NonNullable<LessonRun['match']> = { matchedIds: [], mistakes: 0, lastTry: null };
@@ -44,6 +62,7 @@ export function createLessonQuizService(
   // Session-only progress: completed lesson numbers per module. Persisting it is M4 (Seam 5).
   const completed = new Map<string, Set<number>>();
   let active: ActiveLesson | null = null;
+  let quiz: ActiveQuiz | null = null;
 
   // Placeholder media shared across modules must not become a question, so steps see the whole catalog.
   const everySign = () => catalog.loadFslCatalog().modules.flatMap((m) => m.signs);
@@ -110,6 +129,41 @@ export function createLessonQuizService(
       canGoBack: step !== null && a.stepIndex > 0,
       finished: step === null,
     };
+  };
+
+  /** Signs of the module's lessons done this session (the bonus round adds none). */
+  const quizPool = (moduleSlug: string) => {
+    const path = pathOf(moduleSlug);
+    const done = completedIn(moduleSlug);
+    const ids = new Set(path?.lessons.filter((l) => done.has(l.number)).flatMap((l) => l.signIds));
+    return { path, pool: path?.module.signs.filter((s) => ids.has(s.id)) ?? [] };
+  };
+
+  const quizSnapshot = (q: ActiveQuiz): QuizRun => {
+    const question = q.questions[q.index] ?? null;
+    const finished = question === null;
+    const choiceId = q.answers[q.index] ?? null;
+    const score = finished ? scoreQuiz(q.questions, q.answers) : null;
+    return {
+      moduleSlug: q.moduleSlug,
+      index: q.index,
+      count: q.questions.length,
+      question,
+      sign: question && 'signId' in question ? (q.signs.get(question.signId) ?? null) : null,
+      options: (question && 'optionIds' in question ? question.optionIds : []).flatMap((id) => q.signs.get(id) ?? []),
+      situation: question?.kind === 'SITUATION' ? question.prompt : null,
+      answer: question && choiceId !== null ? { choiceId, correct: checkAnswer(question, choiceId) } : null,
+      finished,
+      result: score && {
+        correct: score.correct,
+        total: score.total,
+        missed: score.missedSignIds.flatMap((id) => q.signs.get(id) ?? []),
+      },
+    };
+  };
+  const currentQuiz = () => {
+    if (!quiz) throw new Error('NO_ACTIVE_QUIZ');
+    return quiz;
   };
 
   /** Keeps the first answer to the current step; a wrong one is asked again at the end of the lesson. */
@@ -209,6 +263,27 @@ export function createLessonQuizService(
       return signIt({ cardPick: true });
     },
     mascotLine,
+    isQuizAvailable: (moduleSlug) => quizPool(moduleSlug).pool.length > 0,
+    startQuiz(moduleSlug) {
+      const { path, pool } = quizPool(moduleSlug);
+      if (!path || pool.length === 0) return undefined;
+      const all = everySign();
+      const questions = buildQuizQuestions(pool, path.module.signs, random, all, lessonContent().situations);
+      quiz = { moduleSlug, questions, signs: new Map(all.map((s) => [s.id, s])), index: 0, answers: [] };
+      return quizSnapshot(quiz);
+    },
+    answerQuiz(choiceId) {
+      const q = currentQuiz();
+      if (q.index >= q.questions.length) throw new Error('NOT_A_QUESTION');
+      q.answers[q.index] ??= choiceId;
+      return quizSnapshot(q);
+    },
+    continueQuiz() {
+      const q = currentQuiz();
+      if (q.index < q.questions.length && q.answers[q.index] == null) throw new Error('ANSWER_REQUIRED');
+      if (q.index < q.questions.length) q.index += 1;
+      return quizSnapshot(q);
+    },
     spellLetter(letterId) {
       const a = current();
       const step = a.steps[a.stepIndex];

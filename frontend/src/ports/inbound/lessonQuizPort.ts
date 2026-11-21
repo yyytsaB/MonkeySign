@@ -65,6 +65,26 @@ export interface LessonRun {
   finished: boolean;
 }
 
+/** The current question of a module quiz; `finished` (question and sign null) once all are answered. */
+export interface QuizRun {
+  moduleSlug: string;
+  /** 0-based question index, and how many questions this quiz has (up to 8: one per sign of the lessons done). */
+  index: number;
+  count: number;
+  question: LessonStep | null;
+  /** The sign the question asks about. */
+  sign: FslSignItem | null;
+  /** Card-pick options in display order. */
+  options: readonly FslSignItem[];
+  /** A scenario question's prompt, in both tones (null elsewhere). */
+  situation: SituationalPrompt | null;
+  /** The first answer to this question (it stands); null until answered. */
+  answer: { choiceId: string; correct: boolean } | null;
+  finished: boolean;
+  /** Once finished: the score and the signs missed, in question order (prototype quiz, not a verified FSL result). */
+  result: { correct: number; total: number; missed: readonly FslSignItem[] } | null;
+}
+
 /** Driving port: lessons and quizzes. Unlocks last for this session only (saving them is M4). */
 export interface LessonQuizPort {
   /** Empty for an unknown or filtered-out module. */
@@ -87,6 +107,14 @@ export interface LessonQuizPort {
   matchPair(leftId: string, rightId: string): LessonRun;
   /** Picks the next letter tile on a spelling step (a sign id). Throws NOT_A_SPELL_WORD elsewhere. */
   spellLetter(letterId: string): LessonRun;
+  /** A module's quiz opens once one of its lessons is done this session. */
+  isQuizAvailable(moduleSlug: string): boolean;
+  /** Draws a new quiz (so Retry is starting again); undefined while it is not available. */
+  startQuiz(moduleSlug: string): QuizRun | undefined;
+  /** Answers the current question by sign id; only the first answer counts. Throws NOT_A_QUESTION once finished. */
+  answerQuiz(choiceId: string): QuizRun;
+  /** Moves to the next question (answer first: ANSWER_REQUIRED). */
+  continueQuiz(): QuizRun;
   /** The mascot's line (draft copy) for an event, in Pinoy or Classroom tone. */
   mascotLine(event: MascotEvent, tone: MascotTone): string;
   /** Shows the step before this one, as it was answered (answered exercises stay locked). */
