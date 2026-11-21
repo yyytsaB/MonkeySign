@@ -46,9 +46,12 @@ const devRecorder =
       }
     : undefined;
 
-// DEV-only alphabet run (?alphabetRun=1): the literal DEV check drops the page from production bundles.
-const AlphabetRunView = import.meta.env.DEV ? lazy(() => import('./adapters/primary/ui/AlphabetRunView')) : null;
-const alphabetRun = import.meta.env.DEV && params.get('alphabetRun') === '1';
+// Alphabet run (?alphabetRun=1): hosted for team testing (user decision Nov 21, 2026); never linked from the app.
+// It uses the real camera in hosted builds; the test fixture stays DEV-only inside createTracker.
+const AlphabetRunView = lazy(() => import('./adapters/primary/ui/AlphabetRunView'));
+const alphabetRun = params.get('alphabetRun') === '1';
+const themeStorage = createLocalStorageThemeAdapter();
+if (alphabetRun) document.documentElement.dataset.theme = themeStorage.readTheme(); // the app shell sets it otherwise
 // The run locks each letter in with a 2s hold (normal practice keeps the approved 400ms).
 const runPractice = alphabetRun ? createPracticeSessionService(catalog, createTracker, { holdDurationMs: 2000 }) : practice;
 
@@ -56,7 +59,7 @@ const root = document.getElementById('root');
 if (root) {
   createRoot(root).render(
     <StrictMode>
-      {AlphabetRunView && alphabetRun ? (
+      {alphabetRun ? (
         <Suspense fallback={<p>Loading alphabet run…</p>}>
           <AlphabetRunView catalog={catalog} practice={runPractice} cameraVideo={cameraVideo} />
         </Suspense>
@@ -67,7 +70,7 @@ if (root) {
           lessons={lessons}
           cameraVideo={cameraVideo}
           devRecorder={devRecorder}
-          themeStorage={createLocalStorageThemeAdapter()}
+          themeStorage={themeStorage}
           initialModuleSlug={initialModuleSlug}
           initialPracticeId={initialPracticeId}
         />
