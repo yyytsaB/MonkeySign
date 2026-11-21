@@ -3624,11 +3624,11 @@
           "fslGloss": "HELLO",
           "filipinoMeaning": "Kumusta",
           "englishMeaning": "Hello",
-          "fslUsageNote": "Prototype reference — pending FSL educator review. Synthetic demonstration — not an FSL teaching reference. The shared video demonstrates self-check mechanics, not this FSL sign.",
+          "fslUsageNote": "Prototype reference — pending FSL reviewer sign-off. Video from the FSL-105 dataset, signed by an adult Deaf FSL signer per the dataset description; not yet confirmed by our reviewer.",
           "creditSource": {
-            "title": "HandsOn synthetic development fixture — not an FSL teaching reference",
+            "title": "FSL-105 dataset (Tupal, Mendeley Data, CC BY 4.0) / HELLO / clips/3/7.MOV — unreviewed reference video",
             "verificationStatus": "PROTOTYPE_SEED",
-            "url": null,
+            "url": "https://data.mendeley.com/datasets/48y2y99mb9/2",
             "reviewedBy": null,
             "reviewedOn": null
           },
@@ -3636,10 +3636,10 @@
           "referenceMedia": [
             {
               "type": "VIDEO",
-              "src": "/media/prototype/self-check-demo.webm",
-              "description": "Synthetic demonstration — not an FSL teaching reference",
+              "src": "/media/prototype/greetings/hello.webm",
+              "description": "FSL-105 dataset video of HELLO by an adult Deaf FSL signer (CC BY 4.0; re-encoded without audio) — unreviewed reference",
               "captions": {
-                "src": "/media/prototype/self-check-demo.en.vtt",
+                "src": "/media/prototype/greetings/hello.en.vtt",
                 "language": "en"
               }
             }
@@ -3652,11 +3652,11 @@
           "fslGloss": "GOOD-MORNING",
           "filipinoMeaning": "Magandang umaga",
           "englishMeaning": "Good morning",
-          "fslUsageNote": "Prototype reference — pending FSL educator review. Synthetic demonstration — not an FSL teaching reference. The shared video demonstrates self-check mechanics, not this FSL sign.",
+          "fslUsageNote": "Prototype reference — pending FSL reviewer sign-off. Video from the FSL-105 dataset, signed by an adult Deaf FSL signer per the dataset description; not yet confirmed by our reviewer.",
           "creditSource": {
-            "title": "HandsOn synthetic development fixture — not an FSL teaching reference",
+            "title": "FSL-105 dataset (Tupal, Mendeley Data, CC BY 4.0) / GOOD MORNING / clips/0/7.MOV — unreviewed reference video",
             "verificationStatus": "PROTOTYPE_SEED",
-            "url": null,
+            "url": "https://data.mendeley.com/datasets/48y2y99mb9/2",
             "reviewedBy": null,
             "reviewedOn": null
           },
@@ -3664,10 +3664,10 @@
           "referenceMedia": [
             {
               "type": "VIDEO",
-              "src": "/media/prototype/self-check-demo.webm",
-              "description": "Synthetic demonstration — not an FSL teaching reference",
+              "src": "/media/prototype/greetings/good-morning.webm",
+              "description": "FSL-105 dataset video of GOOD MORNING by an adult Deaf FSL signer (CC BY 4.0; re-encoded without audio) — unreviewed reference",
               "captions": {
-                "src": "/media/prototype/self-check-demo.en.vtt",
+                "src": "/media/prototype/greetings/good-morning.en.vtt",
                 "language": "en"
               }
             }
@@ -3718,11 +3718,11 @@
           "fslGloss": "THANK-YOU",
           "filipinoMeaning": "Salamat",
           "englishMeaning": "Thank you",
-          "fslUsageNote": "Prototype reference — pending FSL educator review. Synthetic demonstration — not an FSL teaching reference. The shared video demonstrates self-check mechanics, not this FSL sign.",
+          "fslUsageNote": "Prototype reference — pending FSL reviewer sign-off. Video from the FSL-105 dataset, signed by an adult Deaf FSL signer per the dataset description; not yet confirmed by our reviewer.",
           "creditSource": {
-            "title": "HandsOn synthetic development fixture — not an FSL teaching reference",
+            "title": "FSL-105 dataset (Tupal, Mendeley Data, CC BY 4.0) / THANK YOU / clips/7/7.MOV — unreviewed reference video",
             "verificationStatus": "PROTOTYPE_SEED",
-            "url": null,
+            "url": "https://data.mendeley.com/datasets/48y2y99mb9/2",
             "reviewedBy": null,
             "reviewedOn": null
           },
@@ -3730,10 +3730,10 @@
           "referenceMedia": [
             {
               "type": "VIDEO",
-              "src": "/media/prototype/self-check-demo.webm",
-              "description": "Synthetic demonstration — not an FSL teaching reference",
+              "src": "/media/prototype/greetings/thank-you.webm",
+              "description": "FSL-105 dataset video of THANK YOU by an adult Deaf FSL signer (CC BY 4.0; re-encoded without audio) — unreviewed reference",
               "captions": {
-                "src": "/media/prototype/self-check-demo.en.vtt",
+                "src": "/media/prototype/greetings/thank-you.en.vtt",
                 "language": "en"
               }
             }
@@ -3774,11 +3774,11 @@
           "fslGloss": "YES",
           "filipinoMeaning": "Oo",
           "englishMeaning": "Yes",
-          "fslUsageNote": "Prototype reference — pending FSL educator review. Synthetic demonstration — not an FSL teaching reference. The shared video demonstrates self-check mechanics, not this FSL sign.",
+          "fslUsageNote": "Prototype reference — pending FSL reviewer sign-off. Video from the FSL-105 dataset, signed by an adult Deaf FSL signer per the dataset description; not yet confirmed by our reviewer.",
           "creditSource": {
-            "title": "HandsOn synthetic development fixture — not an FSL teaching reference",
+            "title": "FSL-105 dataset (Tupal, Mendeley Data, CC BY 4.0) / YES / clips/15/7.MOV — unreviewed reference video",
             "verificationStatus": "PROTOTYPE_SEED",
-            "url": null,
+            "url": "https://data.mendeley.com/datasets/48y2y99mb9/2",
             "reviewedBy": null,
             "reviewedOn": null
           },
@@ -3786,10 +3786,10 @@
           "referenceMedia": [
             {
               "type": "VIDEO",
-              "src": "/media/prototype/self-check-demo.webm",
-              "description": "Synthetic demonstration — not an FSL teaching reference",
+              "src": "/media/prototype/greetings/yes.webm",
+              "description": "FSL-105 dataset video of YES by an adult Deaf FSL signer (CC BY 4.0; re-encoded without audio) — unreviewed reference",
               "captions": {
-                "src": "/media/prototype/self-check-demo.en.vtt",
+                "src": "/media/prototype/greetings/yes.en.vtt",
                 "language": "en"
               }
             }
@@ -3802,11 +3802,11 @@
           "fslGloss": "NO",
           "filipinoMeaning": "Hindi",
           "englishMeaning": "No",
-          "fslUsageNote": "Prototype reference — pending FSL educator review. Synthetic demonstration — not an FSL teaching reference. The shared video demonstrates self-check mechanics, not this FSL sign.",
+          "fslUsageNote": "Prototype reference — pending FSL reviewer sign-off. Video from the FSL-105 dataset, signed by an adult Deaf FSL signer per the dataset description; not yet confirmed by our reviewer.",
           "creditSource": {
-            "title": "HandsOn synthetic development fixture — not an FSL teaching reference",
+            "title": "FSL-105 dataset (Tupal, Mendeley Data, CC BY 4.0) / NO / clips/14/7.MOV — unreviewed reference video",
             "verificationStatus": "PROTOTYPE_SEED",
-            "url": null,
+            "url": "https://data.mendeley.com/datasets/48y2y99mb9/2",
             "reviewedBy": null,
             "reviewedOn": null
           },
@@ -3814,10 +3814,10 @@
           "referenceMedia": [
             {
               "type": "VIDEO",
-              "src": "/media/prototype/self-check-demo.webm",
-              "description": "Synthetic demonstration — not an FSL teaching reference",
+              "src": "/media/prototype/greetings/no.webm",
+              "description": "FSL-105 dataset video of NO by an adult Deaf FSL signer (CC BY 4.0; re-encoded without audio) — unreviewed reference",
               "captions": {
-                "src": "/media/prototype/self-check-demo.en.vtt",
+                "src": "/media/prototype/greetings/no.en.vtt",
                 "language": "en"
               }
             }
@@ -3886,11 +3886,11 @@
           "fslGloss": "UNDERSTAND",
           "filipinoMeaning": "Nauunawaan",
           "englishMeaning": "Understand",
-          "fslUsageNote": "Prototype reference — pending FSL educator review. Synthetic demonstration — not an FSL teaching reference. The shared video demonstrates self-check mechanics, not this FSL sign.",
+          "fslUsageNote": "Prototype reference — pending FSL reviewer sign-off. Video from the FSL-105 dataset, signed by an adult Deaf FSL signer per the dataset description; not yet confirmed by our reviewer.",
           "creditSource": {
-            "title": "HandsOn synthetic development fixture — not an FSL teaching reference",
+            "title": "FSL-105 dataset (Tupal, Mendeley Data, CC BY 4.0) / UNDERSTAND / clips/10/7.MOV — unreviewed reference video",
             "verificationStatus": "PROTOTYPE_SEED",
-            "url": null,
+            "url": "https://data.mendeley.com/datasets/48y2y99mb9/2",
             "reviewedBy": null,
             "reviewedOn": null
           },
@@ -3898,10 +3898,10 @@
           "referenceMedia": [
             {
               "type": "VIDEO",
-              "src": "/media/prototype/self-check-demo.webm",
-              "description": "Synthetic demonstration — not an FSL teaching reference",
+              "src": "/media/prototype/greetings/understand.webm",
+              "description": "FSL-105 dataset video of UNDERSTAND by an adult Deaf FSL signer (CC BY 4.0; re-encoded without audio) — unreviewed reference",
               "captions": {
-                "src": "/media/prototype/self-check-demo.en.vtt",
+                "src": "/media/prototype/greetings/understand.en.vtt",
                 "language": "en"
               }
             }
