@@ -35,3 +35,9 @@ export function motionArrow(live: RawLandmarkFrame, spec: ArrowSpec, hand: Hande
     to: offsetPixel(tracked, dx, dy, live, hand, canvas),
   };
 }
+
+/** Written legend for the guide strokes (never colour alone); motion adds the dash-dot tracking line and the arrow. */
+export const guideLegend = (mode: 'MOTION' | 'STATIC_FALLBACK' | 'SELF_CHECK') =>
+  mode === 'MOTION'
+    ? 'Guide: dashed line is the target hand; your hand is a solid line, or dash-dot while your movement is tracked; the dashed arrow shows the movement to make.'
+    : 'Guide: dashed line is the target hand, solid line is your hand.';
