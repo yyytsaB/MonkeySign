@@ -30,6 +30,8 @@ export const TRY_DONE = 'Matched — practice only, not scored (prototype target
 const SELF_CHECK_DONE = 'Self-check — self-reported, not scored';
 const CAMERA_FAILED = 'The camera could not start. Allow camera access for this site and try again.';
 const CAMERA_PAUSED = 'Camera paused. Select Enable camera to continue.';
+/** The mascot waits this long before teasing a handshape that does not match: the learner may still be forming it. */
+const MISMATCH_DELAY_MS = 3000;
 
 /** Re-render only when something shown changes; the guide canvas draws every frame on its own. */
 const sameShown = (a: PracticeSnapshot, b: PracticeSnapshot) =>
@@ -141,7 +143,17 @@ export function LessonCamera({ practice, cameraVideo, target, reference, onMatch
   };
 
   const selfCheck = snapshot?.mode === 'SELF_CHECK';
-  const reaction = snapshot ? cameraEvent(snapshot) : null;
+  const event = snapshot ? cameraEvent(snapshot) : null;
+  const mismatching = event?.kind === 'MISMATCH';
+  // Restarts whenever the hand stops not-matching (framing advice, a hold, a new sign).
+  const [mismatchShown, setMismatchShown] = useState(false);
+  useEffect(() => {
+    setMismatchShown(false);
+    if (!mismatching) return;
+    const timer = setTimeout(() => setMismatchShown(true), MISMATCH_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [mismatching, signId]);
+  const reaction = mismatching && !mismatchShown ? null : event;
   return (
     <div className="lesson-camera" hidden={!target}>
       {target && snapshot && selfCheck && (
