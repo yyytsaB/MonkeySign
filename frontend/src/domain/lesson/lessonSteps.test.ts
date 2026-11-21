@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import catalogJson from '../../content/fsl.json';
 import type { FslCatalog, FslSignItem } from '../content/catalog.types';
 import { buildLessonPath } from './lessonPath';
-import { buildLessonSteps, checkAnswer, type LessonStep } from './lessonSteps';
+import { buildLessonSteps, checkAnswer, retryStep, type LessonStep } from './lessonSteps';
 
 const catalog = catalogJson as unknown as FslCatalog;
 
@@ -156,5 +156,24 @@ describe('checkAnswer', () => {
     expect(checkAnswer(step, 'b')).toBe(false);
     expect(checkAnswer({ ...step, kind: 'SIGN_IT' }, 'a')).toBe(true); // its card pick
     expect(checkAnswer({ kind: 'INTRO', signId: 'a' }, 'a')).toBe(false);
+  });
+});
+
+describe('retryStep', () => {
+  it('asks a missed choice again with its options in a new order', () => {
+    const step: LessonStep = { kind: 'PICK_SIGN', signId: 'a', optionIds: ['a', 'b', 'c', 'd'] };
+    const again = retryStep(step, seeded(3));
+    expect(again).toMatchObject({ kind: 'PICK_SIGN', signId: 'a' });
+    expect(again).toEqual(retryStep(step, seeded(3))); // reproducible
+    expect([...(again as typeof step).optionIds].sort()).toEqual(['a', 'b', 'c', 'd']);
+    expect([0.1, 0.5, 0.9].some((r) => retryStep(step, () => r) !== step)).toBe(true);
+  });
+
+  it('reshuffles both columns of a missed match', () => {
+    const step: LessonStep = { kind: 'MATCH_PAIRS', leftIds: ['a', 'b', 'c'], rightIds: ['c', 'a', 'b'], withPictures: false };
+    const again = retryStep(step, seeded(8)) as typeof step;
+    expect(again.withPictures).toBe(false);
+    expect([...again.leftIds].sort()).toEqual(['a', 'b', 'c']);
+    expect([...again.rightIds].sort()).toEqual(['a', 'b', 'c']);
   });
 });

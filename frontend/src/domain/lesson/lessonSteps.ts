@@ -120,3 +120,10 @@ export function buildLessonSteps(
 /** True only when `answerId` is the sign an exercise answered by sign id asks about. */
 export const checkAnswer = (step: LessonStep, answerId: string): boolean =>
   'optionIds' in step && step.signId === answerId;
+
+/** A missed exercise asked again at the end of the lesson, with its options (or both match columns) reshuffled. */
+export function retryStep(step: LessonStep, random: () => number): LessonStep {
+  if (step.kind === 'MATCH_PAIRS') return { ...step, leftIds: shuffle(step.leftIds, random), rightIds: shuffle(step.rightIds, random) };
+  if ('optionIds' in step) return { ...step, optionIds: shuffle(step.optionIds, random) };
+  return step;
+}
