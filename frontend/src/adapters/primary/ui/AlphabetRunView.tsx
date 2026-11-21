@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import type { FslSignItem } from '../../../domain/content/catalog.types';
+import type { FslSignItem, HandednessMode } from '../../../domain/content/catalog.types';
 import type { CatalogQueryPort } from '../../../ports/inbound/catalogQueryPort';
 import type { PracticeSessionPort, PracticeSnapshot } from '../../../ports/inbound/practiceSessionPort';
 import { drawGhostHand, GhostHandCanvas } from './GhostHandCanvas';
@@ -31,7 +31,7 @@ const sameShown = (a: PracticeSnapshot, b: PracticeSnapshot) =>
 const GET_READY_MS = 1500;
 
 const photoOf = (sign: FslSignItem) => sign.referenceMedia.find((m) => m.type === 'ILLUSTRATION')?.src;
-const handName = (hand: string | null) => (hand === 'LEFT' ? 'Left hand' : hand === 'RIGHT' ? 'Right hand' : 'none');
+const handName = (hand: HandednessMode | null) => (hand === 'LEFT' ? 'Left hand' : hand === 'RIGHT' ? 'Right hand' : 'none');
 
 /**
  * DEV-only check of every letter target: sign A to Z in order; the next letter unlocks only after the
@@ -68,7 +68,10 @@ export default function AlphabetRunView({ catalog, practice, cameraVideo }: Alph
         frameId = requestAnimationFrame(loop);
         return;
       }
-      setGettingReady(false);
+      if (at.readyAt) {
+        at.readyAt = 0; // the pause just ended: one state update, not one per frame
+        setGettingReady(false);
+      }
       let next = practice.sampleFrame(now);
       if (canvas.current && !at.finished) drawGhostHand(canvas.current, next, letters[at.index]);
       if (next.completed && !at.finished) {
