@@ -3,6 +3,7 @@ import type { FslSignItem, HandednessMode } from '../../../domain/content/catalo
 import type { PracticeSessionPort, PracticeSnapshot, SelfRating } from '../../../ports/inbound/practiceSessionPort';
 import type { TrackerStartFailure } from '../../../ports/outbound/handTrackerPort';
 import { drawGhostHand, GhostHandCanvas } from './GhostHandCanvas';
+import { guideLegend } from './ghostHandGeometry';
 import { PoseRecorder, type DevRecorder } from './PoseRecorder';
 import { SignCard } from './SignReference';
 
@@ -30,7 +31,7 @@ const FALLBACK_NOTICE: Record<PracticeSnapshot['fallbackReason'], string> = {
   NONE: '',
   THREE_STRIKES: 'Motion verification switched to Static Pose Fallback after 3 attempts.',
   UNCALIBRATED_MOTION: 'Motion for this sign is not calibrated yet, so Static Pose Fallback is active.',
-  SLOW_DEVICE: '',
+  SLOW_DEVICE: 'This device is processing slowly, so Static Pose Fallback is active.',
   MANUAL_TOGGLE: 'Static Pose Fallback is active.',
 };
 
@@ -81,6 +82,7 @@ export default function PracticeView({ practice, sign, cameraVideo, devRecorder,
   // Newest loop sample; React state only re-renders on visible changes.
   const latest = useRef<PracticeSnapshot | undefined>(undefined);
   const numbersShownAt = useRef(0);
+  const [starting, setStarting] = useState(false);
   const running = snapshot?.camera === 'RUNNING';
 
   // One attempt per mounted sign; closing on unmount also survives StrictMode's double mount.
@@ -132,7 +134,12 @@ export default function PracticeView({ practice, sign, cameraVideo, devRecorder,
       frameId = requestAnimationFrame(loop);
     };
     frameId = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(frameId);
+    return () => {
+      cancelAnimationFrame(frameId);
+      // Stopped: clear the guide rather than leave a stale live hand on it.
+      const c = canvas.current;
+      c?.getContext('2d')?.clearRect(0, 0, c.width, c.height);
+    };
   }, [running, practice, sign]);
 
   const act = (next: PracticeSnapshot, focus: RefObject<HTMLElement | null> | null) => {
@@ -143,8 +150,13 @@ export default function PracticeView({ practice, sign, cameraVideo, devRecorder,
   const rate = (rating: SelfRating) => act(practice.rateSelfCheck(rating), retryButton);
   const retry = () => act(practice.retry(), snapshot?.mode === 'SELF_CHECK' ? selfCheckHeading : modeHeading);
   const enableCamera = async () => {
-    const next = await practice.enableCamera();
-    act(next, next.camera === 'RUNNING' ? modeHeading : null); // on failure the button stays, relabelled, with focus
+    setStarting(true); // one start at a time: the button waits for this one to finish
+    try {
+      const next = await practice.enableCamera();
+      act(next, next.camera === 'RUNNING' ? modeHeading : null); // on failure the button stays, relabelled, with focus
+    } finally {
+      setStarting(false);
+    }
   };
   const toggleLeftHand = () => setSnapshot(practice.setPracticeHand(snapshot?.practiceHand === 'LEFT' ? 'RIGHT' : 'LEFT'));
   const useStaticFallback = () => act(practice.useStaticFallback(), modeHeading);
@@ -179,8 +191,8 @@ export default function PracticeView({ practice, sign, cameraVideo, devRecorder,
           <p>{NOTICE_EN}</p>
           <p lang="fil">{NOTICE_FIL}</p>
           {!running && (
-            <button type="button" onClick={enableCamera}>
-              {snapshot.camera === 'FAILED' ? 'Try camera again' : 'Enable camera'}
+            <button type="button" onClick={enableCamera} disabled={starting}>
+              {starting ? 'Starting camera…' : snapshot.camera === 'FAILED' ? 'Try camera again' : 'Enable camera'}
             </button>
           )}{' '}
           <button type="button" onClick={switchToSelfCheck}>
@@ -197,8 +209,8 @@ export default function PracticeView({ practice, sign, cameraVideo, devRecorder,
               </h3>
               <p>Phase: {snapshot.phase}</p>
               <p>Detected hand: {snapshot.detectedHand ? handName(snapshot.detectedHand) : 'none'}</p>
-              {snapshot.advice && <p>{snapshot.advice.tip}</p>}
-              {snapshot.slowDevice && <p>{slowNotice(snapshot)}</p>}
+              {snapshot.advice && <p aria-live="polite">{snapshot.advice.tip}</p>}
+              {snapshot.slowDevice && <p aria-live="polite">{slowNotice(snapshot)}</p>}
               {snapshot.mode !== 'MOTION' && <p>Hold progress: {Math.round(snapshot.holdProgress * 100)}%</p>}
               {snapshot.mode === 'MOTION' && (
                 <button type="button" onClick={useStaticFallback}>
@@ -210,10 +222,11 @@ export default function PracticeView({ practice, sign, cameraVideo, devRecorder,
                   Retry
                 </button>
               )}
-              <p>Guide: dashed line is the target hand, solid line is your hand.</p>
-              <GhostHandCanvas ref={canvas} />
             </>
           )}
+          {/* Before the camera runs this is an empty 320x240 guide; it draws once frames arrive. */}
+          <p>{guideLegend(snapshot.mode)}</p>
+          <GhostHandCanvas ref={canvas} />
           {/* Present before Enable so the camera adapter has its element; shown only while running. */}
           <video ref={cameraVideo} className="mirrored-preview" hidden={!running} autoPlay muted playsInline />
         </>
