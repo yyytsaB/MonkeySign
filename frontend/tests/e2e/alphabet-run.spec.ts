@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { injectLandmarks } from './support/practiceFixtures';
 
 // The shipped letter targets (unreviewed dataset captures), A to Z in catalog order.
 interface Sign {
@@ -20,11 +21,6 @@ const hold = (gloss: string) =>
     handedness: 'RIGHT',
     luminance: { meanLuminance: 0.6 },
   }));
-async function inject(page: Page, records: unknown[]) {
-  await page.addInitScript((r) => {
-    (window as unknown as { __HANDSON_TEST_LANDMARKS__: unknown }).__HANDSON_TEST_LANDMARKS__ = r;
-  }, records);
-}
 const RUN_URL = '/?alphabetRun=1';
 const progress = (page: Page, n: number, gloss: string) => page.getByText(`Letter ${n} of 26: ${gloss}`, { exact: true });
 const reference = (page: Page, gloss: string) => page.getByRole('img', { name: `Reference photo for Letter ${gloss}`, exact: true });
@@ -46,7 +42,7 @@ test.describe('DEV alphabet run (?alphabetRun=1)', () => {
 
   test('signing every letter A to Z in order finishes the run, and it can restart', async ({ page }) => {
     test.setTimeout(120_000); // 26 letters, each with a 1.5s get-ready pause
-    await inject(page, letters.flatMap((s) => hold(s.fslGloss)));
+    await injectLandmarks(page, letters.flatMap((s) => hold(s.fslGloss)));
     await page.goto(RUN_URL);
     await page.getByRole('button', { name: 'Enable camera', exact: true }).click();
 
@@ -59,7 +55,7 @@ test.describe('DEV alphabet run (?alphabetRun=1)', () => {
   });
 
   test('needs the 2-second lock-in: a short hold of the right letter does not count', async ({ page }) => {
-    await inject(page, hold('A').slice(0, 6)); // only 400ms of Letter A
+    await injectLandmarks(page, hold('A').slice(0, 6)); // only 400ms of Letter A
     await page.goto(RUN_URL);
     await page.getByRole('button', { name: 'Enable camera', exact: true }).click();
     await expect(page.getByText('Phase: MATCHED', { exact: true })).toBeVisible();
@@ -69,7 +65,7 @@ test.describe('DEV alphabet run (?alphabetRun=1)', () => {
   });
 
   test('does not move on until the current letter is signed correctly', async ({ page }) => {
-    await inject(page, [...hold('B'), ...hold('B'), ...hold('A')]); // B twice first: wrong for A
+    await injectLandmarks(page, [...hold('B'), ...hold('B'), ...hold('A')]); // B twice first: wrong for A
     await page.goto(RUN_URL);
     await page.getByRole('button', { name: 'Enable camera', exact: true }).click();
 

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { readFileSync } from 'node:fs';
+import { framed, injectLandmarks, letterA, observations, setVisibility, type Point } from './support/practiceFixtures';
 
 const PROTOTYPE_BADGE = 'Prototype reference — pending FSL educator review';
 const NOTICE_EN = /Camera runs only in this browser\. No camera video or images are recorded, saved, or uploaded\./;
@@ -99,29 +99,12 @@ test.describe('camera practice entry and camera-free self-check', () => {
   });
 });
 
-// SYNTHETIC_TEST_ONLY: Letter A's actual prototype reference, shrunk into the middle of the image so it is READY.
-type Point = { x: number; y: number; z: number };
-type Frame = { width: number; height: number; landmarks: Point[] };
-const letterA: Frame = JSON.parse(readFileSync(new URL('../../src/content/fsl.json', import.meta.url), 'utf8')).modules[0].signs[0]
-  .targetPose.frame;
-const framed = (f: Frame, map: (p: Point, i: number) => Point = (p) => p): Frame => ({
-  ...f,
-  landmarks: f.landmarks.map((p, i) => map({ x: 0.5 + (p.x - 0.5) * 0.6, y: 0.5 + (p.y - 0.5) * 0.6, z: p.z }, i)),
-});
 const reflected = (p: Point) => ({ ...p, x: 1 - p.x });
-const observations = (count: number, frame: Frame, handedness = 'RIGHT') =>
-  [0, 80, 160, 240, 320, 400].slice(0, count).map((timestampMs) => ({
-    timestampMs,
-    inferenceMs: 20,
-    frame,
-    handedness,
-    luminance: { meanLuminance: 0.6 },
-  }));
 const PROTOTYPE_MATCH = 'Prototype match complete — not a verified FSL result';
 
 async function injectAndOpen(page: Page, records: unknown[]) {
-  await page.addInitScript((r) => {
-    (window as unknown as { __HANDSON_TEST_LANDMARKS__: unknown }).__HANDSON_TEST_LANDMARKS__ = r;
+  await injectLandmarks(page, records);
+  await page.addInitScript(() => {
     // Records whether each stroke on the guide canvas was dashed (target) or solid (live hand).
     const w = window as unknown as { __strokes: string[] };
     w.__strokes = [];
@@ -130,7 +113,7 @@ async function injectAndOpen(page: Page, records: unknown[]) {
       w.__strokes.push(this.getLineDash().length ? 'dashed' : 'solid');
       return path ? stroke.call(this, path) : stroke.call(this);
     };
-  }, records);
+  });
   await page.goto('/?module=alphabet-a-m&practice=alphabet-a');
 }
 const injectionDrained = (page: Page) =>
@@ -297,11 +280,6 @@ test.describe('slow-device watchdog through the injected fixture tracker', () =>
 test.describe('interruptions and theme changes through the injected fixture tracker', () => {
   const push = (page: Page, records: unknown[]) =>
     page.evaluate((r) => (window as unknown as { __HANDSON_TEST_LANDMARKS__: unknown[] }).__HANDSON_TEST_LANDMARKS__.push(...r), records);
-  const setVisibility = (page: Page, state: 'hidden' | 'visible') =>
-    page.evaluate((v) => {
-      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => v });
-      document.dispatchEvent(new Event('visibilitychange'));
-    }, state);
 
   test('background time never completes a hold: after hiding, the hold restarts from zero', async ({ page }) => {
     await injectAndOpen(page, observations(5, framed(letterA)));

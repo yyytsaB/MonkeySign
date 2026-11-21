@@ -1,5 +1,5 @@
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
-import { readFileSync } from 'node:fs';
+import { framed, letterA, observations } from './support/practiceFixtures';
 
 // Production builds only (see playwright.production.config.ts); the dev server honours the test hook on purpose.
 const productionOnly = (testInfo: TestInfo) => test.skip(!testInfo.project.name, 'hosted builds only');
@@ -10,20 +10,8 @@ const PROTOTYPE_BADGE = 'Prototype reference — pending FSL educator review';
 const PROTOTYPE_MATCH = 'Prototype match complete — not a verified FSL result';
 const DENIED = 'Camera permission was denied. Allow camera access for this site and try again, or use Camera-Free Self-Check Mode.';
 
-// SYNTHETIC_TEST_ONLY: six READY, matching Letter A observations, enough to complete if the hook were honoured.
-const letterA = JSON.parse(readFileSync(new URL('../../src/content/fsl.json', import.meta.url), 'utf8')).modules[0].signs[0]
-  .targetPose.frame;
-const framed = {
-  ...letterA,
-  landmarks: letterA.landmarks.map((p: { x: number; y: number; z: number }) => ({ x: 0.5 + (p.x - 0.5) * 0.6, y: 0.5 + (p.y - 0.5) * 0.6, z: p.z })),
-};
-const matching = [0, 80, 160, 240, 320, 400].map((timestampMs) => ({
-  timestampMs,
-  inferenceMs: 20,
-  frame: framed,
-  handedness: 'RIGHT',
-  luminance: { meanLuminance: 0.6 },
-}));
+// SYNTHETIC_TEST_ONLY: enough matching Letter A observations to complete if the hook were honoured.
+const matching = observations(6, framed(letterA));
 
 /** Pre-sets the DEV test hook, denies the real camera, and records camera requests, storage writes and uploads. */
 async function watch(page: Page) {

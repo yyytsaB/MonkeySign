@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { detected, endCameraTracks, releaseStub, setStub, stub, stubCamera } from './support/cameraStubs';
+import { setVisibility } from './support/practiceFixtures';
 
 /** Any request for the SDK, model or WASM (not our own adapter source files). */
 function watchMediaPipeRequests(page: Page) {
@@ -217,11 +218,6 @@ test.describe('one camera owner across exits, races and interruptions', () => {
     await expect(page.getByText(/^This device is processing slowly/)).toHaveAttribute('aria-live', 'polite', { timeout: 10_000 });
   });
 
-  const setVisibility = (page: Page, state: 'hidden' | 'visible') =>
-    page.evaluate((v) => {
-      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => v });
-      document.dispatchEvent(new Event('visibilitychange'));
-    }, state);
 
   for (const [name, interrupt] of [
     ['a hidden page', (page: Page) => setVisibility(page, 'hidden')],
