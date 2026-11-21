@@ -28,27 +28,31 @@ const module = (slug: string, n: number) => ({
 const letter = (l: string) => ({
   ...sign(`letter-${l}`),
   category: 'ALPHABET',
+  fslGloss: l.toUpperCase(),
   englishMeaning: `Letter ${l.toUpperCase()}`,
   scoringMode: 'STATIC_POSE',
   targetPose: (catalogJson.modules[0].signs[0] as { targetPose?: unknown }).targetPose,
   referenceMedia: [{ type: 'ILLUSTRATION', src: `/media/letter-${l}.jpg`, description: `Synthetic letter ${l}` }],
 });
 const letters = { slug: 'letters', titleFilipino: 'Titik', titleEnglish: 'Letters', notes: [], signs: ['a', 'b', 'c', 'd'].map(letter) };
-const lessons = (random: () => number = () => 0.5) =>
+// SYNTHETIC_TEST_ONLY: a bonus round for the letters module (no scenarios unless a test adds them).
+const BONUS = { situations: [], spellWords: [{ moduleSlug: 'letters', draft: true, words: ['BAD', 'CAB'] }] };
+const lessons = (random: () => number = () => 0.5, content: unknown = BONUS) =>
   createLessonQuizService(
     createCatalogService({
       readRawCatalog: () => ({ schemaVersion: 1, modules: [module('phrases', 7), module('greetings', 3), letters] }),
     }),
     random,
+    { readRawLessonContent: () => content },
   );
 
 describe('LessonQuizPort — lesson path', () => {
   it('lists a module as short lessons with only Lesson 1 open', () => {
     expect(lessons().listLessons('phrases')).toEqual([
-      { number: 1, signCount: 4, available: true, completed: false },
-      { number: 2, signCount: 3, available: false, completed: false },
+      { number: 1, signCount: 4, available: true, completed: false, bonus: false },
+      { number: 2, signCount: 3, available: false, completed: false, bonus: false },
     ]);
-    expect(lessons().listLessons('greetings')).toEqual([{ number: 1, signCount: 3, available: true, completed: false }]);
+    expect(lessons().listLessons('greetings')).toEqual([{ number: 1, signCount: 3, available: true, completed: false, bonus: false }]);
     expect(lessons().listLessons('missing')).toEqual([]);
   });
 
@@ -117,6 +121,7 @@ describe('LessonQuizPort — exercises', () => {
     const step = run.step!;
     if (step.kind === 'MATCH_PAIRS') for (const id of step.leftIds) port.matchPair(id, id);
     else if (step.kind === 'SIGN_IT') port.recordCameraMatch();
+    else if (step.kind === 'SPELL_WORD') for (const id of step.letterIds) port.spellLetter(id);
     else if (step.kind !== 'INTRO' && 'signId' in step) port.answerStep(step.signId);
     return port.continueLesson();
   };
@@ -293,3 +298,92 @@ describe('LessonQuizPort — exercises', () => {
   });
 });
 
+describe('LessonQuizPort — scenarios', () => {
+  // SYNTHETIC_TEST_ONLY: scenarios for the three greetings and one phrase from another module.
+  const scene = (signId: string) => ({ signId, draft: true, pinoy: `Pinoy ${signId}`, classroom: `Classroom ${signId}` });
+  const content = { situations: ['greetings-1', 'greetings-2', 'greetings-3', 'phrases-1'].map(scene), spellWords: [] };
+
+  it('asks a scenario with both tones, offering signs from other modules, scored like a choice', () => {
+    const port = lessons(() => 0.5, content);
+    let run = port.startLesson('greetings', 1)!;
+    while (run.step && run.step.kind !== 'SITUATION') {
+      if (run.step?.kind === 'MATCH_PAIRS') for (const id of run.step.leftIds) port.matchPair(id, id);
+      run = port.continueLesson();
+    }
+    expect(run.step?.kind).toBe('SITUATION');
+    const asked = run.sign!.id;
+    expect(run.situation).toEqual(scene(asked));
+    expect(run.sign?.id).toBe(asked);
+    expect(run.options.map((o) => o.id).sort()).toEqual(['greetings-1', 'greetings-2', 'greetings-3', 'phrases-1']);
+    expect(port.answerStep(asked)).toMatchObject({ answer: { correct: true } });
+    expect(port.startLesson('letters', 1)?.situation).toBeNull();
+  });
+
+  it('rejects invalid lesson content', () => {
+    expect(() => lessons(() => 0.5, { situations: 'none' }).startLesson('greetings', 1)).toThrow('INVALID_LESSON_CONTENT');
+  });
+});
+
+describe('LessonQuizPort — bonus spelling round', () => {
+  type Port = ReturnType<typeof lessons>;
+  const finishLesson = (port: Port) => {
+    let run = port.startLesson('letters', 1)!;
+    while (!run.finished) {
+      const step = run.step!;
+      if (step.kind === 'MATCH_PAIRS') for (const id of step.leftIds) port.matchPair(id, id);
+      else if (step.kind === 'SIGN_IT') port.recordCameraMatch();
+      else if (step.kind !== 'INTRO' && 'signId' in step) port.answerStep(step.signId);
+      run = port.continueLesson();
+    }
+  };
+
+  it('adds a bonus round after an alphabet module, opened by finishing its last lesson', () => {
+    const port = lessons();
+    expect(port.listLessons('letters')).toEqual([
+      { number: 1, signCount: 4, available: true, completed: false, bonus: false },
+      { number: 2, signCount: 2, available: false, completed: false, bonus: true }, // two words
+    ]);
+    expect(port.startLesson('letters', 2)).toBeUndefined();
+    finishLesson(port);
+    expect(port.listLessons('letters')[1]).toMatchObject({ available: true, bonus: true });
+  });
+
+  it('spells each word tile by tile; a wrong tile is counted and the word asked again', () => {
+    const port = lessons();
+    finishLesson(port);
+    const run = port.startLesson('letters', 2)!;
+    expect(run).toMatchObject({ bonus: true, stepCount: 2, spell: { spelledCount: 0, mistakes: 0, lastTry: null }, situation: null });
+    const step = run.step as Extract<NonNullable<typeof run.step>, { kind: 'SPELL_WORD' }>;
+    expect(run.sign?.id).toBe(step.letterIds[0]); // the letter to sign next
+    expect(run.options.map((o) => o.id)).toEqual(step.tileIds);
+    const wrong = step.tileIds.find((id) => id !== step.letterIds[0])!;
+    expect(port.spellLetter(wrong).spell).toEqual({ spelledCount: 0, mistakes: 1, lastTry: { letterId: wrong, correct: false } });
+    expect(port.spellLetter(step.letterIds[0]).spell).toMatchObject({ spelledCount: 1, lastTry: { correct: true } });
+    expect(() => port.continueLesson()).toThrow('ANSWER_REQUIRED');
+    expect(port.recordCameraMatch().spell?.spelledCount).toBe(2); // the camera signs the next letter
+    expect(port.spellLetter(step.letterIds[2])).toMatchObject({ answer: { correct: false }, stepCount: 3, sign: null });
+    expect(port.spellLetter(step.letterIds[0]).spell?.spelledCount).toBe(3); // a spelled word stays spelled
+  });
+
+  it('finishes the bonus round once every word is spelled right', () => {
+    const port = lessons();
+    finishLesson(port);
+    let run = port.startLesson('letters', 2)!;
+    while (!run.finished) {
+      if (run.step?.kind === 'SPELL_WORD') for (const id of run.step.letterIds) port.spellLetter(id);
+      run = port.continueLesson();
+    }
+    expect(run.score).toMatchObject({ correct: 2, total: 2 });
+    expect(port.listLessons('letters')[1].completed).toBe(true);
+  });
+
+  it('refuses a letter outside a spelling step', () => {
+    const port = lessons();
+    port.startLesson('letters', 1);
+    expect(() => port.spellLetter('letter-a')).toThrow('NOT_A_SPELL_WORD');
+  });
+
+  it('has no bonus round for modules without a word list', () => {
+    expect(lessons().listLessons('phrases').some((l) => l.bonus)).toBe(false);
+  });
+});
