@@ -22,6 +22,7 @@ const lessonDone = ({ lessonNumber, score }: LessonRun) => {
   const notes = [
     score.cardPicks > 0 ? `; ${score.cardPicks} by card pick instead of the camera` : '',
     score.shownReferences > 0 ? `; Show me used on ${score.shownReferences} sign${score.shownReferences === 1 ? '' : 's'}` : '',
+    score.retried > 0 ? `; ${score.retried} mistake${score.retried === 1 ? '' : 's'} fixed by retrying` : '',
   ].join('');
   return `Lesson ${lessonNumber} complete — ${score.correct} of ${score.total} correct${notes} (${LABEL})`;
 };
@@ -67,6 +68,18 @@ export default function LessonView({ lessons, practice, cameraVideo, module, les
   useEffect(() => {
     if (run?.finished) backButton.current?.focus();
   }, [run?.finished]);
+  // Back keeps focus on itself (press again to go further), or on Continue once the first step is reached.
+  const stepBackButton = useRef<HTMLButtonElement>(null);
+  const wentBack = useRef(false);
+  useEffect(() => {
+    if (!wentBack.current) return;
+    wentBack.current = false;
+    (stepBackButton.current ?? continueButton.current)?.focus();
+  });
+  const goBack = () => {
+    wentBack.current = true;
+    setRun(lessons.backLesson());
+  };
 
   const title = `Lesson ${lessonNumber} — ${module.titleEnglish}`;
   const step = run?.step;
@@ -96,6 +109,11 @@ export default function LessonView({ lessons, practice, cameraVideo, module, les
           <p>
             Step {run.stepIndex + 1} of {run.stepCount}
           </p>
+          {run.isRetry && (
+            <p>
+              <strong>Retry a mistake</strong>
+            </p>
+          )}
           {step.kind === 'MATCH_PAIRS' ? (
             <MatchPairs
               run={run}
@@ -151,6 +169,13 @@ export default function LessonView({ lessons, practice, cameraVideo, module, les
         // Duolingo-style bottom bar: the one announced message (feedback or the summary) beside Continue.
         <div className="step-actions">
           <p role="status">{run.finished ? lessonDone(run) : feedback(run)}</p>
+          {run.canGoBack && (
+            <>
+              <button type="button" ref={stepBackButton} onClick={goBack}>
+                Back
+              </button>{' '}
+            </>
+          )}
           {step && (step.kind === 'INTRO' || run.answer) && (
             <button type="button" ref={continueButton} onClick={() => setRun(lessons.continueLesson())}>
               Continue
