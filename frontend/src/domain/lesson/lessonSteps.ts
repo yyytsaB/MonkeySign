@@ -2,10 +2,11 @@ import type { FslSignItem } from '../content/catalog.types';
 import type { SituationalPrompt } from './lessonContent';
 
 /**
- * Exercises answered by sign id: see the sign and pick its meaning; read the meaning and pick its picture; or
- * sign it to the camera from memory (SIGN_IT), whose options are the picture card pick used without a camera.
+ * Exercises answered by sign id: see the sign and pick its meaning; read the meaning and pick its picture;
+ * sign it to the camera from memory (SIGN_IT), whose options are the picture card pick used without a camera;
+ * or read a Filipino word and pick its English meaning (PICK_ENGLISH, quizzes only).
  */
-export type ExerciseKind = 'PICK_MEANING' | 'PICK_SIGN' | 'SIGN_IT';
+export type ExerciseKind = 'PICK_MEANING' | 'PICK_SIGN' | 'SIGN_IT' | 'PICK_ENGLISH';
 
 /**
  * One screen of a lesson: a new sign's introduction; a choice between sign ids (one of them `signId`); or
@@ -29,6 +30,8 @@ const MAX_PAIRS = 4;
 const MAX_SIGN_IT = 2;
 /** Picture tiles besides a word's own letters. */
 const SPELL_DISTRACTORS = 3;
+/** Questions in a module quiz (fewer when fewer signs are in its pool). */
+const QUIZ_SIZE = 8;
 
 const shuffle = <T>(items: readonly T[], random: () => number): T[] => {
   const out = [...items];
@@ -38,6 +41,22 @@ const shuffle = <T>(items: readonly T[], random: () => number): T[] => {
   }
   return out;
 };
+
+/**
+ * Up to four options for asking about `signId`: it, plus distractors from `eligible` signs of `pool`, the
+ * `preferred` ones (this lesson's, or the quiz pool's) first; all in a `random` order.
+ */
+const optionPicker =
+  (preferred: ReadonlySet<string>, random: () => number) =>
+  (signId: string, eligible: ReadonlySet<string>, pool: readonly FslSignItem[]) => {
+    const others = (first: boolean) =>
+      shuffle(
+        pool.filter((s) => s.id !== signId && eligible.has(s.id) && preferred.has(s.id) === first).map((s) => s.id),
+        random,
+      );
+    const distractors = [...others(true), ...others(false)].slice(0, MAX_OPTIONS - 1);
+    return shuffle([signId, ...distractors], random);
+  };
 
 const pictureOf = (sign: FslSignItem) => sign.referenceMedia.find((m) => m.type === 'ILLUSTRATION')?.src;
 
@@ -96,16 +115,8 @@ export function buildLessonSteps(
   everySign: readonly FslSignItem[] = module,
   prompts: readonly SituationalPrompt[] = [],
 ): LessonStep[] {
-  const lessonIds = new Set(lesson.map((s) => s.id));
-  const optionsFor = (signId: string, eligible: ReadonlySet<string>, pool = module) => {
-    const others = (inLesson: boolean) =>
-      shuffle(
-        pool.filter((s) => s.id !== signId && eligible.has(s.id) && lessonIds.has(s.id) === inLesson).map((s) => s.id),
-        random,
-      );
-    const distractors = [...others(true), ...others(false)].slice(0, MAX_OPTIONS - 1);
-    return shuffle([signId, ...distractors], random);
-  };
+  const pick = optionPicker(new Set(lesson.map((s) => s.id)), random);
+  const optionsFor = (signId: string, eligible: ReadonlySet<string>, pool = module) => pick(signId, eligible, pool);
   const choose = (kind: ExerciseKind, signId: string, eligible: ReadonlySet<string>): Exercise => ({
     kind,
     signId,
@@ -137,6 +148,47 @@ export function buildLessonSteps(
         .map((s) => choose('SIGN_IT', s.id, pictured))
     : [];
   return [...lesson.map((s): LessonStep => ({ kind: 'INTRO', signId: s.id })), ...mix([meanings, match, pictures, situations]), ...signIts];
+}
+
+/**
+ * A module quiz: up to eight signs of `pool` (the lessons done so far), each asked once, in a seeded order. Each
+ * question takes the least-used type the sign allows so far (ties in a seeded order): its scenario, its picture
+ * (with four distinct pictures in the module), its own media's meaning, or its Filipino word's English meaning.
+ * Options: pool signs first, then the module (scenarios: any sign with one).
+ */
+export function buildQuizQuestions(
+  pool: readonly FslSignItem[],
+  module: readonly FslSignItem[],
+  random: () => number,
+  everySign: readonly FslSignItem[] = module,
+  prompts: readonly SituationalPrompt[] = [],
+): LessonStep[] {
+  const pick = optionPicker(new Set(pool.map((s) => s.id)), random);
+  const everyone = new Set(module.map((s) => s.id));
+  const meaningSubjects = withOwnMedia(module, everySign, (s) => s.referenceMedia[0]?.src);
+  const pictured = withOwnMedia(module, everySign, pictureOf);
+  const withPictures = pictured.size >= MAX_OPTIONS;
+  const promptOf = new Map(prompts.map((p) => [p.signId, p]));
+  const prompted = new Set(everySign.filter((s) => promptOf.has(s.id)).map((s) => s.id));
+  const used = new Map<string, number>();
+  return shuffle(pool, random)
+    .slice(0, QUIZ_SIZE)
+    .map((sign): LessonStep => {
+      const prompt = promptOf.get(sign.id);
+      const allowed = shuffle(
+        [
+          prompt && 'SITUATION',
+          withPictures && pictured.has(sign.id) && 'PICK_SIGN',
+          meaningSubjects.has(sign.id) && 'PICK_MEANING',
+          'PICK_ENGLISH',
+        ].filter((k): k is 'SITUATION' | 'PICK_SIGN' | 'PICK_MEANING' | 'PICK_ENGLISH' => Boolean(k)),
+        random,
+      );
+      const kind = allowed.reduce((best, k) => ((used.get(k) ?? 0) < (used.get(best) ?? 0) ? k : best));
+      used.set(kind, (used.get(kind) ?? 0) + 1);
+      if (kind === 'SITUATION') return { kind, signId: sign.id, prompt: prompt!, optionIds: pick(sign.id, prompted, everySign) };
+      return { kind, signId: sign.id, optionIds: pick(sign.id, kind === 'PICK_SIGN' ? pictured : everyone, module) };
+    });
 }
 
 /**
