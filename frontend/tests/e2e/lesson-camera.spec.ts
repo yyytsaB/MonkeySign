@@ -16,11 +16,14 @@ const targetOf = (englishMeaning: string) =>
   (signs.find((s) => s.englishMeaning === englishMeaning) as unknown as { targetPose: { frame: Frame } }).targetPose.frame;
 
 let clock = 0;
-/** Feeds the DEV fixture tracker six 80ms-spaced READY observations of `frame`: the default 400ms hold. */
-const holdLive = (page: Page, frame: Frame) =>
+/**
+ * Feeds the DEV fixture tracker `count` 80ms-spaced READY observations of `frame`. Lessons hold for 1.2s
+ * (16 observations); the Practice view's 400ms hold (6) is too short there.
+ */
+const holdLive = (page: Page, frame: Frame, count = 16) =>
   page.evaluate(
     (records) => (window as unknown as { __HANDSON_TEST_LANDMARKS__: unknown[] }).__HANDSON_TEST_LANDMARKS__.push(...records),
-    Array.from({ length: 6 }, () => ({
+    Array.from({ length: count }, () => ({
       timestampMs: (clock += 80),
       inferenceMs: 20,
       frame,
@@ -33,7 +36,7 @@ test.describe('camera in lessons', () => {
   test('Try it checks an intro sign, unscored; permission is asked once; leaving the lesson stops the camera', async ({
     page,
   }) => {
-    await stubCamera(page, { results: detected('Right', 8) }); // Letter A, held still
+    await stubCamera(page, { results: detected('Right', 24) }); // Letter A, held still for over 1.2s
     await page.goto(LESSON_URL);
     await start(page, 1).click();
     await tryIt(page).click();
@@ -71,7 +74,13 @@ test.describe('camera in lessons', () => {
     await showMe(page).click();
     await expect(page.getByRole('img', { name: `Reference photo for ${first.englishMeaning}` })).toBeVisible();
     await expect(showMe(page)).toHaveCount(0);
-    await holdLive(page, targetOf(first.englishMeaning));
+    // A brief match (0.4s, e.g. a hand passing through the shape) does not count in a lesson.
+    await holdLive(page, targetOf(first.englishMeaning), 6);
+    await page.waitForFunction(() => (window as unknown as { __HANDSON_TEST_LANDMARKS__: unknown[] }).__HANDSON_TEST_LANDMARKS__.length === 0);
+    await page.waitForTimeout(200); // let the last frame's result render
+    await expect(status(page)).toHaveText('');
+    await expect(page.getByText(/^Hold progress: [1-4]\d%$/)).toBeVisible();
+    await holdLive(page, targetOf(first.englishMeaning), 10); // held on to 1.2s
     await expect(status(page)).toHaveText('Correct — camera match (prototype target)');
     await expect(cont(page)).toBeFocused();
     await cont(page).click();
