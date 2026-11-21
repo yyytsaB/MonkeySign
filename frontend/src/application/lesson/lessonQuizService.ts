@@ -20,6 +20,8 @@ export function createLessonQuizService(catalog: CatalogQueryPort, random: () =>
   const completed = new Map<string, Set<number>>();
   let active: ActiveLesson | null = null;
 
+  // Placeholder media shared across modules must not become a question, so steps see the whole catalog.
+  const everySign = () => catalog.loadFslCatalog().modules.flatMap((m) => m.signs);
   const completedIn = (moduleSlug: string) => completed.get(moduleSlug) ?? new Set<number>();
   const pathOf = (moduleSlug: string) => {
     const module = catalog.getModuleBySlug(moduleSlug);
@@ -69,7 +71,7 @@ export function createLessonQuizService(catalog: CatalogQueryPort, random: () =>
       active = {
         moduleSlug,
         lessonNumber,
-        steps: buildLessonSteps(lessonSigns, path.module.signs, random),
+        steps: buildLessonSteps(lessonSigns, path.module.signs, random, everySign()),
         signs: new Map(path.module.signs.map((s) => [s.id, s])),
         stepIndex: 0,
         answers: new Map(),
