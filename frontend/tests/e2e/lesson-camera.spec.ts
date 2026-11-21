@@ -122,4 +122,27 @@ test.describe('camera in lessons', () => {
     await expect(enable(page)).toHaveCount(0); // the camera carries on to the next word
     await expect(page.getByRole('button', { name: 'Spell with the camera', exact: true })).toHaveCount(0);
   });
+
+  test('the mascot adds a line to the camera advice, which stays written', async ({ page }) => {
+    await injectLandmarks(page, []);
+    await page.goto(LESSON_URL);
+    await start(page, 1).click();
+    await skipIntros(page, 5);
+    while ((await kindOf(page)) !== 'SIGN') await solve(page);
+    await enable(page).click();
+    const first = await askedSign(page);
+    await page.evaluate(
+      (frame) =>
+        (window as unknown as { __HANDSON_TEST_LANDMARKS__: unknown[] }).__HANDSON_TEST_LANDMARKS__.push({
+          timestampMs: (Date.now() % 1e6) + 1e6,
+          inferenceMs: 20,
+          frame,
+          handedness: 'RIGHT',
+          luminance: { meanLuminance: 0.02 },
+        }),
+      targetOf(first.englishMeaning),
+    );
+    await expect(cameraStatus(page)).toHaveText('Move to a brighter area.'); // the written tip stays
+    await expect(page.locator('.lesson-camera .mascot-line')).toHaveText('Mascot: Pabuksan naman ng ilaw mo.');
+  });
 });

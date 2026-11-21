@@ -15,6 +15,7 @@ import {
   prompt,
   rightOf,
   scenario,
+  scenarios,
   skipIntros,
   solve,
   start,
@@ -293,5 +294,51 @@ test.describe('scenarios and the bonus spelling round', () => {
   test('modules without a word list have no bonus round', async ({ page }) => {
     await page.goto('/?module=common-phrases');
     await expect(bonus(page)).toHaveCount(0);
+  });
+});
+
+test.describe('mascot lines and Classroom Mode', () => {
+  const classroom = (page: Page) => page.getByRole('button', { name: 'Classroom Mode', exact: true });
+  const mascot = (page: Page) => page.locator('.step-actions .mascot-line');
+
+  test('the mascot reacts to answers in Pinoy tone, beside the written feedback', async ({ page }) => {
+    await page.goto('/?module=alphabet-a-m');
+    await expect(classroom(page)).toHaveAttribute('aria-pressed', 'false');
+    await start(page, 1).click();
+    await skipIntros(page, 5);
+    await expect(mascot(page)).toBeEmpty(); // nothing to react to yet
+    const correct = await answer(page, false);
+    await expect(status(page)).toHaveText(`Incorrect — the answer is ${correct}`); // the written feedback stays
+    await expect(mascot(page)).toHaveText('Mascot: Sablay! Bawi ka next.');
+    await cont(page).click();
+    await answer(page, true);
+    await expect(mascot(page)).toHaveText("Mascot: Uy, galing! Tama 'yan.");
+  });
+
+  test('Classroom Mode switches the tone at once, scenarios included, and is remembered after reload', async ({ page }) => {
+    await page.goto('/?module=everyday-greetings');
+    await start(page, 1).click();
+    await skipIntros(page, 3);
+    while ((await kindOf(page)) !== 'SITUATION') await solve(page);
+    const sign = await askedSign(page);
+    const prompts = scenarios.find((p) => p.signId === sign.id)!;
+    await expect(scenario(page)).toHaveText(prompts.pinoy);
+    await expect(scenario(page)).toHaveAttribute('lang', 'fil');
+
+    await classroom(page).click();
+    await expect(classroom(page)).toHaveAttribute('aria-pressed', 'true');
+    await expect(scenario(page)).toHaveText(prompts.classroom);
+    await expect(scenario(page)).toHaveAttribute('lang', 'en');
+    await answer(page, true);
+    await expect(mascot(page)).toHaveText('Mascot: Correct.');
+    await cont(page).click();
+    while (!/ complete — /.test((await status(page).textContent()) ?? '')) await solve(page);
+    await expect(mascot(page)).toHaveText('Mascot: Complete. Well done.');
+
+    await page.reload();
+    await expect(classroom(page)).toHaveAttribute('aria-pressed', 'true');
+    expect(await page.evaluate(() => Object.keys(window.localStorage).sort())).toEqual(['handson.tone']); // one setting, no PII
+    await classroom(page).click();
+    await expect(classroom(page)).toHaveAttribute('aria-pressed', 'false');
   });
 });

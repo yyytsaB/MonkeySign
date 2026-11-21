@@ -13,7 +13,7 @@ export const signs: Sign[] = JSON.parse(readFileSync(new URL('../../../src/conte
   (m: { signs: Sign[] }) => m.signs,
 );
 /** Draft scenarios (Pinoy line -> sign id), read the way the learner sees them. */
-export const scenarios: { signId: string; pinoy: string }[] = JSON.parse(
+export const scenarios: { signId: string; pinoy: string; classroom: string }[] = JSON.parse(
   readFileSync(new URL('../../../src/content/prompts.json', import.meta.url), 'utf8'),
 ).situations;
 export const pictureOf = (sign: Sign) => sign.referenceMedia.find((m) => m.type === 'ILLUSTRATION')?.src;
@@ -45,7 +45,7 @@ export async function kindOf(page: Page): Promise<Kind> {
 export async function askedSign(page: Page): Promise<Sign> {
   if ((await scenario(page).count()) > 0) {
     const line = await scenario(page).textContent();
-    return signs.find((s) => s.id === scenarios.find((p) => p.pinoy === line)?.signId)!;
+    return signs.find((s) => s.id === scenarios.find((p) => p.pinoy === line || p.classroom === line)?.signId)!;
   }
   const meaning = /“(.+)”/.exec((await prompt(page).textContent()) ?? '')?.[1];
   if (meaning) return signs.find((s) => s.englishMeaning === meaning)!; // picture choice
