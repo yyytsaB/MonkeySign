@@ -10,9 +10,13 @@ interface ActiveLesson {
   steps: readonly LessonStep[];
   signs: ReadonlyMap<string, FslSignItem>;
   stepIndex: number;
-  /** First answers, by step index. */
+  /** First answers (or completed matches), by step index. */
   answers: Map<number, { choiceId: string; correct: boolean }>;
+  /** Matching-pairs progress, by step index. */
+  matches: Map<number, NonNullable<LessonRun['match']>>;
 }
+
+const NO_MATCH_YET: NonNullable<LessonRun['match']> = { matchedIds: [], mistakes: 0, lastTry: null };
 
 /** `random` (0 <= r < 1) orders each lesson's exercises and options; the composition root passes Math.random. */
 export function createLessonQuizService(catalog: CatalogQueryPort, random: () => number): LessonQuizPort {
@@ -37,9 +41,12 @@ export function createLessonQuizService(catalog: CatalogQueryPort, random: () =>
       stepIndex: a.stepIndex,
       stepCount: a.steps.length,
       step,
-      sign: step ? (signOf(step.signId) ?? null) : null,
-      options: step && step.kind !== 'INTRO' ? step.optionIds.flatMap((id) => signOf(id) ?? []) : [],
+      sign: step && 'signId' in step ? (signOf(step.signId) ?? null) : null,
+      options: (step?.kind === 'MATCH_PAIRS' ? step.leftIds : step && 'optionIds' in step ? step.optionIds : []).flatMap(
+        (id) => signOf(id) ?? [],
+      ),
       answer: a.answers.get(a.stepIndex) ?? null,
+      match: step?.kind === 'MATCH_PAIRS' ? (a.matches.get(a.stepIndex) ?? NO_MATCH_YET) : null,
       score: {
         correct: [...a.answers.values()].filter((x) => x.correct).length,
         total: a.steps.filter((s) => s.kind !== 'INTRO').length,
@@ -75,14 +82,33 @@ export function createLessonQuizService(catalog: CatalogQueryPort, random: () =>
         signs: new Map(path.module.signs.map((s) => [s.id, s])),
         stepIndex: 0,
         answers: new Map(),
+        matches: new Map(),
       };
       return snapshot(active);
     },
     answerStep(choiceId) {
       const a = current();
       const step = a.steps[a.stepIndex];
-      if (!step || step.kind === 'INTRO') throw new Error('NOT_AN_EXERCISE');
+      if (step?.kind !== 'PICK_MEANING' && step?.kind !== 'PICK_SIGN') throw new Error('NOT_A_CHOICE');
       if (!a.answers.has(a.stepIndex)) a.answers.set(a.stepIndex, { choiceId, correct: checkAnswer(step, choiceId) });
+      return snapshot(a);
+    },
+    matchPair(leftId, rightId) {
+      const a = current();
+      const step = a.steps[a.stepIndex];
+      if (step?.kind !== 'MATCH_PAIRS') throw new Error('NOT_A_MATCH');
+      const was = a.matches.get(a.stepIndex) ?? NO_MATCH_YET;
+      if (a.answers.has(a.stepIndex) || was.matchedIds.includes(leftId)) return snapshot(a);
+      const correct = leftId === rightId && step.leftIds.includes(leftId);
+      const now = {
+        matchedIds: correct ? [...was.matchedIds, leftId] : was.matchedIds,
+        mistakes: was.mistakes + (correct ? 0 : 1),
+        lastTry: { leftId, rightId, correct },
+      };
+      a.matches.set(a.stepIndex, now);
+      if (now.matchedIds.length === step.leftIds.length) {
+        a.answers.set(a.stepIndex, { choiceId: rightId, correct: now.mistakes === 0 });
+      }
       return snapshot(a);
     },
     continueLesson() {

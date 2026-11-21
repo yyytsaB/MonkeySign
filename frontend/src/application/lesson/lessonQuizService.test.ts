@@ -51,13 +51,19 @@ describe('LessonQuizPort — lesson path', () => {
     expect(lessons().listLessons('missing')).toEqual([]);
   });
 
+  // The synthetic signs share one placeholder video, so their only exercise is matching their words.
+  const matchAll = (port: ReturnType<typeof lessons>) => {
+    const step = port.continueLesson().step;
+    if (step?.kind === 'MATCH_PAIRS') for (const id of step.leftIds) port.matchPair(id, id);
+  };
+
   it('introduces each sign of a lesson in order, then finishes it and opens the next lesson', () => {
     const port = lessons();
     expect(port.startLesson('phrases', 1)).toMatchObject({
       moduleSlug: 'phrases',
       lessonNumber: 1,
       stepIndex: 0,
-      stepCount: 4,
+      stepCount: 5,
       step: { kind: 'INTRO', signId: 'phrases-1' },
       sign: { id: 'phrases-1' },
       finished: false,
@@ -65,7 +71,8 @@ describe('LessonQuizPort — lesson path', () => {
     expect(port.continueLesson()).toMatchObject({ stepIndex: 1, sign: { id: 'phrases-2' } });
     port.continueLesson();
     port.continueLesson();
-    expect(port.continueLesson()).toMatchObject({ stepIndex: 4, stepCount: 4, step: null, sign: null, finished: true });
+    matchAll(port);
+    expect(port.continueLesson()).toMatchObject({ stepIndex: 5, stepCount: 5, step: null, sign: null, finished: true });
     expect(port.listLessons('phrases').map((l) => [l.available, l.completed])).toEqual([
       [true, true],
       [true, false],
@@ -83,7 +90,10 @@ describe('LessonQuizPort — lesson path', () => {
   it('keeps unlocks for this session only: a new service starts locked again', () => {
     const port = lessons();
     port.startLesson('greetings', 1);
-    for (let i = 0; i < 3; i++) port.continueLesson();
+    port.continueLesson();
+    port.continueLesson();
+    matchAll(port);
+    port.continueLesson();
     expect(port.listLessons('greetings')[0].completed).toBe(true);
     expect(lessons().listLessons('greetings')[0].completed).toBe(false);
   });
@@ -94,58 +104,86 @@ describe('LessonQuizPort — lesson path', () => {
 });
 
 describe('LessonQuizPort — exercises', () => {
-  const toFirstExercise = (port: ReturnType<typeof lessons>) => {
+  type Port = ReturnType<typeof lessons>;
+  type Run = NonNullable<ReturnType<Port['startLesson']>>;
+  const toKind = (port: Port, kind: string) => {
     let run = port.startLesson('letters', 1)!;
-    while (run.step?.kind === 'INTRO') run = port.continueLesson();
+    while (run.step && run.step.kind !== kind) run = solve(port, run);
     return run;
   };
+  /** Answers the current step correctly (or just continues past an introduction), then continues. */
+  const solve = (port: Port, run: Run): Run => {
+    const step = run.step!;
+    if (step.kind === 'MATCH_PAIRS') for (const id of step.leftIds) port.matchPair(id, id);
+    else if (step.kind !== 'INTRO') port.answerStep(step.signId);
+    return port.continueLesson();
+  };
+  const askedId = (run: Run) => (run.step && 'signId' in run.step ? run.step.signId : '');
 
-  it('introduces four letters, then asks each one by meaning and by picture, scored out of eight', () => {
+  it('introduces four letters, then mixes nine exercises: four meanings, one match, four pictures', () => {
     const port = lessons();
-    const run = toFirstExercise(port);
-    expect(run).toMatchObject({ stepIndex: 4, stepCount: 12, step: { kind: 'PICK_MEANING' }, answer: null, score: { correct: 0, total: 8 } });
+    const run = toKind(port, 'PICK_MEANING');
+    expect(run).toMatchObject({ stepIndex: 4, stepCount: 13, answer: null, score: { correct: 0, total: 9 } });
     expect(run.options.map((o) => o.id).sort()).toEqual(['letter-a', 'letter-b', 'letter-c', 'letter-d']);
-    expect(run.sign?.id).toBe(run.step?.signId);
+    expect(run.sign?.id).toBe(askedId(run));
   });
 
   it('marks an answer right or wrong once, then needs Continue', () => {
     const port = lessons();
-    const run = toFirstExercise(port);
-    const right = run.step!.signId;
+    const run = toKind(port, 'PICK_MEANING');
+    const right = askedId(run);
     const wrong = run.options.find((o) => o.id !== right)!.id;
     expect(() => port.continueLesson()).toThrow('ANSWER_REQUIRED');
     expect(port.answerStep(wrong)).toMatchObject({ answer: { choiceId: wrong, correct: false }, score: { correct: 0 } });
     expect(port.answerStep(right)).toMatchObject({ answer: { choiceId: wrong, correct: false } }); // first answer stands
     const next = port.continueLesson();
     expect(next).toMatchObject({ stepIndex: 5, answer: null });
-    expect(port.answerStep(next.step!.signId)).toMatchObject({ answer: { correct: true }, score: { correct: 1, total: 8 } });
+    expect(port.answerStep(askedId(next))).toMatchObject({ answer: { correct: true }, score: { correct: 1, total: 9 } });
+  });
+
+  it('matches pairs one at a time; a wrong pair is retryable but costs the step its point', () => {
+    const port = lessons();
+    const run = toKind(port, 'MATCH_PAIRS');
+    const step = run.step as Extract<Run['step'], { kind: 'MATCH_PAIRS' }>;
+    expect(run.sign).toBeNull();
+    expect(run.options.map((o) => o.id)).toEqual(step.leftIds);
+    expect(run.match).toEqual({ matchedIds: [], mistakes: 0, lastTry: null });
+    const [a, b, ...rest] = step.leftIds;
+    expect(port.matchPair(a, b).match).toEqual({ matchedIds: [], mistakes: 1, lastTry: { leftId: a, rightId: b, correct: false } });
+    expect(port.matchPair(a, a).match).toMatchObject({ matchedIds: [a], lastTry: { correct: true } });
+    expect(port.matchPair(a, a).match?.matchedIds).toEqual([a]); // already matched: nothing changes
+    expect(() => port.continueLesson()).toThrow('ANSWER_REQUIRED');
+    for (const id of [b, ...rest]) port.matchPair(id, id);
+    expect(port.matchPair(b, b)).toMatchObject({ answer: { correct: false } }); // done, with one mistake
+    expect(port.continueLesson().match).toBeNull();
   });
 
   it('finishes with the score after every exercise is answered', () => {
     const port = lessons();
-    let run = toFirstExercise(port);
-    while (!run.finished) {
-      port.answerStep(run.step!.signId);
-      run = port.continueLesson();
-    }
-    expect(run).toMatchObject({ finished: true, score: { correct: 8, total: 8 }, options: [] });
+    let run = port.startLesson('letters', 1)!;
+    while (!run.finished) run = solve(port, run);
+    expect(run).toMatchObject({ finished: true, score: { correct: 9, total: 9 }, options: [], match: null });
   });
 
-  it('refuses an answer on an introduction', () => {
+  it('refuses a choice answer outside a choice step, and a pair outside a match step', () => {
     const port = lessons();
     port.startLesson('letters', 1);
-    expect(() => port.answerStep('letter-a')).toThrow('NOT_AN_EXERCISE');
+    expect(() => port.answerStep('letter-a')).toThrow('NOT_A_CHOICE');
+    expect(() => port.matchPair('letter-a', 'letter-a')).toThrow('NOT_A_MATCH');
+    expect(() => port.answerStep('letter-a')).toThrow('NOT_A_CHOICE');
+    const match = toKind(port, 'MATCH_PAIRS');
+    expect(match.step?.kind).toBe('MATCH_PAIRS');
+    expect(() => port.answerStep('letter-a')).toThrow('NOT_A_CHOICE');
   });
 
   it('orders exercises with the injected random source', () => {
     const order = (r: () => number) => {
       const port = lessons(r);
       const ids: string[] = [];
-      let run = toFirstExercise(port);
+      let run = port.startLesson('letters', 1)!;
       while (!run.finished) {
-        ids.push(`${run.step!.kind}:${run.step!.signId}:${run.options.map((o) => o.id).join(',')}`);
-        port.answerStep(run.step!.signId);
-        run = port.continueLesson();
+        ids.push(`${run.step!.kind}:${askedId(run)}:${run.options.map((o) => o.id).join(',')}`);
+        run = solve(port, run);
       }
       return ids;
     };

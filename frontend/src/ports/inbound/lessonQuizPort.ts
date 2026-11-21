@@ -17,12 +17,18 @@ export interface LessonRun {
   stepIndex: number;
   stepCount: number;
   step: LessonStep | null;
-  /** The sign this step introduces or asks about. */
+  /** The sign this step introduces or asks about (null for matching pairs). */
   sign: FslSignItem | null;
-  /** An exercise's choices, in display order; empty for introductions. */
+  /** A choice's options in display order, or a match's signs in left-column order; empty for introductions. */
   options: readonly FslSignItem[];
-  /** The learner's first answer to this exercise, or null until they answer. */
+  /** The learner's first answer to a choice, or how a completed match went; null until then. */
   answer: { choiceId: string; correct: boolean } | null;
+  /** Matching-pairs progress (null on other steps); any wrong try costs the step its point. */
+  match: {
+    matchedIds: readonly string[];
+    mistakes: number;
+    lastTry: { leftId: string; rightId: string; correct: boolean } | null;
+  } | null;
   /** Correct first answers so far, out of every exercise in the lesson (prototype content). */
   score: { correct: number; total: number };
   finished: boolean;
@@ -34,8 +40,10 @@ export interface LessonQuizPort {
   listLessons(moduleSlug: string): LessonSummary[];
   /** Undefined for an unknown or still-locked lesson. */
   startLesson(moduleSlug: string, lessonNumber: number): LessonRun | undefined;
-  /** Answers the current exercise by sign id; only the first answer counts. Throws NOT_AN_EXERCISE on an introduction. */
+  /** Answers the current multiple-choice step by sign id; only the first answer counts. Throws NOT_A_CHOICE elsewhere. */
   answerStep(choiceId: string): LessonRun;
+  /** Tries one pair on a matching-pairs step (sign ids; a pair is right when they are equal). Throws NOT_A_MATCH elsewhere. */
+  matchPair(leftId: string, rightId: string): LessonRun;
   /**
    * Moves to the next step (an exercise must be answered first: ANSWER_REQUIRED); after the last one the
    * lesson is finished and the next lesson opens.
