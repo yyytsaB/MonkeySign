@@ -179,7 +179,7 @@ export function createPracticeSessionService(
     },
     async enableCamera() {
       disposeTracker();
-      const before = current();
+      const before = update({ camera: 'STARTING', cameraFailure: null });
       let mine: HandTrackerPort | null = null;
       let sourceSize: PracticeSnapshot['sourceSize'];
       try {
