@@ -1,10 +1,14 @@
 import type { FslSignItem } from '../../domain/content/catalog.types';
+import type { SituationalPrompt } from '../../domain/lesson/lessonContent';
 import type { LessonStep } from '../../domain/lesson/lessonSteps';
 
 /** One lesson on a module's path, as the path screen shows it. */
 export interface LessonSummary {
   number: number;
+  /** Signs taught, or for the bonus round, words to spell. */
   signCount: number;
+  /** The fingerspelling bonus round after an alphabet module's last lesson. */
+  bonus: boolean;
   /** Lesson 1, or the lesson after one completed this session. */
   available: boolean;
   completed: boolean;
@@ -14,13 +18,29 @@ export interface LessonSummary {
 export interface LessonRun {
   moduleSlug: string;
   lessonNumber: number;
+  /** This run is the module's bonus spelling round. */
+  bonus: boolean;
   stepIndex: number;
   stepCount: number;
   step: LessonStep | null;
-  /** The sign this step introduces or asks about (null for matching pairs). */
+  /**
+   * The sign this step introduces or asks about; on a spelling step, the letter to sign next (null once the
+   * word is spelled, and for matching pairs).
+   */
   sign: FslSignItem | null;
-  /** A choice's options in display order, or a match's signs in left-column order; empty for introductions. */
+  /**
+   * A choice's options in display order, a match's signs in left-column order, or a spelling step's letter
+   * tiles; empty for introductions.
+   */
   options: readonly FslSignItem[];
+  /** A scenario step's prompt, in both tones (null elsewhere). */
+  situation: SituationalPrompt | null;
+  /** Spelling progress (null on other steps); any wrong tile costs the word its point. */
+  spell: {
+    spelledCount: number;
+    mistakes: number;
+    lastTry: { letterId: string; correct: boolean } | null;
+  } | null;
   /** The learner's first answer to a choice, or how a completed match went; null until then. */
   answer: { choiceId: string; correct: boolean } | null;
   /** Matching-pairs progress (null on other steps); any wrong try costs the step its point. */
@@ -56,13 +76,16 @@ export interface LessonQuizPort {
   showReference(): LessonRun;
   /**
    * "Sign it": the camera matched the asked sign (the practice screen checks it with PracticeSessionPort), so the
-   * step is answered correctly. Throws NOT_A_SIGN_IT elsewhere, CARD_PICK_CHOSEN after useCardPick.
+   * step is answered correctly; on a spelling step, the camera signed the next letter (as spellLetter).
+   * Throws NOT_A_SIGN_IT elsewhere, CARD_PICK_CHOSEN after useCardPick.
    */
   recordCameraMatch(): LessonRun;
   /** "Sign it" without a camera: the step becomes a scored picture card pick (answerStep). Throws NOT_A_SIGN_IT elsewhere. */
   useCardPick(): LessonRun;
   /** Tries one pair on a matching-pairs step (sign ids; a pair is right when they are equal). Throws NOT_A_MATCH elsewhere. */
   matchPair(leftId: string, rightId: string): LessonRun;
+  /** Picks the next letter tile on a spelling step (a sign id). Throws NOT_A_SPELL_WORD elsewhere. */
+  spellLetter(letterId: string): LessonRun;
   /** Shows the step before this one, as it was answered (answered exercises stay locked). */
   backLesson(): LessonRun;
   /**

@@ -1,12 +1,15 @@
 import type { FslSignItem } from '../../domain/content/catalog.types';
+import { validateLessonContent, type LessonContent } from '../../domain/lesson/lessonContent';
 import { buildLessonPath, isLessonAvailable } from '../../domain/lesson/lessonPath';
-import { buildLessonSteps, checkAnswer, retryStep, type LessonStep } from '../../domain/lesson/lessonSteps';
+import { buildLessonSteps, buildSpellSteps, checkAnswer, checkLetter, retryStep, type LessonStep } from '../../domain/lesson/lessonSteps';
 import type { CatalogQueryPort } from '../../ports/inbound/catalogQueryPort';
 import type { LessonQuizPort, LessonRun } from '../../ports/inbound/lessonQuizPort';
+import type { LessonContentRepositoryPort } from '../../ports/outbound/lessonContentRepositoryPort';
 
 interface ActiveLesson {
   moduleSlug: string;
   lessonNumber: number;
+  bonus: boolean;
   /** The built steps, then one retry appended for every wrong answer (retries of retries too). */
   steps: LessonStep[];
   /** How many steps were built; later ones are retries. */
@@ -19,14 +22,24 @@ interface ActiveLesson {
   matches: Map<number, NonNullable<LessonRun['match']>>;
   /** "Sign it" choices, by step index. */
   signIts: Map<number, NonNullable<LessonRun['signIt']>>;
+  /** Spelling progress, by step index. */
+  spells: Map<number, NonNullable<LessonRun['spell']>>;
 }
 
 const SIGN_IT_START: NonNullable<LessonRun['signIt']> = { cardPick: false, shownReference: false };
 
 const NO_MATCH_YET: NonNullable<LessonRun['match']> = { matchedIds: [], mistakes: 0, lastTry: null };
+const NOT_SPELLED_YET: NonNullable<LessonRun['spell']> = { spelledCount: 0, mistakes: 0, lastTry: null };
 
-/** `random` (0 <= r < 1) orders each lesson's exercises and options; the composition root passes Math.random. */
-export function createLessonQuizService(catalog: CatalogQueryPort, random: () => number): LessonQuizPort {
+/**
+ * `random` (0 <= r < 1) orders each lesson's exercises and options; the composition root passes Math.random.
+ * `content` supplies the draft scenarios and bonus spelling words (validated on first use).
+ */
+export function createLessonQuizService(
+  catalog: CatalogQueryPort,
+  random: () => number,
+  content: LessonContentRepositoryPort,
+): LessonQuizPort {
   // Session-only progress: completed lesson numbers per module. Persisting it is M4 (Seam 5).
   const completed = new Map<string, Set<number>>();
   let active: ActiveLesson | null = null;
@@ -34,9 +47,23 @@ export function createLessonQuizService(catalog: CatalogQueryPort, random: () =>
   // Placeholder media shared across modules must not become a question, so steps see the whole catalog.
   const everySign = () => catalog.loadFslCatalog().modules.flatMap((m) => m.signs);
   const completedIn = (moduleSlug: string) => completed.get(moduleSlug) ?? new Set<number>();
+  let validContent: LessonContent | undefined;
+  const lessonContent = () => (validContent ??= validateLessonContent(content.readRawLessonContent()));
+  /**
+   * A module's lessons, plus its bonus round when it has spelling words: their letters may come from this module
+   * and the alphabet modules before it (in catalog order); words with a letter not in the catalog are left out.
+   */
   const pathOf = (moduleSlug: string) => {
-    const module = catalog.getModuleBySlug(moduleSlug);
-    return module ? { module, lessons: buildLessonPath(module.signs.map((s) => s.id)) } : undefined;
+    const modules = catalog.loadFslCatalog().modules;
+    const at = modules.findIndex((m) => m.slug === moduleSlug);
+    if (at < 0) return undefined;
+    const module = modules[at];
+    const lessons = buildLessonPath(module.signs.map((s) => s.id));
+    const words = lessonContent().spellWords.find((l) => l.moduleSlug === moduleSlug)?.words ?? [];
+    const letters = modules.slice(0, at + 1).flatMap((m) => m.signs.filter((s) => s.category === 'ALPHABET'));
+    const spelling = (r: () => number) => buildSpellSteps(words, letters, r);
+    const bonusSize = spelling(() => 0).length;
+    return { module, lessons, spelling, bonus: bonusSize > 0 ? { number: lessons.length + 1, size: bonusSize } : null };
   };
 
   const snapshot = (a: ActiveLesson): LessonRun => {
@@ -44,16 +71,30 @@ export function createLessonQuizService(catalog: CatalogQueryPort, random: () =>
     const signOf = (id: string) => a.signs.get(id);
     const built = (i: number) => i < a.builtCount;
     const firstAnswers = [...a.answers.entries()].filter(([i]) => built(i)).map(([, x]) => x);
+    const spell = step?.kind === 'SPELL_WORD' ? (a.spells.get(a.stepIndex) ?? NOT_SPELLED_YET) : null;
     return {
       moduleSlug: a.moduleSlug,
       lessonNumber: a.lessonNumber,
+      bonus: a.bonus,
       stepIndex: a.stepIndex,
       stepCount: a.steps.length,
       step,
-      sign: step && 'signId' in step ? (signOf(step.signId) ?? null) : null,
-      options: (step?.kind === 'MATCH_PAIRS' ? step.leftIds : step && 'optionIds' in step ? step.optionIds : []).flatMap(
-        (id) => signOf(id) ?? [],
-      ),
+      sign:
+        step?.kind === 'SPELL_WORD'
+          ? (signOf(step.letterIds[spell?.spelledCount ?? 0] ?? '') ?? null)
+          : step && 'signId' in step
+            ? (signOf(step.signId) ?? null)
+            : null,
+      options: (step?.kind === 'MATCH_PAIRS'
+        ? step.leftIds
+        : step?.kind === 'SPELL_WORD'
+          ? step.tileIds
+          : step && 'optionIds' in step
+            ? step.optionIds
+            : []
+      ).flatMap((id) => signOf(id) ?? []),
+      situation: step?.kind === 'SITUATION' ? step.prompt : null,
+      spell,
       answer: a.answers.get(a.stepIndex) ?? null,
       match: step?.kind === 'MATCH_PAIRS' ? (a.matches.get(a.stepIndex) ?? NO_MATCH_YET) : null,
       score: {
@@ -88,33 +129,57 @@ export function createLessonQuizService(catalog: CatalogQueryPort, random: () =>
     if (!a.answers.has(a.stepIndex)) a.signIts.set(a.stepIndex, { ...(a.signIts.get(a.stepIndex) ?? SIGN_IT_START), ...change });
     return snapshot(a);
   };
+  /** Tries the next letter of the current spelling step; the word is answered once every letter is spelled. */
+  const spellNext = (a: ActiveLesson, step: Extract<LessonStep, { kind: 'SPELL_WORD' }>, letterId: string) => {
+    const was = a.spells.get(a.stepIndex) ?? NOT_SPELLED_YET;
+    if (a.answers.has(a.stepIndex)) return snapshot(a);
+    const correct = checkLetter(step, was.spelledCount, letterId);
+    const now = {
+      spelledCount: was.spelledCount + (correct ? 1 : 0),
+      mistakes: was.mistakes + (correct ? 0 : 1),
+      lastTry: { letterId, correct },
+    };
+    a.spells.set(a.stepIndex, now);
+    if (now.spelledCount === step.letterIds.length) record(a, { choiceId: letterId, correct: now.mistakes === 0 });
+    return snapshot(a);
+  };
 
   return {
     listLessons(moduleSlug) {
       const done = completedIn(moduleSlug);
-      return (pathOf(moduleSlug)?.lessons ?? []).map((l) => ({
-        number: l.number,
-        signCount: l.signIds.length,
-        available: isLessonAvailable(l.number, done),
-        completed: done.has(l.number),
-      }));
+      const path = pathOf(moduleSlug);
+      if (!path) return [];
+      const entries = path.lessons.map((l) => ({ number: l.number, signCount: l.signIds.length, bonus: false }));
+      if (path.bonus) entries.push({ number: path.bonus.number, signCount: path.bonus.size, bonus: true });
+      return entries.map((l) => ({ ...l, available: isLessonAvailable(l.number, done), completed: done.has(l.number) }));
     },
     startLesson(moduleSlug, lessonNumber) {
       const path = pathOf(moduleSlug);
       const lesson = path?.lessons.find((l) => l.number === lessonNumber);
-      if (!path || !lesson || !isLessonAvailable(lessonNumber, completedIn(moduleSlug))) return undefined;
-      const lessonSigns = path.module.signs.filter((s) => lesson.signIds.includes(s.id));
-      const steps = buildLessonSteps(lessonSigns, path.module.signs, random, everySign());
+      const bonus = path?.bonus?.number === lessonNumber;
+      if (!path || !(lesson || bonus) || !isLessonAvailable(lessonNumber, completedIn(moduleSlug))) return undefined;
+      const all = everySign();
+      const steps = lesson
+        ? buildLessonSteps(
+            path.module.signs.filter((s) => lesson.signIds.includes(s.id)),
+            path.module.signs,
+            random,
+            all,
+            lessonContent().situations,
+          )
+        : path.spelling(random);
       active = {
         moduleSlug,
         lessonNumber,
+        bonus,
         steps,
         builtCount: steps.length,
-        signs: new Map(path.module.signs.map((s) => [s.id, s])),
+        signs: new Map(all.map((s) => [s.id, s])), // scenario options and bonus letters come from other modules
         stepIndex: 0,
         answers: new Map(),
         matches: new Map(),
         signIts: new Map(),
+        spells: new Map(),
       };
       return snapshot(active);
     },
@@ -122,7 +187,8 @@ export function createLessonQuizService(catalog: CatalogQueryPort, random: () =>
       const a = current();
       const step = a.steps[a.stepIndex];
       const cardPick = step?.kind === 'SIGN_IT' && a.signIts.get(a.stepIndex)?.cardPick;
-      if (step?.kind !== 'PICK_MEANING' && step?.kind !== 'PICK_SIGN' && !cardPick) throw new Error('NOT_A_CHOICE');
+      const choice = step?.kind === 'PICK_MEANING' || step?.kind === 'PICK_SIGN' || step?.kind === 'SITUATION';
+      if (!choice && !cardPick) throw new Error('NOT_A_CHOICE');
       record(a, { choiceId, correct: checkAnswer(step, choiceId) });
       return snapshot(a);
     },
@@ -132,6 +198,7 @@ export function createLessonQuizService(catalog: CatalogQueryPort, random: () =>
     recordCameraMatch() {
       const a = current();
       const step = a.steps[a.stepIndex];
+      if (step?.kind === 'SPELL_WORD') return spellNext(a, step, step.letterIds[a.spells.get(a.stepIndex)?.spelledCount ?? 0] ?? '');
       if (step?.kind !== 'SIGN_IT') throw new Error('NOT_A_SIGN_IT');
       if (a.signIts.get(a.stepIndex)?.cardPick) throw new Error('CARD_PICK_CHOSEN');
       record(a, { choiceId: step.signId, correct: true });
@@ -139,6 +206,12 @@ export function createLessonQuizService(catalog: CatalogQueryPort, random: () =>
     },
     useCardPick() {
       return signIt({ cardPick: true });
+    },
+    spellLetter(letterId) {
+      const a = current();
+      const step = a.steps[a.stepIndex];
+      if (step?.kind !== 'SPELL_WORD') throw new Error('NOT_A_SPELL_WORD');
+      return spellNext(a, step, letterId);
     },
     matchPair(leftId, rightId) {
       const a = current();
