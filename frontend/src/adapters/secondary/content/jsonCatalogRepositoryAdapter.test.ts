@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { createJsonCatalogRepository } from './jsonCatalogRepositoryAdapter';
 import { createCatalogService } from '../../../application/catalog/catalogService';
 import { normalizeLandmarks, scorePoseSimilarity } from '../../../domain/pose/poseMath';
-import { WEBCAM_LETTER_C, WEBCAM_LETTER_G } from './webcamSamples.testdata';
+import { WEBCAM_FLAT_PALM, WEBCAM_LETTER_C, WEBCAM_LETTER_G } from './webcamSamples.testdata';
 
 describe('JsonCatalogRepositoryAdapter through CatalogService', () => {
   it('loads the first prototype FSL entry', () => {
@@ -97,6 +97,23 @@ describe('authored FSL seed inventory', () => {
     const target = alphabet.find((s) => s.fslGloss === gloss)!.targetPose!;
     expect(scorePoseSimilarity(normalizeLandmarks(frame, 'RIGHT'), normalizeLandmarks(target.frame, target.handedness)).passes).toBe(true);
   });
+
+  const targetOf = (gloss: string) => {
+    const target = alphabet.find((s) => s.fslGloss === gloss)!.targetPose!;
+    return normalizeLandmarks(target.frame, target.handedness);
+  };
+
+  it('does not accept a real flat open palm as Letter C, whose fingers are bent', () => {
+    expect(scorePoseSimilarity(normalizeLandmarks(WEBCAM_FLAT_PALM, 'RIGHT'), targetOf('C')).passes).toBe(false);
+  });
+
+  it.each(['AM', 'AN', 'AS', 'MN', 'MS', 'NS', 'RU', 'RV', 'UV', 'IY', 'QX', 'TX'])(
+    'stays lenient about the look-alike letters %s (each passes as the other)',
+    ([a, b]) => {
+      expect(scorePoseSimilarity(targetOf(a), targetOf(b)).passes).toBe(true);
+      expect(scorePoseSimilarity(targetOf(b), targetOf(a)).passes).toBe(true);
+    },
+  );
 });
 
 describe('greeting and phrase reference videos', () => {
