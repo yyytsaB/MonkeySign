@@ -26,6 +26,7 @@ const NON_MANUAL_NOTE =
   'This sign relies on facial expressions and other non-manual grammar, which are not automatically scored. Compare yourself with the captioned reference instead.';
 const SELF_CHECK_DONE = 'Self-check attempt complete — self-reported';
 const PROTOTYPE_MATCH = 'Prototype match complete — not a verified FSL result';
+const CAMERA_PAUSED = 'Camera paused. Select Enable camera to continue.';
 const EXPERIMENTAL_MATCH = 'Experimental pose match complete';
 const FALLBACK_NOTICE: Record<PracticeSnapshot['fallbackReason'], string> = {
   NONE: '',
@@ -38,13 +39,14 @@ const FALLBACK_NOTICE: Record<PracticeSnapshot['fallbackReason'], string> = {
 /** One written status line: completion first, then what the learner should change. */
 function statusText(snapshot: PracticeSnapshot | undefined, sign: FslSignItem): string {
   if (!snapshot) return '';
+  if (snapshot.mode === 'SELF_CHECK') return snapshot.completed ? SELF_CHECK_DONE : '';
   if (snapshot.completed) {
-    if (snapshot.mode === 'SELF_CHECK') return SELF_CHECK_DONE;
-    return sign.creditSource.verificationStatus === 'PROTOTYPE_SEED' ? PROTOTYPE_MATCH : EXPERIMENTAL_MATCH;
+    const match = sign.creditSource.verificationStatus === 'PROTOTYPE_SEED' ? PROTOTYPE_MATCH : EXPERIMENTAL_MATCH;
+    // The result stays latched, but the learner still needs to know the camera stopped.
+    return snapshot.camera === 'STOPPED' ? `${match}. ${CAMERA_PAUSED}` : match;
   }
-  if (snapshot.mode === 'SELF_CHECK') return '';
   if (snapshot.camera === 'FAILED') return CAMERA_ADVICE[snapshot.cameraFailure ?? 'UNSUPPORTED'];
-  if (snapshot.camera === 'STOPPED') return 'Camera paused. Select Enable camera to continue.';
+  if (snapshot.camera === 'STOPPED') return CAMERA_PAUSED;
   if (snapshot.handMismatch) return 'Use the selected hand or change the practice hand';
   return FALLBACK_NOTICE[snapshot.fallbackReason];
 }
@@ -184,6 +186,8 @@ export default function PracticeView({ practice, sign, cameraVideo, devRecorder,
       <button type="button" onClick={onBack}>
         Back to references
       </button>
+      {/* Near the top so results, advice and "Camera paused" stay visible on small or zoomed screens. */}
+      <p role="status">{statusText(snapshot, sign)}</p>
 
       {snapshot && !selfCheck && (
         <>
@@ -255,7 +259,6 @@ export default function PracticeView({ practice, sign, cameraVideo, devRecorder,
           )}
         </>
       )}
-      <p role="status">{statusText(snapshot, sign)}</p>
 
       {/* The literal DEV check keeps the recorder out of production bundles. */}
       {import.meta.env.DEV && devRecorder && <PoseRecorder recorder={devRecorder} sign={sign} snapshot={snapshot} latest={() => latest.current} />}
