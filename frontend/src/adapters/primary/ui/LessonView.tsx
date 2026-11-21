@@ -50,7 +50,10 @@ export default function LessonView({ lessons, practice, cameraVideo, module, les
   const backButton = useRef<HTMLButtonElement>(null);
   const prompt = useRef<HTMLHeadingElement>(null);
   const continueButton = useRef<HTMLButtonElement>(null);
-  const [run, setRun] = useState<LessonRun | undefined>(() => lessons.startLesson(module.slug, lessonNumber));
+  // null until started; undefined for a locked or unknown lesson. Started in an effect, not a state initializer:
+  // StrictMode runs initializers twice, and the screen must show the lesson the service actually holds.
+  const [run, setRun] = useState<LessonRun | undefined | null>(null);
+  useEffect(() => setRun(lessons.startLesson(module.slug, lessonNumber)), [lessons, module.slug, lessonNumber]);
   const [tryingIndex, setTryingIndex] = useState<number | null>(null);
 
   useEffect(() => heading.current?.focus(), []);
@@ -97,12 +100,12 @@ export default function LessonView({ lessons, practice, cameraVideo, module, les
   return (
     <section aria-labelledby="lesson-heading">
       <h2 id="lesson-heading" ref={heading} tabIndex={-1}>
-        {run ? title : 'Lesson unavailable'}
+        {run === undefined ? 'Lesson unavailable' : run ? title : ''}
       </h2>
       <button type="button" ref={backButton} onClick={onBack}>
         Back to lessons
       </button>
-      {!run && <p>This lesson is locked or does not exist. Finish the lesson before it first.</p>}
+      {run === undefined && <p>This lesson is locked or does not exist. Finish the lesson before it first.</p>}
       {run && step && (
         <>
           <progress aria-label="Lesson progress" value={run.stepIndex + 1} max={run.stepCount} />
