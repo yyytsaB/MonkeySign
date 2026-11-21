@@ -77,6 +77,11 @@ export function createPracticeSessionService(
     if (!snapshot) throw new Error('NO_ACTIVE_PRACTICE');
     return snapshot;
   };
+  /** The sign of the active attempt; like current(), throws when nothing is open. */
+  const activeSign = (): FslSignItem => {
+    if (!sign) throw new Error('NO_ACTIVE_PRACTICE');
+    return sign;
+  };
   const update = (changes: Partial<PracticeSnapshot>) => (snapshot = { ...current(), ...changes });
 
   /**
@@ -158,7 +163,7 @@ export function createPracticeSessionService(
     if (current().completed) return update({ camera: 'STOPPED' });
     resetAttempt();
     const { practiceHand, sourceSize } = current();
-    return (snapshot = { ...initialSnapshot(sign as FslSignItem), camera: 'STOPPED', practiceHand, sourceSize });
+    return (snapshot = { ...initialSnapshot(activeSign()), camera: 'STOPPED', practiceHand, sourceSize });
   }
 
   // The filtered catalog is the only lookup, so reviewed-only builds cannot reach prototypes.
@@ -233,7 +238,7 @@ export function createPracticeSessionService(
       const { mode, camera, practiceHand } = current();
       if (mode === 'SELF_CHECK') return update({ selfRating: null, completed: false });
       resetAttempt();
-      return (snapshot = { ...initialSnapshot(sign as FslSignItem), camera, practiceHand });
+      return (snapshot = { ...initialSnapshot(activeSign()), camera, practiceHand });
     },
     interrupt() {
       if (!tracker) return current(); // nothing running or starting: notice and self-check are unaffected
