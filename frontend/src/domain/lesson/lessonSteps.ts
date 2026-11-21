@@ -19,10 +19,17 @@ const shuffle = <T>(items: readonly T[], random: () => number): T[] => {
 
 const pictureOf = (sign: FslSignItem) => sign.referenceMedia.find((m) => m.type === 'ILLUSTRATION')?.src;
 
-/** Signs whose `media(sign)` exists and no other sign shares (shared placeholder media cannot tell signs apart). */
-const withOwnMedia = (pool: readonly FslSignItem[], media: (sign: FslSignItem) => string | undefined) => {
+/**
+ * Signs of `pool` whose `media(sign)` exists and no other sign in `everySign` uses: shared placeholder media
+ * cannot tell signs apart.
+ */
+const withOwnMedia = (
+  pool: readonly FslSignItem[],
+  everySign: readonly FslSignItem[],
+  media: (sign: FslSignItem) => string | undefined,
+) => {
   const uses = new Map<string, number>();
-  for (const s of pool) for (const m of s.referenceMedia) uses.set(m.src, (uses.get(m.src) ?? 0) + 1);
+  for (const s of everySign) for (const m of s.referenceMedia) uses.set(m.src, (uses.get(m.src) ?? 0) + 1);
   return new Set(pool.filter((s) => (uses.get(media(s) ?? '') ?? 0) === 1).map((s) => s.id));
 };
 
@@ -30,11 +37,13 @@ const withOwnMedia = (pool: readonly FslSignItem[], media: (sign: FslSignItem) =
  * The screens of a lesson: each new sign introduced in catalog order, then "pick the meaning" for every
  * sign with its own media, then "pick the picture" when the module has at least four distinct pictures.
  * Options come from the lesson's signs first, then the rest of the module; `random` (0 <= r < 1) orders them.
+ * `everySign` (the whole catalog; defaults to the module) is where shared placeholder media are looked for.
  */
 export function buildLessonSteps(
   lesson: readonly FslSignItem[],
   module: readonly FslSignItem[],
   random: () => number,
+  everySign: readonly FslSignItem[] = module,
 ): LessonStep[] {
   const lessonIds = new Set(lesson.map((s) => s.id));
   const choose = (kind: ExerciseKind, signId: string, eligible: ReadonlySet<string>): LessonStep => {
@@ -48,8 +57,8 @@ export function buildLessonSteps(
   };
 
   const everyone = new Set(module.map((s) => s.id));
-  const meaningSubjects = withOwnMedia(module, (s) => s.referenceMedia[0]?.src);
-  const pictured = withOwnMedia(module, pictureOf);
+  const meaningSubjects = withOwnMedia(module, everySign, (s) => s.referenceMedia[0]?.src);
+  const pictured = withOwnMedia(module, everySign, pictureOf);
   const steps: LessonStep[] = lesson.map((s) => ({ kind: 'INTRO', signId: s.id }));
   for (const s of shuffle(lesson, random)) if (meaningSubjects.has(s.id)) steps.push(choose('PICK_MEANING', s.id, everyone));
   if (pictured.size >= MAX_OPTIONS) {

@@ -55,6 +55,12 @@ describe('buildLessonSteps', () => {
     expect([...kindsOf(steps, 'PICK_MEANING')].sort()).toEqual(['no', 'thank-you', 'yes']);
   });
 
+  it('never asks about media another sign in the catalog also uses (the synthetic placeholder)', () => {
+    const { lesson, pool } = lessonSigns('everyday-greetings', 1); // goodbye shares the placeholder with phrases
+    const everySign = catalog.modules.flatMap((m) => m.signs);
+    expect(kindsOf(buildLessonSteps(lesson, pool, seeded(4), everySign), 'PICK_MEANING').sort()).toEqual(['good-morning', 'hello']);
+  });
+
   it('offers fewer options when the module is smaller than four signs', () => {
     const { lesson, pool } = lessonSigns('everyday-greetings', 1);
     const steps = choices(buildLessonSteps(lesson, pool, seeded(9)));
