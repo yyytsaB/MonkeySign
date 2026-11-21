@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { FslSignItem } from '../../../domain/content/catalog.types';
+import type { MascotEvent } from '../../../domain/lesson/mascotLines';
 import type { PracticeSessionPort, PracticeSnapshot } from '../../../ports/inbound/practiceSessionPort';
 import { drawGhostHand, GhostHandCanvas } from './GhostHandCanvas';
 import { guideLegend } from './ghostHandGeometry';
@@ -21,6 +22,8 @@ export interface LessonCameraProps {
   reference: { src: string; alt: string } | null;
   /** A "sign it" target was matched. */
   onMatched: () => void;
+  /** The mascot's line for a camera event, in the learner's tone. */
+  mascotLine: (event: MascotEvent) => string;
 }
 
 export const TRY_DONE = 'Matched — practice only, not scored (prototype target)';
@@ -38,6 +41,14 @@ const sameShown = (a: PracticeSnapshot, b: PracticeSnapshot) =>
   a.advice?.code === b.advice?.code &&
   Math.round(a.holdProgress * 10) === Math.round(b.holdProgress * 10);
 
+/** What the mascot reacts to while a check runs: the hand used, the framing, then the handshape. */
+function cameraEvent(s: PracticeSnapshot): MascotEvent | null {
+  if (s.completed || !s.advice) return null;
+  if (s.handMismatch) return { kind: 'WRONG_HAND' };
+  if (s.advice.code !== 'READY') return { kind: 'ENVIRONMENT', code: s.advice.code };
+  return s.holdProgress > 0 ? { kind: 'ENVIRONMENT', code: 'READY' } : { kind: 'MISMATCH' };
+}
+
 function cameraLine(s: PracticeSnapshot, purpose: CameraTarget['purpose']) {
   if (s.completed) return purpose === 'TRY' ? TRY_DONE : 'Matched';
   if (s.handMismatch) return 'Use the selected hand, or change the practice hand.';
@@ -49,7 +60,7 @@ function cameraLine(s: PracticeSnapshot, purpose: CameraTarget['purpose']) {
  * with continueWith, paused when the page is hidden, and closed (camera stopped) when the lesson unmounts.
  * Signs the camera cannot score get a self-rating instead (practice only).
  */
-export function LessonCamera({ practice, cameraVideo, target, reference, onMatched }: LessonCameraProps) {
+export function LessonCamera({ practice, cameraVideo, target, reference, onMatched, mascotLine }: LessonCameraProps) {
   const [snapshot, setSnapshot] = useState<PracticeSnapshot | undefined>();
   const [starting, setStarting] = useState(false);
   const opened = useRef(false);
@@ -130,6 +141,7 @@ export function LessonCamera({ practice, cameraVideo, target, reference, onMatch
   };
 
   const selfCheck = snapshot?.mode === 'SELF_CHECK';
+  const reaction = snapshot ? cameraEvent(snapshot) : null;
   return (
     <div className="lesson-camera" hidden={!target}>
       {target && snapshot && selfCheck && (
@@ -177,6 +189,9 @@ export function LessonCamera({ practice, cameraVideo, target, reference, onMatch
             <>
               <p id="camera-status" aria-live="polite">
                 {cameraLine(snapshot, target.purpose)}
+              </p>
+              <p className="mascot-line" aria-live="polite">
+                {reaction ? `Mascot: ${mascotLine(reaction)}` : ''}
               </p>
               {!snapshot.completed && <p>Hold progress: {Math.round(snapshot.holdProgress * 100)}%</p>}
               <button

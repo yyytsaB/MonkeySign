@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import type { FslSignItem, LessonModule } from '../../../domain/content/catalog.types';
 import type { LessonStep } from '../../../domain/lesson/lessonSteps';
+import type { MascotEvent, MascotTone } from '../../../domain/lesson/mascotLines';
 import type { LessonQuizPort, LessonRun } from '../../../ports/inbound/lessonQuizPort';
 import type { PracticeSessionPort } from '../../../ports/inbound/practiceSessionPort';
 import { LessonCamera, type CameraTarget } from './LessonCamera';
@@ -14,6 +15,8 @@ export interface LessonViewProps {
   cameraVideo: RefObject<HTMLVideoElement | null>;
   module: LessonModule;
   lessonNumber: number;
+  /** The mascot's tone and the scenarios' wording: Pinoy, or Classroom Mode. */
+  tone: MascotTone;
   onBack: () => void;
 }
 
@@ -49,11 +52,15 @@ const feedback = (run: LessonRun) => {
 
 const pictureOf = (sign: FslSignItem) => sign.referenceMedia.find((m) => m.type === 'ILLUSTRATION');
 
+/** What the mascot reacts to in the bottom bar: the finished lesson, or the current step's answer. */
+const answerEvent = (run: LessonRun): MascotEvent | null =>
+  run.finished ? { kind: 'COMPLETED' } : run.answer ? { kind: run.answer.correct ? 'CORRECT' : 'WRONG' } : null;
+
 /**
  * One short lesson: each new sign in turn (with an optional, unscored Try it), mixed exercises, "sign it" from
  * memory by camera (or a picture card pick without one), then a scored summary.
  */
-export default function LessonView({ lessons, practice, cameraVideo, module, lessonNumber, onBack }: LessonViewProps) {
+export default function LessonView({ lessons, practice, cameraVideo, module, lessonNumber, tone, onBack }: LessonViewProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   const backButton = useRef<HTMLButtonElement>(null);
   const prompt = useRef<HTMLHeadingElement>(null);
@@ -108,6 +115,8 @@ export default function LessonView({ lessons, practice, cameraVideo, module, les
         : null;
   // Stable while the step lasts, so the camera loop is not restarted on every render.
   const matched = useCallback(() => setRun(lessons.recordCameraMatch()), [lessons]);
+  const say = useCallback((event: MascotEvent) => lessons.mascotLine(event, tone), [lessons, tone]);
+  const reaction = run ? answerEvent(run) : null;
   const picture = run?.sign?.referenceMedia.find((m) => m.type === 'ILLUSTRATION');
   return (
     <section aria-labelledby="lesson-heading">
@@ -173,7 +182,7 @@ export default function LessonView({ lessons, practice, cameraVideo, module, les
               )}
             </div>
           ) : (
-            <Exercise run={run} sign={run.sign} promptRef={prompt} onAnswer={(id) => setRun(lessons.answerStep(id))} />
+            <Exercise run={run} sign={run.sign} tone={tone} promptRef={prompt} onAnswer={(id) => setRun(lessons.answerStep(id))} />
           )}
         </>
       )}
@@ -188,12 +197,17 @@ export default function LessonView({ lessons, practice, cameraVideo, module, les
               : null
           }
           onMatched={matched}
+          mascotLine={say}
         />
       )}
       {run && (
         // Duolingo-style bottom bar: the one announced message (feedback or the summary) beside Continue.
         <div className="step-actions">
           <p role="status">{run.finished ? lessonDone(run) : feedback(run)}</p>
+          {/* Alongside, never instead of, the written feedback; always mounted so changes are announced. */}
+          <p className="mascot-line" aria-live="polite">
+            {reaction ? `Mascot: ${say(reaction)}` : ''}
+          </p>
           {run.canGoBack && (
             <>
               <button type="button" ref={stepBackButton} onClick={goBack}>
@@ -215,12 +229,13 @@ export default function LessonView({ lessons, practice, cameraVideo, module, les
 interface ExerciseProps {
   run: LessonRun;
   sign: FslSignItem;
+  tone: MascotTone;
   promptRef: RefObject<HTMLHeadingElement | null>;
   onAnswer: (choiceId: string) => void;
 }
 
 /** A multiple-choice exercise. Captions and figure captions are left out here: they would name the answer. */
-function Exercise({ run, sign, promptRef, onAnswer }: ExerciseProps) {
+function Exercise({ run, sign, tone, promptRef, onAnswer }: ExerciseProps) {
   const pickSign = run.step?.kind === 'PICK_SIGN' || run.step?.kind === 'SIGN_IT'; // SIGN_IT here: its card pick
   const shown = run.situation ? undefined : sign.referenceMedia[0];
   const mark = (option: FslSignItem) =>
@@ -232,9 +247,9 @@ function Exercise({ run, sign, promptRef, onAnswer }: ExerciseProps) {
       </h3>
       {run.situation && (
         <>
-          {/* The Pinoy tone for now; Classroom Mode (Slice 7) will switch to run.situation.classroom. */}
-          <p className="scenario" lang="fil">
-            {run.situation.pinoy}
+          {/* The Pinoy line is Tagalog/Taglish; the Classroom line is English. */}
+          <p className="scenario" lang={tone === 'CLASSROOM' ? 'en' : 'fil'}>
+            {tone === 'CLASSROOM' ? run.situation.classroom : run.situation.pinoy}
           </p>
           {run.situation.draft && <p>Draft scenario — the team will edit it</p>}
         </>
