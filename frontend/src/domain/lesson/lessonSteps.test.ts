@@ -22,7 +22,8 @@ const lessonSigns = (slug: string, n: number) => {
 };
 type Choice = Extract<LessonStep, { optionIds: readonly string[] }>;
 type Match = Extract<LessonStep, { kind: 'MATCH_PAIRS' }>;
-const choices = (steps: LessonStep[]) => steps.filter((s): s is Choice => s.kind === 'PICK_MEANING' || s.kind === 'PICK_SIGN');
+const choices = (steps: LessonStep[]) =>
+  steps.filter((s): s is Choice => s.kind === 'PICK_MEANING' || s.kind === 'PICK_SIGN' || s.kind === 'SIGN_IT');
 const matches = (steps: LessonStep[]) => steps.filter((s): s is Match => s.kind === 'MATCH_PAIRS');
 const kindsOf = (steps: LessonStep[], kind: Choice['kind'] | 'INTRO') =>
   steps.flatMap((s) => (s.kind === kind && 'signId' in s ? [s.signId] : []));
@@ -81,6 +82,22 @@ describe('buildLessonSteps', () => {
     expect(kindsOf(buildLessonSteps(lesson, pool, seeded(4), everySign), 'PICK_MEANING').sort()).toEqual(['good-morning', 'hello']);
   });
 
+  it('ends with two "sign it" camera steps for letters, each with a picture card pick in reserve', () => {
+    const { lesson, pool } = lessonSigns('alphabet-a-m', 1);
+    const steps = buildLessonSteps(lesson, pool, seeded(6));
+    const signIts = steps.filter((s) => s.kind === 'SIGN_IT');
+    expect(steps.slice(-2)).toEqual(signIts); // production comes last
+    expect(new Set(kindsOf(steps, 'SIGN_IT')).size).toBe(2);
+    for (const step of choices(signIts)) expect(step.optionIds).toContain(step.signId);
+  });
+
+  it('has no "sign it" steps for signs the camera cannot score', () => {
+    for (const slug of ['everyday-greetings', 'common-phrases']) {
+      const { lesson, pool } = lessonSigns(slug, 1);
+      expect(kindsOf(buildLessonSteps(lesson, pool, seeded(6)), 'SIGN_IT')).toEqual([]);
+    }
+  });
+
   it('offers fewer options when the module is smaller than four signs', () => {
     const { lesson, pool } = lessonSigns('everyday-greetings', 1);
     const steps = choices(buildLessonSteps(lesson, pool, seeded(9)));
@@ -122,7 +139,7 @@ describe('buildLessonSteps', () => {
         expect(step.optionIds).toHaveLength(Math.min(4, pool.length));
         expect(new Set(step.optionIds).size).toBe(step.optionIds.length);
         expect(step.optionIds.filter((id) => checkAnswer(step, id))).toEqual([step.signId]);
-        if (step.kind === 'PICK_SIGN') {
+        if (step.kind !== 'PICK_MEANING') {
           const pictures = step.optionIds.map((id) => pictureOf(byId.get(id)!));
           expect(pictures.every(Boolean)).toBe(true);
           expect(new Set(pictures).size).toBe(pictures.length);
@@ -137,6 +154,7 @@ describe('checkAnswer', () => {
     const step: LessonStep = { kind: 'PICK_MEANING', signId: 'a', optionIds: ['b', 'a', 'c', 'd'] };
     expect(checkAnswer(step, 'a')).toBe(true);
     expect(checkAnswer(step, 'b')).toBe(false);
+    expect(checkAnswer({ ...step, kind: 'SIGN_IT' }, 'a')).toBe(true); // its card pick
     expect(checkAnswer({ kind: 'INTRO', signId: 'a' }, 'a')).toBe(false);
   });
 });

@@ -1,7 +1,10 @@
 import type { FslSignItem } from '../content/catalog.types';
 
-/** Multiple-choice exercises: see the sign and pick its meaning, or read the meaning and pick its picture. */
-export type ExerciseKind = 'PICK_MEANING' | 'PICK_SIGN';
+/**
+ * Exercises answered by sign id: see the sign and pick its meaning; read the meaning and pick its picture; or
+ * sign it to the camera from memory (SIGN_IT), whose options are the picture card pick used without a camera.
+ */
+export type ExerciseKind = 'PICK_MEANING' | 'PICK_SIGN' | 'SIGN_IT';
 
 /**
  * One screen of a lesson: a new sign's introduction; a choice between sign ids (one of them `signId`); or
@@ -17,6 +20,8 @@ type Exercise = Exclude<LessonStep, { kind: 'INTRO' }>;
 
 const MAX_OPTIONS = 4;
 const MAX_PAIRS = 4;
+/** Camera steps per lesson: signing from memory is slow, so a few signs, not all of them. */
+const MAX_SIGN_IT = 2;
 
 const shuffle = <T>(items: readonly T[], random: () => number): T[] => {
   const out = [...items];
@@ -69,7 +74,8 @@ function mix(queues: Exercise[][]): Exercise[] {
 /**
  * The screens of a lesson: each new sign introduced in catalog order, then the exercises mixed (see `mix`):
  * "pick the meaning" for every sign with its own media, one "match the pairs" of up to four lesson signs,
- * and "pick the picture" when the module has at least four distinct pictures.
+ * and "pick the picture" when the module has at least four distinct pictures; then, last, "sign it" for up to
+ * two camera-scorable signs that also have a picture card pick.
  * Options come from the lesson's signs first, then the rest of the module; `random` (0 <= r < 1) orders them.
  * `everySign` (the whole catalog; defaults to the module) is where shared placeholder media are looked for.
  */
@@ -102,9 +108,15 @@ export function buildLessonSteps(
     .map((s) => s.id);
   const match: Exercise[] =
     pairIds.length >= 2 ? [{ kind: 'MATCH_PAIRS', leftIds: pairIds, rightIds: shuffle(pairIds, random), withPictures }] : [];
-  return [...lesson.map((s): LessonStep => ({ kind: 'INTRO', signId: s.id })), ...mix([meanings, match, pictures])];
+  const signIts = withPictures
+    ? shuffle(lesson, random)
+        .filter((s) => s.scoringMode !== 'SELF_CHECK_VIDEO' && pictured.has(s.id))
+        .slice(0, MAX_SIGN_IT)
+        .map((s) => choose('SIGN_IT', s.id, pictured))
+    : [];
+  return [...lesson.map((s): LessonStep => ({ kind: 'INTRO', signId: s.id })), ...mix([meanings, match, pictures]), ...signIts];
 }
 
-/** True only when `answerId` is the sign a multiple-choice exercise asks about. */
+/** True only when `answerId` is the sign an exercise answered by sign id asks about. */
 export const checkAnswer = (step: LessonStep, answerId: string): boolean =>
-  (step.kind === 'PICK_MEANING' || step.kind === 'PICK_SIGN') && step.signId === answerId;
+  'optionIds' in step && step.signId === answerId;
