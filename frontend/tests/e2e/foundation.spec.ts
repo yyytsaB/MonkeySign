@@ -42,8 +42,16 @@ test.describe('FSL module dashboard', () => {
     await expect(hello.getByText('Kumusta', { exact: true })).toBeVisible();
     await expect(hello.getByText('Hello', { exact: true })).toBeVisible();
     await expect(hello.getByText(PROTOTYPE_BADGE, { exact: true })).toBeVisible();
-    await expect(hello.getByText(SYNTHETIC_NOTICE, { exact: true }).first()).toBeVisible();
+    // A real signer video (FSL-105, unreviewed) is not labelled synthetic; it names and links its source.
+    await expect(hello.getByText(SYNTHETIC_NOTICE)).toHaveCount(0);
+    await expect(hello.getByRole('link', { name: /FSL-105 dataset .* HELLO/ })).toHaveAttribute(
+      'href',
+      'https://data.mendeley.com/datasets/48y2y99mb9/2',
+    );
     await expect(hello.getByText(/reviewed by/i)).toHaveCount(0);
+    // Signs still on the shared placeholder say so.
+    const goodbye = page.getByRole('article', { name: 'GOODBYE' });
+    await expect(goodbye.getByText(SYNTHETIC_NOTICE, { exact: true })).toBeVisible();
 
     const video = hello.locator('video');
     await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.readyState)).toBeGreaterThanOrEqual(1);
