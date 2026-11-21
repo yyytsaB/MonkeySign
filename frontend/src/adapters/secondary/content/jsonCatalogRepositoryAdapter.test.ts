@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { createJsonCatalogRepository } from './jsonCatalogRepositoryAdapter';
 import { createCatalogService } from '../../../application/catalog/catalogService';
@@ -96,5 +96,54 @@ describe('authored FSL seed inventory', () => {
   ] as const)('matches a real webcam Letter %s to its own target', (gloss, frame) => {
     const target = alphabet.find((s) => s.fslGloss === gloss)!.targetPose!;
     expect(scorePoseSimilarity(normalizeLandmarks(frame, 'RIGHT'), normalizeLandmarks(target.frame, target.handedness)).passes).toBe(true);
+  });
+});
+
+describe('greeting and phrase reference videos', () => {
+  const catalog = createCatalogService(createJsonCatalogRepository()).loadFslCatalog();
+  const signs = catalog.modules.slice(2).flatMap((m) => m.signs);
+  const byId = (id: string) => signs.find((s) => s.id === id)!;
+  const publicFile = (src: string) => new URL(`../../../../public${src}`, import.meta.url);
+  const FSL_105 = 'https://data.mendeley.com/datasets/48y2y99mb9/2';
+  // Our sign id -> the FSL-105 label it shows (one take by the same adult Deaf signer for all six).
+  const FROM_FSL_105 = { hello: 'HELLO', 'good-morning': 'GOOD MORNING', 'thank-you': 'THANK YOU', understand: 'UNDERSTAND', yes: 'YES', no: 'NO' };
+
+  it.each(Object.entries(FROM_FSL_105))('%s shows its FSL-105 signer video with captions, credited and unreviewed', (id, label) => {
+    const sign = byId(id);
+    const src = `/media/prototype/greetings/${id}.webm`;
+    const captions = `/media/prototype/greetings/${id}.en.vtt`;
+    expect(sign.referenceMedia).toEqual([
+      {
+        type: 'VIDEO',
+        src,
+        description: `FSL-105 dataset video of ${label} by an adult Deaf FSL signer (CC BY 4.0; re-encoded without audio) — unreviewed reference`,
+        captions: { src: captions, language: 'en' },
+      },
+    ]);
+    expect(existsSync(publicFile(src))).toBe(true);
+    const vtt = readFileSync(publicFile(captions), 'utf8');
+    expect(vtt.startsWith('WEBVTT')).toBe(true);
+    expect(vtt).toContain(`FSL sign ${label}`);
+    expect(sign.creditSource).toEqual({
+      title: expect.stringContaining(`FSL-105 dataset (Tupal, Mendeley Data, CC BY 4.0) / ${label}`),
+      verificationStatus: 'PROTOTYPE_SEED',
+      url: FSL_105,
+      reviewedBy: null,
+      reviewedOn: null,
+    });
+    expect(sign.fslUsageNote).toContain('pending FSL reviewer sign-off');
+    expect(sign.fslUsageNote).not.toContain('Synthetic');
+  });
+
+  it.each(['goodbye', 'sorry', 'help', 'please'])('%s keeps the synthetic placeholder until a licensed video is found', (id) => {
+    expect(byId(id).referenceMedia[0]).toMatchObject({ src: '/media/prototype/self-check-demo.webm' });
+    expect(byId(id).fslUsageNote).toContain('Synthetic demonstration');
+  });
+
+  it('ships the CC BY 4.0 attribution and changes notice beside the videos', () => {
+    const notice = readFileSync(publicFile('/media/prototype/greetings/NOTICE.txt'), 'utf8');
+    expect(notice).toContain('CC BY 4.0');
+    expect(notice).toContain(FSL_105);
+    expect(notice).toMatch(/re-encoded/i);
   });
 });
