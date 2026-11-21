@@ -4,7 +4,7 @@ import promptsJson from '../../content/prompts.json';
 import type { FslCatalog, FslSignItem } from '../content/catalog.types';
 import { validateLessonContent } from './lessonContent';
 import { buildLessonPath } from './lessonPath';
-import { buildLessonSteps, buildSpellSteps, checkAnswer, checkLetter, retryStep, type LessonStep } from './lessonSteps';
+import { buildLessonSteps, buildQuizQuestions, buildSpellSteps, checkAnswer, checkLetter, retryStep, type LessonStep } from './lessonSteps';
 
 const catalog = catalogJson as unknown as FslCatalog;
 const { situations: prompts, spellWords } = validateLessonContent(promptsJson);
@@ -240,5 +240,43 @@ describe('retryStep', () => {
     expect(again.withPictures).toBe(false);
     expect([...again.leftIds].sort()).toEqual(['a', 'b', 'c']);
     expect([...again.rightIds].sort()).toEqual(['a', 'b', 'c']);
+  });
+});
+
+describe('buildQuizQuestions', () => {
+  const everySign = catalog.modules.flatMap((m) => m.signs);
+  type Q = Choice;
+  const quiz = (slug: string, pool: readonly FslSignItem[], seed: number) =>
+    buildQuizQuestions(pool, moduleBySlug(slug).signs, seeded(seed), everySign, prompts) as Q[];
+
+  it('asks up to eight signs once each, only from the pool, reproducibly', () => {
+    const module = moduleBySlug('alphabet-a-m').signs;
+    const questions = quiz('alphabet-a-m', module, 3);
+    expect(questions).toEqual(quiz('alphabet-a-m', module, 3));
+    expect(questions).toHaveLength(8);
+    expect(new Set(questions.map((q) => q.signId)).size).toBe(8);
+    const lesson1 = lessonSigns('alphabet-a-m', 1).lesson;
+    const small = quiz('alphabet-a-m', lesson1, 3);
+    expect(small.map((q) => q.signId).sort()).toEqual(lesson1.map((s) => s.id)); // five signs: five questions
+  });
+
+  it('mixes question types, with one correct option among distinct ones', () => {
+    const letters = quiz('alphabet-a-m', moduleBySlug('alphabet-a-m').signs, 5);
+    expect(new Set(letters.map((q) => q.kind))).toEqual(new Set(['PICK_MEANING', 'PICK_SIGN', 'PICK_ENGLISH']));
+    const phrases = quiz('common-phrases', moduleBySlug('common-phrases').signs, 5);
+    expect(phrases.some((q) => q.kind === 'SITUATION')).toBe(true);
+    for (const q of [...letters, ...phrases]) {
+      expect(q.optionIds).toHaveLength(4);
+      expect(new Set(q.optionIds).size).toBe(4);
+      expect(q.optionIds.filter((id) => checkAnswer(q, id))).toEqual([q.signId]);
+    }
+  });
+
+  it('never shows placeholder media as the question', () => {
+    for (const seed of [1, 2, 3, 4, 5]) {
+      for (const q of quiz('common-phrases', moduleBySlug('common-phrases').signs, seed)) {
+        if (['sorry', 'help', 'please'].includes(q.signId)) expect(q.kind).not.toBe('PICK_MEANING');
+      }
+    }
   });
 });
