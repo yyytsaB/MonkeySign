@@ -14,7 +14,11 @@ interface ActiveLesson {
   answers: Map<number, { choiceId: string; correct: boolean }>;
   /** Matching-pairs progress, by step index. */
   matches: Map<number, NonNullable<LessonRun['match']>>;
+  /** "Sign it" choices, by step index. */
+  signIts: Map<number, NonNullable<LessonRun['signIt']>>;
 }
+
+const SIGN_IT_START: NonNullable<LessonRun['signIt']> = { cardPick: false, shownReference: false };
 
 const NO_MATCH_YET: NonNullable<LessonRun['match']> = { matchedIds: [], mistakes: 0, lastTry: null };
 
@@ -50,7 +54,10 @@ export function createLessonQuizService(catalog: CatalogQueryPort, random: () =>
       score: {
         correct: [...a.answers.values()].filter((x) => x.correct).length,
         total: a.steps.filter((s) => s.kind !== 'INTRO').length,
+        cardPicks: [...a.signIts.values()].filter((x) => x.cardPick).length,
+        shownReferences: [...a.signIts.values()].filter((x) => x.shownReference).length,
       },
+      signIt: step?.kind === 'SIGN_IT' ? (a.signIts.get(a.stepIndex) ?? SIGN_IT_START) : null,
       finished: step === null,
     };
   };
@@ -58,6 +65,13 @@ export function createLessonQuizService(catalog: CatalogQueryPort, random: () =>
   const current = () => {
     if (!active) throw new Error('NO_ACTIVE_LESSON');
     return active;
+  };
+  /** Updates the current "sign it" step's choices, unless it is already answered. */
+  const signIt = (change: Partial<NonNullable<LessonRun['signIt']>>) => {
+    const a = current();
+    if (a.steps[a.stepIndex]?.kind !== 'SIGN_IT') throw new Error('NOT_A_SIGN_IT');
+    if (!a.answers.has(a.stepIndex)) a.signIts.set(a.stepIndex, { ...(a.signIts.get(a.stepIndex) ?? SIGN_IT_START), ...change });
+    return snapshot(a);
   };
 
   return {
@@ -83,15 +97,31 @@ export function createLessonQuizService(catalog: CatalogQueryPort, random: () =>
         stepIndex: 0,
         answers: new Map(),
         matches: new Map(),
+        signIts: new Map(),
       };
       return snapshot(active);
     },
     answerStep(choiceId) {
       const a = current();
       const step = a.steps[a.stepIndex];
-      if (step?.kind !== 'PICK_MEANING' && step?.kind !== 'PICK_SIGN') throw new Error('NOT_A_CHOICE');
+      const cardPick = step?.kind === 'SIGN_IT' && a.signIts.get(a.stepIndex)?.cardPick;
+      if (step?.kind !== 'PICK_MEANING' && step?.kind !== 'PICK_SIGN' && !cardPick) throw new Error('NOT_A_CHOICE');
       if (!a.answers.has(a.stepIndex)) a.answers.set(a.stepIndex, { choiceId, correct: checkAnswer(step, choiceId) });
       return snapshot(a);
+    },
+    showReference() {
+      return signIt({ shownReference: true });
+    },
+    recordCameraMatch() {
+      const a = current();
+      const step = a.steps[a.stepIndex];
+      if (step?.kind !== 'SIGN_IT') throw new Error('NOT_A_SIGN_IT');
+      if (a.signIts.get(a.stepIndex)?.cardPick) throw new Error('CARD_PICK_CHOSEN');
+      if (!a.answers.has(a.stepIndex)) a.answers.set(a.stepIndex, { choiceId: step.signId, correct: true });
+      return snapshot(a);
+    },
+    useCardPick() {
+      return signIt({ cardPick: true });
     },
     matchPair(leftId, rightId) {
       const a = current();

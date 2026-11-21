@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import catalogJson from '../../content/fsl.json';
 import { createCatalogService } from '../catalog/catalogService';
 import { createLessonQuizService } from './lessonQuizService';
 
@@ -22,15 +23,15 @@ const module = (slug: string, n: number) => ({
   notes: [],
   signs: Array.from({ length: n }, (_, i) => sign(`${slug}-${i + 1}`)),
 });
-// SYNTHETIC_TEST_ONLY: four letters, each with its own picture, so lessons include exercises.
+// SYNTHETIC_TEST_ONLY: four camera-scorable letters, each with its own picture, so lessons include every exercise.
+// They borrow the shipped Letter A target pose only to be valid catalog entries; no camera runs here.
 const letter = (l: string) => ({
   ...sign(`letter-${l}`),
   category: 'ALPHABET',
   englishMeaning: `Letter ${l.toUpperCase()}`,
-  referenceMedia: [
-    { type: 'VIDEO', src: `/media/letter-${l}.webm`, description: 'Synthetic demo', captions: { src: '/media/demo.vtt', language: 'en' } },
-    { type: 'ILLUSTRATION', src: `/media/letter-${l}.jpg`, description: `Synthetic letter ${l}` },
-  ],
+  scoringMode: 'STATIC_POSE',
+  targetPose: (catalogJson.modules[0].signs[0] as { targetPose?: unknown }).targetPose,
+  referenceMedia: [{ type: 'ILLUSTRATION', src: `/media/letter-${l}.jpg`, description: `Synthetic letter ${l}` }],
 });
 const letters = { slug: 'letters', titleFilipino: 'Titik', titleEnglish: 'Letters', notes: [], signs: ['a', 'b', 'c', 'd'].map(letter) };
 const lessons = (random: () => number = () => 0.5) =>
@@ -111,19 +112,20 @@ describe('LessonQuizPort — exercises', () => {
     while (run.step && run.step.kind !== kind) run = solve(port, run);
     return run;
   };
-  /** Answers the current step correctly (or just continues past an introduction), then continues. */
+  /** Answers the current step correctly (a camera match for "sign it"; nothing for an introduction), then continues. */
   const solve = (port: Port, run: Run): Run => {
     const step = run.step!;
     if (step.kind === 'MATCH_PAIRS') for (const id of step.leftIds) port.matchPair(id, id);
+    else if (step.kind === 'SIGN_IT') port.recordCameraMatch();
     else if (step.kind !== 'INTRO') port.answerStep(step.signId);
     return port.continueLesson();
   };
   const askedId = (run: Run) => (run.step && 'signId' in run.step ? run.step.signId : '');
 
-  it('introduces four letters, then mixes nine exercises: four meanings, one match, four pictures', () => {
+  it('introduces four letters, mixes nine exercises, then ends with two "sign it" steps', () => {
     const port = lessons();
     const run = toKind(port, 'PICK_MEANING');
-    expect(run).toMatchObject({ stepIndex: 4, stepCount: 13, answer: null, score: { correct: 0, total: 9 } });
+    expect(run).toMatchObject({ stepIndex: 4, stepCount: 15, answer: null, score: { correct: 0, total: 11 }, signIt: null });
     expect(run.options.map((o) => o.id).sort()).toEqual(['letter-a', 'letter-b', 'letter-c', 'letter-d']);
     expect(run.sign?.id).toBe(askedId(run));
   });
@@ -138,7 +140,7 @@ describe('LessonQuizPort — exercises', () => {
     expect(port.answerStep(right)).toMatchObject({ answer: { choiceId: wrong, correct: false } }); // first answer stands
     const next = port.continueLesson();
     expect(next).toMatchObject({ stepIndex: 5, answer: null });
-    expect(port.answerStep(askedId(next))).toMatchObject({ answer: { correct: true }, score: { correct: 1, total: 9 } });
+    expect(port.answerStep(askedId(next))).toMatchObject({ answer: { correct: true }, score: { correct: 1, total: 11 } });
   });
 
   it('matches pairs one at a time; a wrong pair is retryable but costs the step its point', () => {
@@ -162,7 +164,48 @@ describe('LessonQuizPort — exercises', () => {
     const port = lessons();
     let run = port.startLesson('letters', 1)!;
     while (!run.finished) run = solve(port, run);
-    expect(run).toMatchObject({ finished: true, score: { correct: 9, total: 9 }, options: [], match: null });
+    expect(run).toMatchObject({
+      finished: true,
+      score: { correct: 11, total: 11, cardPicks: 0, shownReferences: 0 },
+      options: [],
+      match: null,
+    });
+  });
+
+  it('scores "sign it" by a camera match; Show me reveals the reference and is counted', () => {
+    const port = lessons();
+    const run = toKind(port, 'SIGN_IT');
+    expect(run).toMatchObject({ stepIndex: 13, signIt: { cardPick: false, shownReference: false }, answer: null });
+    expect(run.options.map((o) => o.id)).toContain(askedId(run)); // the card pick waits in reserve
+    expect(() => port.answerStep(askedId(run))).toThrow('NOT_A_CHOICE'); // no card pick without asking for it
+    expect(() => port.continueLesson()).toThrow('ANSWER_REQUIRED');
+    expect(port.showReference().signIt).toEqual({ cardPick: false, shownReference: true });
+    expect(port.recordCameraMatch()).toMatchObject({ answer: { choiceId: askedId(run), correct: true } });
+    const last = port.continueLesson();
+    port.recordCameraMatch();
+    expect(port.continueLesson()).toMatchObject({ finished: true, score: { correct: 11, total: 11, shownReferences: 1, cardPicks: 0 } });
+    expect(last.signIt).toEqual({ cardPick: false, shownReference: false }); // Show me is per step
+  });
+
+  it('swaps "sign it" to a scored picture card pick when there is no camera', () => {
+    const port = lessons();
+    const run = toKind(port, 'SIGN_IT');
+    const wrong = run.options.find((o) => o.id !== askedId(run))!.id;
+    expect(port.useCardPick().signIt).toEqual({ cardPick: true, shownReference: false });
+    expect(() => port.recordCameraMatch()).toThrow('CARD_PICK_CHOSEN');
+    expect(port.answerStep(wrong)).toMatchObject({ answer: { choiceId: wrong, correct: false } });
+    const second = port.continueLesson();
+    port.useCardPick();
+    port.answerStep(askedId(second));
+    expect(port.continueLesson()).toMatchObject({ finished: true, score: { correct: 10, total: 11, cardPicks: 2 } });
+  });
+
+  it('refuses "sign it" actions on other steps', () => {
+    const port = lessons();
+    port.startLesson('letters', 1);
+    expect(() => port.recordCameraMatch()).toThrow('NOT_A_SIGN_IT');
+    expect(() => port.showReference()).toThrow('NOT_A_SIGN_IT');
+    expect(() => port.useCardPick()).toThrow('NOT_A_SIGN_IT');
   });
 
   it('refuses a choice answer outside a choice step, and a pair outside a match step', () => {

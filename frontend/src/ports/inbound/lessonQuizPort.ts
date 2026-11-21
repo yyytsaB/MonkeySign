@@ -29,8 +29,13 @@ export interface LessonRun {
     mistakes: number;
     lastTry: { leftId: string; rightId: string; correct: boolean } | null;
   } | null;
-  /** Correct first answers so far, out of every exercise in the lesson (prototype content). */
-  score: { correct: number; total: number };
+  /**
+   * Correct first answers so far, out of every exercise in the lesson (prototype content), and how many
+   * "sign it" steps were answered by card pick instead of the camera, or after Show me.
+   */
+  score: { correct: number; total: number; cardPicks: number; shownReferences: number };
+  /** On a "sign it" step: whether it became a card pick, and whether Show me was used (null elsewhere). */
+  signIt: { cardPick: boolean; shownReference: boolean } | null;
   finished: boolean;
 }
 
@@ -42,6 +47,15 @@ export interface LessonQuizPort {
   startLesson(moduleSlug: string, lessonNumber: number): LessonRun | undefined;
   /** Answers the current multiple-choice step by sign id; only the first answer counts. Throws NOT_A_CHOICE elsewhere. */
   answerStep(choiceId: string): LessonRun;
+  /** "Sign it": reveal the hidden reference; the summary counts it. Throws NOT_A_SIGN_IT elsewhere. */
+  showReference(): LessonRun;
+  /**
+   * "Sign it": the camera matched the asked sign (the practice screen checks it with PracticeSessionPort), so the
+   * step is answered correctly. Throws NOT_A_SIGN_IT elsewhere, CARD_PICK_CHOSEN after useCardPick.
+   */
+  recordCameraMatch(): LessonRun;
+  /** "Sign it" without a camera: the step becomes a scored picture card pick (answerStep). Throws NOT_A_SIGN_IT elsewhere. */
+  useCardPick(): LessonRun;
   /** Tries one pair on a matching-pairs step (sign ids; a pair is right when they are equal). Throws NOT_A_MATCH elsewhere. */
   matchPair(leftId: string, rightId: string): LessonRun;
   /**
