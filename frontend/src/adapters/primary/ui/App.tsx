@@ -12,6 +12,7 @@ import { SignCard } from './SignReference';
 // Practice code loads only when a learner opens practice; the MediaPipe SDK only on Enable camera.
 const PracticeView = lazy(() => import('./PracticeView'));
 const LessonView = lazy(() => import('./LessonView'));
+const QuizView = lazy(() => import('./QuizView'));
 
 export interface AppProps {
   catalog: CatalogQueryPort;
@@ -41,6 +42,7 @@ export function App({ catalog, practice, lessonPractice, lessons, cameraVideo, d
   );
   const [practiceId, setPracticeId] = useState(() => (selectedSlug && initialPracticeId) || null);
   const [lessonNumber, setLessonNumber] = useState<number | null>(null);
+  const [quizOpen, setQuizOpen] = useState(false);
   const selected = modules.find((m) => m.slug === selectedSlug);
   const practiceSign = selected?.signs.find((s) => s.id === practiceId);
 
@@ -48,6 +50,9 @@ export function App({ catalog, practice, lessonPractice, lessons, cameraVideo, d
   const openButtons = useRef<Record<string, HTMLButtonElement | null>>({});
   const practiceButtons = useRef<Record<string, HTMLButtonElement | null>>({});
   const lessonButtons = useRef<Record<number, HTMLButtonElement | null>>({});
+  const quizButton = useRef<HTMLButtonElement | null>(null);
+  // The quiz was open: return focus to Start Module quiz (unless Review chose a sign's card).
+  const quizOpener = useRef(false);
   // A direct ?module= link has no clicked button, so return focus to that module's button.
   const returnFocusTo = useRef<string | null>(selectedSlug);
   // Sign whose Practice button opened the current practice; null for direct links.
@@ -70,6 +75,16 @@ export function App({ catalog, practice, lessonPractice, lessons, cameraVideo, d
     setLessonNumber(n);
   };
   const closeLesson = () => setLessonNumber(null);
+  const openQuiz = () => {
+    quizOpener.current = true;
+    setQuizOpen(true);
+  };
+  const closeQuiz = () => setQuizOpen(false);
+  /** Leaves the quiz for a missed sign's card: focus lands on its Practice button. */
+  const reviewSign = (signId: string) => {
+    practiceOpener.current = signId;
+    setQuizOpen(false);
+  };
   const toggleTheme = () => {
     const next: Theme = theme === 'high-contrast' ? 'standard' : 'high-contrast';
     setTheme(next);
@@ -96,8 +111,8 @@ export function App({ catalog, practice, lessonPractice, lessons, cameraVideo, d
 
   // Focus follows the view; Escape closes only the innermost open view.
   useEffect(() => {
-    if (practiceId || lessonNumber) {
-      const close = practiceId ? () => setPracticeId(null) : () => setLessonNumber(null);
+    if (practiceId || lessonNumber || quizOpen) {
+      const close = practiceId ? () => setPracticeId(null) : lessonNumber ? () => setLessonNumber(null) : () => setQuizOpen(false);
       const onKey = (event: KeyboardEvent) => event.key === 'Escape' && close();
       document.addEventListener('keydown', onKey);
       return () => document.removeEventListener('keydown', onKey);
@@ -105,15 +120,24 @@ export function App({ catalog, practice, lessonPractice, lessons, cameraVideo, d
     if (selectedSlug) {
       const opener = practiceOpener.current;
       const lesson = lessonOpener.current;
+      const fromQuiz = quizOpener.current;
       practiceOpener.current = null;
       lessonOpener.current = null;
-      (opener ? practiceButtons.current[opener] : lesson ? lessonButtons.current[lesson] : detailHeading.current)?.focus();
+      quizOpener.current = false;
+      const target = opener
+        ? practiceButtons.current[opener]
+        : lesson
+          ? lessonButtons.current[lesson]
+          : fromQuiz
+            ? quizButton.current
+            : detailHeading.current;
+      target?.focus();
       const onKey = (event: KeyboardEvent) => event.key === 'Escape' && setSelectedSlug(null);
       document.addEventListener('keydown', onKey);
       return () => document.removeEventListener('keydown', onKey);
     }
     if (returnFocusTo.current) openButtons.current[returnFocusTo.current]?.focus();
-  }, [selectedSlug, practiceId, lessonNumber]);
+  }, [selectedSlug, practiceId, lessonNumber, quizOpen]);
 
   let view;
   if (selected && practiceId) {
@@ -142,11 +166,20 @@ export function App({ catalog, practice, lessonPractice, lessons, cameraVideo, d
         />
       </Suspense>
     );
+  } else if (selected && quizOpen) {
+    view = (
+      <Suspense fallback={<p>Loading quiz…</p>}>
+        <QuizView lessons={lessons} module={selected} tone={tone} onBack={closeQuiz} onReview={reviewSign} />
+      </Suspense>
+    );
   } else if (selected) {
     view = (
       <ModuleDetail
         module={selected}
         lessons={lessons.listLessons(selected.slug)}
+        quizAvailable={lessons.isQuizAvailable(selected.slug)}
+        onStartQuiz={openQuiz}
+        quizButtonRef={quizButton}
         onStartLesson={openLesson}
         lessonButtonRef={(n, el) => void (lessonButtons.current[n] = el)}
         headingRef={detailHeading}
@@ -198,13 +231,16 @@ interface ModuleDetailProps {
   lessons: readonly LessonSummary[];
   onStartLesson: (lessonNumber: number) => void;
   lessonButtonRef: (lessonNumber: number, el: HTMLButtonElement | null) => void;
+  quizAvailable: boolean;
+  onStartQuiz: () => void;
+  quizButtonRef: React.RefObject<HTMLButtonElement | null>;
   headingRef: React.RefObject<HTMLHeadingElement | null>;
   onBack: () => void;
   onPractice: (signId: string) => void;
   practiceButtonRef: (signId: string, el: HTMLButtonElement | null) => void;
 }
 
-function ModuleDetail({ module, lessons, onStartLesson, lessonButtonRef, headingRef, onBack, onPractice, practiceButtonRef }: ModuleDetailProps) {
+function ModuleDetail({ module, lessons, onStartLesson, lessonButtonRef, quizAvailable, onStartQuiz, quizButtonRef, headingRef, onBack, onPractice, practiceButtonRef }: ModuleDetailProps) {
   return (
     <section aria-labelledby="module-heading">
       <h2 id="module-heading" ref={headingRef} tabIndex={-1}>
@@ -235,6 +271,13 @@ function ModuleDetail({ module, lessons, onStartLesson, lessonButtonRef, heading
           </li>
         ))}
       </ol>
+      <h3>Module quiz</h3>
+      <p>
+        <button type="button" ref={quizButtonRef} disabled={!quizAvailable} onClick={onStartQuiz}>
+          Start Module quiz
+        </button>{' '}
+        {!quizAvailable && <span>Locked — finish a lesson first</span>}
+      </p>
       <h3>All signs</h3>
       {module.signs.map((sign) => (
         <SignCard
