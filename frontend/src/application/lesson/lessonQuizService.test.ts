@@ -395,3 +395,64 @@ describe('LessonQuizPort — mascot', () => {
     expect(port.mascotLine({ kind: 'ENVIRONMENT', code: 'LOW_LIGHT' }, 'PINOY')).toBe('Pabuksan naman ng ilaw mo.');
   });
 });
+
+describe('LessonQuizPort — module quiz', () => {
+  type Port = ReturnType<typeof lessons>;
+  const finishLetters = (port: Port) => {
+    let run = port.startLesson('letters', 1)!;
+    while (!run.finished) {
+      const step = run.step!;
+      if (step.kind === 'MATCH_PAIRS') for (const id of step.leftIds) port.matchPair(id, id);
+      else if (step.kind === 'SIGN_IT') port.recordCameraMatch();
+      else if (step.kind !== 'INTRO' && 'signId' in step) port.answerStep(step.signId);
+      run = port.continueLesson();
+    }
+  };
+  const asked = (run: { question: { kind: string } | null }) => (run.question && 'signId' in run.question ? (run.question.signId as string) : '');
+
+  it('opens once a lesson of the module is done this session', () => {
+    const port = lessons();
+    expect(port.isQuizAvailable('letters')).toBe(false);
+    expect(port.startQuiz('letters')).toBeUndefined();
+    finishLetters(port);
+    expect(port.isQuizAvailable('letters')).toBe(true);
+    expect(port.isQuizAvailable('phrases')).toBe(false);
+    expect(port.isQuizAvailable('missing')).toBe(false);
+  });
+
+  it('asks each sign of the lessons done once, then shows the score and the missed signs', () => {
+    const port = lessons();
+    finishLetters(port);
+    let run = port.startQuiz('letters')!;
+    expect(run).toMatchObject({ moduleSlug: 'letters', index: 0, count: 4, answer: null, finished: false, result: null });
+    expect(run.sign?.id).toBe(asked(run));
+    expect(() => port.continueQuiz()).toThrow('ANSWER_REQUIRED');
+    const missed = asked(run);
+    const wrong = run.options.find((o) => o.id !== missed)!.id;
+    expect(port.answerQuiz(wrong).answer).toEqual({ choiceId: wrong, correct: false });
+    expect(port.answerQuiz(missed).answer?.correct).toBe(false); // the first answer stands
+    const seen = [missed];
+    for (run = port.continueQuiz(); !run.finished; run = port.continueQuiz()) {
+      seen.push(asked(run));
+      port.answerQuiz(asked(run));
+    }
+    expect([...seen].sort()).toEqual(['letter-a', 'letter-b', 'letter-c', 'letter-d']);
+    expect(run.result).toMatchObject({ correct: 3, total: 4, missed: [{ id: missed }] });
+    expect(() => port.answerQuiz(missed)).toThrow('NOT_A_QUESTION');
+  });
+
+  it('draws a new set on retry', () => {
+    let r = 0;
+    const port = lessons(() => ((r = (r + 0.37) % 1)));
+    finishLetters(port);
+    const order = () => {
+      const ids: string[] = [];
+      for (let run = port.startQuiz('letters')!; !run.finished; run = port.continueQuiz()) {
+        ids.push(`${run.question!.kind}:${asked(run)}`);
+        port.answerQuiz(asked(run));
+      }
+      return ids.join();
+    };
+    expect(order()).not.toEqual(order());
+  });
+});
