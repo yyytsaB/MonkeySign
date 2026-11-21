@@ -1,23 +1,31 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
   answer,
+  askedSign,
+  askedWord,
   cardPick,
   choicesOf,
   cont,
+  finishLesson,
   kindOf,
+  LABEL,
   leftOf,
   leftSign,
   LESSON_DONE,
   prompt,
   rightOf,
+  scenario,
   skipIntros,
   solve,
   start,
   status,
+  tileFor,
+  tilesOf,
   type Kind,
 } from './support/lessonSteps';
 
 const retryLabel = (page: Page) => page.getByText('Retry a mistake', { exact: true });
+const bonus = (page: Page) => page.getByRole('button', { name: 'Start Bonus round', exact: true });
 const back = (page: Page) => page.getByRole('button', { name: 'Back', exact: true });
 
 test.describe('lesson path (session-only unlocks)', () => {
@@ -152,22 +160,29 @@ test.describe('lesson path (session-only unlocks)', () => {
     await expect(cont(page)).toBeFocused();
   });
 
-  test('a three-sign lesson asks the two signer videos, then matches Filipino words to English', async ({ page }) => {
+  test('a three-sign lesson asks the two signer videos, matches Filipino words to English, and asks three scenarios', async ({ page }) => {
     await page.goto('/?module=everyday-greetings');
     await start(page, 1).click();
     await skipIntros(page, 3);
-    // Hello and Good morning have FSL-105 videos; Goodbye still shares the synthetic placeholder, so it is only matched.
-    for (let i = 0; i < 2; i++) {
-      await expect(page.getByText(`Step ${i + 4} of 6`, { exact: true })).toBeVisible();
-      await expect(page.locator('.exercise-media video')).toHaveCount(1);
-      await expect(choicesOf(page)).toHaveCount(3);
-      await solve(page);
+    // Hello and Good morning have FSL-105 videos; Goodbye still shares the synthetic placeholder, so it is not shown.
+    const kinds: Kind[] = [];
+    for (let step = 4; step <= 9; step++) {
+      await expect(page.getByText(`Step ${step} of 9`, { exact: true })).toBeVisible();
+      const kind = await kindOf(page);
+      if (kind === 'MEANING') {
+        await expect(page.locator('.exercise-media video')).toHaveCount(1);
+        await expect(choicesOf(page)).toHaveCount(3);
+      } else if (kind === 'MATCH') {
+        await expect(prompt(page)).toHaveText('Match each Filipino word to its English meaning');
+        await expect(leftOf(page)).toHaveCount(3);
+        await expect(leftOf(page).getByText('Paalam', { exact: true })).toHaveAttribute('lang', 'fil');
+      } else {
+        await expect(choicesOf(page)).toHaveCount(4);
+      }
+      kinds.push(await solve(page));
     }
-    await expect(prompt(page)).toHaveText('Match each Filipino word to its English meaning');
-    await expect(leftOf(page)).toHaveCount(3);
-    await expect(leftOf(page).getByText('Paalam', { exact: true })).toHaveAttribute('lang', 'fil');
-    await solve(page);
-    await expect(status(page)).toHaveText(LESSON_DONE(1, 3, 3));
+    expect([...kinds].sort()).toEqual(['MATCH', 'MEANING', 'MEANING', 'SITUATION', 'SITUATION', 'SITUATION']);
+    await expect(status(page)).toHaveText(LESSON_DONE(1, 6, 6));
   });
 
   test('"No camera?" turns sign it into a scored picture card pick', async ({ page }) => {
@@ -189,18 +204,17 @@ test.describe('lesson path (session-only unlocks)', () => {
     await page.goto('/?module=everyday-greetings');
     await start(page, 1).click();
     await skipIntros(page, 3);
-    const missed = await answer(page, false);
+    const missed = await answer(page, false); // the first exercise is a choice (a scenario)
     await cont(page).click();
-    await solve(page);
-    await solve(page); // the match
+    for (let i = 0; i < 5; i++) await solve(page);
     await expect(retryLabel(page)).toBeVisible();
-    await expect(page.getByText('Step 7 of 7', { exact: true })).toBeVisible();
+    await expect(page.getByText('Step 10 of 10', { exact: true })).toBeVisible();
     expect(await answer(page, false)).toBe(missed); // wrong again
     await cont(page).click();
-    await expect(page.getByText('Step 8 of 8', { exact: true })).toBeVisible();
+    await expect(page.getByText('Step 11 of 11', { exact: true })).toBeVisible();
     await expect(retryLabel(page)).toBeVisible();
     await solve(page);
-    await expect(status(page)).toHaveText(LESSON_DONE(1, 2, 3, '; 1 mistake fixed by retrying'));
+    await expect(status(page)).toHaveText(LESSON_DONE(1, 5, 6, '; 1 mistake fixed by retrying'));
   });
 
   test('Back shows the step before, as it was answered, without changing the lesson', async ({ page }) => {
@@ -209,20 +223,75 @@ test.describe('lesson path (session-only unlocks)', () => {
     await expect(back(page)).toHaveCount(0); // nothing before the first step
     await cont(page).click();
     await back(page).click();
-    await expect(page.getByText('Step 1 of 6', { exact: true })).toBeVisible();
+    await expect(page.getByText('Step 1 of 9', { exact: true })).toBeVisible();
     await expect(cont(page)).toBeFocused(); // Back is gone on the first step
     await skipIntros(page, 3);
 
     const correct = await answer(page, false);
     await cont(page).click();
-    await expect(page.getByText('Step 5 of 7', { exact: true })).toBeVisible();
+    await expect(page.getByText('Step 5 of 10', { exact: true })).toBeVisible();
     await back(page).click();
     await expect(back(page)).toBeFocused();
-    await expect(page.getByText('Step 4 of 7', { exact: true })).toBeVisible();
+    await expect(page.getByText('Step 4 of 10', { exact: true })).toBeVisible();
     await expect(status(page)).toHaveText(`Incorrect — the answer is ${correct}`);
     await expect(choicesOf(page).first()).toBeDisabled(); // answered steps stay answered
     await cont(page).click();
-    await expect(page.getByText('Step 5 of 7', { exact: true })).toBeVisible(); // no extra retry
+    await expect(page.getByText('Step 5 of 10', { exact: true })).toBeVisible(); // no extra retry
   });
 });
 
+
+test.describe('scenarios and the bonus spelling round', () => {
+  test('a greeting lesson asks a daily-life scenario with four choices from greetings and phrases', async ({ page }) => {
+    await page.goto('/?module=everyday-greetings');
+    await start(page, 1).click();
+    await skipIntros(page, 3);
+    while ((await kindOf(page)) !== 'SITUATION') await solve(page);
+    await expect(prompt(page)).toBeFocused();
+    await expect(scenario(page)).toHaveAttribute('lang', 'fil');
+    await expect(page.getByText('Draft scenario — the team will edit it', { exact: true })).toBeVisible();
+    await expect(choicesOf(page)).toHaveCount(4); // greetings alone has only three signs
+    const sign = await askedSign(page);
+    await answer(page, true);
+    await expect(status(page)).toHaveText('Correct');
+    expect(['Hello', 'Good morning', 'Goodbye']).toContain(sign.englishMeaning);
+  });
+
+  test('the A–M bonus round opens after Lesson 3 and fingerspells slang with picture tiles', async ({ page }) => {
+    test.setTimeout(180_000); // three full lessons first
+    await page.goto('/?module=alphabet-a-m');
+    await expect(page.getByText('Bonus · 5 slang words to spell', { exact: true })).toBeVisible();
+    await expect(bonus(page)).toBeDisabled();
+    await expect(page.getByText('Locked — finish Lesson 3 first', { exact: true })).toBeVisible();
+    for (const n of [1, 2, 3]) await finishLesson(page, n);
+    await expect(bonus(page)).toBeEnabled();
+
+    await bonus(page).click();
+    await expect(page.getByRole('heading', { level: 2, name: 'Bonus round — FSL Alphabet: A–M' })).toBeVisible();
+    await expect(prompt(page)).toBeFocused(); // no introductions: straight to the first word
+    await expect(page.getByText(/no sign of its own/)).toBeVisible();
+    await expect(page.getByText('Step 1 of 5', { exact: true })).toBeVisible();
+    const word = await askedWord(page);
+    expect(['KILIG', 'GIGIL', 'CHIKA', 'DEDMA', 'EME']).toContain(word);
+    for (const img of await tilesOf(page).locator('img').all()) await expect(img).toHaveAttribute('alt', /^Unreviewed reference photo of Letter [A-M] /);
+
+    // A wrong tile first, then the word letter by letter (by keyboard).
+    await tilesOf(page).filter({ hasNot: page.getByRole('img', { name: new RegExp(`of Letter ${word[0]}\b`) }) }).first().click();
+    await expect(status(page)).toHaveText('Not the next letter — try again');
+    for (const [i, letter] of [...word].entries()) {
+      await tileFor(page, letter).focus();
+      await page.keyboard.press('Enter');
+      if (i < word.length - 1) await expect(status(page)).toHaveText(`Spelled: ${word.slice(0, i + 1)}`);
+    }
+    await expect(status(page)).toHaveText(`${word} spelled — 1 wrong tile`);
+    await expect(cont(page)).toBeFocused();
+    await cont(page).click();
+    for (let i = 0; i < 5; i++) await solve(page); // four words, then the missed one again
+    await expect(status(page)).toHaveText(`Bonus round complete — 4 of 5 correct; 1 mistake fixed by retrying (${LABEL})`);
+  });
+
+  test('modules without a word list have no bonus round', async ({ page }) => {
+    await page.goto('/?module=common-phrases');
+    await expect(bonus(page)).toHaveCount(0);
+  });
+});

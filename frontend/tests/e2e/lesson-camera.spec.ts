@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { detected, stub, stubCamera } from './support/cameraStubs';
 import { injectLandmarks, type Frame } from './support/practiceFixtures';
-import { askedSign, cont, kindOf, LESSON_DONE, prompt, signs, skipIntros, solve, start, status } from './support/lessonSteps';
+import { askedSign, askedWord, cont, finishLesson, kindOf, LESSON_DONE, prompt, signs, skipIntros, solve, start, status } from './support/lessonSteps';
 
 const LESSON_URL = '/?module=alphabet-a-m';
 const tryIt = (page: Page) => page.getByRole('button', { name: 'Try it', exact: true });
@@ -94,5 +94,23 @@ test.describe('camera in lessons', () => {
     await expect(cameraStatus(page)).toHaveText('Self-check — self-reported, not scored');
     await expect(enable(page)).toHaveCount(0);
     expect((await stub(page)).gumCalls).toHaveLength(0);
+  });
+
+  test('the bonus round can be spelled letter by letter with the camera', async ({ page }) => {
+    test.setTimeout(180_000); // three full lessons first
+    await injectLandmarks(page, []); // frames are pushed once each letter is asked
+    await page.goto(LESSON_URL);
+    for (const n of [1, 2, 3]) await finishLesson(page, n);
+    await page.getByRole('button', { name: 'Start Bonus round', exact: true }).click();
+    const word = await askedWord(page);
+    await page.getByRole('button', { name: 'Spell with the camera', exact: true }).click();
+    await enable(page).click();
+    for (const [i, letter] of [...word].entries()) {
+      await holdLive(page, targetOf(`Letter ${letter}`));
+      await expect(status(page)).toHaveText(i < word.length - 1 ? `Spelled: ${word.slice(0, i + 1)}` : `Correct — ${word} spelled`);
+    }
+    await cont(page).click();
+    await expect(enable(page)).toHaveCount(0); // the camera carries on to the next word
+    await expect(page.getByRole('button', { name: 'Spell with the camera', exact: true })).toHaveCount(0);
   });
 });

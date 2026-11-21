@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 
 export interface Sign {
+  id: string;
+  fslGloss: string;
   englishMeaning: string;
   filipinoMeaning: string;
   referenceMedia: { type: string; src: string }[];
@@ -10,28 +12,41 @@ export interface Sign {
 export const signs: Sign[] = JSON.parse(readFileSync(new URL('../../../src/content/fsl.json', import.meta.url), 'utf8')).modules.flatMap(
   (m: { signs: Sign[] }) => m.signs,
 );
+/** Draft scenarios (Pinoy line -> sign id), read the way the learner sees them. */
+export const scenarios: { signId: string; pinoy: string }[] = JSON.parse(
+  readFileSync(new URL('../../../src/content/prompts.json', import.meta.url), 'utf8'),
+).situations;
 export const pictureOf = (sign: Sign) => sign.referenceMedia.find((m) => m.type === 'ILLUSTRATION')?.src;
 
 export const start = (page: Page, n: number) => page.getByRole('button', { name: `Start Lesson ${n}`, exact: true });
 export const cont = (page: Page) => page.getByRole('button', { name: 'Continue', exact: true });
 export const prompt = (page: Page) => page.locator('#exercise-prompt');
 export const status = (page: Page) => page.getByRole('status');
-export const choicesOf = (page: Page) => page.getByRole('group', { name: /^(What does this sign mean\?|Which picture shows)/ }).getByRole('button');
+export const choicesOf = (page: Page) =>
+  page.getByRole('group', { name: /^(What does this sign mean\?|Which picture shows|What would you sign\?)/ }).getByRole('button');
+export const tilesOf = (page: Page) => page.getByRole('group', { name: 'Letter tiles' }).getByRole('button');
+export const scenario = (page: Page) => page.locator('.scenario');
 export const leftOf = (page: Page) => page.getByRole('group', { name: /^(Signs|Filipino words)$/ }).getByRole('button');
 export const rightOf = (page: Page) => page.getByRole('group', { name: 'English meanings' }).getByRole('button');
 export const LABEL = 'prototype references, pending FSL educator review';
 export const LESSON_DONE = (n: number, correct: number, total: number, notes = '') =>
   `Lesson ${n} complete — ${correct} of ${total} correct${notes} (${LABEL})`;
 
-export type Kind = 'MEANING' | 'PICTURE' | 'MATCH' | 'SIGN';
+export type Kind = 'MEANING' | 'PICTURE' | 'MATCH' | 'SIGN' | 'SITUATION' | 'SPELL';
 export async function kindOf(page: Page): Promise<Kind> {
   const text = (await prompt(page).textContent()) ?? '';
   if (text.startsWith('Sign ')) return 'SIGN';
+  if (text.startsWith('What would you sign')) return 'SITUATION';
+  if (text.startsWith('Fingerspell')) return 'SPELL';
   return text.startsWith('Match') ? 'MATCH' : text.startsWith('Which picture') ? 'PICTURE' : 'MEANING';
 }
 
 /** The sign a choice exercise asks about, read from what the learner sees. */
 export async function askedSign(page: Page): Promise<Sign> {
+  if ((await scenario(page).count()) > 0) {
+    const line = await scenario(page).textContent();
+    return signs.find((s) => s.id === scenarios.find((p) => p.pinoy === line)?.signId)!;
+  }
   const meaning = /“(.+)”/.exec((await prompt(page).textContent()) ?? '')?.[1];
   if (meaning) return signs.find((s) => s.englishMeaning === meaning)!; // picture choice
   const src = await page.locator('.exercise-media img, .exercise-media video').getAttribute('src');
@@ -77,10 +92,17 @@ export async function matchAll(page: Page) {
 
 export const cardPick = (page: Page) => page.getByRole('button', { name: 'No camera? Pick the picture instead', exact: true });
 
+/** The word a spelling step asks for. */
+export const askedWord = async (page: Page) => /“(.+)”/.exec((await prompt(page).textContent()) ?? '')![1];
+/** The tile showing this letter's reference photo. */
+export const tileFor = (page: Page, letter: string) =>
+  tilesOf(page).filter({ has: page.getByRole('img', { name: new RegExp(`of Letter ${letter}\\b`) }) });
+
 /** Solves the current exercise (right, or wrong) and continues; "sign it" by its card pick. Returns its kind. */
 export async function solve(page: Page, right = true): Promise<Kind> {
   const kind = await kindOf(page);
   if (kind === 'MATCH') await matchAll(page);
+  else if (kind === 'SPELL') for (const letter of await askedWord(page)) await tileFor(page, letter).click();
   else {
     if (kind === 'SIGN') await cardPick(page).click();
     await answer(page, right);
@@ -91,4 +113,14 @@ export async function solve(page: Page, right = true): Promise<Kind> {
 
 export async function skipIntros(page: Page, count: number) {
   for (let i = 0; i < count; i++) await cont(page).click();
+}
+
+/** Runs lesson `n` of the open module to its summary, answering everything right. */
+export async function finishLesson(page: Page, n: number) {
+  await start(page, n).click();
+  while (!/ complete — /.test((await status(page).textContent()) ?? '')) {
+    if ((await prompt(page).count()) === 0) await cont(page).click(); // an introduction
+    else await solve(page);
+  }
+  await page.getByRole('button', { name: 'Back to lessons', exact: true }).click();
 }
