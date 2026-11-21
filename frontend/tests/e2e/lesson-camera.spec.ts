@@ -145,4 +145,18 @@ test.describe('camera in lessons', () => {
     await expect(cameraStatus(page)).toHaveText('Move to a brighter area.'); // the written tip stays
     await expect(page.locator('.lesson-camera .mascot-line')).toHaveText('Mascot: Pabuksan naman ng ilaw mo.');
   });
+
+  test('the mascot only says the handshape does not match after a few seconds of trying', async ({ page }) => {
+    await injectLandmarks(page, []);
+    await page.goto(LESSON_URL);
+    await start(page, 1).click();
+    await skipIntros(page, 5);
+    while ((await kindOf(page)) !== 'SIGN') await solve(page);
+    await enable(page).click();
+    await holdLive(page, targetOf('Letter L'), 3); // a clear hand, but not a letter of this lesson
+    await page.waitForFunction(() => (window as unknown as { __HANDSON_TEST_LANDMARKS__: unknown[] }).__HANDSON_TEST_LANDMARKS__.length === 0);
+    const mascot = page.locator('.lesson-camera .mascot-line');
+    await expect(mascot).toBeEmpty(); // still forming the sign: no teasing yet
+    await expect(mascot).toHaveText("Mascot: Mali, FSL ba 'yan o gang gang ka lang?", { timeout: 5000 }); // after 3s
+  });
 });
