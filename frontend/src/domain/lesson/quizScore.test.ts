@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { LessonStep } from './lessonSteps';
 import { scoreQuiz } from './quizScore';
 
-const q = (signId: string): LessonStep => ({ kind: 'PICK_ENGLISH', signId, optionIds: [signId, 'x', 'y', 'z'] });
+const q = (signId: string): LessonStep => ({ kind: 'PICK_MEANING', signId, optionIds: [signId, 'x', 'y', 'z'] });
 
 describe('scoreQuiz', () => {
   it('counts correct answers and lists missed signs in question order', () => {

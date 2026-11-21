@@ -3,10 +3,9 @@ import type { SituationalPrompt } from './lessonContent';
 
 /**
  * Exercises answered by sign id: see the sign and pick its meaning; read the meaning and pick its picture;
- * sign it to the camera from memory (SIGN_IT), whose options are the picture card pick used without a camera;
- * or read a Filipino word and pick its English meaning (PICK_ENGLISH, quizzes only).
+ * or sign it to the camera from memory (SIGN_IT), whose options are the picture card pick used without a camera.
  */
-export type ExerciseKind = 'PICK_MEANING' | 'PICK_SIGN' | 'SIGN_IT' | 'PICK_ENGLISH';
+export type ExerciseKind = 'PICK_MEANING' | 'PICK_SIGN' | 'SIGN_IT';
 
 /**
  * One screen of a lesson: a new sign's introduction; a choice between sign ids (one of them `signId`); or
@@ -180,8 +179,7 @@ export function buildQuizQuestions(
           prompt && 'SITUATION',
           withPictures && pictured.has(sign.id) && 'PICK_SIGN',
           meaningSubjects.has(sign.id) && 'PICK_MEANING',
-          'PICK_ENGLISH',
-        ].filter((k): k is 'SITUATION' | 'PICK_SIGN' | 'PICK_MEANING' | 'PICK_ENGLISH' => Boolean(k)),
+        ].filter((k): k is 'SITUATION' | 'PICK_SIGN' | 'PICK_MEANING' => Boolean(k)),
         random,
       );
       const kind = allowed.reduce((best, k) => ((used.get(k) ?? 0) < (used.get(best) ?? 0) ? k : best));

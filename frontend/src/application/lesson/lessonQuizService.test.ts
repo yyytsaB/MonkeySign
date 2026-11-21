@@ -443,7 +443,7 @@ describe('LessonQuizPort — module quiz', () => {
 
   it('draws a new set on retry', () => {
     let r = 0;
-    const port = lessons(() => ((r = (r + 0.37) % 1)));
+    const port = lessons(() => ((r = (r + 0.29) % 1))); // a plain cycle; only needs to differ between draws
     finishLetters(port);
     const order = () => {
       const ids: string[] = [];

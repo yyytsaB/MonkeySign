@@ -26,8 +26,7 @@ export interface ChoiceExerciseProps {
  */
 export function ChoiceExercise({ step, sign, options, answer, situation, tone, promptRef, onAnswer }: ChoiceExerciseProps) {
   const pickSign = step?.kind === 'PICK_SIGN' || step?.kind === 'SIGN_IT'; // SIGN_IT here: its card pick
-  const pickEnglish = step?.kind === 'PICK_ENGLISH';
-  const shown = situation || pickEnglish ? undefined : sign.referenceMedia[0];
+  const shown = situation ? undefined : sign.referenceMedia[0];
   const mark = (option: FslSignItem) =>
     !answer ? '' : option.id === sign.id ? ' (correct answer)' : option.id === answer.choiceId ? ' (your answer)' : '';
   return (
@@ -35,10 +34,6 @@ export function ChoiceExercise({ step, sign, options, answer, situation, tone, p
       <h3 id="exercise-prompt" ref={promptRef} tabIndex={-1}>
         {pickSign ? (
           `Which picture shows “${sign.englishMeaning}”?`
-        ) : pickEnglish ? (
-          <>
-            What does “<span lang="fil">{sign.filipinoMeaning}</span>” mean?
-          </>
         ) : situation ? (
           'What would you sign?'
         ) : (
