@@ -65,7 +65,7 @@ test.describe('hosted visibility: isolation from development tools', () => {
     expect(uploads).toEqual([]);
   });
 
-  test('never renders the recorder, file capture or alphabet run, even with their queries', async ({ page }, testInfo) => {
+  test('never renders the recorder or file capture, even with their query', async ({ page }, testInfo) => {
     productionOnly(testInfo);
     await page.goto(`${PRACTICE_A}&devRecord=1`);
     await expect(page.getByRole('heading', { name: 'Learn Filipino Sign Language' })).toBeVisible();
@@ -73,10 +73,26 @@ test.describe('hosted visibility: isolation from development tools', () => {
       await expect(page.getByText(text)).toHaveCount(0);
     }
     await expect(page.getByRole('button', { name: /download/i })).toHaveCount(0);
+  });
 
+  test('the alphabet run is hosted for team testing: notice first, test hook ignored, real camera required', async ({ page }, testInfo) => {
+    productionOnly(testInfo);
+    const { uploads, effects } = await watch(page);
     await page.goto('/?alphabetRun=1');
-    await expect(page.getByRole('heading', { name: 'Learn Filipino Sign Language' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Alphabet run' })).toHaveCount(0);
+    await expect(page.getByRole('heading', { level: 1, name: 'Alphabet run' })).toBeVisible();
+    if (reviewedOnly(testInfo)) {
+      // Every letter is still a prototype: nothing to run in a reviewed-only build.
+      await expect(page.getByText('No camera-scored alphabet letters are available.', { exact: true })).toBeVisible();
+      return;
+    }
+    await expect(page.getByRole('heading', { name: 'Minor & Guardian Privacy Notice' })).toBeVisible();
+    await expect(page.getByText('Prototype reference — pending FSL educator review', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Enable camera', exact: true }).click();
+    await expect(page.getByRole('status')).toHaveText('The camera could not start. Allow camera access, then select Try camera again.');
+    await expect(page.getByRole('button', { name: 'Try camera again', exact: true })).toBeVisible();
+    await expect(page.getByText('Signed so far: none', { exact: true })).toBeVisible();
+    expect(await effects()).toEqual({ camera: 1, storage: [] });
+    expect(uploads).toEqual([]);
   });
 
   test('a camera-free self-check writes and uploads nothing', async ({ page }, testInfo) => {
