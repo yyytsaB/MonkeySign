@@ -387,3 +387,11 @@ describe('LessonQuizPort — bonus spelling round', () => {
     expect(lessons().listLessons('phrases').some((l) => l.bonus)).toBe(false);
   });
 });
+
+describe('LessonQuizPort — mascot', () => {
+  it('gives the mascot line for an event in either tone', () => {
+    const port = lessons();
+    expect(port.mascotLine({ kind: 'CORRECT' }, 'CLASSROOM')).toBe('Correct.');
+    expect(port.mascotLine({ kind: 'ENVIRONMENT', code: 'LOW_LIGHT' }, 'PINOY')).toBe('Pabuksan naman ng ilaw mo.');
+  });
+});
