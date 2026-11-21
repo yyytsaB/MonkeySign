@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import type { LessonModule } from '../../../domain/content/catalog.types';
 import type { CatalogQueryPort } from '../../../ports/inbound/catalogQueryPort';
+import type { LessonQuizPort, LessonSummary } from '../../../ports/inbound/lessonQuizPort';
 import type { PracticeSessionPort } from '../../../ports/inbound/practiceSessionPort';
 import type { Theme, ThemeStoragePort } from '../../../ports/outbound/themeStoragePort';
 import type { DevRecorder } from './PoseRecorder';
@@ -8,10 +9,12 @@ import { SignCard } from './SignReference';
 
 // Practice code loads only when a learner opens practice; the MediaPipe SDK only on Enable camera.
 const PracticeView = lazy(() => import('./PracticeView'));
+const LessonView = lazy(() => import('./LessonView'));
 
 export interface AppProps {
   catalog: CatalogQueryPort;
   practice: PracticeSessionPort;
+  lessons: LessonQuizPort;
   /** Filled by the practice view with its live camera <video> for the camera adapter. */
   cameraVideo: RefObject<HTMLVideoElement | null>;
   /** DEV + ?devRecord=1 only. */
@@ -23,23 +26,27 @@ export interface AppProps {
 
 const NO_REVIEWED = 'Reviewed teaching references are not available yet';
 
-export function App({ catalog, practice, cameraVideo, devRecorder, themeStorage, initialModuleSlug, initialPracticeId }: AppProps) {
+export function App({ catalog, practice, lessons, cameraVideo, devRecorder, themeStorage, initialModuleSlug, initialPracticeId }: AppProps) {
   const [theme, setTheme] = useState<Theme>(() => themeStorage.readTheme());
   const modules = useMemo(() => catalog.loadFslCatalog().modules, [catalog]);
   const [selectedSlug, setSelectedSlug] = useState(() =>
     initialModuleSlug && catalog.getModuleBySlug(initialModuleSlug) ? initialModuleSlug : null,
   );
   const [practiceId, setPracticeId] = useState(() => (selectedSlug && initialPracticeId) || null);
+  const [lessonNumber, setLessonNumber] = useState<number | null>(null);
   const selected = modules.find((m) => m.slug === selectedSlug);
   const practiceSign = selected?.signs.find((s) => s.id === practiceId);
 
   const detailHeading = useRef<HTMLHeadingElement>(null);
   const openButtons = useRef<Record<string, HTMLButtonElement | null>>({});
   const practiceButtons = useRef<Record<string, HTMLButtonElement | null>>({});
+  const lessonButtons = useRef<Record<number, HTMLButtonElement | null>>({});
   // A direct ?module= link has no clicked button, so return focus to that module's button.
   const returnFocusTo = useRef<string | null>(selectedSlug);
   // Sign whose Practice button opened the current practice; null for direct links.
   const practiceOpener = useRef<string | null>(null);
+  // Lesson whose Start button opened the current lesson.
+  const lessonOpener = useRef<number | null>(null);
 
   const openModule = (slug: string) => {
     returnFocusTo.current = slug;
@@ -51,6 +58,11 @@ export function App({ catalog, practice, cameraVideo, devRecorder, themeStorage,
     setPracticeId(signId);
   };
   const closePractice = () => setPracticeId(null);
+  const openLesson = (n: number) => {
+    lessonOpener.current = n;
+    setLessonNumber(n);
+  };
+  const closeLesson = () => setLessonNumber(null);
   const toggleTheme = () => {
     const next: Theme = theme === 'high-contrast' ? 'standard' : 'high-contrast';
     setTheme(next);
@@ -72,21 +84,24 @@ export function App({ catalog, practice, cameraVideo, devRecorder, themeStorage,
 
   // Focus follows the view; Escape closes only the innermost open view.
   useEffect(() => {
-    if (practiceId) {
-      const onKey = (event: KeyboardEvent) => event.key === 'Escape' && setPracticeId(null);
+    if (practiceId || lessonNumber) {
+      const close = practiceId ? () => setPracticeId(null) : () => setLessonNumber(null);
+      const onKey = (event: KeyboardEvent) => event.key === 'Escape' && close();
       document.addEventListener('keydown', onKey);
       return () => document.removeEventListener('keydown', onKey);
     }
     if (selectedSlug) {
       const opener = practiceOpener.current;
+      const lesson = lessonOpener.current;
       practiceOpener.current = null;
-      (opener ? practiceButtons.current[opener] : detailHeading.current)?.focus();
+      lessonOpener.current = null;
+      (opener ? practiceButtons.current[opener] : lesson ? lessonButtons.current[lesson] : detailHeading.current)?.focus();
       const onKey = (event: KeyboardEvent) => event.key === 'Escape' && setSelectedSlug(null);
       document.addEventListener('keydown', onKey);
       return () => document.removeEventListener('keydown', onKey);
     }
     if (returnFocusTo.current) openButtons.current[returnFocusTo.current]?.focus();
-  }, [selectedSlug, practiceId]);
+  }, [selectedSlug, practiceId, lessonNumber]);
 
   let view;
   if (selected && practiceId) {
@@ -101,10 +116,19 @@ export function App({ catalog, practice, cameraVideo, devRecorder, themeStorage,
         />
       </Suspense>
     );
+  } else if (selected && lessonNumber) {
+    view = (
+      <Suspense fallback={<p>Loading lesson…</p>}>
+        <LessonView lessons={lessons} module={selected} lessonNumber={lessonNumber} onBack={closeLesson} />
+      </Suspense>
+    );
   } else if (selected) {
     view = (
       <ModuleDetail
         module={selected}
+        lessons={lessons.listLessons(selected.slug)}
+        onStartLesson={openLesson}
+        lessonButtonRef={(n, el) => void (lessonButtons.current[n] = el)}
         headingRef={detailHeading}
         onBack={backToModules}
         onPractice={openPractice}
@@ -142,13 +166,16 @@ export function App({ catalog, practice, cameraVideo, devRecorder, themeStorage,
 
 interface ModuleDetailProps {
   module: LessonModule;
+  lessons: readonly LessonSummary[];
+  onStartLesson: (lessonNumber: number) => void;
+  lessonButtonRef: (lessonNumber: number, el: HTMLButtonElement | null) => void;
   headingRef: React.RefObject<HTMLHeadingElement | null>;
   onBack: () => void;
   onPractice: (signId: string) => void;
   practiceButtonRef: (signId: string, el: HTMLButtonElement | null) => void;
 }
 
-function ModuleDetail({ module, headingRef, onBack, onPractice, practiceButtonRef }: ModuleDetailProps) {
+function ModuleDetail({ module, lessons, onStartLesson, lessonButtonRef, headingRef, onBack, onPractice, practiceButtonRef }: ModuleDetailProps) {
   return (
     <section aria-labelledby="module-heading">
       <h2 id="module-heading" ref={headingRef} tabIndex={-1}>
@@ -161,6 +188,27 @@ function ModuleDetail({ module, headingRef, onBack, onPractice, practiceButtonRe
       <button type="button" onClick={onBack}>
         Back to modules
       </button>
+      <h3>Lessons</h3>
+      <ol>
+        {lessons.map((l) => (
+          <li key={l.number}>
+            <span>
+              Lesson {l.number} · {l.signCount} signs
+            </span>{' '}
+            <button
+              type="button"
+              ref={(el) => lessonButtonRef(l.number, el)}
+              disabled={!l.available}
+              onClick={() => onStartLesson(l.number)}
+            >
+              Start Lesson {l.number}
+            </button>{' '}
+            {l.completed && <span>Done</span>}
+            {!l.available && <span>Locked — finish Lesson {l.number - 1} first</span>}
+          </li>
+        ))}
+      </ol>
+      <h3>All signs</h3>
       {module.signs.map((sign) => (
         <SignCard
           key={sign.id}

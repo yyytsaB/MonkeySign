@@ -2,6 +2,7 @@
 import { lazy, StrictMode, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createCatalogService } from './application/catalog/catalogService';
+import { createLessonQuizService } from './application/lesson/lessonQuizService';
 import { createPracticeSessionService } from './application/practice/practiceSessionService';
 import { App } from './adapters/primary/ui/App';
 import { createFixtureHandTracker } from './adapters/secondary/mediapipe/fixtureHandTrackerAdapter';
@@ -30,6 +31,7 @@ const createTracker = () => {
   return createMediaPipeHandTracker(cameraVideo.current);
 };
 const practice = createPracticeSessionService(catalog, createTracker);
+const lessons = createLessonQuizService(catalog);
 const params = new URLSearchParams(window.location.search);
 const initialModuleSlug = params.get('module') ?? undefined;
 const initialPracticeId = params.get('practice') ?? undefined;
@@ -62,6 +64,7 @@ if (root) {
         <App
           catalog={catalog}
           practice={practice}
+          lessons={lessons}
           cameraVideo={cameraVideo}
           devRecorder={devRecorder}
           themeStorage={createLocalStorageThemeAdapter()}
