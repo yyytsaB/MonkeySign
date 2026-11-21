@@ -2,7 +2,7 @@ import type { HandednessMode, RawLandmarkFrame } from '../../domain/content/cata
 import type { GhostHandState } from '../../domain/pose/poseHoldMachine';
 import type { EnvironmentStatus } from '../../domain/pose/environmentCheck';
 import type { MotionPhase } from '../../domain/pose/motionScorer';
-import type { TrackerStartFailure } from '../outbound/handTrackerPort';
+import type { TrackerStartFailure } from '../../domain/practice/trackerStartFailure';
 
 export type ActiveVerificationMode = 'MOTION' | 'STATIC_FALLBACK' | 'SELF_CHECK';
 export type FallbackReason = 'NONE' | 'UNCALIBRATED_MOTION' | 'THREE_STRIKES' | 'SLOW_DEVICE' | 'MANUAL_TOGGLE';

@@ -13,7 +13,7 @@ export interface PracticeObservation {
   luminance: FrameLuminance;
 }
 
-export type TrackerStartFailure = 'PERMISSION_DENIED' | 'NO_CAMERA' | 'UNSUPPORTED' | 'PLAYBACK_FAILED' | 'MODEL_FAILED';
+export type { TrackerStartFailure } from '../../domain/practice/trackerStartFailure';
 
 /** Driven port: a source of hand observations (MediaPipe camera or test fixture). */
 export interface HandTrackerPort {
