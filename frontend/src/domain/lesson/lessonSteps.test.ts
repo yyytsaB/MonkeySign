@@ -20,9 +20,14 @@ const lessonSigns = (slug: string, n: number) => {
   const ids = buildLessonPath(module.signs.map((s) => s.id))[n - 1].signIds;
   return { lesson: module.signs.filter((s) => ids.includes(s.id)), pool: module.signs };
 };
-type Choice = Exclude<LessonStep, { kind: 'INTRO' }>;
-const choices = (steps: LessonStep[]) => steps.filter((s): s is Choice => s.kind !== 'INTRO');
-const kindsOf = (steps: LessonStep[], kind: LessonStep['kind']) => steps.filter((s) => s.kind === kind).map((s) => s.signId);
+type Choice = Extract<LessonStep, { optionIds: readonly string[] }>;
+type Match = Extract<LessonStep, { kind: 'MATCH_PAIRS' }>;
+const choices = (steps: LessonStep[]) => steps.filter((s): s is Choice => s.kind === 'PICK_MEANING' || s.kind === 'PICK_SIGN');
+const matches = (steps: LessonStep[]) => steps.filter((s): s is Match => s.kind === 'MATCH_PAIRS');
+const kindsOf = (steps: LessonStep[], kind: Choice['kind'] | 'INTRO') =>
+  steps.flatMap((s) => (s.kind === kind && 'signId' in s ? [s.signId] : []));
+/** Sign ids a step is about (all of a match's pairs). */
+const signsIn = (step: LessonStep) => ('signId' in step ? [step.signId] : step.leftIds);
 const pictureOf = (sign: FslSignItem) => sign.referenceMedia.find((m) => m.type === 'ILLUSTRATION')?.src;
 
 describe('buildLessonSteps', () => {
@@ -44,8 +49,23 @@ describe('buildLessonSteps', () => {
     const ids = lesson.map((s) => s.id);
     expect([...kindsOf(steps, 'PICK_MEANING')].sort()).toEqual(ids);
     expect([...kindsOf(steps, 'PICK_SIGN')].sort()).toEqual(ids);
-    const lastMeaning = steps.map((s) => s.kind).lastIndexOf('PICK_MEANING');
-    expect(steps.findIndex((s) => s.kind === 'PICK_SIGN')).toBeGreaterThan(lastMeaning); // recognition before recall
+  });
+
+  it('adds one match-the-pairs step: pictures to meanings for letters, Filipino to English otherwise', () => {
+    const letters = lessonSigns('alphabet-a-m', 1);
+    const [pictures] = matches(buildLessonSteps(letters.lesson, letters.pool, seeded(2)));
+    expect(pictures.withPictures).toBe(true);
+    expect(pictures.leftIds).toHaveLength(4); // at most four pairs from the five letters
+    expect([...pictures.rightIds].sort()).toEqual([...pictures.leftIds].sort());
+    expect(pictures.leftIds.every((id) => letters.lesson.some((s) => s.id === id))).toBe(true);
+
+    const phrases = lessonSigns('common-phrases', 1);
+    const [words] = matches(buildLessonSteps(phrases.lesson, phrases.pool, seeded(2)));
+    expect(words.withPictures).toBe(false);
+    expect([...words.leftIds].sort()).toEqual(['no', 'sorry', 'thank-you', 'yes']); // text needs no media of its own
+
+    const greetings = lessonSigns('everyday-greetings', 1);
+    expect(matches(buildLessonSteps(greetings.lesson, greetings.pool, seeded(2)))[0].leftIds).toHaveLength(3);
   });
 
   it('skips picture choices without four distinct pictures, and questions about shared placeholder media', () => {
@@ -80,11 +100,25 @@ describe('buildLessonSteps', () => {
   const cases = catalog.modules.flatMap((m) =>
     buildLessonPath(m.signs.map((s) => s.id)).map((l) => [m.slug, l.number] as const),
   );
-  it.each(cases)('builds sound choice steps for %s lesson %i', (slug, n) => {
+  const everySign = catalog.modules.flatMap((m) => m.signs);
+  const shared = new Set(['goodbye', 'sorry', 'help', 'please']); // the synthetic placeholder video
+  it.each(cases)('builds sound, well-mixed steps for %s lesson %i', (slug, n) => {
     const { lesson, pool } = lessonSigns(slug, n);
     const byId = new Map(pool.map((s) => [s.id, s]));
     for (const seed of [1, 2, 3, 42, 1234]) {
-      for (const step of choices(buildLessonSteps(lesson, pool, seeded(seed)))) {
+      const steps = buildLessonSteps(lesson, pool, seeded(seed), everySign);
+      const exercises = steps.filter((s) => s.kind !== 'INTRO');
+      // No exercise type three times in a row.
+      exercises.forEach((s, i) => i >= 2 && expect([exercises[i - 2].kind, exercises[i - 1].kind, s.kind]).not.toEqual([s.kind, s.kind, s.kind]));
+      for (const sign of lesson) {
+        const at = (kind: LessonStep['kind']) => steps.findIndex((s) => s.kind === kind && signsIn(s).includes(sign.id));
+        // Recognition before recall, with at least one other step in between.
+        if (at('PICK_SIGN') >= 0) expect(at('PICK_SIGN') - at('PICK_MEANING')).toBeGreaterThan(1);
+        // Every sign in two exercise types; placeholder-media signs can only be matched by their words.
+        const types = new Set(exercises.filter((s) => signsIn(s).includes(sign.id)).map((s) => s.kind));
+        expect(types.size).toBeGreaterThanOrEqual(shared.has(sign.id) ? 1 : 2);
+      }
+      for (const step of choices(steps)) {
         expect(step.optionIds).toHaveLength(Math.min(4, pool.length));
         expect(new Set(step.optionIds).size).toBe(step.optionIds.length);
         expect(step.optionIds.filter((id) => checkAnswer(step, id))).toEqual([step.signId]);
