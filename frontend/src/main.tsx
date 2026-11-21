@@ -32,6 +32,9 @@ const createTracker = () => {
   return createMediaPipeHandTracker(cameraVideo.current);
 };
 const practice = createPracticeSessionService(catalog, createTracker);
+// Lessons check signs with a 1.2s hold: at the Practice view's 400ms, a hand still forming the sign (or passing
+// through a look-alike letter between letters) was accepted too early (user play-test, Nov 21, 2026).
+const lessonPractice = createPracticeSessionService(catalog, createTracker, { holdDurationMs: 1200 });
 const lessons = createLessonQuizService(catalog, Math.random, createJsonLessonContentRepository());
 const params = new URLSearchParams(window.location.search);
 const initialModuleSlug = params.get('module') ?? undefined;
@@ -68,6 +71,7 @@ if (root) {
         <App
           catalog={catalog}
           practice={practice}
+          lessonPractice={lessonPractice}
           lessons={lessons}
           cameraVideo={cameraVideo}
           devRecorder={devRecorder}

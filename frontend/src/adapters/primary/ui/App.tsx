@@ -14,6 +14,8 @@ const LessonView = lazy(() => import('./LessonView'));
 export interface AppProps {
   catalog: CatalogQueryPort;
   practice: PracticeSessionPort;
+  /** Camera checks inside lessons (a longer hold than the Practice view, so a passing hand does not count). */
+  lessonPractice: PracticeSessionPort;
   lessons: LessonQuizPort;
   /** Filled by the practice view with its live camera <video> for the camera adapter. */
   cameraVideo: RefObject<HTMLVideoElement | null>;
@@ -26,7 +28,7 @@ export interface AppProps {
 
 const NO_REVIEWED = 'Reviewed teaching references are not available yet';
 
-export function App({ catalog, practice, lessons, cameraVideo, devRecorder, themeStorage, initialModuleSlug, initialPracticeId }: AppProps) {
+export function App({ catalog, practice, lessonPractice, lessons, cameraVideo, devRecorder, themeStorage, initialModuleSlug, initialPracticeId }: AppProps) {
   const [theme, setTheme] = useState<Theme>(() => themeStorage.readTheme());
   const modules = useMemo(() => catalog.loadFslCatalog().modules, [catalog]);
   const [selectedSlug, setSelectedSlug] = useState(() =>
@@ -121,7 +123,7 @@ export function App({ catalog, practice, lessons, cameraVideo, devRecorder, them
       <Suspense fallback={<p>Loading lesson…</p>}>
         <LessonView
           lessons={lessons}
-          practice={practice}
+          practice={lessonPractice}
           cameraVideo={cameraVideo}
           module={selected}
           lessonNumber={lessonNumber}
