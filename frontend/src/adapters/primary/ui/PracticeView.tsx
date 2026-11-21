@@ -91,6 +91,17 @@ export default function PracticeView({ practice, sign, cameraVideo, devRecorder,
 
   useEffect(() => heading.current?.focus(), []);
 
+  // After an action removes the control just used, focus moves to what comes next (keyboard users never land on <body>).
+  const modeHeading = useRef<HTMLHeadingElement>(null);
+  const selfCheckHeading = useRef<HTMLHeadingElement>(null);
+  const retryButton = useRef<HTMLButtonElement>(null);
+  const focusNext = useRef<RefObject<HTMLElement | null> | null>(null);
+  useEffect(() => {
+    const target = focusNext.current;
+    focusNext.current = null;
+    target?.current?.focus();
+  });
+
   // A hidden or unloading page stops the camera; coming back needs an explicit Enable (never auto-restarts).
   useEffect(() => {
     if (!sign) return; // unavailable sign: no attempt to interrupt
@@ -124,12 +135,19 @@ export default function PracticeView({ practice, sign, cameraVideo, devRecorder,
     return () => cancelAnimationFrame(frameId);
   }, [running, practice, sign]);
 
-  const switchToSelfCheck = () => setSnapshot(practice.switchToSelfCheck());
-  const rate = (rating: SelfRating) => setSnapshot(practice.rateSelfCheck(rating));
-  const retry = () => setSnapshot(practice.retry());
-  const enableCamera = async () => setSnapshot(await practice.enableCamera());
+  const act = (next: PracticeSnapshot, focus: RefObject<HTMLElement | null> | null) => {
+    focusNext.current = focus;
+    setSnapshot(next);
+  };
+  const switchToSelfCheck = () => act(practice.switchToSelfCheck(), selfCheckHeading);
+  const rate = (rating: SelfRating) => act(practice.rateSelfCheck(rating), retryButton);
+  const retry = () => act(practice.retry(), snapshot?.mode === 'SELF_CHECK' ? selfCheckHeading : modeHeading);
+  const enableCamera = async () => {
+    const next = await practice.enableCamera();
+    act(next, next.camera === 'RUNNING' ? modeHeading : null); // on failure the button stays, relabelled, with focus
+  };
   const toggleLeftHand = () => setSnapshot(practice.setPracticeHand(snapshot?.practiceHand === 'LEFT' ? 'RIGHT' : 'LEFT'));
-  const useStaticFallback = () => setSnapshot(practice.useStaticFallback());
+  const useStaticFallback = () => act(practice.useStaticFallback(), modeHeading);
 
   if (!sign) {
     return (
@@ -174,7 +192,9 @@ export default function PracticeView({ practice, sign, cameraVideo, devRecorder,
           <p>Selected practice hand: {handName(snapshot.practiceHand)}</p>
           {running && (
             <>
-              <h3>{modeLabel(snapshot)}</h3>
+              <h3 ref={modeHeading} tabIndex={-1}>
+                {modeLabel(snapshot)}
+              </h3>
               <p>Phase: {snapshot.phase}</p>
               <p>Detected hand: {snapshot.detectedHand ? handName(snapshot.detectedHand) : 'none'}</p>
               {snapshot.advice && <p>{snapshot.advice.tip}</p>}
@@ -186,7 +206,7 @@ export default function PracticeView({ practice, sign, cameraVideo, devRecorder,
                 </button>
               )}
               {snapshot.completed && (
-                <button type="button" onClick={retry}>
+                <button type="button" ref={retryButton} onClick={retry}>
                   Retry
                 </button>
               )}
@@ -201,11 +221,13 @@ export default function PracticeView({ practice, sign, cameraVideo, devRecorder,
 
       {snapshot && selfCheck && (
         <>
-          <h3>Camera-Free Self-Check Mode</h3>
+          <h3 ref={selfCheckHeading} tabIndex={-1}>
+            Camera-Free Self-Check Mode
+          </h3>
           {!snapshot.cameraEligible && <p>{NON_MANUAL_NOTE}</p>}
           <p>Watch the captioned reference below, practice the sign, then rate your attempt.</p>
           {snapshot.completed ? (
-            <button type="button" onClick={retry}>
+            <button type="button" ref={retryButton} onClick={retry}>
               Retry
             </button>
           ) : (
