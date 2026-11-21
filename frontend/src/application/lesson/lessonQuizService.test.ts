@@ -22,9 +22,23 @@ const module = (slug: string, n: number) => ({
   notes: [],
   signs: Array.from({ length: n }, (_, i) => sign(`${slug}-${i + 1}`)),
 });
-const lessons = () =>
+// SYNTHETIC_TEST_ONLY: four letters, each with its own picture, so lessons include exercises.
+const letter = (l: string) => ({
+  ...sign(`letter-${l}`),
+  category: 'ALPHABET',
+  englishMeaning: `Letter ${l.toUpperCase()}`,
+  referenceMedia: [
+    { type: 'VIDEO', src: `/media/letter-${l}.webm`, description: 'Synthetic demo', captions: { src: '/media/demo.vtt', language: 'en' } },
+    { type: 'ILLUSTRATION', src: `/media/letter-${l}.jpg`, description: `Synthetic letter ${l}` },
+  ],
+});
+const letters = { slug: 'letters', titleFilipino: 'Titik', titleEnglish: 'Letters', notes: [], signs: ['a', 'b', 'c', 'd'].map(letter) };
+const lessons = (random: () => number = () => 0.5) =>
   createLessonQuizService(
-    createCatalogService({ readRawCatalog: () => ({ schemaVersion: 1, modules: [module('phrases', 7), module('greetings', 3)] }) }),
+    createCatalogService({
+      readRawCatalog: () => ({ schemaVersion: 1, modules: [module('phrases', 7), module('greetings', 3), letters] }),
+    }),
+    random,
   );
 
 describe('LessonQuizPort — lesson path', () => {
@@ -76,5 +90,66 @@ describe('LessonQuizPort — lesson path', () => {
 
   it('throws when continuing with no lesson started', () => {
     expect(() => lessons().continueLesson()).toThrow('NO_ACTIVE_LESSON');
+  });
+});
+
+describe('LessonQuizPort — exercises', () => {
+  const toFirstExercise = (port: ReturnType<typeof lessons>) => {
+    let run = port.startLesson('letters', 1)!;
+    while (run.step?.kind === 'INTRO') run = port.continueLesson();
+    return run;
+  };
+
+  it('introduces four letters, then asks each one by meaning and by picture, scored out of eight', () => {
+    const port = lessons();
+    const run = toFirstExercise(port);
+    expect(run).toMatchObject({ stepIndex: 4, stepCount: 12, step: { kind: 'PICK_MEANING' }, answer: null, score: { correct: 0, total: 8 } });
+    expect(run.options.map((o) => o.id).sort()).toEqual(['letter-a', 'letter-b', 'letter-c', 'letter-d']);
+    expect(run.sign?.id).toBe(run.step?.signId);
+  });
+
+  it('marks an answer right or wrong once, then needs Continue', () => {
+    const port = lessons();
+    const run = toFirstExercise(port);
+    const right = run.step!.signId;
+    const wrong = run.options.find((o) => o.id !== right)!.id;
+    expect(() => port.continueLesson()).toThrow('ANSWER_REQUIRED');
+    expect(port.answerStep(wrong)).toMatchObject({ answer: { choiceId: wrong, correct: false }, score: { correct: 0 } });
+    expect(port.answerStep(right)).toMatchObject({ answer: { choiceId: wrong, correct: false } }); // first answer stands
+    const next = port.continueLesson();
+    expect(next).toMatchObject({ stepIndex: 5, answer: null });
+    expect(port.answerStep(next.step!.signId)).toMatchObject({ answer: { correct: true }, score: { correct: 1, total: 8 } });
+  });
+
+  it('finishes with the score after every exercise is answered', () => {
+    const port = lessons();
+    let run = toFirstExercise(port);
+    while (!run.finished) {
+      port.answerStep(run.step!.signId);
+      run = port.continueLesson();
+    }
+    expect(run).toMatchObject({ finished: true, score: { correct: 8, total: 8 }, options: [] });
+  });
+
+  it('refuses an answer on an introduction', () => {
+    const port = lessons();
+    port.startLesson('letters', 1);
+    expect(() => port.answerStep('letter-a')).toThrow('NOT_AN_EXERCISE');
+  });
+
+  it('orders exercises with the injected random source', () => {
+    const order = (r: () => number) => {
+      const port = lessons(r);
+      const ids: string[] = [];
+      let run = toFirstExercise(port);
+      while (!run.finished) {
+        ids.push(`${run.step!.kind}:${run.step!.signId}:${run.options.map((o) => o.id).join(',')}`);
+        port.answerStep(run.step!.signId);
+        run = port.continueLesson();
+      }
+      return ids;
+    };
+    expect(order(() => 0.1)).toEqual(order(() => 0.1));
+    expect(order(() => 0.1)).not.toEqual(order(() => 0.9));
   });
 });

@@ -31,7 +31,7 @@ const createTracker = () => {
   return createMediaPipeHandTracker(cameraVideo.current);
 };
 const practice = createPracticeSessionService(catalog, createTracker);
-const lessons = createLessonQuizService(catalog);
+const lessons = createLessonQuizService(catalog, Math.random);
 const params = new URLSearchParams(window.location.search);
 const initialModuleSlug = params.get('module') ?? undefined;
 const initialPracticeId = params.get('practice') ?? undefined;
