@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import type { LessonModule } from '../../../domain/content/catalog.types';
+import { useEffect, useRef, useState, type RefObject } from 'react';
+import type { FslSignItem, LessonModule } from '../../../domain/content/catalog.types';
 import type { LessonQuizPort, LessonRun } from '../../../ports/inbound/lessonQuizPort';
 import { SignCard } from './SignReference';
 
@@ -10,21 +10,39 @@ export interface LessonViewProps {
   onBack: () => void;
 }
 
-const LESSON_DONE = (n: number) => `Lesson ${n} complete — prototype references, pending FSL educator review`;
+const LABEL = 'prototype references, pending FSL educator review';
+const lessonDone = ({ lessonNumber, score }: LessonRun) =>
+  score.total > 0
+    ? `Lesson ${lessonNumber} complete — ${score.correct} of ${score.total} correct (${LABEL})`
+    : `Lesson ${lessonNumber} complete — ${LABEL}`;
+const feedback = ({ answer, sign }: LessonRun) =>
+  answer ? (answer.correct ? 'Correct' : `Incorrect — the answer is ${sign?.englishMeaning}`) : '';
 
-/** One short lesson: each new sign in turn, then a summary. */
+const pictureOf = (sign: FslSignItem) => sign.referenceMedia.find((m) => m.type === 'ILLUSTRATION');
+
+/** One short lesson: each new sign in turn, then multiple-choice exercises, then a scored summary. */
 export default function LessonView({ lessons, module, lessonNumber, onBack }: LessonViewProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   const backButton = useRef<HTMLButtonElement>(null);
+  const prompt = useRef<HTMLHeadingElement>(null);
+  const continueButton = useRef<HTMLButtonElement>(null);
   const [run, setRun] = useState<LessonRun | undefined>(() => lessons.startLesson(module.slug, lessonNumber));
 
   useEffect(() => heading.current?.focus(), []);
-  // The Continue button goes away on the summary: keep keyboard focus on the way out.
+  // Controls come and go between steps: keep keyboard focus on what the learner needs next.
+  const exerciseStep = run?.step && run.step.kind !== 'INTRO' ? run.stepIndex : -1;
+  useEffect(() => {
+    if (exerciseStep >= 0) prompt.current?.focus();
+  }, [exerciseStep]);
+  useEffect(() => {
+    if (run?.answer) continueButton.current?.focus();
+  }, [run?.answer]);
   useEffect(() => {
     if (run?.finished) backButton.current?.focus();
   }, [run?.finished]);
 
   const title = `Lesson ${lessonNumber} — ${module.titleEnglish}`;
+  const step = run?.step;
   return (
     <section aria-labelledby="lesson-heading">
       <h2 id="lesson-heading" ref={heading} tabIndex={-1}>
@@ -33,22 +51,74 @@ export default function LessonView({ lessons, module, lessonNumber, onBack }: Le
       <button type="button" ref={backButton} onClick={onBack}>
         Back to lessons
       </button>
-      <p role="status">{run?.finished ? LESSON_DONE(lessonNumber) : ''}</p>
       {!run && <p>This lesson is locked or does not exist. Finish the lesson before it first.</p>}
-      {run && !run.finished && run.sign && (
+      {run && step && run.sign && (
         <>
           <progress aria-label="Lesson progress" value={run.stepIndex + 1} max={run.stepCount} />
           <p>
             Step {run.stepIndex + 1} of {run.stepCount}
           </p>
-          <SignCard sign={run.sign} />
-          <div className="step-actions">
-            <button type="button" onClick={() => setRun(lessons.continueLesson())}>
-              Continue
-            </button>
-          </div>
+          {step.kind === 'INTRO' ? (
+            <SignCard sign={run.sign} />
+          ) : (
+            <Exercise run={run} sign={run.sign} promptRef={prompt} onAnswer={(id) => setRun(lessons.answerStep(id))} />
+          )}
         </>
       )}
+      {run && (
+        // Duolingo-style bottom bar: the one announced message (feedback or the summary) beside Continue.
+        <div className="step-actions">
+          <p role="status">{run.finished ? lessonDone(run) : feedback(run)}</p>
+          {step && (step.kind === 'INTRO' || run.answer) && (
+            <button type="button" ref={continueButton} onClick={() => setRun(lessons.continueLesson())}>
+              Continue
+            </button>
+          )}
+        </div>
+      )}
     </section>
+  );
+}
+
+interface ExerciseProps {
+  run: LessonRun;
+  sign: FslSignItem;
+  promptRef: RefObject<HTMLHeadingElement | null>;
+  onAnswer: (choiceId: string) => void;
+}
+
+/** A multiple-choice exercise. Captions and figure captions are left out here: they would name the answer. */
+function Exercise({ run, sign, promptRef, onAnswer }: ExerciseProps) {
+  const pickSign = run.step?.kind === 'PICK_SIGN';
+  const shown = sign.referenceMedia[0];
+  const mark = (option: FslSignItem) =>
+    !run.answer ? '' : option.id === sign.id ? ' (correct answer)' : option.id === run.answer.choiceId ? ' (your answer)' : '';
+  return (
+    <div role="group" aria-labelledby="exercise-prompt">
+      <h3 id="exercise-prompt" ref={promptRef} tabIndex={-1}>
+        {pickSign ? `Which picture shows “${sign.englishMeaning}”?` : 'What does this sign mean?'}
+      </h3>
+      {!pickSign && shown && (
+        <div className="exercise-media">
+          {shown.type === 'VIDEO' ? (
+            // The reference videos have no audio; their captions name the sign, so they stay on the intro card.
+            <video controls muted preload="metadata" width={320} src={shown.src} />
+          ) : (
+            <img src={shown.src} alt={shown.description} width={160} />
+          )}
+        </div>
+      )}
+      <div className="choices">
+        {run.options.map((option) => {
+          const picture = pictureOf(option);
+          return (
+            <button key={option.id} type="button" disabled={run.answer !== null} onClick={() => onAnswer(option.id)}>
+              {pickSign && picture ? <img src={picture.src} alt={picture.description} width={120} /> : option.englishMeaning}
+              {mark(option)}
+            </button>
+          );
+        })}
+      </div>
+    </div>
   );
 }

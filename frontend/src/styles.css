@@ -99,6 +99,18 @@ progress {
   width: 100%;
 }
 
+/* Exercise choices: a grid of large targets (text or pictures). */
+.choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px;
+}
+
+/* Answered choices stay readable: their "(your answer)" / "(correct answer)" marks carry the result. */
+.choices button:disabled {
+  color: inherit;
+}
+
 /* A step's main action stays reachable below tall content (Duolingo-style bottom bar). */
 .step-actions {
   position: sticky;
@@ -106,6 +118,15 @@ progress {
   padding-block: 8px;
   background: #ffffff;
   border-top: 1px solid currentColor;
+}
+
+/* The bar's status line takes no room until it has something to say (it stays in place to be announced). */
+.step-actions p {
+  margin: 0 0 8px;
+}
+
+.step-actions p:empty {
+  margin: 0;
 }
 
 [data-theme="high-contrast"] .step-actions {
