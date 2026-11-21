@@ -140,6 +140,22 @@ function tiltBetween(a: PalmAxes, b: PalmAxes): number {
   return (Math.acos(Math.min(1, Math.max(-1, cos))) * 180) / Math.PI;
 }
 
+/** A finger this curled (sum of its three joint bends, degrees) counts as bent; this little, as straight. */
+const BENT_CURL_DEGREES = 50;
+const STRAIGHT_CURL_DEGREES = 25;
+const curlDegrees = (angles: readonly number[], f: number) => ((angles[f * 3] + angles[f * 3 + 1] + angles[f * 3 + 2]) * 180) / Math.PI;
+
+/**
+ * True when some non-thumb finger is straight in one hand but clearly bent in the other
+ * (a flat palm against C). Gentle curl differences stay forgiven, so look-alike letters remain lenient.
+ */
+function straightVersusBent(live: NormalizedPose, reference: NormalizedPose): boolean {
+  return [1, 2, 3, 4].some((f) => {
+    const [a, b] = [curlDegrees(live.angles, f), curlDegrees(reference.angles, f)];
+    return (a <= STRAIGHT_CURL_DEGREES && b >= BENT_CURL_DEGREES) || (b <= STRAIGHT_CURL_DEGREES && a >= BENT_CURL_DEGREES);
+  });
+}
+
 const mean = (values: readonly number[]) => values.reduce((sum, v) => sum + v, 0) / values.length;
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 
@@ -178,6 +194,7 @@ export function scorePoseSimilarity(
     passes:
       score >= passThreshold &&
       fingerScores.every((s) => s >= minimumFingerAgreement) &&
-      tiltBetween(liveAxes, referenceAxes) <= maxTiltDegrees,
+      tiltBetween(liveAxes, referenceAxes) <= maxTiltDegrees &&
+      !straightVersusBent(live, reference),
   };
 }
