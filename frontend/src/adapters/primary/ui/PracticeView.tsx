@@ -5,6 +5,7 @@ import type { TrackerStartFailure } from '../../../ports/outbound/handTrackerPor
 import { drawGhostHand, GhostHandCanvas } from './GhostHandCanvas';
 import { guideLegend } from './ghostHandGeometry';
 import { PoseRecorder, type DevRecorder } from './PoseRecorder';
+import { PrivacyNotice } from './PrivacyNotice';
 import { SignCard } from './SignReference';
 
 export interface PracticeViewProps {
@@ -18,10 +19,6 @@ export interface PracticeViewProps {
   onBack: () => void;
 }
 
-const NOTICE_EN =
-  'Camera runs only in this browser. No camera video or images are recorded, saved, or uploaded. If you are under 18, ask a parent, guardian, or teacher before enabling the camera, or choose Camera-Free Self-Check Mode. No name, age, email, or account is needed.';
-const NOTICE_FIL =
-  'Sa browser na ito lamang pinoproseso ang kamera. Walang video o larawan mula sa kamera ang nire-record, sine-save, o ina-upload. Kung wala ka pang 18 taong gulang, magpaalam muna sa magulang, tagapag-alaga, o guro bago buksan ang kamera, o piliin ang Camera-Free Self-Check Mode. Hindi kailangan ang pangalan, edad, email, o account.';
 const NON_MANUAL_NOTE =
   'This sign relies on facial expressions and other non-manual grammar, which are not automatically scored. Compare yourself with the captioned reference instead.';
 const SELF_CHECK_DONE = 'Self-check attempt complete — self-reported';
@@ -191,9 +188,7 @@ export default function PracticeView({ practice, sign, cameraVideo, devRecorder,
 
       {snapshot && !selfCheck && (
         <>
-          <h3>Minor &amp; Guardian Privacy Notice</h3>
-          <p>{NOTICE_EN}</p>
-          <p lang="fil">{NOTICE_FIL}</p>
+          <PrivacyNotice />
           {!running && (
             <button type="button" onClick={enableCamera} disabled={starting}>
               {starting ? 'Starting camera…' : snapshot.camera === 'FAILED' ? 'Try camera again' : 'Enable camera'}
