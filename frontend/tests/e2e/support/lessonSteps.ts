@@ -23,7 +23,7 @@ export const cont = (page: Page) => page.getByRole('button', { name: 'Continue',
 export const prompt = (page: Page) => page.locator('#exercise-prompt');
 export const status = (page: Page) => page.getByRole('status');
 export const choicesOf = (page: Page) =>
-  page.getByRole('group', { name: /^(What does this sign mean\?|Which picture shows|What would you sign\?)/ }).getByRole('button');
+  page.getByRole('group', { name: /^(What does this sign mean\?|What does “|Which picture shows|What would you sign\?)/ }).getByRole('button');
 export const tilesOf = (page: Page) => page.getByRole('group', { name: 'Letter tiles' }).getByRole('button');
 export const scenario = (page: Page) => page.locator('.scenario');
 export const leftOf = (page: Page) => page.getByRole('group', { name: /^(Signs|Filipino words)$/ }).getByRole('button');
@@ -32,12 +32,13 @@ export const LABEL = 'prototype references, pending FSL educator review';
 export const LESSON_DONE = (n: number, correct: number, total: number, notes = '') =>
   `Lesson ${n} complete — ${correct} of ${total} correct${notes} (${LABEL})`;
 
-export type Kind = 'MEANING' | 'PICTURE' | 'MATCH' | 'SIGN' | 'SITUATION' | 'SPELL';
+export type Kind = 'MEANING' | 'PICTURE' | 'MATCH' | 'SIGN' | 'SITUATION' | 'SPELL' | 'ENGLISH';
 export async function kindOf(page: Page): Promise<Kind> {
   const text = (await prompt(page).textContent()) ?? '';
   if (text.startsWith('Sign ')) return 'SIGN';
   if (text.startsWith('What would you sign')) return 'SITUATION';
   if (text.startsWith('Fingerspell')) return 'SPELL';
+  if (text.startsWith('What does “')) return 'ENGLISH';
   return text.startsWith('Match') ? 'MATCH' : text.startsWith('Which picture') ? 'PICTURE' : 'MEANING';
 }
 
@@ -47,7 +48,10 @@ export async function askedSign(page: Page): Promise<Sign> {
     const line = await scenario(page).textContent();
     return signs.find((s) => s.id === scenarios.find((p) => p.pinoy === line || p.classroom === line)?.signId)!;
   }
-  const meaning = /“(.+)”/.exec((await prompt(page).textContent()) ?? '')?.[1];
+  const text = (await prompt(page).textContent()) ?? '';
+  const filipino = /^What does “(.+)” mean\?$/.exec(text)?.[1];
+  if (filipino) return signs.find((s) => s.filipinoMeaning === filipino)!; // English meaning of a Filipino word
+  const meaning = /“(.+)”/.exec(text)?.[1];
   if (meaning) return signs.find((s) => s.englishMeaning === meaning)!; // picture choice
   const src = await page.locator('.exercise-media img, .exercise-media video').getAttribute('src');
   return signs.find((s) => s.referenceMedia[0].src === src)!; // meaning choice
