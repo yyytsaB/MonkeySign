@@ -106,8 +106,27 @@ progress {
   gap: 8px;
 }
 
+/* Matching pairs: two columns of stacked buttons (signs or Filipino words | English meanings). */
+.match-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.match-columns > div {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+}
+
+/* The chosen sign waiting for its meaning (a state, not decoration). */
+.match-columns button[aria-pressed="true"] {
+  border: 4px solid currentColor;
+}
+
 /* Answered choices stay readable: their "(your answer)" / "(correct answer)" marks carry the result. */
-.choices button:disabled {
+.choices button:disabled,
+.match-columns button:disabled {
   color: inherit;
 }
 

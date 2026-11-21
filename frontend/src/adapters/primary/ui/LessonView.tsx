@@ -15,12 +15,21 @@ const lessonDone = ({ lessonNumber, score }: LessonRun) =>
   score.total > 0
     ? `Lesson ${lessonNumber} complete — ${score.correct} of ${score.total} correct (${LABEL})`
     : `Lesson ${lessonNumber} complete — ${LABEL}`;
-const feedback = ({ answer, sign }: LessonRun) =>
-  answer ? (answer.correct ? 'Correct' : `Incorrect — the answer is ${sign?.englishMeaning}`) : '';
+const englishOf = (run: LessonRun, id: string) => run.options.find((o) => o.id === id)?.englishMeaning;
+const feedback = (run: LessonRun) => {
+  const { answer, sign, match } = run;
+  if (match) {
+    const { mistakes, lastTry } = match;
+    if (answer) return mistakes === 0 ? 'Correct — all pairs matched' : `All pairs matched — ${mistakes} wrong ${mistakes === 1 ? 'try' : 'tries'}`;
+    if (!lastTry) return '';
+    return lastTry.correct ? `Matched: ${englishOf(run, lastTry.leftId)}` : 'Not a pair — try again';
+  }
+  return answer ? (answer.correct ? 'Correct' : `Incorrect — the answer is ${sign?.englishMeaning}`) : '';
+};
 
 const pictureOf = (sign: FslSignItem) => sign.referenceMedia.find((m) => m.type === 'ILLUSTRATION');
 
-/** One short lesson: each new sign in turn, then multiple-choice exercises, then a scored summary. */
+/** One short lesson: each new sign in turn, then mixed exercises, then a scored summary. */
 export default function LessonView({ lessons, module, lessonNumber, onBack }: LessonViewProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   const backButton = useRef<HTMLButtonElement>(null);
@@ -52,13 +61,21 @@ export default function LessonView({ lessons, module, lessonNumber, onBack }: Le
         Back to lessons
       </button>
       {!run && <p>This lesson is locked or does not exist. Finish the lesson before it first.</p>}
-      {run && step && run.sign && (
+      {run && step && (
         <>
           <progress aria-label="Lesson progress" value={run.stepIndex + 1} max={run.stepCount} />
           <p>
             Step {run.stepIndex + 1} of {run.stepCount}
           </p>
-          {step.kind === 'INTRO' ? (
+          {step.kind === 'MATCH_PAIRS' ? (
+            <MatchPairs
+              run={run}
+              withPictures={step.withPictures}
+              rightIds={step.rightIds}
+              promptRef={prompt}
+              onTry={(left, right) => setRun(lessons.matchPair(left, right))}
+            />
+          ) : !run.sign ? null : step.kind === 'INTRO' ? (
             <SignCard sign={run.sign} />
           ) : (
             <Exercise run={run} sign={run.sign} promptRef={prompt} onAnswer={(id) => setRun(lessons.answerStep(id))} />
@@ -118,6 +135,76 @@ function Exercise({ run, sign, promptRef, onAnswer }: ExerciseProps) {
             </button>
           );
         })}
+      </div>
+    </div>
+  );
+}
+
+interface MatchPairsProps {
+  run: LessonRun;
+  withPictures: boolean;
+  rightIds: readonly string[];
+  promptRef: RefObject<HTMLHeadingElement | null>;
+  onTry: (leftId: string, rightId: string) => void;
+}
+
+/** Matching pairs: choose a sign (picture or Filipino word) on the left, then its English meaning on the right. */
+function MatchPairs({ run, withPictures, rightIds, promptRef, onTry }: MatchPairsProps) {
+  const [chosen, setChosen] = useState<string | null>(null);
+  const leftGroup = useRef<HTMLDivElement>(null);
+  const matched = new Set(run.match?.matchedIds);
+  const lastTry = run.match?.lastTry;
+  // After each try, the next pair starts from the first sign still unmatched (Continue takes over at the end).
+  useEffect(() => {
+    if (lastTry) leftGroup.current?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus();
+  }, [lastTry]);
+
+  const byId = new Map(run.options.map((o) => [o.id, o]));
+  const done = (id: string) => (matched.has(id) ? ' (matched)' : '');
+  return (
+    <div role="group" aria-labelledby="exercise-prompt">
+      <h3 id="exercise-prompt" ref={promptRef} tabIndex={-1}>
+        {withPictures ? 'Match each sign to its meaning' : 'Match each Filipino word to its English meaning'}
+      </h3>
+      <div className="match-columns">
+        <div role="group" aria-label={withPictures ? 'Signs' : 'Filipino words'} ref={leftGroup}>
+          {run.options.map((option) => {
+            const picture = pictureOf(option);
+            return (
+              <button
+                key={option.id}
+                type="button"
+                aria-pressed={chosen === option.id}
+                disabled={matched.has(option.id)}
+                onClick={() => setChosen(chosen === option.id ? null : option.id)}
+              >
+                {withPictures && picture ? (
+                  <img src={picture.src} alt={picture.description} width={96} />
+                ) : (
+                  <span lang="fil">{option.filipinoMeaning}</span>
+                )}
+                {done(option.id)}
+              </button>
+            );
+          })}
+        </div>
+        <div role="group" aria-label="English meanings">
+          {rightIds.map((id) => (
+            <button
+              key={id}
+              type="button"
+              disabled={matched.has(id)}
+              onClick={() => {
+                if (!chosen) return;
+                setChosen(null);
+                onTry(chosen, id);
+              }}
+            >
+              {byId.get(id)?.englishMeaning}
+              {done(id)}
+            </button>
+          ))}
+        </div>
       </div>
     </div>
   );
