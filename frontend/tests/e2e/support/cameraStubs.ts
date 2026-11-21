@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { readFileSync } from 'node:fs';
+import { framed, letterA } from './practiceFixtures';
 
 // Browser-boundary stubs: getUserMedia returns a real canvas stream and the MediaPipe SDK module is
 // replaced by a recorder. The real MediaPipeHandTrackerAdapter and practice service run in between.
@@ -153,10 +153,7 @@ export const setStub = (page: Page, config: StubConfig) =>
   page.evaluate((c) => Object.assign((window as unknown as { __stub: StubState }).__stub.config, c), config);
 
 // SYNTHETIC_TEST_ONLY: Letter A's prototype reference, framed, as the detector would report it on the 240x240 stream.
-type Point = { x: number; y: number; z: number };
-const letterA: Point[] = JSON.parse(readFileSync(new URL('../../../src/content/fsl.json', import.meta.url), 'utf8')).modules[0].signs[0]
-  .targetPose.frame.landmarks;
-export const framedA = letterA.map((p) => ({ x: 0.5 + (p.x - 0.5) * 0.6, y: 0.5 + (p.y - 0.5) * 0.6, z: p.z }));
+export const framedA = framed(letterA).landmarks;
 export const detected = (categoryName: string, count: number) =>
   Array.from({ length: count }, () => ({
     landmarks: [framedA],
