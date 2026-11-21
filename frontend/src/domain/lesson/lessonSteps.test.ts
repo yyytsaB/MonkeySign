@@ -262,13 +262,22 @@ describe('buildQuizQuestions', () => {
 
   it('mixes question types, with one correct option among distinct ones', () => {
     const letters = quiz('alphabet-a-m', moduleBySlug('alphabet-a-m').signs, 5);
-    expect(new Set(letters.map((q) => q.kind))).toEqual(new Set(['PICK_MEANING', 'PICK_SIGN', 'PICK_ENGLISH']));
+    expect(new Set(letters.map((q) => q.kind))).toEqual(new Set(['PICK_MEANING', 'PICK_SIGN']));
     const phrases = quiz('common-phrases', moduleBySlug('common-phrases').signs, 5);
     expect(phrases.some((q) => q.kind === 'SITUATION')).toBe(true);
     for (const q of [...letters, ...phrases]) {
       expect(q.optionIds).toHaveLength(4);
       expect(new Set(q.optionIds).size).toBe(4);
       expect(q.optionIds.filter((id) => checkAnswer(q, id))).toEqual([q.signId]);
+    }
+  });
+
+  it('always tests the sign itself, never a Filipino-to-English word translation', () => {
+    for (const slug of ['alphabet-a-m', 'alphabet-n-z', 'everyday-greetings', 'common-phrases']) {
+      for (const seed of [1, 2, 3, 4, 5]) {
+        const kinds = quiz(slug, moduleBySlug(slug).signs, seed).map((q) => q.kind as string);
+        expect(kinds.filter((k) => !['SITUATION', 'PICK_SIGN', 'PICK_MEANING'].includes(k))).toEqual([]);
+      }
     }
   });
 
