@@ -43,6 +43,7 @@ export async function kindOf(page: Page): Promise<Kind> {
 
 /** The sign a choice exercise asks about, read from what the learner sees. */
 export async function askedSign(page: Page): Promise<Sign> {
+  await prompt(page).waitFor(); // the exercise has rendered, scenario line included
   if ((await scenario(page).count()) > 0) {
     const line = await scenario(page).textContent();
     return signs.find((s) => s.id === scenarios.find((p) => p.pinoy === line || p.classroom === line)?.signId)!;
