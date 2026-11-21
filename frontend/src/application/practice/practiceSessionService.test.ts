@@ -717,3 +717,25 @@ describe('PracticeSessionPort — interruptions (hidden page, pagehide, camera t
     expect(trackers[0].calls.dispose).toBe(1);
   });
 });
+
+describe('PracticeSessionPort — camera starting state', () => {
+  it('reports STARTING while the tracker starts, then RUNNING', async () => {
+    const fake = fakeTracker();
+    let finishStart = () => {};
+    fake.tracker.start = () => new Promise((resolve) => (finishStart = () => resolve({ width: 320, height: 240 })));
+    const practice = createPracticeSessionService(catalog(), () => fake.tracker);
+    practice.open('static-a');
+    const starting = practice.enableCamera();
+    expect(practice.sampleFrame(0)).toMatchObject({ camera: 'STARTING', cameraFailure: null });
+    finishStart();
+    expect(await starting).toMatchObject({ camera: 'RUNNING' });
+  });
+
+  it('leaves STARTING for FAILED when the start fails', async () => {
+    const fake = fakeTracker();
+    fake.tracker.start = () => Promise.reject(new Error('PERMISSION_DENIED'));
+    const practice = createPracticeSessionService(catalog(), () => fake.tracker);
+    practice.open('static-a');
+    expect(await practice.enableCamera()).toMatchObject({ camera: 'FAILED', cameraFailure: 'PERMISSION_DENIED' });
+  });
+});
