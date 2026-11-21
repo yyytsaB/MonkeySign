@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FIXTURE_E, mapFrame } from '../../../domain/pose/poseFixtures.testdata';
-import { motionArrow, targetGuide } from './ghostHandGeometry';
+import { guideLegend, motionArrow, targetGuide } from './ghostHandGeometry';
 
 // SYNTHETIC_TEST_ONLY: fixture E on a 320x240 source. Wrist (.5, .7), middle base (.5, .6):
 // palm = .1 * 240/320 = .075 width units, so one canonical palm unit up is .1 of the image height.
@@ -45,5 +45,17 @@ describe('motionArrow', () => {
   it('mirrors horizontal motion for LEFT and scales vertical motion by the aspect ratio', () => {
     near(motionArrow(live, spec, 'LEFT', canvas).to, 136, 168);
     near(motionArrow(live, { trackedPointIndex: 9, expectedDisplacement: { dx: 0, dy: -1, dz: 0 } }, 'RIGHT', canvas).to, 160, 120);
+  });
+});
+
+describe('guideLegend', () => {
+  it('describes the static guide strokes', () => {
+    expect(guideLegend('STATIC_FALLBACK')).toBe('Guide: dashed line is the target hand, solid line is your hand.');
+  });
+
+  it('describes the motion strokes, including the dash-dot tracking line and the arrow', () => {
+    expect(guideLegend('MOTION')).toBe(
+      'Guide: dashed line is the target hand; your hand is a solid line, or dash-dot while your movement is tracked; the dashed arrow shows the movement to make.',
+    );
   });
 });
