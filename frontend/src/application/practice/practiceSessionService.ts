@@ -1,4 +1,4 @@
-import type { FslSignItem } from '../../domain/content/catalog.types';
+import type { FslSignItem, HandednessMode, RawLandmarkFrame } from '../../domain/content/catalog.types';
 import { advanceCadenceWatchdog, INITIAL_CADENCE_WATCHDOG, type CadenceWatchdogState } from '../../domain/pose/cadenceWatchdog';
 import { evaluateFrameQuality } from '../../domain/pose/environmentCheck';
 import { advanceMotionState, INITIAL_MOTION_STATE, type MotionMachineState } from '../../domain/pose/motionScorer';
@@ -16,6 +16,15 @@ const MAX_INFERENCE_INTERVALS = 2;
 const MAX_GAP_INTERVALS = 2.5;
 /** A discontinuity during motion counts as a loss longer than any grace: never invented time. */
 const DISCONTINUITY_MS = Number.MAX_SAFE_INTEGER;
+
+/** A normalization/scoring error becomes null (no usable sample) instead of escaping the camera loop. */
+function safely<T>(compute: () => T): T | null {
+  try {
+    return compute();
+  } catch {
+    return null;
+  }
+}
 
 const isTime = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n) && n >= 0;
 /** Valid timing, inference within the limit, and a positive start-to-start gap within the limit. */
@@ -78,10 +87,7 @@ export function createPracticeSessionService(
     const quality = evaluateFrameQuality(o.luminance, o.frame);
     const frame = quality.code === 'INVALID_INPUT' ? null : o.frame; // malformed data never reaches the guide
     const handMismatch = frame !== null && o.handedness !== current().practiceHand;
-    const live =
-      quality.canScore && !handMismatch && frame && o.handedness
-        ? { pose: normalizeLandmarks(frame, o.handedness), frame, handedness: o.handedness }
-        : null;
+    const live = quality.canScore && !handMismatch && frame && o.handedness ? measure(frame, o.handedness) : null;
     update({ advice: quality, latestFrame: frame, detectedHand: frame ? o.handedness : null });
     const continuous = isContinuous(o, lastTimestampMs, cadence.intervalMs);
     // Every measured detection feeds the watchdog, even one too slow to score.
@@ -110,7 +116,8 @@ export function createPracticeSessionService(
         completed: motion.phase === 'COMPLETED',
       });
     }
-    const result = continuous && live && targetPose ? scorePoseSimilarity(live.pose, targetPose) : null;
+    const target = targetPose;
+    const result = continuous && live && target ? safely(() => scorePoseSimilarity(live.pose, target)) : null;
     hold = advanceHoldState(hold, result, deltaMs, holdConfig);
     return update({
       phase: hold.phase,
@@ -118,6 +125,12 @@ export function createPracticeSessionService(
       completed: hold.phase === 'COMPLETED',
       holdProgress: hold.matchingMs / holdConfig.holdDurationMs,
     });
+  }
+
+  /** A scoreable live hand, or null if normalization fails (supplied to the tiers as no usable sample). */
+  function measure(frame: RawLandmarkFrame, handedness: HandednessMode) {
+    const pose = safely(() => normalizeLandmarks(frame, handedness));
+    return pose ? { pose, frame, handedness } : null;
   }
 
   /** Tier 2: the camera keeps running; static timing starts fresh against targetPose. */
