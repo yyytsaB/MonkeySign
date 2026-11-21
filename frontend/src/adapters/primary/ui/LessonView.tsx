@@ -1,20 +1,30 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import type { FslSignItem, LessonModule } from '../../../domain/content/catalog.types';
 import type { LessonQuizPort, LessonRun } from '../../../ports/inbound/lessonQuizPort';
+import type { PracticeSessionPort } from '../../../ports/inbound/practiceSessionPort';
+import { LessonCamera, type CameraTarget } from './LessonCamera';
 import { SignCard } from './SignReference';
 
 export interface LessonViewProps {
   lessons: LessonQuizPort;
+  /** Every camera or self-check attempt in a lesson goes through the practice session. */
+  practice: PracticeSessionPort;
+  /** Live camera element handed to the camera adapter by the composition root. */
+  cameraVideo: RefObject<HTMLVideoElement | null>;
   module: LessonModule;
   lessonNumber: number;
   onBack: () => void;
 }
 
 const LABEL = 'prototype references, pending FSL educator review';
-const lessonDone = ({ lessonNumber, score }: LessonRun) =>
-  score.total > 0
-    ? `Lesson ${lessonNumber} complete — ${score.correct} of ${score.total} correct (${LABEL})`
-    : `Lesson ${lessonNumber} complete — ${LABEL}`;
+const lessonDone = ({ lessonNumber, score }: LessonRun) => {
+  if (score.total === 0) return `Lesson ${lessonNumber} complete — ${LABEL}`;
+  const notes = [
+    score.cardPicks > 0 ? `; ${score.cardPicks} by card pick instead of the camera` : '',
+    score.shownReferences > 0 ? `; Show me used on ${score.shownReferences} sign${score.shownReferences === 1 ? '' : 's'}` : '',
+  ].join('');
+  return `Lesson ${lessonNumber} complete — ${score.correct} of ${score.total} correct${notes} (${LABEL})`;
+};
 const englishOf = (run: LessonRun, id: string) => run.options.find((o) => o.id === id)?.englishMeaning;
 const feedback = (run: LessonRun) => {
   const { answer, sign, match } = run;
@@ -24,25 +34,33 @@ const feedback = (run: LessonRun) => {
     if (!lastTry) return '';
     return lastTry.correct ? `Matched: ${englishOf(run, lastTry.leftId)}` : 'Not a pair — try again';
   }
+  if (answer && run.signIt && !run.signIt.cardPick) return 'Correct — camera match (prototype target)';
   return answer ? (answer.correct ? 'Correct' : `Incorrect — the answer is ${sign?.englishMeaning}`) : '';
 };
 
 const pictureOf = (sign: FslSignItem) => sign.referenceMedia.find((m) => m.type === 'ILLUSTRATION');
 
-/** One short lesson: each new sign in turn, then mixed exercises, then a scored summary. */
-export default function LessonView({ lessons, module, lessonNumber, onBack }: LessonViewProps) {
+/**
+ * One short lesson: each new sign in turn (with an optional, unscored Try it), mixed exercises, "sign it" from
+ * memory by camera (or a picture card pick without one), then a scored summary.
+ */
+export default function LessonView({ lessons, practice, cameraVideo, module, lessonNumber, onBack }: LessonViewProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   const backButton = useRef<HTMLButtonElement>(null);
   const prompt = useRef<HTMLHeadingElement>(null);
   const continueButton = useRef<HTMLButtonElement>(null);
   const [run, setRun] = useState<LessonRun | undefined>(() => lessons.startLesson(module.slug, lessonNumber));
+  const [tryingIndex, setTryingIndex] = useState<number | null>(null);
 
   useEffect(() => heading.current?.focus(), []);
   // Controls come and go between steps: keep keyboard focus on what the learner needs next.
   const exerciseStep = run?.step && run.step.kind !== 'INTRO' ? run.stepIndex : -1;
+  // Show me and the card pick also remove the button just used.
+  const cardPick = run?.signIt?.cardPick;
+  const shownReference = run?.signIt?.shownReference;
   useEffect(() => {
     if (exerciseStep >= 0) prompt.current?.focus();
-  }, [exerciseStep]);
+  }, [exerciseStep, cardPick, shownReference]);
   useEffect(() => {
     if (run?.answer) continueButton.current?.focus();
   }, [run?.answer]);
@@ -52,6 +70,17 @@ export default function LessonView({ lessons, module, lessonNumber, onBack }: Le
 
   const title = `Lesson ${lessonNumber} — ${module.titleEnglish}`;
   const step = run?.step;
+  // The camera checks the intro sign after Try it, and a "sign it" sign until it is answered or becomes a card pick.
+  const signItLive = step?.kind === 'SIGN_IT' && !run?.signIt?.cardPick && !run?.answer;
+  const cameraTarget: CameraTarget | null =
+    run?.sign && signItLive
+      ? { sign: run.sign, purpose: 'SIGN_IT' }
+      : run?.sign && step?.kind === 'INTRO' && tryingIndex === run.stepIndex
+        ? { sign: run.sign, purpose: 'TRY' }
+        : null;
+  // Stable while the step lasts, so the camera loop is not restarted on every render.
+  const matched = useCallback(() => setRun(lessons.recordCameraMatch()), [lessons]);
+  const picture = run?.sign?.referenceMedia.find((m) => m.type === 'ILLUSTRATION');
   return (
     <section aria-labelledby="lesson-heading">
       <h2 id="lesson-heading" ref={heading} tabIndex={-1}>
@@ -76,11 +105,47 @@ export default function LessonView({ lessons, module, lessonNumber, onBack }: Le
               onTry={(left, right) => setRun(lessons.matchPair(left, right))}
             />
           ) : !run.sign ? null : step.kind === 'INTRO' ? (
-            <SignCard sign={run.sign} />
+            <>
+              <SignCard sign={run.sign} />
+              {tryingIndex !== run.stepIndex && (
+                <button type="button" onClick={() => setTryingIndex(run.stepIndex)}>
+                  Try it
+                </button>
+              )}
+            </>
+          ) : step.kind === 'SIGN_IT' && !run.signIt?.cardPick ? (
+            <div role="group" aria-labelledby="exercise-prompt">
+              <h3 id="exercise-prompt" ref={prompt} tabIndex={-1}>
+                Sign “{run.sign.englishMeaning}”
+              </h3>
+              {!run.signIt?.shownReference && !run.answer && (
+                <button type="button" onClick={() => setRun(lessons.showReference())}>
+                  Show me
+                </button>
+              )}{' '}
+              {!run.answer && (
+                <button type="button" onClick={() => setRun(lessons.useCardPick())}>
+                  No camera? Pick the picture instead
+                </button>
+              )}
+            </div>
           ) : (
             <Exercise run={run} sign={run.sign} promptRef={prompt} onAnswer={(id) => setRun(lessons.answerStep(id))} />
           )}
         </>
+      )}
+      {run && !run.finished && (
+        <LessonCamera
+          practice={practice}
+          cameraVideo={cameraVideo}
+          target={cameraTarget}
+          reference={
+            picture && run.sign && (cameraTarget?.purpose === 'TRY' || run.signIt?.shownReference)
+              ? { src: picture.src, alt: `Reference photo for ${run.sign.englishMeaning}` }
+              : null
+          }
+          onMatched={matched}
+        />
       )}
       {run && (
         // Duolingo-style bottom bar: the one announced message (feedback or the summary) beside Continue.
@@ -106,7 +171,7 @@ interface ExerciseProps {
 
 /** A multiple-choice exercise. Captions and figure captions are left out here: they would name the answer. */
 function Exercise({ run, sign, promptRef, onAnswer }: ExerciseProps) {
-  const pickSign = run.step?.kind === 'PICK_SIGN';
+  const pickSign = run.step?.kind === 'PICK_SIGN' || run.step?.kind === 'SIGN_IT'; // SIGN_IT here: its card pick
   const shown = sign.referenceMedia[0];
   const mark = (option: FslSignItem) =>
     !run.answer ? '' : option.id === sign.id ? ' (correct answer)' : option.id === run.answer.choiceId ? ' (your answer)' : '';

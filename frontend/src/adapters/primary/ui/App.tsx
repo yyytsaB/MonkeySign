@@ -119,7 +119,14 @@ export function App({ catalog, practice, lessons, cameraVideo, devRecorder, them
   } else if (selected && lessonNumber) {
     view = (
       <Suspense fallback={<p>Loading lesson…</p>}>
-        <LessonView lessons={lessons} module={selected} lessonNumber={lessonNumber} onBack={closeLesson} />
+        <LessonView
+          lessons={lessons}
+          practice={practice}
+          cameraVideo={cameraVideo}
+          module={selected}
+          lessonNumber={lessonNumber}
+          onBack={closeLesson}
+        />
       </Suspense>
     );
   } else if (selected) {
