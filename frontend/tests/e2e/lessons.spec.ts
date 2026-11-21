@@ -277,7 +277,7 @@ test.describe('scenarios and the bonus spelling round', () => {
     for (const img of await tilesOf(page).locator('img').all()) await expect(img).toHaveAttribute('alt', /^Unreviewed reference photo of Letter [A-M] /);
 
     // A wrong tile first, then the word letter by letter (by keyboard).
-    await tilesOf(page).filter({ hasNot: page.getByRole('img', { name: new RegExp(`of Letter ${word[0]}\b`) }) }).first().click();
+    await tilesOf(page).filter({ hasNot: page.getByRole('img', { name: new RegExp(`of Letter ${word[0]}\\b`) }) }).first().click();
     await expect(status(page)).toHaveText('Not the next letter — try again');
     for (const [i, letter] of [...word].entries()) {
       await tileFor(page, letter).focus();
