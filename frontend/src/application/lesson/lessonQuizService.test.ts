@@ -13,7 +13,7 @@ const sign = (id: string) => ({
   fslUsageNote: 'Synthetic.',
   scoringMode: 'SELF_CHECK_VIDEO',
   creditSource: { title: 'Synthetic', verificationStatus: 'PROTOTYPE_SEED', url: null, reviewedBy: null, reviewedOn: null },
-  referenceMedia: [{ type: 'VIDEO', src: '/m.webm', description: 'Synthetic demo', captions: { src: '/m.vtt', language: 'en' } }],
+  referenceMedia: [{ type: 'VIDEO', src: '/media/demo.webm', description: 'Synthetic demo', captions: { src: '/media/demo.vtt', language: 'en' } }],
 });
 const module = (slug: string, n: number) => ({
   slug,
