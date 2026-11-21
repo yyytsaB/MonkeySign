@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import {
   answer,
   cardPick,
@@ -16,6 +16,9 @@ import {
   status,
   type Kind,
 } from './support/lessonSteps';
+
+const retryLabel = (page: Page) => page.getByText('Retry a mistake', { exact: true });
+const back = (page: Page) => page.getByRole('button', { name: 'Back', exact: true });
 
 test.describe('lesson path (session-only unlocks)', () => {
   test('FSL Alphabet A–M is three short lessons with only Lesson 1 open', async ({ page }) => {
@@ -50,17 +53,21 @@ test.describe('lesson path (session-only unlocks)', () => {
     await expect(choicesOf(page).first()).toBeDisabled(); // one answer per exercise
     await cont(page).click();
 
+    // The mistake made the lesson one step longer: it is asked again at the very end.
     const kinds: Kind[] = ['MEANING'];
-    for (let step = 7; step <= 18; step++) {
-      await expect(page.getByText(`Step ${step} of 18`, { exact: true })).toBeVisible();
+    for (let step = 7; step <= 19; step++) {
+      await expect(page.getByText(`Step ${step} of 19`, { exact: true })).toBeVisible();
       await expect(prompt(page)).toBeFocused();
+      await expect(retryLabel(page)).toHaveCount(step === 19 ? 1 : 0);
       kinds.push(await solve(page));
     }
-    expect(kinds.filter((k) => k === 'MEANING')).toHaveLength(5);
+    expect(kinds.filter((k) => k === 'MEANING')).toHaveLength(6);
     expect(kinds.filter((k) => k === 'PICTURE')).toHaveLength(5);
     expect(kinds.filter((k) => k === 'MATCH')).toHaveLength(1);
-    expect(kinds.slice(-2)).toEqual(['SIGN', 'SIGN']); // signing from memory comes last
-    await expect(status(page)).toHaveText(LESSON_DONE(1, 12, 13, '; 2 by card pick instead of the camera'));
+    expect(kinds.slice(-3)).toEqual(['SIGN', 'SIGN', 'MEANING']); // signing from memory, then the retry
+    await expect(status(page)).toHaveText(
+      LESSON_DONE(1, 12, 13, '; 2 by card pick instead of the camera; 1 mistake fixed by retrying'),
+    );
     await expect(cont(page)).toHaveCount(0);
 
     await page.getByRole('button', { name: 'Back to lessons', exact: true }).click();
@@ -177,4 +184,45 @@ test.describe('lesson path (session-only unlocks)', () => {
     const correct = await answer(page, false);
     await expect(status(page)).toHaveText(`Incorrect — the answer is ${correct}`);
   });
+
+  test('a mistake comes back at the end until it is answered right, and only then does the lesson finish', async ({ page }) => {
+    await page.goto('/?module=everyday-greetings');
+    await start(page, 1).click();
+    await skipIntros(page, 3);
+    const missed = await answer(page, false);
+    await cont(page).click();
+    await solve(page);
+    await solve(page); // the match
+    await expect(retryLabel(page)).toBeVisible();
+    await expect(page.getByText('Step 7 of 7', { exact: true })).toBeVisible();
+    expect(await answer(page, false)).toBe(missed); // wrong again
+    await cont(page).click();
+    await expect(page.getByText('Step 8 of 8', { exact: true })).toBeVisible();
+    await expect(retryLabel(page)).toBeVisible();
+    await solve(page);
+    await expect(status(page)).toHaveText(LESSON_DONE(1, 2, 3, '; 1 mistake fixed by retrying'));
+  });
+
+  test('Back shows the step before, as it was answered, without changing the lesson', async ({ page }) => {
+    await page.goto('/?module=everyday-greetings');
+    await start(page, 1).click();
+    await expect(back(page)).toHaveCount(0); // nothing before the first step
+    await cont(page).click();
+    await back(page).click();
+    await expect(page.getByText('Step 1 of 6', { exact: true })).toBeVisible();
+    await expect(cont(page)).toBeFocused(); // Back is gone on the first step
+    await skipIntros(page, 3);
+
+    const correct = await answer(page, false);
+    await cont(page).click();
+    await expect(page.getByText('Step 5 of 7', { exact: true })).toBeVisible();
+    await back(page).click();
+    await expect(back(page)).toBeFocused();
+    await expect(page.getByText('Step 4 of 7', { exact: true })).toBeVisible();
+    await expect(status(page)).toHaveText(`Incorrect — the answer is ${correct}`);
+    await expect(choicesOf(page).first()).toBeDisabled(); // answered steps stay answered
+    await cont(page).click();
+    await expect(page.getByText('Step 5 of 7', { exact: true })).toBeVisible(); // no extra retry
+  });
 });
+
