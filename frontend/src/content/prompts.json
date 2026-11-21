@@ -1,0 +1,19 @@
+{
+  "note": "DRAFT COPY for the team to edit: scenarios and slang words are not reviewed FSL content.",
+  "situations": [
+    { "signId": "thank-you", "draft": true, "pinoy": "Nanlibre kaklase mo ng samgyup kasi birthday niya.", "classroom": "A classmate treats you to lunch on their birthday. Thank them." },
+    { "signId": "hello", "draft": true, "pinoy": "Nakasalubong mo crush mo sa hallway.", "classroom": "You meet a classmate in the hallway. Greet them." },
+    { "signId": "good-morning", "draft": true, "pinoy": "7 AM, unang klase, inaantok pa si Ma'am.", "classroom": "Your first class starts at 7 AM. Greet your teacher." },
+    { "signId": "goodbye", "draft": true, "pinoy": "Uwian na! Paalis ka na sa barkada sa kanto.", "classroom": "Classes are over and you are leaving your friends. Say goodbye." },
+    { "signId": "sorry", "draft": true, "pinoy": "Natapakan mo paa ng katabi mo sa jeep.", "classroom": "You accidentally step on someone's foot on the jeepney. Apologize." },
+    { "signId": "yes", "draft": true, "pinoy": "Tinanong ka ni Nanay kung kumain ka na. Kumain ka na nga.", "classroom": "Your mother asks if you have eaten. You have. Answer." },
+    { "signId": "no", "draft": true, "pinoy": "Inalok ka ng balut pero busog ka pa.", "classroom": "Someone offers you food but you are full. Answer." },
+    { "signId": "help", "draft": true, "pinoy": "Ang bigat ng dala ni Lola galing palengke.", "classroom": "Your grandmother is carrying heavy bags from the market. Offer help." },
+    { "signId": "please", "draft": true, "pinoy": "Gusto mo pa ng extra rice sa canteen.", "classroom": "You would like another serving at the canteen. Ask politely." },
+    { "signId": "understand", "draft": true, "pinoy": "Nag-explain si Sir at gets mo na.", "classroom": "Your teacher explains the lesson and you follow it. Tell them." }
+  ],
+  "spellWords": [
+    { "moduleSlug": "alphabet-a-m", "draft": true, "words": ["KILIG", "GIGIL", "CHIKA", "DEDMA", "EME"] },
+    { "moduleSlug": "alphabet-n-z", "draft": true, "words": ["UMAY", "ARAYKO", "SANAOL", "PETMALU", "LODI", "JOWA", "WERPA", "CHAROT", "MARITES"] }
+  ]
+}
