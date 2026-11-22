@@ -98,6 +98,9 @@ function checkState(s: MotionMachineState) {
 }
 
 /** Tracked point (common units) and 3D palm length of a live frame. */
+/** Movement of the tracked point (palm units) that counts as setting off from the start pose. */
+const MOVEMENT_ONSET_PALM_UNITS = 0.15;
+
 function measure(frame: RawLandmarkFrame, index: number) {
   const q = toCommonUnits(frame);
   return { point: q[index], palm: Math.hypot(q[9].x - q[0].x, q[9].y - q[0].y, q[9].z - q[0].z) };
@@ -155,9 +158,6 @@ export function advanceMotionState(
     return { ...state, phase: 'TRACKING_MOTION', elapsedMotionMs: 0, startOriginCommonUnits: start.point, startPalmScale: start.palm, lostMs: 0 };
   }
 
-  const elapsed = state.elapsedMotionMs + deltaMs;
-  if (elapsed > spec.maxDurationMs) return failedAttempt('ALIGNING_START');
-
   // Palm-scaled displacement since the start keyframe, mirrored into canonical right-hand space.
   const origin = state.startOriginCommonUnits;
   const { point } = measure(rawFrame, spec.trackedPointIndex);
@@ -165,6 +165,11 @@ export function advanceMotionState(
   const mirror = handedness === 'LEFT' ? -1 : 1;
   const d = { x: (mirror * (point.x - origin.x)) / scale, y: (point.y - origin.y) / scale, z: (point.z - origin.z) / scale };
   const magnitude = Math.hypot(d.x, d.y, d.z);
+
+  // The clock starts when the hand starts moving: resting in the start pose (with small jitter) is never a failed try.
+  if (state.elapsedMotionMs === 0 && magnitude < MOVEMENT_ONSET_PALM_UNITS) return { ...state, lostMs: 0 };
+  const elapsed = state.elapsedMotionMs + deltaMs;
+  if (elapsed > spec.maxDurationMs) return failedAttempt('ALIGNING_START');
   const e = spec.expectedDisplacement;
   const eLength = Math.hypot(e.dx, e.dy, e.dz);
   const cosine = magnitude === 0 ? 0 : (d.x * e.dx + d.y * e.dy + d.z * e.dz) / (magnitude * eLength);

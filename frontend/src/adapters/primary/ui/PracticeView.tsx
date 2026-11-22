@@ -4,6 +4,7 @@ import type { PracticeSessionPort, PracticeSnapshot, SelfRating } from '../../..
 import type { TrackerStartFailure } from '../../../ports/outbound/handTrackerPort';
 import { drawGhostHand, GhostHandCanvas } from './GhostHandCanvas';
 import { guideLegend } from './ghostHandGeometry';
+import { MotionFallbackControls } from './MotionFallbackControls';
 import { PoseRecorder, type DevRecorder } from './PoseRecorder';
 import { PrivacyNotice } from './PrivacyNotice';
 import { SignCard } from './SignReference';
@@ -58,8 +59,8 @@ const CAMERA_ADVICE: Record<TrackerStartFailure, string> = {
 
 /** Non-blocking watchdog notice; never claims a scored result. */
 const slowNotice = (s: PracticeSnapshot) =>
-  s.fallbackReason === 'SLOW_DEVICE'
-    ? 'This device is processing slowly. Static Pose Fallback is active — or you can switch to Camera-Free Self-Check Mode.'
+  s.mode === 'MOTION'
+    ? 'This device is processing slowly. If the movement is hard to complete, use Static Pose Fallback — or switch to Camera-Free Self-Check Mode.'
     : 'This device is processing slowly. You can switch to Camera-Free Self-Check Mode.';
 
 const handName = (hand: HandednessMode) => (hand === 'LEFT' ? 'Left hand' : 'Right hand');
@@ -211,11 +212,7 @@ export default function PracticeView({ practice, sign, cameraVideo, devRecorder,
               {snapshot.advice && <p aria-live="polite">{snapshot.advice.tip}</p>}
               {snapshot.slowDevice && <p aria-live="polite">{slowNotice(snapshot)}</p>}
               {snapshot.mode !== 'MOTION' && <p>Hold progress: {Math.round(snapshot.holdProgress * 100)}%</p>}
-              {snapshot.mode === 'MOTION' && (
-                <button type="button" onClick={useStaticFallback}>
-                  Use Static Pose Fallback
-                </button>
-              )}
+              <MotionFallbackControls snapshot={snapshot} onUseStaticFallback={useStaticFallback} onBackToMotion={retry} />
               {snapshot.completed && (
                 <button type="button" ref={retryButton} onClick={retry}>
                   Retry

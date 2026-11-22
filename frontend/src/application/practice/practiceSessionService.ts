@@ -108,12 +108,8 @@ export function createPracticeSessionService(
       motion = continuous
         ? advanceMotionState(motion, live?.pose ?? null, live?.frame ?? null, live?.handedness ?? null, deltaMs, targetMotion)
         : advanceMotionState(motion, null, null, null, DISCONTINUITY_MS, targetMotion);
-      if (motion.fallbackToStatic) {
-        update({ failedMotionAttempts: motion.failedAttempts });
-        return fallBackToStatic('THREE_STRIKES');
-      }
-      // Slow frame spacing would penalize motion timing: hold the static pose instead.
-      if (cadence.slowDevice && motion.phase !== 'COMPLETED') return fallBackToStatic('SLOW_DEVICE');
+      // Failed tries and a slow device never switch modes by themselves (user decision, Nov 22, 2026): the learner
+      // chooses Static Pose Fallback, and the movement is still checked at the slower cadence.
       return update({
         phase: motion.phase,
         handMismatch,

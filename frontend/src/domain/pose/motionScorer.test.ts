@@ -82,6 +82,17 @@ describe('advanceMotionState keyframes and trajectory', () => {
     expect(wrongWay.phase).toBe('ALIGNING_START');
   });
 
+  it('starts the clock only when the hand starts moving: holding the start pose still is never a failed try', () => {
+    const held = run([[FIXTURE_P, 1000], [shift(FIXTURE_P, 0.005), 1000], [FIXTURE_P, 1000]], tracking); // 3s, small jitter
+    expect(held).toMatchObject({ phase: 'TRACKING_MOTION', elapsedMotionMs: 0, failedAttempts: 0 });
+    expect(run([[shift(FIXTURE_P, 0.03), 150], [shift(FIXTURE_P, 0.0625), 150]], held).phase).toBe('COMPLETED');
+  });
+
+  it('starts the clock for a slow, steady movement in small steps', () => {
+    const steps: Step[] = [0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0.07].map((dx) => [shift(FIXTURE_P, dx), 80]); // 0.08 palm a step
+    expect(run(steps, tracking)).toMatchObject({ phase: 'COMPLETED', failedAttempts: 0 });
+  });
+
   it('latches completion until a fresh state', () => {
     const done = step(tracking, [shift(FIXTURE_P, 0.0625), 300]);
     expect(step(done, [null, 66])).toEqual(done);
@@ -89,9 +100,10 @@ describe('advanceMotionState keyframes and trajectory', () => {
 });
 
 describe('advanceMotionState failures and 3-strike static fallback', () => {
-  it('counts a timeout beyond maxDurationMs and returns to ALIGNING_START', () => {
-    expect(step(tracking, [FIXTURE_P, 1500]).phase).toBe('TRACKING_MOTION');
-    expect(step(tracking, [FIXTURE_P, 1501])).toEqual({
+  it('counts a timeout beyond maxDurationMs once moving and returns to ALIGNING_START', () => {
+    const short = shift(FIXTURE_P, 0.03); // moving (0.24 palm), but not yet far enough (0.35)
+    expect(step(tracking, [short, 1500]).phase).toBe('TRACKING_MOTION');
+    expect(step(tracking, [short, 1501])).toEqual({
       phase: 'ALIGNING_START',
       elapsedMotionMs: 0,
       startOriginCommonUnits: null,
@@ -111,7 +123,7 @@ describe('advanceMotionState failures and 3-strike static fallback', () => {
   });
 
   it('falls back to static scoring on the third failed attempt', () => {
-    const attempt: Step[] = [[FIXTURE_P, 66], [FIXTURE_P, 1600]];
+    const attempt: Step[] = [[FIXTURE_P, 66], [shift(FIXTURE_P, 0.03), 1600]];
     const twice = run([...attempt, ...attempt]);
     expect(twice).toMatchObject({ failedAttempts: 2, fallbackToStatic: false });
     expect(run(attempt, twice)).toMatchObject({ failedAttempts: 3, fallbackToStatic: true });

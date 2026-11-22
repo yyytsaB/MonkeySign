@@ -9,7 +9,6 @@ import { injectLandmarks } from './support/practiceFixtures';
 // captures of Hello (numbers only) joined by a straight-line movement, 80ms apart.
 const HELLO = GREETING_SAMPLES.hello[0];
 const PROTOTYPE_MATCH = 'Prototype match complete — not a verified FSL result';
-const THREE_STRIKES = 'Motion verification switched to Static Pose Fallback after 3 attempts.';
 const MANUAL = 'Static Pose Fallback is active.';
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
@@ -77,14 +76,36 @@ test.describe('motion practice (Hello) through the injected fixture tracker', ()
     await expect(button(page, 'Switch to Self-Check Mode (No Camera)')).toBeVisible();
   });
 
-  test('three movements the wrong way switch to Static Pose Fallback, which a held salute completes', async ({ page }) => {
+  test('holding the start pose still for 3 s is never a failed try; moving then completes', async ({ page }) => {
+    await openHello(page);
+    await feed(page, Array.from({ length: 38 }, () => seen(HELLO.start)));
+    await expect(phase(page, 'TRACKING_MOTION')).toBeVisible();
+    await page.waitForFunction(() => (window as unknown as { __HANDSON_TEST_LANDMARKS__: unknown[] }).__HANDSON_TEST_LANDMARKS__.length === 0);
+    await expect(page.getByText(/^Failed movement tries/)).toHaveCount(0);
+    await expect(page.getByRole('heading', { level: 3, name: 'Motion Verification' })).toBeVisible();
+    await feed(page, moveTo(HELLO.start, HELLO.end));
+    await expect(page.getByRole('status')).toHaveText(PROTOTYPE_MATCH);
+  });
+
+  test('wrong-way tries are counted beside the heading with a hint; the fallback is only the learner’s choice', async ({ page }) => {
     await openHello(page);
     const wrongWay = [...holdStart(HELLO.end), ...moveTo(HELLO.end, HELLO.start)];
-    // The third try stops just after it fails: Hello's flat hand would otherwise already hold the static pose.
     await feed(page, [...wrongWay, ...wrongWay, ...wrongWay.slice(0, 5)]);
-    await expect(page.getByRole('status')).toHaveText(THREE_STRIKES);
-    await expect(page.getByRole('heading', { level: 3, name: 'Static Pose Fallback' })).toBeVisible();
+    await expect(page.getByText(/^Failed movement tries: [3-9]\. Having trouble with the movement\? Use Static Pose Fallback\.$/)).toBeVisible();
+    await expect(page.getByRole('heading', { level: 3, name: 'Motion Verification' })).toBeVisible(); // never switched for you
+    await button(page, 'Use Static Pose Fallback').click();
+    await expect(page.getByText('Static Pose Fallback: hold the target pose still — no movement needed.', { exact: true })).toBeVisible();
     await feed(page, hold(HELLO.start));
+    await expect(page.getByRole('status')).toHaveText(PROTOTYPE_MATCH);
+  });
+
+  test('Back to the motion check undoes the fallback choice', async ({ page }) => {
+    await openHello(page);
+    await button(page, 'Use Static Pose Fallback').click();
+    await expect(page.getByRole('heading', { level: 3, name: 'Static Pose Fallback' })).toBeVisible();
+    await button(page, 'Back to the motion check').click();
+    await expect(page.getByRole('heading', { level: 3, name: 'Motion Verification' })).toBeVisible();
+    await feed(page, [...holdStart(HELLO.start), ...moveTo(HELLO.start, HELLO.end)]);
     await expect(page.getByRole('status')).toHaveText(PROTOTYPE_MATCH);
   });
 
@@ -126,6 +147,9 @@ test.describe('motion in lessons', () => {
     await button(page, 'Try it').click();
     await button(page, 'Enable camera').click();
     await feed(page, [...holdStart(HELLO.start), ...moveTo(HELLO.start, HELLO.end)]);
+    await expect(page.getByText('Copy the sign from the reference, movement included. Practice only — not scored.', { exact: true })).toBeVisible();
+    await expect(page.getByText(/^Hold progress/)).toHaveCount(0);
+    await expect(button(page, 'Use Static Pose Fallback')).toBeVisible();
     await expect(page.locator('#camera-status')).toHaveText('Matched — practice only, not scored (prototype target)');
     await expect(page.getByRole('status')).toHaveText(''); // the lesson score is untouched
     await expect(cont(page)).toBeVisible();

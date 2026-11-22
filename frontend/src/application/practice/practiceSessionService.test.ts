@@ -231,15 +231,10 @@ describe('PracticeSessionPort — Tier 2 static pose fallback', () => {
   // Start pose, then a full palm the wrong way: one failed motion attempt.
   const strike = (t: number) => [seen(t), seen(t + 80, moved(frame, -PALM))];
 
-  it('switches to static fallback after three failed motion attempts and completes by holding', async () => {
+  it('counts failed motion tries without switching by itself; the learner can still choose the fallback and hold', async () => {
     const { practice, queue, calls } = await motionPractice([...strike(0), ...strike(160), ...strike(320)]);
-    expect(drain(practice, queue)).toMatchObject({
-      mode: 'STATIC_FALLBACK',
-      fallbackReason: 'THREE_STRIKES',
-      failedMotionAttempts: 3,
-      phase: 'IDLE',
-      completed: false,
-    });
+    expect(drain(practice, queue)).toMatchObject({ mode: 'MOTION', fallbackReason: 'NONE', failedMotionAttempts: 3, completed: false });
+    expect(practice.useStaticFallback()).toMatchObject({ mode: 'STATIC_FALLBACK', fallbackReason: 'MANUAL_TOGGLE' });
     queue.push(...holdAfter(480));
     expect(drain(practice, queue)).toMatchObject({ mode: 'STATIC_FALLBACK', phase: 'COMPLETED', completed: true });
     expect(calls).toEqual({ start: 1, dispose: 0 });
@@ -592,18 +587,12 @@ describe('PracticeSessionPort — slow-device cadence watchdog', () => {
     expect(drain(practice, queue)).toMatchObject({ slowDevice: true });
   });
 
-  it('switches an active motion attempt to static fallback (SLOW_DEVICE) without restarting the tracker', async () => {
-    const { practice, queue, calls } = await motionPractice(Array.from({ length: 10 }, (_, i) => ({ ...seen(i * 80), inferenceMs: 101 })));
-    expect(drain(practice, queue)).toMatchObject({
-      mode: 'STATIC_FALLBACK',
-      fallbackReason: 'SLOW_DEVICE',
-      slowDevice: true,
-      intervalMs: 125,
-      phase: 'IDLE',
-      completed: false,
-    });
-    queue.push(...[0, 125, 250, 375, 500].map((t) => ({ ...seen(1000 + t), inferenceMs: 101 })));
-    expect(drain(practice, queue)).toMatchObject({ mode: 'STATIC_FALLBACK', completed: true });
+  it('keeps checking the movement on a slow device at the slower cadence; Static Pose Fallback is the learner’s choice', async () => {
+    const slow = (t: number, f = frame) => ({ ...seen(t, f), inferenceMs: 101 });
+    const { practice, queue, calls } = await motionPractice(Array.from({ length: 10 }, (_, i) => slow(i * 80)));
+    expect(drain(practice, queue)).toMatchObject({ mode: 'MOTION', fallbackReason: 'NONE', slowDevice: true, intervalMs: 125, completed: false });
+    queue.push(slow(925, moved(frame, PALM / 2)), slow(1050, moved(frame, PALM)));
+    expect(drain(practice, queue)).toMatchObject({ mode: 'MOTION', phase: 'COMPLETED', completed: true });
     expect(calls).toEqual({ start: 1, dispose: 0 });
   });
 

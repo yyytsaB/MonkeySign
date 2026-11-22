@@ -96,17 +96,29 @@ describe('greetings scored by motion (shipped catalog, real webcam samples)', ()
     const [hello] = GREETING_SAMPLES.hello;
     const backwards = await practise('hello', signed({ start: hello.end, end: hello.start }));
     expect(backwards.snapshot).toMatchObject({ completed: false, failedMotionAttempts: 1 });
-    const slow = await practise('hello', signed(hello, 0, 4800)); // the least movement is reached only after 1.5 s
-    expect(slow.snapshot.completed).toBe(false);
-    expect(slow.snapshot.failedMotionAttempts).toBeGreaterThanOrEqual(1); // the still-flat hand starts new tries, which time out too
+    const slow = await practise('hello', signed(hello, 0, 9600)); // over 1.5 s from setting off to the least movement
+    // A try that takes over 1.5 s from setting off is counted; Hello's flat hand then starts a fresh try mid-way.
+    expect(slow.snapshot.failedMotionAttempts).toBeGreaterThanOrEqual(1);
   });
 
-  it('after three failed tries, switches to Static Pose Fallback, which the held start pose completes', async () => {
+  it('counts three failed tries but stays on the motion check; the chosen Static Pose Fallback completes on the held start pose', async () => {
     const [hello] = GREETING_SAMPLES.hello;
     const back = { start: hello.end, end: hello.start };
-    const tries = [0, 1000, 2000].flatMap((t) => signed(back, t));
-    const hold = [0, 80, 160, 240, 320, 400].map((t) => seen(3000 + t, hello.start));
-    const { snapshot } = await practise('hello', [...tries, ...hold]);
-    expect(snapshot).toMatchObject({ mode: 'STATIC_FALLBACK', fallbackReason: 'THREE_STRIKES', completed: true });
+    const { practice, snapshot, queue } = await practise('hello', [0, 1000, 2000].flatMap((t) => signed(back, t)));
+    expect(snapshot).toMatchObject({ mode: 'MOTION', completed: false });
+    expect(snapshot.failedMotionAttempts).toBeGreaterThanOrEqual(3); // the 1 s pauses between tries also end a try
+    practice.useStaticFallback();
+    queue.push(...[0, 80, 160, 240, 320, 400, 480].map((t) => seen(3000 + t, hello.start)));
+    let held = practice.sampleFrame(0);
+    while (queue.length) held = practice.sampleFrame(0);
+    expect(held).toMatchObject({ mode: 'STATIC_FALLBACK', fallbackReason: 'MANUAL_TOGGLE', completed: true });
+  });
+
+  it('never counts holding the start pose still as a failed try, then completes when the hand moves', async () => {
+    const [hello] = GREETING_SAMPLES.hello;
+    const still = Array.from({ length: 40 }, (_, k) => seen(k * 80, hello.start)); // over 3 s
+    const later = signed(hello, 40 * 80);
+    const { snapshot } = await practise('hello', [...still, ...later]);
+    expect(snapshot).toMatchObject({ mode: 'MOTION', failedMotionAttempts: 0, completed: true });
   });
 });

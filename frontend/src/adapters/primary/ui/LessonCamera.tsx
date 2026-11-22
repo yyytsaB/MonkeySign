@@ -3,6 +3,7 @@ import type { FslSignItem } from '../../../domain/content/catalog.types';
 import type { MascotEvent } from '../../../domain/lesson/mascotLines';
 import type { PracticeSessionPort, PracticeSnapshot } from '../../../ports/inbound/practiceSessionPort';
 import { drawGhostHand, GhostHandCanvas } from './GhostHandCanvas';
+import { MotionFallbackControls } from './MotionFallbackControls';
 import { guideLegend } from './ghostHandGeometry';
 import { PrivacyNotice } from './PrivacyNotice';
 
@@ -183,9 +184,13 @@ export function LessonCamera({ practice, cameraVideo, target, reference, onMatch
             Camera check
           </h3>
           <p>
-            {target.purpose === 'TRY'
-              ? 'Copy the sign from the reference and hold it still. Practice only — not scored.'
-              : 'Sign it from memory and hold it still.'}
+            {snapshot.mode === 'MOTION'
+              ? target.purpose === 'TRY'
+                ? 'Copy the sign from the reference, movement included. Practice only — not scored.'
+                : 'Sign it from memory, movement included.'
+              : target.purpose === 'TRY'
+                ? 'Copy the sign from the reference and hold it still. Practice only — not scored.'
+                : 'Sign it from memory and hold it still.'}
           </p>
           {!running && (
             <>
@@ -205,7 +210,12 @@ export function LessonCamera({ practice, cameraVideo, target, reference, onMatch
               <p className="mascot-line" aria-live="polite">
                 {reaction ? `Mascot: ${mascotLine(reaction)}` : ''}
               </p>
-              {!snapshot.completed && <p>Hold progress: {Math.round(snapshot.holdProgress * 100)}%</p>}
+              {!snapshot.completed && snapshot.mode !== 'MOTION' && <p>Hold progress: {Math.round(snapshot.holdProgress * 100)}%</p>}
+              <MotionFallbackControls
+                snapshot={snapshot}
+                onUseStaticFallback={() => setSnapshot(practice.useStaticFallback())}
+                onBackToMotion={() => setSnapshot(practice.retry())}
+              />{' '}
               <button
                 type="button"
                 aria-pressed={snapshot.practiceHand === 'LEFT'}
