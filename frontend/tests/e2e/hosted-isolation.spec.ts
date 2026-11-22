@@ -1,5 +1,5 @@
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
-import { answer, cont, LESSON_DONE, prompt, solve, start, status } from './support/lessonSteps';
+import { answer, cont, LESSON_DONE, prompt, solve, start, status, tileFor } from './support/lessonSteps';
 import { framed, letterA, observations } from './support/practiceFixtures';
 
 // Production builds only (see playwright.production.config.ts); the dev server honours the test hook on purpose.
@@ -157,6 +157,47 @@ test.describe('hosted visibility: isolation from development tools', () => {
       await expect(page.getByText(PROTOTYPE_BADGE, { exact: true })).toBeVisible();
       await expect(page.getByRole('button', { name: 'Enable camera', exact: true })).toBeVisible();
     }
+  });
+
+  test('games: none in a reviewed-only build; elsewhere labelled prototypes that store and upload nothing', async ({ page }, testInfo) => {
+    productionOnly(testInfo);
+    const { uploads, effects } = await watch(page);
+    await page.clock.install({ time: new Date('2026-11-23T08:00:00') });
+    await page.goto('/');
+    if (reviewedOnly(testInfo)) {
+      await expect(page.getByText('Reviewed teaching references are not available yet', { exact: true })).toBeVisible();
+      for (const name of [/Speedrun/, /Boss Fight/]) await expect(page.getByRole('button', { name })).toHaveCount(0);
+      await expect(page.getByRole('heading', { name: 'Games' })).toHaveCount(0);
+      expect(uploads).toEqual([]);
+      return;
+    }
+    // Speedrun by tiles to time-up.
+    await page.getByRole('button', { name: 'Open Fingerspell Speedrun', exact: true }).click();
+    await expect(page.getByText(/Prototype letters, pending FSL educator review/)).toBeVisible();
+    await page.getByRole('button', { name: 'Start Speedrun', exact: true }).click();
+    const word = /“(.+)”/.exec((await page.locator('#speedrun-word').textContent()) ?? '')![1];
+    await tileFor(page, word[0]).click();
+    await page.clock.runFor(61_000);
+    await expect(status(page)).toHaveText(/^1 letter signed, 0 words — Baguhan \(prototype run, draft word list, not a verified FSL result\)$/);
+    await page.keyboard.press('Escape');
+    // Boss Fight after the greetings lesson (card pick; the camera is never asked for).
+    await page.getByRole('button', { name: 'Open Everyday Greetings', exact: true }).click();
+    await start(page, 1).click();
+    while (!/ complete — /.test((await status(page).textContent()) ?? '')) {
+      if ((await prompt(page).count()) === 0) await cont(page).click();
+      else await solve(page);
+    }
+    await page.getByRole('button', { name: 'Back to lessons', exact: true }).click();
+    await page.getByRole('button', { name: 'Start Boss Fight', exact: true }).click();
+    await expect(page.getByText(/Prototype prompts, pending FSL educator review/)).toBeVisible();
+    await page.getByRole('button', { name: 'Start Boss Fight', exact: true }).click();
+    if (/^Sign “/.test((await prompt(page).textContent()) ?? '')) {
+      await page.getByRole('button', { name: 'No camera? Pick instead', exact: true }).click();
+    }
+    await answer(page, true);
+    await expect(status(page)).toHaveText('Hit! The boss loses 10 HP');
+    expect(await effects()).toEqual({ camera: 0, storage: [] });
+    expect(uploads).toEqual([]);
   });
 
   test('a camera-free self-check writes and uploads nothing', async ({ page }, testInfo) => {
