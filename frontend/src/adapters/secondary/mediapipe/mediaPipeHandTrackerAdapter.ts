@@ -32,6 +32,12 @@ export function createMediaPipeHandTracker(video: HTMLVideoElement): HandTracker
   let stream: MediaStream | null = null;
   let landmarker: HandLandmarker | null = null;
   let scratch: CanvasRenderingContext2D | null = null;
+  /**
+   * The picture exactly as displayed. When the camera's own shape differs from the requested 320x240 (e.g. a 16:9
+   * laptop camera), the browser shows a cropped frame but the detector, given the video, measured the full frame,
+   * so the drawn hand landed off the real one. Detecting on this copy keeps the detector and the screen identical.
+   */
+  let shown: CanvasRenderingContext2D | null = null;
   let disposed = false;
   let lastVideoTime = -1;
   let lastStartedAt = -Infinity;
@@ -71,7 +77,8 @@ export function createMediaPipeHandTracker(video: HTMLVideoElement): HandTracker
         });
         ensureLive();
         scratch = createLuminanceSampler();
-        if (!scratch || !video.videoWidth || !video.videoHeight) throw fail('PLAYBACK_FAILED');
+        shown = document.createElement('canvas').getContext('2d');
+        if (!scratch || !shown || !video.videoWidth || !video.videoHeight) throw fail('PLAYBACK_FAILED');
         return { width: video.videoWidth, height: video.videoHeight };
       } catch (error) {
         dispose();
@@ -82,7 +89,7 @@ export function createMediaPipeHandTracker(video: HTMLVideoElement): HandTracker
     /** `intervalMs` comes from the practice service's slow-device watchdog (80ms, or 125ms when slow). */
     sampleFrame(_nowMs, intervalMs) {
       if (stream?.getTracks().some((t) => t.readyState === 'ended')) throw new Error('TRACK_ENDED');
-      if (!landmarker || !scratch || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return null;
+      if (!landmarker || !scratch || !shown || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return null;
       // Only a newly decoded frame, never closer than the start-to-start interval, never overlapping or catching up.
       const startedAt = performance.now();
       if (video.currentTime === lastVideoTime || startedAt - lastStartedAt < intervalMs) return null;
@@ -90,14 +97,18 @@ export function createMediaPipeHandTracker(video: HTMLVideoElement): HandTracker
       lastStartedAt = startedAt;
 
       const luminance = { meanLuminance: meanLuminance(scratch, video) };
-      const result = landmarker.detectForVideo(video, startedAt);
+      const { videoWidth: width, videoHeight: height } = video;
+      if (shown.canvas.width !== width) shown.canvas.width = width;
+      if (shown.canvas.height !== height) shown.canvas.height = height;
+      shown.drawImage(video, 0, 0, width, height);
+      const result = landmarker.detectForVideo(shown.canvas, startedAt);
       const inferenceMs = performance.now() - startedAt;
       const points = result.landmarks[0];
       const observation: PracticeObservation = {
         timestampMs: startedAt,
         inferenceMs,
         frame: points
-          ? { width: video.videoWidth, height: video.videoHeight, landmarks: points.map(({ x, y, z }) => ({ x, y, z })) }
+          ? { width, height, landmarks: points.map(({ x, y, z }) => ({ x, y, z })) }
           : null,
         handedness: points ? toLearnerHand(result.handedness[0]?.[0]?.categoryName) : null,
         luminance,

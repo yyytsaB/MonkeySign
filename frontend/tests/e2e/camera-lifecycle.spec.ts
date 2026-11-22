@@ -146,6 +146,18 @@ test.describe('bounded inference cadence and the slow-device watchdog', () => {
     await expect(page.getByText(SLOW_NOTICE)).toHaveCount(0);
   });
 
+  test('detects on a copy of the picture as displayed, so a camera the browser crops (e.g. 16:9 to 4:3) still lines up', async ({ page }) => {
+    await stubCamera(page, {});
+    await page.goto(PRACTICE_A);
+    await enable(page);
+    await expect.poll(async () => (await stub(page)).videoDetections.length).toBeGreaterThanOrEqual(2);
+    const shown = await page.evaluate(() => {
+      const v = document.querySelector('video')!;
+      return v.videoWidth + 'x' + v.videoHeight;
+    });
+    for (const d of (await stub(page)).videoDetections) expect({ tag: d.tag, size: d.size }).toEqual({ tag: 'CANVAS', size: shown });
+  });
+
   test('ten 101ms detections switch to 125ms spacing and show the slow-device notice', async ({ page }) => {
     const errors = watchPageErrors(page);
     await stubCamera(page, { inferenceDelayMs: 101 });

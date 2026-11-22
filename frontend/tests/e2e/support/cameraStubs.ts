@@ -29,7 +29,7 @@ interface StubState {
   imageDetections: { tag: string; currentTime: number | null }[];
   detections: number;
   /** Per VIDEO detection: the timestamp passed in, the clock on entry, and the decoded frame time. */
-  videoDetections: { timestampMs: number; enteredAt: number; currentTime: number; overlapped: boolean }[];
+  videoDetections: { timestampMs: number; enteredAt: number; currentTime: number; overlapped: boolean; tag: string; size: string }[];
   busy: boolean;
   modelsCreated: number;
   closed: number;
@@ -52,9 +52,12 @@ export const HandLandmarker = {
         const r = s.config.imageResults;
         return (r.length > 1 ? r.shift() : r[0]) ?? { landmarks: [], worldLandmarks: [], handedness: [] };
       },
-      detectForVideo: (video, timestampMs) => {
+      detectForVideo: (media, timestampMs) => {
         const enteredAt = performance.now();
-        s.videoDetections.push({ timestampMs, enteredAt, currentTime: video.currentTime, overlapped: s.busy });
+        // The camera picture's time comes from the page's video even when the detector is given a copy of it.
+        const video = document.querySelector('video');
+        const size = media.tagName === 'VIDEO' ? media.videoWidth + 'x' + media.videoHeight : media.width + 'x' + media.height;
+        s.videoDetections.push({ timestampMs, enteredAt, currentTime: video.currentTime, overlapped: s.busy, tag: media.tagName, size });
         s.busy = true;
         s.detections += 1;
         try {
