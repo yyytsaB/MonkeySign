@@ -90,7 +90,7 @@ test.describe('camera in lessons', () => {
     await holdLive(page, targetOf(second.englishMeaning));
     await expect(status(page)).toHaveText('Correct — camera match (prototype target)');
     await cont(page).click();
-    await expect(status(page)).toHaveText(LESSON_DONE(1, 13, 13, '; Show me used on 1 sign'));
+    await expect(status(page)).toHaveText(LESSON_DONE(1, 13, 13, '; 2 signed to the camera; Show me used on 1 sign'));
   });
 
   test('a phrase intro offers a self-check Try it that never scores and never asks for the camera', async ({ page }) => {

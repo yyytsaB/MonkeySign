@@ -188,7 +188,7 @@ describe('LessonQuizPort — exercises', () => {
     expect(port.recordCameraMatch()).toMatchObject({ answer: { choiceId: askedId(run), correct: true } });
     const last = port.continueLesson();
     port.recordCameraMatch();
-    expect(port.continueLesson()).toMatchObject({ finished: true, score: { correct: 11, total: 11, shownReferences: 1, cardPicks: 0 } });
+    expect(port.continueLesson()).toMatchObject({ finished: true, score: { correct: 11, total: 11, shownReferences: 1, cardPicks: 0, cameraMatches: 2 } });
     expect(last.signIt).toEqual({ cardPick: false, shownReference: false }); // Show me is per step
   });
 
@@ -206,7 +206,7 @@ describe('LessonQuizPort — exercises', () => {
     expect(retry).toMatchObject({ isRetry: true, step: { kind: 'SIGN_IT', signId: askedId(run) }, signIt: { cardPick: false } });
     port.useCardPick();
     port.answerStep(askedId(retry));
-    expect(port.continueLesson()).toMatchObject({ finished: true, score: { correct: 10, total: 11, cardPicks: 3, retried: 1 } });
+    expect(port.continueLesson()).toMatchObject({ finished: true, score: { correct: 10, total: 11, cardPicks: 3, retried: 1, cameraMatches: 0 } });
   });
 
   it('refuses "sign it" actions on other steps', () => {
