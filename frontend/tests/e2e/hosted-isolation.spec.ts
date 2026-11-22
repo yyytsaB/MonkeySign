@@ -128,6 +128,26 @@ test.describe('hosted visibility: isolation from development tools', () => {
     expect(uploads).toEqual([]);
   });
 
+  test('motion greetings: hidden in a reviewed-only build; elsewhere a labelled prototype that asks for the real camera', async ({
+    page,
+  }, testInfo) => {
+    productionOnly(testInfo);
+    const { uploads, effects } = await watch(page);
+    await page.goto('/?module=everyday-greetings&practice=hello');
+    if (reviewedOnly(testInfo)) {
+      await expect(page.getByText('Reviewed teaching references are not available yet', { exact: true })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Enable camera', exact: true })).toHaveCount(0);
+      return;
+    }
+    await expect(page.getByRole('heading', { level: 2, name: 'Practice Hello' })).toBeFocused();
+    await expect(page.getByText(PROTOTYPE_BADGE, { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Enable camera', exact: true }).click();
+    await expect(page.getByRole('status')).toHaveText(DENIED); // the pre-set test hook is ignored
+    await expect(page.getByText(PROTOTYPE_MATCH)).toHaveCount(0);
+    expect(await effects()).toEqual({ camera: 1, storage: [] });
+    expect(uploads).toEqual([]);
+  });
+
   test('a camera-free self-check writes and uploads nothing', async ({ page }, testInfo) => {
     productionOnly(testInfo);
     test.skip(reviewedOnly(testInfo), 'no prototype practice in a reviewed-only build');
