@@ -14,9 +14,16 @@ export interface SpellWordList {
   words: readonly string[];
 }
 
+/** Extra Speedrun words (DRAFT), used with every bonus-round word. Optional in the raw content. */
+export interface SpeedrunWordList {
+  draft: boolean;
+  words: readonly string[];
+}
+
 export interface LessonContent {
   situations: readonly SituationalPrompt[];
   spellWords: readonly SpellWordList[];
+  speedrunWords: SpeedrunWordList | null;
 }
 
 const KEBAB = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -44,15 +51,23 @@ export function validateLessonContent(raw: unknown): LessonContent {
     if (!isText(p.pinoy)) fail(`situations[${i}].pinoy`);
     if (!isText(p.classroom)) fail(`situations[${i}].classroom`);
   });
+  const checkWords = (words: unknown, path: string) => {
+    const seen = new Set<string>();
+    listAt(words, path).forEach((word, j) => {
+      if (typeof word !== 'string' || !SPELLABLE.test(word) || seen.has(word)) fail(`${path}[${j}]`);
+      seen.add(word as string);
+    });
+  };
   listAt(root.spellWords, 'spellWords').forEach((item, i) => {
     const list = recordAt(item, `spellWords[${i}]`);
     if (!isText(list.moduleSlug)) fail(`spellWords[${i}].moduleSlug`);
     if (typeof list.draft !== 'boolean') fail(`spellWords[${i}].draft`);
-    const seen = new Set<string>();
-    listAt(list.words, `spellWords[${i}].words`).forEach((word, j) => {
-      if (typeof word !== 'string' || !SPELLABLE.test(word) || seen.has(word)) fail(`spellWords[${i}].words[${j}]`);
-      seen.add(word as string);
-    });
+    checkWords(list.words, `spellWords[${i}].words`);
   });
-  return raw as LessonContent;
+  if (root.speedrunWords !== undefined) {
+    const list = recordAt(root.speedrunWords, 'speedrunWords');
+    if (typeof list.draft !== 'boolean') fail('speedrunWords.draft');
+    checkWords(list.words, 'speedrunWords.words');
+  }
+  return { ...(raw as LessonContent), speedrunWords: (root.speedrunWords as SpeedrunWordList | undefined) ?? null };
 }

@@ -15,5 +15,9 @@
   "spellWords": [
     { "moduleSlug": "alphabet-a-m", "draft": true, "words": ["KILIG", "GIGIL", "CHIKA", "DEDMA", "EME"] },
     { "moduleSlug": "alphabet-n-z", "draft": true, "words": ["UMAY", "ARAYKO", "SANAOL", "PETMALU", "LODI", "JOWA", "WERPA", "CHAROT", "MARITES"] }
-  ]
+  ],
+  "speedrunWords": {
+    "draft": true,
+    "words": ["UMAY", "SANAOL", "SISIG", "ARAYKO", "TAHO", "KAPE", "ADOBO"]
+  }
 }

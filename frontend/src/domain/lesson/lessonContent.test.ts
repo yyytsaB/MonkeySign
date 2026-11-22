@@ -8,8 +8,17 @@ const valid = () => ({
 });
 
 describe('validateLessonContent', () => {
-  it('returns valid content unchanged', () => {
-    expect(validateLessonContent(valid())).toEqual(valid());
+  it('returns valid content, with no Speedrun word list when there is none', () => {
+    expect(validateLessonContent(valid())).toEqual({ ...valid(), speedrunWords: null });
+  });
+
+  it('accepts a Speedrun word list and checks its words like bonus words', () => {
+    const speedrunWords = { draft: true, words: ['KAPE', 'TAHO'] };
+    expect(validateLessonContent({ ...valid(), speedrunWords }).speedrunWords).toEqual(speedrunWords);
+    expect(() => validateLessonContent({ ...valid(), speedrunWords: { draft: true, words: ['BOOK'] } })).toThrow(
+      'INVALID_LESSON_CONTENT: speedrunWords.words[0]',
+    );
+    expect(() => validateLessonContent({ ...valid(), speedrunWords: { words: [] } })).toThrow('INVALID_LESSON_CONTENT: speedrunWords.draft');
   });
 
   it.each([

@@ -25,6 +25,8 @@ export interface LessonCameraProps {
   onMatched: () => void;
   /** The mascot's line for a camera event, in the learner's tone (none in module quizzes). */
   mascotLine?: (event: MascotEvent) => string;
+  /** Told whether the camera is running with a ready, scoreable view of the hand (the Speedrun pauses its clock otherwise). */
+  onReadyChange?: (ready: boolean) => void;
 }
 
 export const TRY_DONE = 'Matched — practice only, not scored (prototype target)';
@@ -77,7 +79,7 @@ function cameraLine(s: PracticeSnapshot, purpose: CameraTarget['purpose']) {
  * with continueWith, paused when the page is hidden, and closed (camera stopped) when the lesson unmounts.
  * Signs the camera cannot score get a self-rating instead (practice only).
  */
-export function LessonCamera({ practice, cameraVideo, target, reference, onMatched, mascotLine }: LessonCameraProps) {
+export function LessonCamera({ practice, cameraVideo, target, reference, onMatched, mascotLine, onReadyChange }: LessonCameraProps) {
   const [snapshot, setSnapshot] = useState<PracticeSnapshot | undefined>();
   const [starting, setStarting] = useState(false);
   const opened = useRef(false);
@@ -128,6 +130,10 @@ export function LessonCamera({ practice, cameraVideo, target, reference, onMatch
 
   const running = snapshot?.camera === 'RUNNING';
   const checking = Boolean(target) && running && !snapshot?.completed;
+  const ready = running && snapshot?.advice?.code === 'READY' && !snapshot?.handMismatch;
+  useEffect(() => {
+    onReadyChange?.(ready);
+  }, [ready, onReadyChange]);
   // The target hand is drawn when the answer is already shown (Try it, or after Show me); otherwise only the learner's.
   const showTarget = useRef(false);
   showTarget.current = target?.purpose === 'TRY' || reference !== null;

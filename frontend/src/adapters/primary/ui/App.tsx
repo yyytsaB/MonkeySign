@@ -3,6 +3,7 @@ import type { LessonModule } from '../../../domain/content/catalog.types';
 import type { CatalogQueryPort } from '../../../ports/inbound/catalogQueryPort';
 import type { LessonQuizPort, LessonSummary } from '../../../ports/inbound/lessonQuizPort';
 import type { PracticeSessionPort } from '../../../ports/inbound/practiceSessionPort';
+import type { SpeedrunPort } from '../../../ports/inbound/speedrunPort';
 import type { MascotTone } from '../../../domain/lesson/mascotLines';
 import type { Theme, ThemeStoragePort } from '../../../ports/outbound/themeStoragePort';
 import type { ToneStoragePort } from '../../../ports/outbound/toneStoragePort';
@@ -13,6 +14,7 @@ import { SignCard } from './SignReference';
 const PracticeView = lazy(() => import('./PracticeView'));
 const LessonView = lazy(() => import('./LessonView'));
 const QuizView = lazy(() => import('./QuizView'));
+const SpeedrunView = lazy(() => import('./SpeedrunView'));
 
 export interface AppProps {
   catalog: CatalogQueryPort;
@@ -20,6 +22,8 @@ export interface AppProps {
   /** Camera checks inside lessons (a longer hold than the Practice view, so a passing hand does not count). */
   lessonPractice: PracticeSessionPort;
   lessons: LessonQuizPort;
+  /** The 60-second fingerspelling Speedrun (a game on the home page). */
+  speedrun: SpeedrunPort;
   /** Filled by the practice view with its live camera <video> for the camera adapter. */
   cameraVideo: RefObject<HTMLVideoElement | null>;
   /** DEV + ?devRecord=1 only. */
@@ -33,7 +37,7 @@ export interface AppProps {
 
 const NO_REVIEWED = 'Reviewed teaching references are not available yet';
 
-export function App({ catalog, practice, lessonPractice, lessons, cameraVideo, devRecorder, themeStorage, toneStorage, initialModuleSlug, initialPracticeId }: AppProps) {
+export function App({ catalog, practice, lessonPractice, lessons, speedrun, cameraVideo, devRecorder, themeStorage, toneStorage, initialModuleSlug, initialPracticeId }: AppProps) {
   const [theme, setTheme] = useState<Theme>(() => themeStorage.readTheme());
   const [tone, setTone] = useState<MascotTone>(() => toneStorage.readTone());
   const modules = useMemo(() => catalog.loadFslCatalog().modules, [catalog]);
@@ -43,6 +47,8 @@ export function App({ catalog, practice, lessonPractice, lessons, cameraVideo, d
   const [practiceId, setPracticeId] = useState(() => (selectedSlug && initialPracticeId) || null);
   const [lessonNumber, setLessonNumber] = useState<number | null>(null);
   const [quizOpen, setQuizOpen] = useState(false);
+  const [speedrunOpen, setSpeedrunOpen] = useState(false);
+  const speedrunAvailable = useMemo(() => speedrun.isSpeedrunAvailable(), [speedrun]);
   const selected = modules.find((m) => m.slug === selectedSlug);
   const practiceSign = selected?.signs.find((s) => s.id === practiceId);
 
@@ -51,6 +57,9 @@ export function App({ catalog, practice, lessonPractice, lessons, cameraVideo, d
   const practiceButtons = useRef<Record<string, HTMLButtonElement | null>>({});
   const lessonButtons = useRef<Record<number, HTMLButtonElement | null>>({});
   const quizButton = useRef<HTMLButtonElement | null>(null);
+  const speedrunButton = useRef<HTMLButtonElement | null>(null);
+  // The Speedrun was open: return focus to its button on the home page.
+  const speedrunOpener = useRef(false);
   // The quiz was open: return focus to Start Module quiz (unless Review chose a sign's card).
   const quizOpener = useRef(false);
   // A direct ?module= link has no clicked button, so return focus to that module's button.
@@ -80,6 +89,11 @@ export function App({ catalog, practice, lessonPractice, lessons, cameraVideo, d
     setQuizOpen(true);
   };
   const closeQuiz = () => setQuizOpen(false);
+  const openSpeedrun = () => {
+    speedrunOpener.current = true;
+    setSpeedrunOpen(true);
+  };
+  const closeSpeedrun = () => setSpeedrunOpen(false);
   /** Leaves the quiz for a missed sign's card: focus lands on its Practice button. */
   const reviewSign = (signId: string) => {
     practiceOpener.current = signId;
@@ -111,6 +125,11 @@ export function App({ catalog, practice, lessonPractice, lessons, cameraVideo, d
 
   // Focus follows the view; Escape closes only the innermost open view.
   useEffect(() => {
+    if (speedrunOpen) {
+      const onKey = (event: KeyboardEvent) => event.key === 'Escape' && setSpeedrunOpen(false);
+      document.addEventListener('keydown', onKey);
+      return () => document.removeEventListener('keydown', onKey);
+    }
     if (practiceId || lessonNumber || quizOpen) {
       const close = practiceId ? () => setPracticeId(null) : lessonNumber ? () => setLessonNumber(null) : () => setQuizOpen(false);
       const onKey = (event: KeyboardEvent) => event.key === 'Escape' && close();
@@ -136,11 +155,20 @@ export function App({ catalog, practice, lessonPractice, lessons, cameraVideo, d
       document.addEventListener('keydown', onKey);
       return () => document.removeEventListener('keydown', onKey);
     }
-    if (returnFocusTo.current) openButtons.current[returnFocusTo.current]?.focus();
-  }, [selectedSlug, practiceId, lessonNumber, quizOpen]);
+    if (speedrunOpener.current) {
+      speedrunOpener.current = false;
+      speedrunButton.current?.focus();
+    } else if (returnFocusTo.current) openButtons.current[returnFocusTo.current]?.focus();
+  }, [selectedSlug, practiceId, lessonNumber, quizOpen, speedrunOpen]);
 
   let view;
-  if (selected && practiceId) {
+  if (speedrunOpen) {
+    view = (
+      <Suspense fallback={<p>Loading Speedrun…</p>}>
+        <SpeedrunView speedrun={speedrun} practice={lessonPractice} cameraVideo={cameraVideo} onBack={closeSpeedrun} />
+      </Suspense>
+    );
+  } else if (selected && practiceId) {
     view = (
       <Suspense fallback={<p>Loading practice…</p>}>
         <PracticeView
@@ -200,6 +228,7 @@ export function App({ catalog, practice, lessonPractice, lessons, cameraVideo, d
     view = <p>{NO_REVIEWED}</p>;
   } else {
     view = (
+      <>
       <ul>
         {modules.map((m) => (
           <li key={m.slug}>
@@ -210,6 +239,16 @@ export function App({ catalog, practice, lessonPractice, lessons, cameraVideo, d
           </li>
         ))}
       </ul>
+      {speedrunAvailable && (
+        <section aria-labelledby="games-heading">
+          <h2 id="games-heading">Games</h2>
+          <p>Fingerspell as many letters as you can in 60 seconds, with picture tiles or the camera.</p>
+          <button type="button" ref={speedrunButton} onClick={openSpeedrun}>
+            Open Fingerspell Speedrun
+          </button>
+        </section>
+      )}
+      </>
     );
   }
 
