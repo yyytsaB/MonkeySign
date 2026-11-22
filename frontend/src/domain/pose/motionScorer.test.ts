@@ -42,7 +42,6 @@ describe('advanceMotionState keyframes and trajectory', () => {
       startPalmScale: null,
       lostMs: 0,
       failedAttempts: 0,
-      fallbackToStatic: false,
       restMs: 0,
     });
   });
@@ -59,7 +58,6 @@ describe('advanceMotionState keyframes and trajectory', () => {
       startPalmScale: 0.125,
       lostMs: 0,
       failedAttempts: 0,
-      fallbackToStatic: false,
       restMs: 0,
     });
   });
@@ -118,7 +116,7 @@ describe('advanceMotionState keyframes and trajectory', () => {
   });
 });
 
-describe('advanceMotionState failures and 3-strike static fallback', () => {
+describe('advanceMotionState failed tries', () => {
   it('counts a timeout beyond maxDurationMs once moving and returns to ALIGNING_START', () => {
     const short = shift(FIXTURE_P, 0.03); // moving (0.24 palm), but not yet far enough (0.35)
     expect(step(tracking, [short, 1500]).phase).toBe('TRACKING_MOTION');
@@ -129,7 +127,6 @@ describe('advanceMotionState failures and 3-strike static fallback', () => {
       startPalmScale: null,
       lostMs: 0,
       failedAttempts: 1,
-      fallbackToStatic: false,
       restMs: 0,
     });
   });
@@ -142,16 +139,11 @@ describe('advanceMotionState failures and 3-strike static fallback', () => {
     expect(run([[WRONG_THUMB, 66], [null, 66]])).toMatchObject({ phase: 'IDLE', failedAttempts: 0 });
   });
 
-  it('falls back to static scoring on the third failed attempt', () => {
+  it('counts every failed try and never switches to static scoring itself: the learner chooses the fallback', () => {
     const attempt: Step[] = [[FIXTURE_P, 66], [FIXTURE_P, 250], [shift(FIXTURE_P, 0.03), 1600]];
-    const twice = run([...attempt, ...attempt]);
-    expect(twice).toMatchObject({ failedAttempts: 2, fallbackToStatic: false });
-    expect(run(attempt, twice)).toMatchObject({ failedAttempts: 3, fallbackToStatic: true });
-  });
-
-  it('honours a custom attempt limit', () => {
-    const once = advanceMotionState(moving, null, null, null, 66, SPEC, { maxMotionAttempts: 1, lossGraceMs: 0 });
-    expect(once).toMatchObject({ failedAttempts: 1, fallbackToStatic: true });
+    const four = run([...attempt, ...attempt, ...attempt, ...attempt]);
+    expect(four).toMatchObject({ failedAttempts: 4, phase: 'ALIGNING_START' });
+    expect(four).not.toHaveProperty('fallbackToStatic');
   });
 });
 
@@ -170,7 +162,7 @@ describe('advanceMotionState input validation', () => {
     );
   });
 
-  it.each([{ maxMotionAttempts: 0 }, { maxMotionAttempts: 2.5 }, { posePassThreshold: 1.5 }, { minimumFingerAgreement: -1 }])(
+  it.each([{ lossGraceMs: -1 }, { posePassThreshold: 1.5 }, { minimumFingerAgreement: -1 }])(
     'rejects config %o',
     (config) => {
       expect(() => advanceMotionState(INITIAL_MOTION_STATE, live, FIXTURE_P, 'RIGHT', 66, SPEC, config)).toThrow(

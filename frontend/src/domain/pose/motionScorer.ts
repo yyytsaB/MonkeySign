@@ -6,7 +6,6 @@ export type MotionPhase = 'IDLE' | 'ALIGNING_START' | 'TRACKING_MOTION' | 'COMPL
 export interface MotionConfig {
   posePassThreshold?: number;
   minimumFingerAgreement?: number;
-  maxMotionAttempts?: number;
   /** Consecutive hand loss tolerated while tracking (blur, dropped frames). Default 150ms. */
   lossGraceMs?: number;
 }
@@ -18,7 +17,6 @@ export interface MotionMachineState {
   startPalmScale: number | null;
   lostMs: number;
   failedAttempts: number;
-  fallbackToStatic: boolean;
   /** Time the hand has rested in the start pose; a try can start only once it has settled (SETTLE_MS). */
   restMs: number;
 }
@@ -30,7 +28,6 @@ export const INITIAL_MOTION_STATE: MotionMachineState = Object.freeze({
   startPalmScale: null,
   lostMs: 0,
   failedAttempts: 0,
-  fallbackToStatic: false,
   restMs: 0,
 });
 
@@ -43,12 +40,10 @@ function readConfig(config: MotionConfig) {
   const resolved = {
     passThreshold: config.posePassThreshold ?? 0.85,
     minimumFingerAgreement: config.minimumFingerAgreement ?? 0.75,
-    maxMotionAttempts: config.maxMotionAttempts ?? 3,
     lossGraceMs: config.lossGraceMs ?? 150,
   };
-  const attemptsOk = Number.isInteger(resolved.maxMotionAttempts) && resolved.maxMotionAttempts > 0;
   const graceOk = isNum(resolved.lossGraceMs) && resolved.lossGraceMs >= 0;
-  if (!inUnit(resolved.passThreshold) || !inUnit(resolved.minimumFingerAgreement) || !attemptsOk || !graceOk) {
+  if (!inUnit(resolved.passThreshold) || !inUnit(resolved.minimumFingerAgreement) || !graceOk) {
     throw invalid();
   }
   return resolved;
@@ -93,7 +88,6 @@ function checkState(s: MotionMachineState) {
     isNum(s.lostMs) && s.lostMs >= 0 &&
     isNum(s.restMs) && s.restMs >= 0 &&
     Number.isInteger(s.failedAttempts) && s.failedAttempts >= 0 &&
-    typeof s.fallbackToStatic === 'boolean' &&
     // Tracking needs its start keyframe measurements; other phases carry none.
     (s.phase === 'TRACKING_MOTION'
       ? s.startOriginCommonUnits !== null && isNum(s.startPalmScale) && s.startPalmScale > 0
@@ -124,7 +118,7 @@ export function advanceMotionState(
   spec: MotionTrajectorySpec,
   config: MotionConfig = {},
 ): MotionMachineState {
-  const { maxMotionAttempts, lossGraceMs, ...scoring } = readConfig(config);
+  const { lossGraceMs, ...scoring } = readConfig(config);
   checkSpec(spec);
   checkState(state);
   if (!isNum(deltaMs) || deltaMs < 0) throw invalid();
@@ -135,7 +129,7 @@ export function advanceMotionState(
 
   const failedAttempt = (phase: MotionPhase): MotionMachineState => {
     const failedAttempts = state.failedAttempts + 1;
-    return { ...NO_TRY, phase, failedAttempts, fallbackToStatic: state.fallbackToStatic || failedAttempts >= maxMotionAttempts };
+    return { ...NO_TRY, phase, failedAttempts };
   };
 
   // Lost hand: tolerated briefly mid-motion; only a real loss of an attempt in motion is a strike. Before the hand
