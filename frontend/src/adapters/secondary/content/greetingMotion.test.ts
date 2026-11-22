@@ -27,15 +27,15 @@ const blend = (a: RawLandmarkFrame, b: RawLandmarkFrame, t: number): RawLandmark
     z: p.z + (b.landmarks[i].z - p.z) * t,
   })),
 });
-/** Hold the start, move to the end over `moveMs` in 80 ms samples, then hold the end. */
+/** Settle in the start pose (400 ms; after a pause the first sample only restarts timing), move to the end over `moveMs` in 80 ms samples, then hold the end. */
 const signed = ({ start, end }: StartEndSample, fromMs = 0, moveMs = 480): PracticeObservation[] => {
   const steps = moveMs / 80;
+  const moveFrom = fromMs + 480;
   return [
-    seen(fromMs, start),
-    seen(fromMs + 80, start),
-    ...Array.from({ length: steps }, (_, k) => seen(fromMs + 160 + k * 80, blend(start, end, (k + 1) / steps))),
-    seen(fromMs + 160 + steps * 80, end),
-    seen(fromMs + 240 + steps * 80, end),
+    ...[0, 80, 160, 240, 320, 400].map((t) => seen(fromMs + t, start)),
+    ...Array.from({ length: steps }, (_, k) => seen(moveFrom + k * 80, blend(start, end, (k + 1) / steps))),
+    seen(moveFrom + steps * 80, end),
+    seen(moveFrom + (steps + 1) * 80, end),
   ];
 };
 
@@ -104,11 +104,11 @@ describe('greetings scored by motion (shipped catalog, real webcam samples)', ()
   it('counts three failed tries but stays on the motion check; the chosen Static Pose Fallback completes on the held start pose', async () => {
     const [hello] = GREETING_SAMPLES.hello;
     const back = { start: hello.end, end: hello.start };
-    const { practice, snapshot, queue } = await practise('hello', [0, 1000, 2000].flatMap((t) => signed(back, t)));
+    const { practice, snapshot, queue } = await practise('hello', [0, 1500, 3000].flatMap((t) => signed(back, t)));
     expect(snapshot).toMatchObject({ mode: 'MOTION', completed: false });
     expect(snapshot.failedMotionAttempts).toBeGreaterThanOrEqual(3); // the 1 s pauses between tries also end a try
     practice.useStaticFallback();
-    queue.push(...[0, 80, 160, 240, 320, 400, 480].map((t) => seen(3000 + t, hello.start)));
+    queue.push(...[0, 80, 160, 240, 320, 400, 480].map((t) => seen(4500 + t, hello.start)));
     let held = practice.sampleFrame(0);
     while (queue.length) held = practice.sampleFrame(0);
     expect(held).toMatchObject({ mode: 'STATIC_FALLBACK', fallbackReason: 'MANUAL_TOGGLE', completed: true });

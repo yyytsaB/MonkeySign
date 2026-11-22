@@ -19,6 +19,8 @@ export interface MotionMachineState {
   lostMs: number;
   failedAttempts: number;
   fallbackToStatic: boolean;
+  /** Time the hand has rested in the start pose; a try can start only once it has settled (SETTLE_MS). */
+  restMs: number;
 }
 
 export const INITIAL_MOTION_STATE: MotionMachineState = Object.freeze({
@@ -29,6 +31,7 @@ export const INITIAL_MOTION_STATE: MotionMachineState = Object.freeze({
   lostMs: 0,
   failedAttempts: 0,
   fallbackToStatic: false,
+  restMs: 0,
 });
 
 const invalid = () => new RangeError('INVALID_MOTION_INPUT');
@@ -88,6 +91,7 @@ function checkState(s: MotionMachineState) {
     PHASES.includes(s.phase) &&
     isNum(s.elapsedMotionMs) && s.elapsedMotionMs >= 0 &&
     isNum(s.lostMs) && s.lostMs >= 0 &&
+    isNum(s.restMs) && s.restMs >= 0 &&
     Number.isInteger(s.failedAttempts) && s.failedAttempts >= 0 &&
     typeof s.fallbackToStatic === 'boolean' &&
     // Tracking needs its start keyframe measurements; other phases carry none.
@@ -100,6 +104,8 @@ function checkState(s: MotionMachineState) {
 /** Tracked point (common units) and 3D palm length of a live frame. */
 /** Movement of the tracked point (palm units) that counts as setting off from the start pose. */
 const MOVEMENT_ONSET_PALM_UNITS = 0.15;
+/** How long the hand rests in the start pose before a try can start (so getting into position is never a try). */
+const SETTLE_MS = 250;
 
 function measure(frame: RawLandmarkFrame, index: number) {
   const q = toCommonUnits(frame);
@@ -134,13 +140,15 @@ export function advanceMotionState(
       lostMs: 0,
       failedAttempts,
       fallbackToStatic: state.fallbackToStatic || failedAttempts >= maxMotionAttempts,
+      restMs: 0,
     };
   };
 
-  // Lost hand: tolerated briefly mid-motion; only a real loss of an attempt in motion is a strike.
+  // Lost hand: tolerated briefly mid-motion; only a real loss of an attempt in motion is a strike. Before the hand
+  // sets off there is no try yet, so losing it then just waits for the start pose again.
   if (livePose === null || rawFrame === null || handedness === null) {
-    if (state.phase !== 'TRACKING_MOTION') {
-      return { ...state, phase: 'IDLE', elapsedMotionMs: 0, startOriginCommonUnits: null, startPalmScale: null, lostMs: 0 };
+    if (state.phase !== 'TRACKING_MOTION' || state.elapsedMotionMs === 0) {
+      return { ...state, phase: 'IDLE', elapsedMotionMs: 0, startOriginCommonUnits: null, startPalmScale: null, lostMs: 0, restMs: 0 };
     }
     const elapsedWhileLost = state.elapsedMotionMs + deltaMs;
     const lostMs = state.lostMs + deltaMs;
@@ -152,22 +160,33 @@ export function advanceMotionState(
 
   if (state.phase !== 'TRACKING_MOTION' || !state.startOriginCommonUnits || !state.startPalmScale) {
     if (!scorePoseSimilarity(livePose, startReference, scoring).passes) {
-      return { ...state, phase: 'ALIGNING_START', elapsedMotionMs: 0, startOriginCommonUnits: null, startPalmScale: null, lostMs: 0 };
+      return { ...state, phase: 'ALIGNING_START', elapsedMotionMs: 0, startOriginCommonUnits: null, startPalmScale: null, lostMs: 0, restMs: 0 };
     }
     const start = measure(rawFrame, spec.trackedPointIndex);
-    return { ...state, phase: 'TRACKING_MOTION', elapsedMotionMs: 0, startOriginCommonUnits: start.point, startPalmScale: start.palm, lostMs: 0 };
+    return { ...state, phase: 'TRACKING_MOTION', elapsedMotionMs: 0, startOriginCommonUnits: start.point, startPalmScale: start.palm, lostMs: 0, restMs: 0 };
   }
 
   // Palm-scaled displacement since the start keyframe, mirrored into canonical right-hand space.
   const origin = state.startOriginCommonUnits;
-  const { point } = measure(rawFrame, spec.trackedPointIndex);
+  const { point, palm } = measure(rawFrame, spec.trackedPointIndex);
   const scale = state.startPalmScale;
   const mirror = handedness === 'LEFT' ? -1 : 1;
   const d = { x: (mirror * (point.x - origin.x)) / scale, y: (point.y - origin.y) / scale, z: (point.z - origin.z) / scale };
   const magnitude = Math.hypot(d.x, d.y, d.z);
 
-  // The clock starts when the hand starts moving: resting in the start pose (with small jitter) is never a failed try.
-  if (state.elapsedMotionMs === 0 && magnitude < MOVEMENT_ONSET_PALM_UNITS) return { ...state, lostMs: 0 };
+  if (state.elapsedMotionMs === 0) {
+    // Getting into position: until the hand has rested in the start pose for SETTLE_MS, follow it (a new origin
+    // whenever it moves on) and never count a try; a hand that leaves the start shape just waits for it again.
+    if (state.restMs < SETTLE_MS) {
+      if (!scorePoseSimilarity(livePose, startReference, scoring).passes) {
+        return { ...state, phase: 'ALIGNING_START', startOriginCommonUnits: null, startPalmScale: null, lostMs: 0, restMs: 0 };
+      }
+      if (magnitude >= MOVEMENT_ONSET_PALM_UNITS) return { ...state, startOriginCommonUnits: point, startPalmScale: palm, lostMs: 0, restMs: 0 };
+      return { ...state, lostMs: 0, restMs: state.restMs + deltaMs };
+    }
+    // Settled: the clock starts when the hand sets off; resting (with small jitter) is never a failed try.
+    if (magnitude < MOVEMENT_ONSET_PALM_UNITS) return { ...state, lostMs: 0 };
+  }
   const elapsed = state.elapsedMotionMs + deltaMs;
   if (elapsed > spec.maxDurationMs) return failedAttempt('ALIGNING_START');
   const e = spec.expectedDisplacement;

@@ -27,7 +27,11 @@ const step = (state: MotionMachineState, [frame, deltaMs, hand = 'RIGHT']: Step,
     : advanceMotionState(state, normalizeLandmarks(frame, hand), frame, hand, deltaMs, spec);
 const run = (steps: Step[], from = INITIAL_MOTION_STATE, spec = SPEC) => steps.reduce((s, x) => step(s, x, spec), from);
 
-const tracking = run([[FIXTURE_P, 66]]);
+const entered = run([[FIXTURE_P, 66]]);
+/** Settled in the start pose: a try can start. */
+const tracking = step(entered, [FIXTURE_P, 250]);
+/** Set off (0.16 palm in the expected direction), 66ms into a try. */
+const moving = step(tracking, [shift(FIXTURE_P, 0.02), 66]);
 
 describe('advanceMotionState keyframes and trajectory', () => {
   it('starts idle with no failures', () => {
@@ -39,6 +43,7 @@ describe('advanceMotionState keyframes and trajectory', () => {
       lostMs: 0,
       failedAttempts: 0,
       fallbackToStatic: false,
+      restMs: 0,
     });
   });
 
@@ -47,7 +52,7 @@ describe('advanceMotionState keyframes and trajectory', () => {
   });
 
   it('begins tracking from the start keyframe and records origin and palm scale', () => {
-    expect(tracking).toEqual({
+    expect(entered).toEqual({
       phase: 'TRACKING_MOTION',
       elapsedMotionMs: 0,
       startOriginCommonUnits: { x: 0.5, y: 0.75, z: 0 },
@@ -55,6 +60,7 @@ describe('advanceMotionState keyframes and trajectory', () => {
       lostMs: 0,
       failedAttempts: 0,
       fallbackToStatic: false,
+      restMs: 0,
     });
   });
 
@@ -76,9 +82,9 @@ describe('advanceMotionState keyframes and trajectory', () => {
 
   it('mirrors a LEFT hand so its leftward move satisfies the canonical rightward spec', () => {
     const leftStart = mirror(FIXTURE_P);
-    const done = run([[leftStart, 66, 'LEFT'], [shift(leftStart, -0.0625), 300, 'LEFT']]);
+    const done = run([[leftStart, 66, 'LEFT'], [leftStart, 250, 'LEFT'], [shift(leftStart, -0.0625), 300, 'LEFT']]);
     expect(done.phase).toBe('COMPLETED');
-    const wrongWay = run([[leftStart, 66, 'LEFT'], [shift(leftStart, 0.0625), 300, 'LEFT']]);
+    const wrongWay = run([[leftStart, 66, 'LEFT'], [leftStart, 250, 'LEFT'], [shift(leftStart, 0.0625), 300, 'LEFT']]);
     expect(wrongWay.phase).toBe('ALIGNING_START');
   });
 
@@ -91,6 +97,19 @@ describe('advanceMotionState keyframes and trajectory', () => {
   it('starts the clock for a slow, steady movement in small steps', () => {
     const steps: Step[] = [0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0.07].map((dx) => [shift(FIXTURE_P, dx), 80]); // 0.08 palm a step
     expect(run(steps, tracking)).toMatchObject({ phase: 'COMPLETED', failedAttempts: 0 });
+  });
+
+  it('never counts getting into position: the try starts only after the hand has rested in the start pose', () => {
+    // Raised up into place (0.24 palm a step, still the start shape), then held, then the real movement.
+    const raised = run([[shift(FIXTURE_P, 0, 0.09), 80], [shift(FIXTURE_P, 0, 0.06), 80], [shift(FIXTURE_P, 0, 0.03), 80]], entered);
+    expect(raised).toMatchObject({ elapsedMotionMs: 0, restMs: 0, failedAttempts: 0, startOriginCommonUnits: { x: 0.5, y: 0.78, z: 0 } });
+    const settled = run([[shift(FIXTURE_P, 0, 0.03), 80], [shift(FIXTURE_P, 0, 0.03), 80], [shift(FIXTURE_P, 0, 0.03), 80], [shift(FIXTURE_P, 0, 0.03), 80]], raised);
+    expect(settled).toMatchObject({ restMs: 320, failedAttempts: 0 });
+    expect(run([[shift(FIXTURE_P, 0.03, 0.03), 150], [shift(FIXTURE_P, 0.0625, 0.03), 150]], settled)).toMatchObject({ phase: 'COMPLETED', failedAttempts: 0 });
+  });
+
+  it('waits again, without a failed try, if the hand leaves the start shape before it settles', () => {
+    expect(step(entered, [WRONG_THUMB, 80])).toMatchObject({ phase: 'ALIGNING_START', failedAttempts: 0, restMs: 0 });
   });
 
   it('latches completion until a fresh state', () => {
@@ -111,6 +130,7 @@ describe('advanceMotionState failures and 3-strike static fallback', () => {
       lostMs: 0,
       failedAttempts: 1,
       fallbackToStatic: false,
+      restMs: 0,
     });
   });
 
@@ -123,14 +143,14 @@ describe('advanceMotionState failures and 3-strike static fallback', () => {
   });
 
   it('falls back to static scoring on the third failed attempt', () => {
-    const attempt: Step[] = [[FIXTURE_P, 66], [shift(FIXTURE_P, 0.03), 1600]];
+    const attempt: Step[] = [[FIXTURE_P, 66], [FIXTURE_P, 250], [shift(FIXTURE_P, 0.03), 1600]];
     const twice = run([...attempt, ...attempt]);
     expect(twice).toMatchObject({ failedAttempts: 2, fallbackToStatic: false });
     expect(run(attempt, twice)).toMatchObject({ failedAttempts: 3, fallbackToStatic: true });
   });
 
   it('honours a custom attempt limit', () => {
-    const once = advanceMotionState(tracking, null, null, null, 66, SPEC, { maxMotionAttempts: 1, lossGraceMs: 0 });
+    const once = advanceMotionState(moving, null, null, null, 66, SPEC, { maxMotionAttempts: 1, lossGraceMs: 0 });
     expect(once).toMatchObject({ failedAttempts: 1, fallbackToStatic: true });
   });
 });
@@ -196,19 +216,23 @@ describe('advanceMotionState rejects malformed state, poses and records', () => 
 });
 
 describe('advanceMotionState loss grace while tracking', () => {
+  it('never counts losing the hand before it sets off: it waits for the start pose again', () => {
+    expect(step(tracking, [null, 400])).toMatchObject({ phase: 'IDLE', failedAttempts: 0, restMs: 0, startOriginCommonUnits: null });
+  });
+
   it('rides out a brief dropout without a strike', () => {
-    expect(step(tracking, [null, 66])).toMatchObject({ phase: 'TRACKING_MOTION', lostMs: 66, elapsedMotionMs: 66, failedAttempts: 0 });
+    expect(step(moving, [null, 66])).toMatchObject({ phase: 'TRACKING_MOTION', lostMs: 66, elapsedMotionMs: 132, failedAttempts: 0 });
   });
 
   it('resets the loss timer when the hand returns and can still complete', () => {
-    const recovered = run([[null, 66], [shift(FIXTURE_P, 0.03), 66]], tracking);
-    expect(recovered).toMatchObject({ phase: 'TRACKING_MOTION', lostMs: 0, elapsedMotionMs: 132 });
+    const recovered = run([[null, 66], [shift(FIXTURE_P, 0.03), 66]], moving);
+    expect(recovered).toMatchObject({ phase: 'TRACKING_MOTION', lostMs: 0, elapsedMotionMs: 198 });
     expect(step(recovered, [shift(FIXTURE_P, 0.0625), 150]).phase).toBe('COMPLETED');
   });
 
   it('allows exactly 150ms of loss and fails at 151ms', () => {
-    expect(run([[null, 100], [null, 50]], tracking)).toMatchObject({ phase: 'TRACKING_MOTION', lostMs: 150, failedAttempts: 0 });
-    expect(run([[null, 100], [null, 51]], tracking)).toMatchObject({
+    expect(run([[null, 100], [null, 50]], moving)).toMatchObject({ phase: 'TRACKING_MOTION', lostMs: 150, failedAttempts: 0 });
+    expect(run([[null, 100], [null, 51]], moving)).toMatchObject({
       phase: 'IDLE',
       lostMs: 0,
       failedAttempts: 1,
@@ -217,7 +241,7 @@ describe('advanceMotionState loss grace while tracking', () => {
   });
 
   it('restores immediate failure with lossGraceMs 0', () => {
-    const lost = advanceMotionState(tracking, null, null, null, 16, SPEC, { lossGraceMs: 0 });
+    const lost = advanceMotionState(moving, null, null, null, 16, SPEC, { lossGraceMs: 0 });
     expect(lost).toMatchObject({ phase: 'IDLE', failedAttempts: 1 });
   });
 

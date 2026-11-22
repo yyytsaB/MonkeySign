@@ -188,6 +188,8 @@ const TARGET_MOTION = {
   minDurationMs: 250,
   maxDurationMs: 1500,
 };
+/** The start pose held from `t` for 250ms: settled, so a try can start (getting into position never counts). */
+const settle = (t = 0, f: RawLandmarkFrame = frame, hand: HandednessMode = 'RIGHT') => [seen(t, f, hand), seen(t + 125, f, hand), seen(t + 250, f, hand)];
 async function motionPractice(observations: (PracticeObservation | null)[], targetMotion: object | null = TARGET_MOTION) {
   const fake = fakeTracker(observations);
   const practice = createPracticeSessionService(catalog([motionSign(targetMotion)]), () => fake.tracker);
@@ -198,18 +200,18 @@ async function motionPractice(observations: (PracticeObservation | null)[], targ
 
 describe('PracticeSessionPort — Tier 1 motion verification', () => {
   it('completes start pose -> trajectory -> end pose within the duration window', async () => {
-    const { practice, queue } = await motionPractice([seen(0), seen(150, moved(frame, PALM / 2))]);
+    const { practice, queue } = await motionPractice([...settle(), seen(400, moved(frame, PALM / 2))]);
     expect(drain(practice, queue)).toMatchObject({ mode: 'MOTION', phase: 'TRACKING_MOTION', completed: false });
-    queue.push(seen(300, moved(frame, PALM)));
+    queue.push(seen(550, moved(frame, PALM)));
     expect(practice.sampleFrame(0)).toMatchObject({ mode: 'MOTION', phase: 'COMPLETED', completed: true });
   });
 
   it('completes the mirrored LEFT motion once LEFT is selected', async () => {
     const left = mirrored(frame);
     const { practice, queue } = await motionPractice([
-      seen(0, left, 'LEFT'),
-      seen(150, moved(left, -PALM / 2), 'LEFT'),
-      seen(300, moved(left, -PALM), 'LEFT'),
+      ...settle(0, left, 'LEFT'),
+      seen(400, moved(left, -PALM / 2), 'LEFT'),
+      seen(550, moved(left, -PALM), 'LEFT'),
     ]);
     practice.setPracticeHand('LEFT');
     expect(drain(practice, queue)).toMatchObject({ mode: 'MOTION', phase: 'COMPLETED', completed: true });
@@ -217,10 +219,10 @@ describe('PracticeSessionPort — Tier 1 motion verification', () => {
 
   it('tolerates a brief hand loss inside the loss grace without counting a strike', async () => {
     const { practice, queue } = await motionPractice([
-      seen(0),
-      seen(100, null),
-      seen(200, moved(frame, PALM / 2)),
-      seen(300, moved(frame, PALM)),
+      ...settle(),
+      seen(350, moved(frame, PALM / 2)),
+      seen(450, null),
+      seen(550, moved(frame, PALM)),
     ]);
     expect(drain(practice, queue)).toMatchObject({ failedMotionAttempts: 0, phase: 'COMPLETED', completed: true });
   });
@@ -228,14 +230,14 @@ describe('PracticeSessionPort — Tier 1 motion verification', () => {
 
 describe('PracticeSessionPort — Tier 2 static pose fallback', () => {
   const holdAfter = (startMs: number) => STATIC_TIMES.map((t) => seen(startMs + t));
-  // Start pose, then a full palm the wrong way: one failed motion attempt.
-  const strike = (t: number) => [seen(t), seen(t + 80, moved(frame, -PALM))];
+  // Settled in the start pose, then a full palm the wrong way: one failed motion attempt.
+  const strike = (t: number) => [...settle(t), seen(t + 330, moved(frame, -PALM))];
 
   it('counts failed motion tries without switching by itself; the learner can still choose the fallback and hold', async () => {
-    const { practice, queue, calls } = await motionPractice([...strike(0), ...strike(160), ...strike(320)]);
+    const { practice, queue, calls } = await motionPractice([...strike(0), ...strike(500), ...strike(1000)]);
     expect(drain(practice, queue)).toMatchObject({ mode: 'MOTION', fallbackReason: 'NONE', failedMotionAttempts: 3, completed: false });
     expect(practice.useStaticFallback()).toMatchObject({ mode: 'STATIC_FALLBACK', fallbackReason: 'MANUAL_TOGGLE' });
-    queue.push(...holdAfter(480));
+    queue.push(...holdAfter(1500));
     expect(drain(practice, queue)).toMatchObject({ mode: 'STATIC_FALLBACK', phase: 'COMPLETED', completed: true });
     expect(calls).toEqual({ start: 1, dispose: 0 });
   });
@@ -274,7 +276,7 @@ describe('PracticeSessionPort — tracker ownership', () => {
     drain(practice, queue);
     practice.useStaticFallback();
     expect(practice.retry()).toMatchObject({ mode: 'MOTION', fallbackReason: 'NONE', camera: 'RUNNING', phase: 'IDLE' });
-    queue.push(seen(1000), seen(1150, moved(frame, PALM / 2)), seen(1300, moved(frame, PALM)));
+    queue.push(...settle(1000), seen(1400, moved(frame, PALM / 2)), seen(1550, moved(frame, PALM)));
     expect(drain(practice, queue)).toMatchObject({ mode: 'MOTION', completed: true });
     expect(calls).toEqual({ start: 1, dispose: 0 });
   });
@@ -541,16 +543,17 @@ describe('PracticeSessionPort — continuity in Tier 1 motion', () => {
   const dark = (t: number) => ({ ...seen(t), luminance: { meanLuminance: 0.05 } });
 
   it('counts low light lasting past the loss grace as a failed motion attempt', async () => {
-    const { practice, queue } = await motionPractice([seen(0), dark(100), dark(200)]);
+    const { practice, queue } = await motionPractice([...settle(), seen(350, moved(frame, PALM / 4)), dark(450), dark(550)]);
     expect(drain(practice, queue)).toMatchObject({ mode: 'MOTION', phase: 'IDLE', failedMotionAttempts: 1, completed: false });
   });
 
   it.each([
-    ['a start-to-start gap over 2.5x the interval', seen(201, moved(frame, PALM / 2))],
-    ['inference over twice the interval', { ...seen(80, moved(frame, PALM / 2)), inferenceMs: 161 }],
+    ['a start-to-start gap over 2.5x the interval', seen(531, moved(frame, PALM / 2))],
+    ['inference over twice the interval', { ...seen(410, moved(frame, PALM / 2)), inferenceMs: 161 }],
     ['an invalid timestamp', seen(NaN, moved(frame, PALM / 2))],
-  ])('counts %s during tracking as a failed attempt, without throwing', async (_, broken) => {
-    const { practice, queue } = await motionPractice([seen(0), broken as PracticeObservation]);
+  ])('counts %s during a try as a failed attempt, without throwing', async (_, broken) => {
+    // Settled, set off (a quarter palm), then the broken record.
+    const { practice, queue } = await motionPractice([...settle(), seen(330, moved(frame, PALM / 4)), broken as PracticeObservation]);
     const after = drain(practice, queue);
     expect(after).toMatchObject({ mode: 'MOTION', failedMotionAttempts: 1, completed: false });
     expect(after.phase).not.toBe('TRACKING_MOTION');

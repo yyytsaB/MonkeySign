@@ -30,7 +30,8 @@ const seen = (frame: Frame, handedness = 'RIGHT') => ({
 /** Appends observations to the DEV fixture tracker's queue. */
 const feed = (page: Page, records: unknown[]) =>
   page.evaluate((r) => (window as unknown as { __HANDSON_TEST_LANDMARKS__: unknown[] }).__HANDSON_TEST_LANDMARKS__.push(...r), records);
-const holdStart = (from: Frame, handedness = 'RIGHT') => [seen(from, handedness), seen(from, handedness)];
+/** Rest in the start pose for 400ms: a try starts only once the hand has settled (getting into position never counts). */
+const holdStart = (from: Frame, handedness = 'RIGHT') => Array.from({ length: 6 }, () => seen(from, handedness));
 const moveTo = (from: Frame, to: Frame, handedness = 'RIGHT') => [
   ...[1, 2, 3, 4, 5, 6].map((k) => seen(blend(from, to, k / 6), handedness)),
   seen(to, handedness),
@@ -87,10 +88,20 @@ test.describe('motion practice (Hello) through the injected fixture tracker', ()
     await expect(page.getByRole('status')).toHaveText(PROTOTYPE_MATCH);
   });
 
+  test('raising the hand into the start pose is never a failed try (it has not settled yet)', async ({ page }) => {
+    await openHello(page);
+    const lower = (dy: number): Frame => ({ ...HELLO.start, landmarks: HELLO.start.landmarks.map((p) => ({ ...p, y: p.y + dy })) });
+    await feed(page, [...[0.24, 0.18, 0.12, 0.06].map((dy) => seen(lower(dy))), ...holdStart(HELLO.start)]);
+    await page.waitForFunction(() => (window as unknown as { __HANDSON_TEST_LANDMARKS__: unknown[] }).__HANDSON_TEST_LANDMARKS__.length === 0);
+    await expect(page.getByText(/^Failed movement tries/)).toHaveCount(0);
+    await feed(page, moveTo(HELLO.start, HELLO.end));
+    await expect(page.getByRole('status')).toHaveText(PROTOTYPE_MATCH);
+  });
+
   test('wrong-way tries are counted beside the heading with a hint; the fallback is only the learner’s choice', async ({ page }) => {
     await openHello(page);
     const wrongWay = [...holdStart(HELLO.end), ...moveTo(HELLO.end, HELLO.start)];
-    await feed(page, [...wrongWay, ...wrongWay, ...wrongWay.slice(0, 5)]);
+    await feed(page, [...wrongWay, ...wrongWay, ...wrongWay.slice(0, 9)]);
     await expect(page.getByText(/^Failed movement tries: [3-9]\. Having trouble with the movement\? Use Static Pose Fallback\.$/)).toBeVisible();
     await expect(page.getByRole('heading', { level: 3, name: 'Motion Verification' })).toBeVisible(); // never switched for you
     await button(page, 'Use Static Pose Fallback').click();
