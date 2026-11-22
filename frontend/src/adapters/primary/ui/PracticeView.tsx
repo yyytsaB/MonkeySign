@@ -67,7 +67,7 @@ const modeLabel = (s: PracticeSnapshot) =>
   s.mode === 'MOTION' ? 'Motion Verification' : s.fallbackReason === 'NONE' ? 'Static Pose' : 'Static Pose Fallback';
 
 /** Fields whose change is worth a React render; everything else stays in the loop. */
-const VISIBLE_FIELDS = ['mode', 'fallbackReason', 'camera', 'cameraFailure', 'phase', 'practiceHand', 'detectedHand', 'handMismatch', 'completed', 'slowDevice'] as const;
+const VISIBLE_FIELDS = ['mode', 'fallbackReason', 'camera', 'cameraFailure', 'phase', 'practiceHand', 'detectedHand', 'handMismatch', 'completed', 'slowDevice', 'failedMotionAttempts', 'readyToMove'] as const;
 /** Numeric readouts (hold progress) re-render at most 5 times a second. */
 const NUMBERS_EVERY_MS = 200;
 const sameVisible = (a: PracticeSnapshot, b: PracticeSnapshot) =>

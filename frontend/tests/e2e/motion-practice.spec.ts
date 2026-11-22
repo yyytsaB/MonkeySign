@@ -68,9 +68,11 @@ test.describe('motion practice (Hello) through the injected fixture tracker', ()
     await expect(page.getByText(/the dashed arrow shows the movement to make/)).toBeVisible();
     await feed(page, holdStart(HELLO.start));
     await expect(phase(page, 'TRACKING_MOTION')).toBeVisible();
+    await expect(page.getByText('Ready — now make the movement.', { exact: true })).toBeVisible(); // settled
     await feed(page, moveTo(HELLO.start, HELLO.end));
     await expect(page.getByRole('status')).toHaveText(PROTOTYPE_MATCH);
     await expect(phase(page, 'COMPLETED')).toBeVisible();
+    await expect(page.getByText('Ready — now make the movement.', { exact: true })).toHaveCount(0);
     const drawn = await strokes(page);
     expect(drawn.some((s) => s.dashed)).toBe(true); // target hand and movement arrow
     expect(drawn.some((s) => !s.dashed)).toBe(true); // the live hand
@@ -157,10 +159,12 @@ test.describe('motion in lessons', () => {
     await expect(page.getByRole('article', { name: 'HELLO' })).toBeVisible();
     await button(page, 'Try it').click();
     await button(page, 'Enable camera').click();
-    await feed(page, [...holdStart(HELLO.start), ...moveTo(HELLO.start, HELLO.end)]);
+    await feed(page, holdStart(HELLO.start));
+    await expect(page.getByText('Ready — now make the movement.', { exact: true })).toBeVisible();
     await expect(page.getByText('Copy the sign from the reference, movement included. Practice only — not scored.', { exact: true })).toBeVisible();
     await expect(page.getByText(/^Hold progress/)).toHaveCount(0);
     await expect(button(page, 'Use Static Pose Fallback')).toBeVisible();
+    await feed(page, moveTo(HELLO.start, HELLO.end));
     await expect(page.locator('#camera-status')).toHaveText('Matched — practice only, not scored (prototype target)');
     await expect(page.getByRole('status')).toHaveText(''); // the lesson score is untouched
     await expect(cont(page)).toBeVisible();

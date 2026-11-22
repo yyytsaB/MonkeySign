@@ -44,6 +44,7 @@ const sameShown = (a: PracticeSnapshot, b: PracticeSnapshot) =>
   a.mode === b.mode &&
   a.fallbackReason === b.fallbackReason &&
   a.failedMotionAttempts === b.failedMotionAttempts &&
+  a.readyToMove === b.readyToMove &&
   a.slowDevice === b.slowDevice &&
   a.advice?.code === b.advice?.code &&
   Math.round(a.holdProgress * 10) === Math.round(b.holdProgress * 10);

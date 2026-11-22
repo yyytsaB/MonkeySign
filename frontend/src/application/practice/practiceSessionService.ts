@@ -1,7 +1,7 @@
 import type { FslSignItem, HandednessMode, RawLandmarkFrame } from '../../domain/content/catalog.types';
 import { advanceCadenceWatchdog, INITIAL_CADENCE_WATCHDOG, type CadenceWatchdogState } from '../../domain/pose/cadenceWatchdog';
 import { evaluateFrameQuality } from '../../domain/pose/environmentCheck';
-import { advanceMotionState, INITIAL_MOTION_STATE, type MotionMachineState } from '../../domain/pose/motionScorer';
+import { advanceMotionState, INITIAL_MOTION_STATE, isReadyToMove, type MotionMachineState } from '../../domain/pose/motionScorer';
 import { advanceHoldState, INITIAL_HOLD_STATE, type HoldConfig, type HoldMachineState } from '../../domain/pose/poseHoldMachine';
 import { normalizeLandmarks, scorePoseSimilarity, type NormalizedPose } from '../../domain/pose/poseMath';
 import type { CatalogQueryPort } from '../../ports/inbound/catalogQueryPort';
@@ -44,7 +44,7 @@ const INITIAL_ATTEMPT = { slowDevice: false, intervalMs: 80, holdProgress: 0 } a
 
 /** Tier chosen when an attempt starts: motion if calibrated, else static, else self-check. */
 function initialSnapshot(sign: FslSignItem): PracticeSnapshot {
-  const common = { signId: sign.id, cameraFailure: null, phase: 'IDLE', practiceHand: 'RIGHT', advice: null, detectedHand: null, handMismatch: false, failedMotionAttempts: 0, selfRating: null, completed: false, sourceSize: null, latestFrame: null, ...INITIAL_ATTEMPT } as const;
+  const common = { signId: sign.id, cameraFailure: null, phase: 'IDLE', practiceHand: 'RIGHT', advice: null, detectedHand: null, handMismatch: false, failedMotionAttempts: 0, readyToMove: false, selfRating: null, completed: false, sourceSize: null, latestFrame: null, ...INITIAL_ATTEMPT } as const;
   switch (sign.scoringMode) {
     case 'SELF_CHECK_VIDEO':
       return { ...common, mode: 'SELF_CHECK', fallbackReason: 'NONE', camera: 'STOPPED', cameraEligible: false };
@@ -114,6 +114,7 @@ export function createPracticeSessionService(
         phase: motion.phase,
         handMismatch,
         failedMotionAttempts: motion.failedAttempts,
+        readyToMove: isReadyToMove(motion),
         completed: motion.phase === 'COMPLETED',
       });
     }
@@ -138,7 +139,7 @@ export function createPracticeSessionService(
   function fallBackToStatic(fallbackReason: FallbackReason): PracticeSnapshot {
     hold = INITIAL_HOLD_STATE;
     lastTimestampMs = null;
-    return update({ mode: 'STATIC_FALLBACK', fallbackReason, phase: hold.phase, completed: false, holdProgress: 0 });
+    return update({ mode: 'STATIC_FALLBACK', fallbackReason, phase: hold.phase, completed: false, holdProgress: 0, readyToMove: false });
   }
 
   function disposeTracker() {
@@ -215,7 +216,7 @@ export function createPracticeSessionService(
     setPracticeHand(practiceHand) {
       resetAttempt();
       const { slowDevice, intervalMs, holdProgress } = INITIAL_ATTEMPT;
-      return update({ practiceHand, phase: 'IDLE', detectedHand: null, handMismatch: false, failedMotionAttempts: 0, completed: false, slowDevice, intervalMs, holdProgress });
+      return update({ practiceHand, phase: 'IDLE', detectedHand: null, handMismatch: false, failedMotionAttempts: 0, readyToMove: false, completed: false, slowDevice, intervalMs, holdProgress });
     },
     useStaticFallback() {
       if (current().mode !== 'MOTION') throw new Error('NOT_IN_MOTION');

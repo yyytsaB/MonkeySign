@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { HandednessMode, MotionTrajectorySpec, RawLandmarkFrame } from '../content/catalog.types';
-import { advanceMotionState, INITIAL_MOTION_STATE, type MotionMachineState } from './motionScorer';
+import { advanceMotionState, INITIAL_MOTION_STATE, isReadyToMove, type MotionMachineState } from './motionScorer';
 import { normalizeLandmarks } from './poseMath';
 import { FIXTURE_P, mapFrame } from './poseFixtures.testdata';
 
@@ -104,6 +104,13 @@ describe('advanceMotionState keyframes and trajectory', () => {
     const settled = run([[shift(FIXTURE_P, 0, 0.03), 80], [shift(FIXTURE_P, 0, 0.03), 80], [shift(FIXTURE_P, 0, 0.03), 80], [shift(FIXTURE_P, 0, 0.03), 80]], raised);
     expect(settled).toMatchObject({ restMs: 320, failedAttempts: 0 });
     expect(run([[shift(FIXTURE_P, 0.03, 0.03), 150], [shift(FIXTURE_P, 0.0625, 0.03), 150]], settled)).toMatchObject({ phase: 'COMPLETED', failedAttempts: 0 });
+  });
+
+  it('is ready to move only once settled in the start pose and not yet moving', () => {
+    expect(isReadyToMove(INITIAL_MOTION_STATE)).toBe(false);
+    expect(isReadyToMove(entered)).toBe(false); // still settling
+    expect(isReadyToMove(tracking)).toBe(true);
+    expect(isReadyToMove(moving)).toBe(false); // already moving
   });
 
   it('waits again, without a failed try, if the hand leaves the start shape before it settles', () => {

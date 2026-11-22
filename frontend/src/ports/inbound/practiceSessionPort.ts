@@ -30,6 +30,8 @@ export interface PracticeSnapshot {
   /** A hand was seen, but not the selected one. */
   handMismatch: boolean;
   failedMotionAttempts: number;
+  /** Motion check: the hand has settled in the start pose, so the movement can start now. */
+  readyToMove: boolean;
   selfRating: SelfRating | null;
   completed: boolean;
   /** Actual camera size once running (the browser may not honour the ideal request). */

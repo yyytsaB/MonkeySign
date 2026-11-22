@@ -109,6 +109,10 @@ function measure(frame: RawLandmarkFrame, index: number) {
 /** No try in progress and no start keyframe: what every "start again" state shares. */
 const NO_TRY = { elapsedMotionMs: 0, startOriginCommonUnits: null, startPalmScale: null, lostMs: 0, restMs: 0 } as const;
 
+/** Settled in the start pose and not moving yet: the movement can start now. */
+export const isReadyToMove = (s: MotionMachineState): boolean =>
+  s.phase === 'TRACKING_MOTION' && s.elapsedMotionMs === 0 && s.restMs >= SETTLE_MS;
+
 export function advanceMotionState(
   state: MotionMachineState,
   livePose: NormalizedPose | null,

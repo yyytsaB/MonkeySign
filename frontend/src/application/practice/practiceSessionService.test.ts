@@ -82,6 +82,7 @@ describe('PracticeSessionPort — opening and camera-free self-check', () => {
       detectedHand: null,
       handMismatch: false,
       failedMotionAttempts: 0,
+      readyToMove: false,
       selfRating: null,
       completed: false,
       sourceSize: null,
@@ -204,6 +205,15 @@ describe('PracticeSessionPort — Tier 1 motion verification', () => {
     expect(drain(practice, queue)).toMatchObject({ mode: 'MOTION', phase: 'TRACKING_MOTION', completed: false });
     queue.push(seen(550, moved(frame, PALM)));
     expect(practice.sampleFrame(0)).toMatchObject({ mode: 'MOTION', phase: 'COMPLETED', completed: true });
+  });
+
+  it('says when the hand has settled and the movement can start', async () => {
+    const { practice, queue } = await motionPractice([seen(0)]);
+    expect(drain(practice, queue)).toMatchObject({ phase: 'TRACKING_MOTION', readyToMove: false });
+    queue.push(seen(125), seen(250));
+    expect(drain(practice, queue)).toMatchObject({ readyToMove: true });
+    queue.push(seen(400, moved(frame, PALM / 2)));
+    expect(drain(practice, queue)).toMatchObject({ readyToMove: false });
   });
 
   it('completes the mirrored LEFT motion once LEFT is selected', async () => {

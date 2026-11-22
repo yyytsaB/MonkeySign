@@ -15,6 +15,7 @@ export function MotionFallbackControls({ snapshot, onUseStaticFallback, onBackTo
   if (snapshot.mode === 'MOTION') {
     return (
       <>
+        {snapshot.readyToMove && <p aria-live="polite">Ready — now make the movement.</p>}
         {snapshot.failedMotionAttempts > 0 && (
           <p aria-live="polite">
             Failed movement tries: {snapshot.failedMotionAttempts}. Having trouble with the movement? Use Static Pose Fallback.
