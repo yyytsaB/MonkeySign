@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'vitest';
+import { emptyProgress, type ProgressState, type SignProgress } from './progress';
+import { getDailyReviewQueue, getProgressSummary } from './review';
+
+const TODAY = '2026-11-23';
+const withSigns = (signs: Record<string, SignProgress>, extra: Partial<ProgressState> = {}): ProgressState => ({ ...emptyProgress(), signs, ...extra });
+const s = (m: number, due: string, seen = '2026-11-01'): SignProgress => ({ m, seen, due });
+
+describe('getDailyReviewQueue', () => {
+  it('asks due signs first, oldest due first, then the weakest seen signs', () => {
+    const state = withSigns({ a: s(4, '2026-11-30'), b: s(1, '2026-11-22'), c: s(2, '2026-11-10'), d: s(0, '2026-11-23'), e: s(1, '2026-11-25') });
+    expect(getDailyReviewQueue(state, ['a', 'b', 'c', 'd', 'e'], TODAY)).toEqual(['c', 'b', 'd', 'e', 'a']);
+  });
+
+  it('caps at 10 (default) or the given max', () => {
+    const signs = Object.fromEntries(Array.from({ length: 14 }, (_, i) => [`x${i}`, s(1, `2026-11-${String(i + 1).padStart(2, '0')}`)]));
+    const ids = Object.keys(signs);
+    expect(getDailyReviewQueue(withSigns(signs), ids, TODAY)).toEqual(ids.slice(0, 10));
+    expect(getDailyReviewQueue(withSigns(signs), ids, TODAY, 3)).toEqual(ids.slice(0, 3));
+  });
+
+  it('only asks signs in the given catalog list, and never signs not seen yet', () => {
+    const state = withSigns({ a: s(1, '2026-11-01'), gone: s(0, '2026-11-01') });
+    expect(getDailyReviewQueue(state, ['a', 'never-seen'], TODAY)).toEqual(['a']);
+    expect(getDailyReviewQueue(emptyProgress(), ['a', 'b'], TODAY)).toEqual([]);
+  });
+
+  it('breaks ties by catalog order', () => {
+    const state = withSigns({ b: s(1, '2026-11-20'), a: s(1, '2026-11-20') });
+    expect(getDailyReviewQueue(state, ['a', 'b'], TODAY)).toEqual(['a', 'b']);
+  });
+});
+
+describe('getProgressSummary', () => {
+  const ids = ['a', 'b', 'c', 'd'];
+  const signs = { a: s(5, '2026-12-01'), b: s(5, '2026-11-20'), c: s(2, '2026-11-23'), d: s(1, '2026-11-24'), gone: s(5, '2026-11-01') };
+
+  it('counts mastered and due signs among the catalog ones', () => {
+    const summary = getProgressSummary(withSigns(signs), ids, TODAY);
+    expect(summary).toMatchObject({ mastered: 2, total: 4, due: 2, seen: 4 });
+  });
+
+  it('shows the streak while it is alive (today or yesterday) and 0 once a day is missed', () => {
+    const streak = (last: string | null) => getProgressSummary(withSigns({}, { streak: { current: 3, best: 7, last } }), ids, TODAY);
+    expect(streak(TODAY)).toMatchObject({ streak: 3, bestStreak: 7, activeToday: true, bored: false });
+    expect(streak('2026-11-22')).toMatchObject({ streak: 3, activeToday: false, bored: false });
+    expect(streak('2026-11-21')).toMatchObject({ streak: 0, bestStreak: 7, bored: true });
+    expect(streak(null)).toMatchObject({ streak: 0, activeToday: false, bored: false });
+  });
+});
