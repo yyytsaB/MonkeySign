@@ -28,9 +28,7 @@ const CAMERA_PAUSED = 'Camera paused. Select Enable camera to continue.';
 const EXPERIMENTAL_MATCH = 'Experimental pose match complete';
 const FALLBACK_NOTICE: Record<PracticeSnapshot['fallbackReason'], string> = {
   NONE: '',
-  THREE_STRIKES: 'Motion verification switched to Static Pose Fallback after 3 attempts.',
   UNCALIBRATED_MOTION: 'Motion for this sign is not calibrated yet, so Static Pose Fallback is active.',
-  SLOW_DEVICE: 'This device is processing slowly, so Static Pose Fallback is active.',
   MANUAL_TOGGLE: 'Static Pose Fallback is active.',
 };
 

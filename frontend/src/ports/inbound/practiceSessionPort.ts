@@ -5,7 +5,8 @@ import type { MotionPhase } from '../../domain/pose/motionScorer';
 import type { TrackerStartFailure } from '../../domain/practice/trackerStartFailure';
 
 export type ActiveVerificationMode = 'MOTION' | 'STATIC_FALLBACK' | 'SELF_CHECK';
-export type FallbackReason = 'NONE' | 'UNCALIBRATED_MOTION' | 'THREE_STRIKES' | 'SLOW_DEVICE' | 'MANUAL_TOGGLE';
+/** Why Static Pose Fallback is active. Never automatic for a calibrated motion sign: the learner chooses it (Nov 22, 2026). */
+export type FallbackReason = 'NONE' | 'UNCALIBRATED_MOTION' | 'MANUAL_TOGGLE';
 export type CameraStatus = 'NOTICE' | 'STARTING' | 'RUNNING' | 'FAILED' | 'STOPPED';
 export type SelfRating = 'PRACTICED' | 'NEEDS_PRACTICE';
 
