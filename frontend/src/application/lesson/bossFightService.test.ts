@@ -107,6 +107,15 @@ describe('BossFightPort', () => {
     expect(play(boss, run, true).timerPaused).toBe(false);
   });
 
+  it('never times out in Relaxed timing, however late the answer', () => {
+    const { lessons, boss, clock } = setup();
+    finishLessons(lessons, 'everyday-greetings');
+    const run = boss.startBossFight('everyday-greetings', { relaxed: true })!;
+    clock.now = 600_000;
+    expect(boss.tickBoss()).toMatchObject({ lives: 3, remainingMs: null });
+    expect(play(boss, run, true)).toMatchObject({ hp: 90, lives: 3, last: { correct: true, timedOut: false } });
+  });
+
   it('clears the boss after ten right answers, and is lost after three misses', () => {
     const { lessons, boss } = setup();
     finishLessons(lessons, 'everyday-greetings');

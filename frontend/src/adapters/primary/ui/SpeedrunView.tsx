@@ -25,6 +25,7 @@ const resultLine = (run: SpeedrunRun) =>
 export default function SpeedrunView({ speedrun, practice, cameraVideo, onBack }: SpeedrunViewProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   const resultHeading = useRef<HTMLHeadingElement>(null);
+  const wordHeading = useRef<HTMLHeadingElement>(null);
   const [relaxed, setRelaxed] = useState(false);
   const [run, setRun] = useState<SpeedrunRun | null>(null);
   const [byCamera, setByCamera] = useState(false);
@@ -34,6 +35,11 @@ export default function SpeedrunView({ speedrun, practice, cameraVideo, onBack }
   useEffect(() => {
     if (run?.finished) resultHeading.current?.focus();
   }, [run?.finished]);
+  // A finished word replaces the tiles (and the focused one): move focus to the new word so it is never lost.
+  const wordsDone = run?.wordsDone ?? 0;
+  useEffect(() => {
+    if (wordsDone > 0) wordHeading.current?.focus();
+  }, [wordsDone]);
   // The countdown: read the run's clock a few times a second while it runs.
   useEffect(() => {
     if (!running) return;
@@ -90,15 +96,29 @@ export default function SpeedrunView({ speedrun, practice, cameraVideo, onBack }
           <p>
             Time left: {seconds} s{run.paused ? ' — paused until the camera sees your hand' : ''}
           </p>
-          <h3 id="speedrun-word">Fingerspell “{run.word}”</h3>
+          <h3 id="speedrun-word" ref={wordHeading} tabIndex={-1}>
+            Fingerspell “{run.word}”
+          </h3>
           <p>
             Spelled so far: {run.signed || 'nothing yet'} · Letters signed: {run.lettersSigned}
           </p>
-          {!byCamera && (
+          {byCamera ? (
+            // Tiles stay hidden while signing: the clock may be paused for the camera, and must not be gamed.
+            <button
+              type="button"
+              onClick={() => {
+                setByCamera(false);
+                setRun(speedrun.setPaused(false));
+              }}
+            >
+              Use the tiles instead
+            </button>
+          ) : (
             <button type="button" onClick={() => setByCamera(true)}>
               Spell with the camera
             </button>
           )}
+          {!byCamera && (
           <div className="choices" role="group" aria-label="Letter tiles">
             {run.tiles.map((tile) => {
               const picture = pictureOf(tile);
@@ -109,6 +129,7 @@ export default function SpeedrunView({ speedrun, practice, cameraVideo, onBack }
               );
             })}
           </div>
+          )}
         </div>
       )}
       {running && (

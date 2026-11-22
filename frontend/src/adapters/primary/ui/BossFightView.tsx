@@ -91,8 +91,8 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
       {!fighting && (
         <>
           <p>
-            The boss has 100 HP; each right answer deals 10. You have 3 lives: a wrong answer, or no answer within 10
-            seconds, costs one. Prototype prompts, pending FSL educator review.
+            The boss has 100 HP; each right answer deals 10. You have 3 lives: a wrong answer, or no answer in time (10
+            seconds, or 20 to sign to the camera), costs one. Prototype prompts, pending FSL educator review.
           </p>
           <label>
             <input type="checkbox" checked={relaxed} onChange={(e) => setRelaxed(e.target.checked)} /> Relaxed timing (no timer)
@@ -150,7 +150,8 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
                   // A "sign it" card pick: the picture when the sign has one, else its video and "what does it mean?".
                   step={run.prompt.kind === 'SIGN_IT' && !pictureOf(run.sign) ? { ...run.prompt, kind: 'PICK_MEANING' } : run.prompt}
                   sign={run.sign}
-                  options={run.options}
+                  // While a scenario is signed to the camera its timer may be paused, so the cards are put away.
+                  options={signing ? [] : run.options}
                   answer={null}
                   situation={run.situation}
                   tone={tone}
@@ -160,6 +161,11 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
                 {run.prompt.kind === 'SITUATION' && run.cameraAnswer && !signing && (
                   <button type="button" onClick={() => setSigningAt(answered)}>
                     Or sign it to the camera
+                  </button>
+                )}
+                {run.prompt.kind === 'SITUATION' && signing && (
+                  <button type="button" onClick={() => setSigningAt(null)}>
+                    Pick a card instead
                   </button>
                 )}
               </>

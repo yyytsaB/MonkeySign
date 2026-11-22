@@ -26,6 +26,7 @@ test.describe('Fingerspell Speedrun', () => {
     await expect(status(page)).toHaveText('Not the next letter — try again');
     for (const letter of first) await tileFor(page, letter).click();
     await expect(status(page)).toHaveText('Correct');
+    await expect(page.locator('#speedrun-word')).toBeFocused(); // a new word: focus moves to it, never lost
     await expect(page.getByText(`Letters signed: ${first.length}`, { exact: false })).toBeVisible();
     await expect(page.locator('#speedrun-word')).not.toHaveText(`Fingerspell “${first}”`);
   });
@@ -73,5 +74,18 @@ test.describe('Fingerspell Speedrun', () => {
     await page.clock.runFor(3_000);
     await expect(status(page)).toHaveText('Correct');
     await expect(page.getByText(/Letters signed: 1$/)).toBeVisible();
+  });
+
+  test('in camera mode the tiles are hidden (the paused clock cannot be gamed); "Use the tiles instead" brings them back', async ({ page }) => {
+    await injectLandmarks(page, []);
+    await openSpeedrun(page);
+    await button(page, 'Start Speedrun').click();
+    await button(page, 'Spell with the camera').click();
+    await expect(tilesOf(page)).toHaveCount(0);
+    await expect(timeLeft(page)).toHaveText(/paused until the camera sees your hand/);
+    await button(page, 'Use the tiles instead').click();
+    await expect(tilesOf(page).first()).toBeVisible();
+    await page.clock.runFor(10_000);
+    await expect(timeLeft(page)).toHaveText('Time left: 50 s');
   });
 });

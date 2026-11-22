@@ -1,7 +1,7 @@
 import type { FslSignItem } from '../../domain/content/catalog.types';
 import { advanceBossFight, BOSS_HP, currentPrompt, LIVES, startBossFight, type BossFightState } from '../../domain/lesson/bossFight';
 import { validateLessonContent } from '../../domain/lesson/lessonContent';
-import { buildQuizQuestions, buildSignItSteps, buildSpellSteps, checkAnswer, shuffle } from '../../domain/lesson/lessonSteps';
+import { buildQuizQuestions, buildSignItSteps, buildSpellSteps, checkAnswer, isCameraScorable, shuffle } from '../../domain/lesson/lessonSteps';
 import type { BossFightPort, BossPrompt, BossRun } from '../../ports/inbound/bossFightPort';
 import type { CatalogQueryPort } from '../../ports/inbound/catalogQueryPort';
 import type { LessonQuizPort } from '../../ports/inbound/lessonQuizPort';
@@ -28,8 +28,6 @@ interface ActiveFight {
   last: BossRun['last'];
 }
 
-/** The camera can score this sign (a held pose or a calibrated movement). */
-const cameraScorable = (sign: FslSignItem | undefined) => sign !== undefined && sign.scoringMode !== 'SELF_CHECK_VIDEO';
 const limitOf = (prompt: BossPrompt | null) => (prompt?.kind === 'SIGN_IT' ? SIGN_PROMPT_MS : PROMPT_MS);
 
 /**
@@ -74,7 +72,7 @@ export function createBossFightService(
       options: optionIds.flatMap((id) => a.signs.get(id) ?? []),
       situation: prompt?.kind === 'SITUATION' ? prompt.prompt : null,
       spelled: prompt?.kind === 'SPELL_WORD' ? prompt.word.slice(0, a.spelledCount) : '',
-      cameraAnswer: prompt?.kind === 'SIGN_IT' || (prompt?.kind === 'SITUATION' && cameraScorable(sign ?? undefined)),
+      cameraAnswer: prompt?.kind === 'SIGN_IT' || (prompt?.kind === 'SITUATION' && isCameraScorable(sign ?? undefined)),
       hp: a.state.hp,
       maxHp: BOSS_HP,
       lives: a.state.lives,

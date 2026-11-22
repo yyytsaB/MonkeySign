@@ -118,4 +118,31 @@ test.describe('Boss Fight (card pick, session only)', () => {
     await answer(page, true);
     await expect(status(page)).toHaveText('Hit! The boss loses 10 HP');
   });
+
+  test('signing a scenario to the camera hides the cards (the paused timer cannot be gamed); "Pick a card instead" brings them back', async ({ page }) => {
+    await injectLandmarks(page, []);
+    await unlockGreetings(page);
+    const signScenario = button(page, 'Or sign it to the camera');
+    let found = false;
+    for (let fight = 0; fight < 8 && !found; fight++) {
+      await startBoss(page).click();
+      for (let i = 0; i < 12 && !found; i++) {
+        if (await page.getByRole('heading', { level: 3, name: /^(Boss defeated|Out of lives)$/ }).isVisible()) break;
+        await expect(prompt(page)).toBeVisible();
+        if (await signScenario.isVisible()) found = true;
+        else await pick(page, true);
+      }
+      if (!found) {
+        await page.keyboard.press('Escape');
+        await startBoss(page).click();
+      }
+    }
+    expect(found).toBe(true);
+    await signScenario.click();
+    await expect(page.locator('.choices button')).toHaveCount(0);
+    await expect(page.getByText(/paused until the camera sees your hand/)).toBeVisible();
+    await button(page, 'Pick a card instead').click();
+    await expect(page.locator('.choices button').first()).toBeVisible();
+    await expect(page.getByText('Time left: 10 s', { exact: true })).toBeVisible(); // running again, no pause
+  });
 });

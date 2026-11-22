@@ -8,6 +8,7 @@ import {
   buildSpellSteps,
   checkAnswer,
   checkLetter,
+  isCameraScorable,
   retryStep,
   type LessonStep,
 } from '../../domain/lesson/lessonSteps';
@@ -37,9 +38,6 @@ interface ActiveLesson {
   /** Scenarios answered by signing to the camera, by step index. */
   signedScenarios: Set<number>;
 }
-
-/** The camera can score this sign (a held pose or a calibrated movement), so it can be signed instead of picked. */
-const cameraScorable = (sign: FslSignItem | undefined) => sign !== undefined && sign.scoringMode !== 'SELF_CHECK_VIDEO';
 
 interface ActiveQuiz {
   moduleSlug: string;
@@ -133,7 +131,7 @@ export function createLessonQuizService(
         shownReferences: [...a.signIts.values()].filter((x) => x.shownReference).length,
       },
       signIt: step?.kind === 'SIGN_IT' ? (a.signIts.get(a.stepIndex) ?? SIGN_IT_START) : null,
-      cameraAnswer: step?.kind === 'SITUATION' && !a.answers.has(a.stepIndex) && cameraScorable(signOf(step.signId)),
+      cameraAnswer: step?.kind === 'SITUATION' && !a.answers.has(a.stepIndex) && isCameraScorable(signOf(step.signId)),
       isRetry: step !== null && !built(a.stepIndex),
       canGoBack: step !== null && a.stepIndex > 0,
       finished: step === null,
@@ -162,7 +160,7 @@ export function createLessonQuizService(
       options: (question && 'optionIds' in question ? question.optionIds : []).flatMap((id) => q.signs.get(id) ?? []),
       situation: question?.kind === 'SITUATION' ? question.prompt : null,
       answer: question && choiceId !== null ? { choiceId, correct: checkAnswer(question, choiceId) } : null,
-      cameraAnswer: question?.kind === 'SITUATION' && choiceId === null && cameraScorable(q.signs.get(question.signId)),
+      cameraAnswer: question?.kind === 'SITUATION' && choiceId === null && isCameraScorable(q.signs.get(question.signId)),
       finished,
       result: score && {
         correct: score.correct,
@@ -265,7 +263,7 @@ export function createLessonQuizService(
       const a = current();
       const step = a.steps[a.stepIndex];
       if (step?.kind === 'SPELL_WORD') return spellNext(a, step, step.letterIds[a.spells.get(a.stepIndex)?.spelledCount ?? 0] ?? '');
-      if (step?.kind === 'SITUATION' && cameraScorable(a.signs.get(step.signId))) {
+      if (step?.kind === 'SITUATION' && isCameraScorable(a.signs.get(step.signId))) {
         if (!a.answers.has(a.stepIndex)) {
           a.signedScenarios.add(a.stepIndex);
           record(a, { choiceId: step.signId, correct: true });

@@ -48,7 +48,7 @@ export interface BossFightPort {
   answerBoss(choiceId: string): BossRun;
   /** Spells the next letter (a tile or the camera): a wrong letter is a miss; the finished word is a hit. Throws NOT_A_SPELL_WORD elsewhere. */
   spellBossLetter(letterId: string): BossRun;
-  /** Reads the clock: a prompt left unanswered for 10 s costs a life. */
+  /** Reads the clock: a prompt left unanswered past its time (10 s, or 20 s to sign it) costs a life. */
   tickBoss(): BossRun;
   /** Pauses this prompt's timer while a camera answer cannot see a ready hand, and resumes it. */
   setBossTimerPaused(paused: boolean): BossRun;

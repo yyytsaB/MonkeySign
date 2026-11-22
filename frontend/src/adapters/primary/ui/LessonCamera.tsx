@@ -25,7 +25,7 @@ export interface LessonCameraProps {
   onMatched: () => void;
   /** The mascot's line for a camera event, in the learner's tone (none in module quizzes). */
   mascotLine?: (event: MascotEvent) => string;
-  /** Told whether the camera is running with a ready, scoreable view of the hand (the Speedrun pauses its clock otherwise). */
+  /** Told whether the camera is running with a ready, scoreable view of the hand (the Speedrun and Boss Fight timers wait otherwise). */
   onReadyChange?: (ready: boolean) => void;
 }
 

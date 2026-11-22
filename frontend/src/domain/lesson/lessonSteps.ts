@@ -142,7 +142,7 @@ export function buildLessonSteps(
   });
   const signIts = withPictures
     ? shuffle(lesson, random)
-        .filter((s) => s.scoringMode !== 'SELF_CHECK_VIDEO' && pictured.has(s.id))
+        .filter((s) => isCameraScorable(s) && pictured.has(s.id))
         .slice(0, MAX_SIGN_IT)
         .map((s) => choose('SIGN_IT', s.id, pictured))
     : [];
@@ -191,6 +191,9 @@ export function buildQuizQuestions(
     });
 }
 
+/** The camera can score this sign: a held pose or a calibrated movement (not a self-check video). */
+export const isCameraScorable = (sign: FslSignItem | undefined): boolean => sign !== undefined && sign.scoringMode !== 'SELF_CHECK_VIDEO';
+
 /**
  * Up to `count` "sign it" steps for the camera-scorable signs of `module` (a held pose or a calibrated movement), in a
  * seeded order; each keeps four options from the module for a no-camera card pick.
@@ -199,7 +202,7 @@ export function buildSignItSteps(module: readonly FslSignItem[], random: () => n
   const pick = optionPicker(new Set(), random);
   const everyone = new Set(module.map((s) => s.id));
   return shuffle(
-    module.filter((s) => s.scoringMode !== 'SELF_CHECK_VIDEO'),
+    module.filter(isCameraScorable),
     random,
   )
     .slice(0, count)
