@@ -441,6 +441,22 @@ describe('LessonQuizPort — module quiz', () => {
   };
   const asked = (run: { question: { kind: string } | null }) => (run.question && 'signId' in run.question ? (run.question.signId as string) : '');
 
+  it('offers the camera on a scenario question only when the camera can score its answer', () => {
+    const scene = (signId: string) => ({ signId, draft: true, pinoy: `Pinoy ${signId}`, classroom: `Classroom ${signId}` });
+    const content = { situations: ['letter-a', 'letter-b', 'letter-c', 'letter-d'].map(scene), spellWords: [] };
+    const seen: boolean[] = [];
+    for (const seed of [0.1, 0.3, 0.5, 0.7, 0.9]) {
+      const port = lessons(() => seed, content);
+      finishLetters(port);
+      for (let run = port.startQuiz('letters')!; !run.finished; run = port.continueQuiz()) {
+        expect(run.cameraAnswer).toBe(run.question?.kind === 'SITUATION'); // the letters are camera-scorable
+        if (run.cameraAnswer) seen.push(true);
+        expect(port.answerQuiz(asked(run)).cameraAnswer).toBe(false); // answered: nothing more to sign
+      }
+    }
+    expect(seen.length).toBeGreaterThan(0);
+  });
+
   it('opens once a lesson of the module is done this session', () => {
     const port = lessons();
     expect(port.isQuizAvailable('letters')).toBe(false);

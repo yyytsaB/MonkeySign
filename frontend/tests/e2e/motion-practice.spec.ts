@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { GREETING_SAMPLES } from '../../src/domain/pose/greetingSamples.testdata';
 import { tabTo } from './support/keyboard';
-import { askedSign, cont, kindOf, LESSON_DONE, prompt, solve, start, status } from './support/lessonSteps';
+import { answer, askedSign, cont, finishLesson, kindOf, LESSON_DONE, prompt, solve, start, status } from './support/lessonSteps';
 import type { RawLandmarkFrame as Frame } from '../../src/domain/content/catalog.types';
 import { injectLandmarks } from './support/practiceFixtures';
 
@@ -220,5 +220,35 @@ test.describe('motion in lessons', () => {
     }
     expect({ signed, cardOnly }).toEqual({ signed: 1, cardOnly: 2 });
     await expect(status(page)).toHaveText(LESSON_DONE(1, 6, 6, '; 1 signed to the camera'));
+  });
+
+  test('a module quiz scenario answered by Hello can be signed to the camera', async ({ page }) => {
+    await injectLandmarks(page, []);
+    await page.goto('/?module=everyday-greetings');
+    await finishLesson(page, 1);
+    await button(page, 'Start Module quiz').click();
+    let signed = false;
+    // The question types are drawn at random: retry the quiz until Hello is asked as a scenario.
+    for (let attempt = 0; attempt < 12 && !signed; attempt++) {
+      while (!(await page.getByRole('heading', { level: 3, name: 'Quiz result' }).isVisible())) {
+        await expect(prompt(page)).toBeVisible();
+        const isHelloScenario = (await kindOf(page)) === 'SITUATION' && (await askedSign(page)).id === 'hello';
+        if (isHelloScenario && !signed) {
+          await button(page, 'Or sign it to the camera').click();
+          await expect(page.getByRole('heading', { name: 'Camera check', exact: true })).toBeVisible(); // the camera panel has rendered
+          if ((await button(page, 'Enable camera').count()) > 0) await button(page, 'Enable camera').click();
+          await feed(page, [...holdStart(HELLO.start), ...moveTo(HELLO.start, HELLO.end)]);
+          await expect(status(page)).toHaveText('Correct');
+          signed = true;
+        } else {
+          if ((await kindOf(page)) === 'SITUATION') await expect(button(page, 'Or sign it to the camera')).toHaveCount(isHelloScenario ? 1 : 0);
+          await answer(page, true);
+        }
+        await cont(page).click();
+      }
+      if (!signed) await button(page, 'Retry quiz').click();
+    }
+    expect(signed).toBe(true);
+    await expect(status(page)).toHaveText(/^3 of 3 correct/);
   });
 });

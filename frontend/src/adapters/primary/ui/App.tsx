@@ -169,7 +169,15 @@ export function App({ catalog, practice, lessonPractice, lessons, cameraVideo, d
   } else if (selected && quizOpen) {
     view = (
       <Suspense fallback={<p>Loading quiz…</p>}>
-        <QuizView lessons={lessons} module={selected} tone={tone} onBack={closeQuiz} onReview={reviewSign} />
+        <QuizView
+          lessons={lessons}
+          practice={lessonPractice}
+          cameraVideo={cameraVideo}
+          module={selected}
+          tone={tone}
+          onBack={closeQuiz}
+          onReview={reviewSign}
+        />
       </Suspense>
     );
   } else if (selected) {

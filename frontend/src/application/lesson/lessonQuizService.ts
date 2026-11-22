@@ -162,6 +162,7 @@ export function createLessonQuizService(
       options: (question && 'optionIds' in question ? question.optionIds : []).flatMap((id) => q.signs.get(id) ?? []),
       situation: question?.kind === 'SITUATION' ? question.prompt : null,
       answer: question && choiceId !== null ? { choiceId, correct: checkAnswer(question, choiceId) } : null,
+      cameraAnswer: question?.kind === 'SITUATION' && choiceId === null && cameraScorable(q.signs.get(question.signId)),
       finished,
       result: score && {
         correct: score.correct,

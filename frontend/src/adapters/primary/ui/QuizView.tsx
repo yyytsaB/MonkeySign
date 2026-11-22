@@ -1,11 +1,16 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import type { LessonModule } from '../../../domain/content/catalog.types';
 import type { MascotTone } from '../../../domain/lesson/mascotLines';
 import type { LessonQuizPort, QuizRun } from '../../../ports/inbound/lessonQuizPort';
+import type { PracticeSessionPort } from '../../../ports/inbound/practiceSessionPort';
 import { ChoiceExercise } from './ChoiceExercise';
+import { LessonCamera, type CameraTarget } from './LessonCamera';
 
 export interface QuizViewProps {
   lessons: LessonQuizPort;
+  /** Camera checks for scenario answers the camera can score (the lessons' practice session). */
+  practice: PracticeSessionPort;
+  cameraVideo: RefObject<HTMLVideoElement | null>;
   module: LessonModule;
   tone: MascotTone;
   onBack: () => void;
@@ -19,7 +24,7 @@ const feedback = ({ answer, sign }: QuizRun) =>
   answer ? (answer.correct ? 'Correct' : `Incorrect — the answer is ${sign?.englishMeaning}`) : '';
 
 /** A module quiz: one card-pick question per sign of the lessons done, then the score and signs to review. */
-export default function QuizView({ lessons, module, tone, onBack, onReview }: QuizViewProps) {
+export default function QuizView({ lessons, practice, cameraVideo, module, tone, onBack, onReview }: QuizViewProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   const prompt = useRef<HTMLHeadingElement>(null);
   const continueButton = useRef<HTMLButtonElement>(null);
@@ -27,6 +32,15 @@ export default function QuizView({ lessons, module, tone, onBack, onReview }: Qu
   // null until started; undefined while the quiz is locked. Started in an effect (StrictMode runs initializers twice).
   const [run, setRun] = useState<QuizRun | undefined | null>(null);
   useEffect(() => setRun(lessons.startQuiz(module.slug)), [lessons, module.slug]);
+  // A scenario the learner chose to sign to the camera (by question index), instead of picking a card.
+  const [signingIndex, setSigningIndex] = useState<number | null>(null);
+  const cameraTarget: CameraTarget | null =
+    run?.cameraAnswer && run.sign && signingIndex === run.index ? { sign: run.sign, purpose: 'SIGN_IT' } : null;
+  const askedId = run?.sign?.id;
+  // Signing the scenario's answer sign is the correct answer. Stable while the question lasts.
+  const matched = useCallback(() => {
+    if (askedId) setRun(lessons.answerQuiz(askedId));
+  }, [lessons, askedId]);
 
   // Focus: the question on each new one (Retry starts again at 0), Continue once answered, the result at the end.
   const questionKey = run?.question ? `${run.index}:${run.question.kind}:${'signId' in run.question ? run.question.signId : ''}` : null;
@@ -66,7 +80,15 @@ export default function QuizView({ lessons, module, tone, onBack, onReview }: Qu
             promptRef={prompt}
             onAnswer={(id) => setRun(lessons.answerQuiz(id))}
           />
+          {run.cameraAnswer && signingIndex !== run.index && (
+            <button type="button" onClick={() => setSigningIndex(run.index)}>
+              Or sign it to the camera
+            </button>
+          )}
         </>
+      )}
+      {run && !run.finished && (
+        <LessonCamera practice={practice} cameraVideo={cameraVideo} target={cameraTarget} reference={null} onMatched={matched} />
       )}
       {run?.result && (
         <>

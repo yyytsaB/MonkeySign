@@ -23,8 +23,8 @@ export interface LessonCameraProps {
   reference: { src: string; alt: string } | null;
   /** A "sign it" target was matched. */
   onMatched: () => void;
-  /** The mascot's line for a camera event, in the learner's tone. */
-  mascotLine: (event: MascotEvent) => string;
+  /** The mascot's line for a camera event, in the learner's tone (none in module quizzes). */
+  mascotLine?: (event: MascotEvent) => string;
 }
 
 export const TRY_DONE = 'Matched — practice only, not scored (prototype target)';
@@ -216,7 +216,7 @@ export function LessonCamera({ practice, cameraVideo, target, reference, onMatch
                 {cameraLine(snapshot, target.purpose)}
               </p>
               <p className="mascot-line" aria-live="polite">
-                {reaction ? `Mascot: ${mascotLine(reaction)}` : ''}
+                {reaction && mascotLine ? `Mascot: ${mascotLine(reaction)}` : ''}
               </p>
               {!snapshot.completed && snapshot.mode !== 'MOTION' && <p>Hold progress: {Math.round(snapshot.holdProgress * 100)}%</p>}
               {snapshot.slowDevice && snapshot.mode === 'MOTION' && !snapshot.completed && (

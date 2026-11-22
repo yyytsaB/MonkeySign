@@ -82,6 +82,11 @@ export interface QuizRun {
   situation: SituationalPrompt | null;
   /** The first answer to this question (it stands); null until answered. */
   answer: { choiceId: string; correct: boolean } | null;
+  /**
+   * An unanswered scenario whose answer sign the camera can score: a camera match answers it with that sign's id
+   * (answerQuiz), as signing it is the correct answer.
+   */
+  cameraAnswer: boolean;
   finished: boolean;
   /** Once finished: the score and the signs missed, in question order (prototype quiz, not a verified FSL result). */
   result: { correct: number; total: number; missed: readonly FslSignItem[] } | null;
