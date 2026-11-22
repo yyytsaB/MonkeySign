@@ -1,4 +1,5 @@
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { answer, cont, LESSON_DONE, prompt, solve, start, status } from './support/lessonSteps';
 import { framed, letterA, observations } from './support/practiceFixtures';
 
 // Production builds only (see playwright.production.config.ts); the dev server honours the test hook on purpose.
@@ -92,6 +93,38 @@ test.describe('hosted visibility: isolation from development tools', () => {
     await expect(page.getByRole('button', { name: 'Try camera again', exact: true })).toBeVisible();
     await expect(page.getByText('Signed so far: none', { exact: true })).toBeVisible();
     expect(await effects()).toEqual({ camera: 1, storage: [] });
+    expect(uploads).toEqual([]);
+  });
+
+  test('lessons and quizzes: absent in a reviewed-only build; labelled prototypes elsewhere, storing only the two settings', async ({
+    page,
+  }, testInfo) => {
+    productionOnly(testInfo);
+    const { uploads, effects } = await watch(page);
+    await page.goto('/?module=everyday-greetings');
+    if (reviewedOnly(testInfo)) {
+      await expect(page.getByText('Reviewed teaching references are not available yet', { exact: true })).toBeVisible();
+      for (const name of [/^Start Lesson/, /Module quiz/, /Bonus round/]) await expect(page.getByRole('button', { name })).toHaveCount(0);
+      await expect(page.getByRole('heading', { name: 'Lessons' })).toHaveCount(0);
+      expect(uploads).toEqual([]);
+      return;
+    }
+    await page.getByRole('button', { name: 'Classroom Mode', exact: true }).click();
+    await page.getByRole('button', { name: 'High contrast', exact: true }).click();
+    await start(page, 1).click();
+    while (!/ complete — /.test((await status(page).textContent()) ?? '')) {
+      if ((await prompt(page).count()) === 0) await cont(page).click();
+      else await solve(page);
+    }
+    await expect(status(page)).toHaveText(LESSON_DONE(1, 6, 6));
+    await page.getByRole('button', { name: 'Back to lessons', exact: true }).click();
+    await page.getByRole('button', { name: 'Start Module quiz', exact: true }).click();
+    for (let n = 0; n < 3; n++) {
+      await answer(page, true);
+      await cont(page).click();
+    }
+    await expect(status(page)).toHaveText('3 of 3 correct — prototype quiz, not a verified FSL result');
+    expect(await effects()).toEqual({ camera: 0, storage: ['handson.tone', 'handson.theme'] });
     expect(uploads).toEqual([]);
   });
 
