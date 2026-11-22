@@ -188,3 +188,38 @@ describe('scorePoseSimilarity — palm-relative shape and tilt limit', () => {
     },
   );
 });
+
+/** Fixture P with one finger's three joints each bent by `totalDeg / 3` in the image plane (so its curl is `totalDeg`). */
+const bentFinger = (chain: readonly [number, number, number, number], totalDeg: number) => {
+  const step = (totalDeg / 3) * (Math.PI / 180);
+  const points = FIXTURE_P.landmarks.map((p) => ({ ...p }));
+  for (let j = 1; j < 4; j++) {
+    const [base, from, to] = [points[chain[j - 1]], FIXTURE_P.landmarks[chain[j - 1]], FIXTURE_P.landmarks[chain[j]]];
+    const [dx, dy] = [to.x - from.x, to.y - from.y];
+    const turn = step * j;
+    points[chain[j]] = { x: base.x + dx * Math.cos(turn) - dy * Math.sin(turn), y: base.y + dx * Math.sin(turn) + dy * Math.cos(turn), z: 0 };
+  }
+  return normalizeLandmarks({ ...FIXTURE_P, landmarks: points }, 'RIGHT');
+};
+
+describe('scorePoseSimilarity — straight versus bent fingers', () => {
+  // A loose pass mark isolates the rule: only the straight-versus-bent check can fail these.
+  const loose = { passThreshold: 0.5, minimumFingerAgreement: 0.1 };
+  const flat = normalizeLandmarks(FIXTURE_P, 'RIGHT');
+  const MIDDLE = [9, 10, 11, 12] as const;
+  const THUMB = [1, 2, 3, 4] as const;
+
+  it('fails a finger held straight (<= 25 deg) where the target bends it clearly (>= 50 deg), and the reverse', () => {
+    expect(scorePoseSimilarity(flat, bentFinger(MIDDLE, 60), loose).passes).toBe(false);
+    expect(scorePoseSimilarity(bentFinger(MIDDLE, 60), flat, loose).passes).toBe(false);
+  });
+
+  it('forgives a gentler difference in curl, so look-alike handshapes stay lenient', () => {
+    expect(scorePoseSimilarity(flat, bentFinger(MIDDLE, 40), loose).passes).toBe(true);
+    expect(scorePoseSimilarity(bentFinger(MIDDLE, 30), bentFinger(MIDDLE, 60), loose).passes).toBe(true);
+  });
+
+  it('leaves the thumb out of the rule', () => {
+    expect(scorePoseSimilarity(flat, bentFinger(THUMB, 60), loose).passes).toBe(true);
+  });
+});
