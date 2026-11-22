@@ -152,7 +152,7 @@ export function buildLessonSteps(
 /**
  * A module quiz: up to eight signs of `pool` (the lessons done so far), each asked once, in a seeded order. Each
  * question takes the least-used type the sign allows so far (ties in a seeded order): its scenario, its picture
- * (with four distinct pictures in the module), its own media's meaning, or its Filipino word's English meaning.
+ * (with four distinct pictures in the module), or its own media's meaning. A sign allowing none is left out.
  * Options: pool signs first, then the module (scenarios: any sign with one).
  */
 export function buildQuizQuestions(
@@ -169,19 +169,21 @@ export function buildQuizQuestions(
   const withPictures = pictured.size >= MAX_OPTIONS;
   const promptOf = new Map(prompts.map((p) => [p.signId, p]));
   const prompted = new Set(everySign.filter((s) => promptOf.has(s.id)).map((s) => s.id));
+  const kindsFor = (sign: FslSignItem) =>
+    [
+      promptOf.has(sign.id) && 'SITUATION',
+      withPictures && pictured.has(sign.id) && 'PICK_SIGN',
+      meaningSubjects.has(sign.id) && 'PICK_MEANING',
+    ].filter((k): k is 'SITUATION' | 'PICK_SIGN' | 'PICK_MEANING' => Boolean(k));
   const used = new Map<string, number>();
-  return shuffle(pool, random)
+  return shuffle(
+    pool.filter((sign) => kindsFor(sign).length > 0),
+    random,
+  )
     .slice(0, QUIZ_SIZE)
     .map((sign): LessonStep => {
       const prompt = promptOf.get(sign.id);
-      const allowed = shuffle(
-        [
-          prompt && 'SITUATION',
-          withPictures && pictured.has(sign.id) && 'PICK_SIGN',
-          meaningSubjects.has(sign.id) && 'PICK_MEANING',
-        ].filter((k): k is 'SITUATION' | 'PICK_SIGN' | 'PICK_MEANING' => Boolean(k)),
-        random,
-      );
+      const allowed = shuffle(kindsFor(sign), random);
       const kind = allowed.reduce((best, k) => ((used.get(k) ?? 0) < (used.get(best) ?? 0) ? k : best));
       used.set(kind, (used.get(kind) ?? 0) + 1);
       if (kind === 'SITUATION') return { kind, signId: sign.id, prompt: prompt!, optionIds: pick(sign.id, prompted, everySign) };
