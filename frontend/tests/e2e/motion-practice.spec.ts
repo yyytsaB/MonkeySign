@@ -165,4 +165,25 @@ test.describe('motion in lessons', () => {
     await expect(page.getByRole('status')).toHaveText(''); // the lesson score is untouched
     await expect(cont(page)).toBeVisible();
   });
+
+  test('on a slow device the lesson camera keeps the motion check and suggests Static Pose Fallback', async ({ page }) => {
+    await injectLandmarks(page, []);
+    await page.goto('/?module=everyday-greetings');
+    await start(page, 1).click();
+    await button(page, 'Try it').click();
+    await button(page, 'Enable camera').click();
+    await feed(page, Array.from({ length: 10 }, () => ({ ...seen(HELLO.start), inferenceMs: 101 })));
+    await expect(page.getByText('This device is processing slowly. If the movement is hard to complete, use Static Pose Fallback.', { exact: true })).toBeVisible();
+    await expect(button(page, 'Use Static Pose Fallback')).toBeVisible();
+  });
+
+  test('the lesson camera shows failed movement tries as they happen', async ({ page }) => {
+    await injectLandmarks(page, []);
+    await page.goto('/?module=everyday-greetings');
+    await start(page, 1).click();
+    await button(page, 'Try it').click();
+    await button(page, 'Enable camera').click();
+    await feed(page, [...holdStart(HELLO.end), ...moveTo(HELLO.end, HELLO.start).slice(0, 3)]);
+    await expect(page.getByText(/^Failed movement tries: 1\./)).toBeVisible();
+  });
 });

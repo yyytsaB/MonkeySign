@@ -1,5 +1,5 @@
 import type { HandednessMode, Landmark, MotionTrajectorySpec, RawLandmarkFrame } from '../content/catalog.types';
-import { isUsableFrame, isValidPose, normalizeLandmarks, scorePoseSimilarity, toCommonUnits, type NormalizedPose } from './poseMath';
+import { isUsableFrame, isValidPose, normalizeLandmarks, palmLength, scorePoseSimilarity, toCommonUnits, type NormalizedPose } from './poseMath';
 
 export type MotionPhase = 'IDLE' | 'ALIGNING_START' | 'TRACKING_MOTION' | 'COMPLETED';
 
@@ -101,16 +101,19 @@ function checkState(s: MotionMachineState) {
   if (!ok) throw invalid();
 }
 
-/** Tracked point (common units) and 3D palm length of a live frame. */
 /** Movement of the tracked point (palm units) that counts as setting off from the start pose. */
 const MOVEMENT_ONSET_PALM_UNITS = 0.15;
 /** How long the hand rests in the start pose before a try can start (so getting into position is never a try). */
 const SETTLE_MS = 250;
 
+/** Tracked point (common units) and 3D palm length of a live frame. */
 function measure(frame: RawLandmarkFrame, index: number) {
   const q = toCommonUnits(frame);
-  return { point: q[index], palm: Math.hypot(q[9].x - q[0].x, q[9].y - q[0].y, q[9].z - q[0].z) };
+  return { point: q[index], palm: palmLength(q) };
 }
+
+/** No try in progress and no start keyframe: what every "start again" state shares. */
+const NO_TRY = { elapsedMotionMs: 0, startOriginCommonUnits: null, startPalmScale: null, lostMs: 0, restMs: 0 } as const;
 
 export function advanceMotionState(
   state: MotionMachineState,
@@ -132,23 +135,14 @@ export function advanceMotionState(
 
   const failedAttempt = (phase: MotionPhase): MotionMachineState => {
     const failedAttempts = state.failedAttempts + 1;
-    return {
-      phase,
-      elapsedMotionMs: 0,
-      startOriginCommonUnits: null,
-      startPalmScale: null,
-      lostMs: 0,
-      failedAttempts,
-      fallbackToStatic: state.fallbackToStatic || failedAttempts >= maxMotionAttempts,
-      restMs: 0,
-    };
+    return { ...NO_TRY, phase, failedAttempts, fallbackToStatic: state.fallbackToStatic || failedAttempts >= maxMotionAttempts };
   };
 
   // Lost hand: tolerated briefly mid-motion; only a real loss of an attempt in motion is a strike. Before the hand
   // sets off there is no try yet, so losing it then just waits for the start pose again.
   if (livePose === null || rawFrame === null || handedness === null) {
     if (state.phase !== 'TRACKING_MOTION' || state.elapsedMotionMs === 0) {
-      return { ...state, phase: 'IDLE', elapsedMotionMs: 0, startOriginCommonUnits: null, startPalmScale: null, lostMs: 0, restMs: 0 };
+      return { ...state, ...NO_TRY, phase: 'IDLE' };
     }
     const elapsedWhileLost = state.elapsedMotionMs + deltaMs;
     const lostMs = state.lostMs + deltaMs;
@@ -160,10 +154,10 @@ export function advanceMotionState(
 
   if (state.phase !== 'TRACKING_MOTION' || !state.startOriginCommonUnits || !state.startPalmScale) {
     if (!scorePoseSimilarity(livePose, startReference, scoring).passes) {
-      return { ...state, phase: 'ALIGNING_START', elapsedMotionMs: 0, startOriginCommonUnits: null, startPalmScale: null, lostMs: 0, restMs: 0 };
+      return { ...state, ...NO_TRY, phase: 'ALIGNING_START' };
     }
     const start = measure(rawFrame, spec.trackedPointIndex);
-    return { ...state, phase: 'TRACKING_MOTION', elapsedMotionMs: 0, startOriginCommonUnits: start.point, startPalmScale: start.palm, lostMs: 0, restMs: 0 };
+    return { ...state, ...NO_TRY, phase: 'TRACKING_MOTION', startOriginCommonUnits: start.point, startPalmScale: start.palm };
   }
 
   // Palm-scaled displacement since the start keyframe, mirrored into canonical right-hand space.
@@ -179,7 +173,7 @@ export function advanceMotionState(
     // whenever it moves on) and never count a try; a hand that leaves the start shape just waits for it again.
     if (state.restMs < SETTLE_MS) {
       if (!scorePoseSimilarity(livePose, startReference, scoring).passes) {
-        return { ...state, phase: 'ALIGNING_START', startOriginCommonUnits: null, startPalmScale: null, lostMs: 0, restMs: 0 };
+        return { ...state, ...NO_TRY, phase: 'ALIGNING_START' };
       }
       if (magnitude >= MOVEMENT_ONSET_PALM_UNITS) return { ...state, startOriginCommonUnits: point, startPalmScale: palm, lostMs: 0, restMs: 0 };
       return { ...state, lostMs: 0, restMs: state.restMs + deltaMs };

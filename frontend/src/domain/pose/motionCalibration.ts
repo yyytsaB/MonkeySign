@@ -1,5 +1,5 @@
 import type { MotionTrajectorySpec, TargetPoseSpec } from '../content/catalog.types';
-import { isUsableFrame, toCommonUnits } from './poseMath';
+import { isUsableFrame, palmLength, toCommonUnits } from './poseMath';
 
 export interface CalibrationOptions {
   trackedPointIndex: number;
@@ -44,7 +44,7 @@ export function deriveMotionSpec(start: TargetPoseSpec, end: TargetPoseSpec, opt
 
   const q0 = toCommonUnits(start.frame);
   const q1 = toCommonUnits(end.frame);
-  const palm = Math.hypot(q0[9].x - q0[0].x, q0[9].y - q0[0].y, q0[9].z - q0[0].z);
+  const palm = palmLength(q0);
   const mirror = start.handedness === 'LEFT' ? -1 : 1;
   const dx = (mirror * (q1[index].x - q0[index].x)) / palm;
   const dy = (q1[index].y - q0[index].y) / palm;

@@ -34,8 +34,9 @@ export function createMediaPipeHandTracker(video: HTMLVideoElement): HandTracker
   let scratch: CanvasRenderingContext2D | null = null;
   /**
    * The picture exactly as displayed. When the camera's own shape differs from the requested 320x240 (e.g. a 16:9
-   * laptop camera), the browser shows a cropped frame but the detector, given the video, measured the full frame,
-   * so the drawn hand landed off the real one. Detecting on this copy keeps the detector and the screen identical.
+   * laptop camera), the browser crops it; the video shows (and drawImage copies) the cropped frame, but the detector,
+   * given the video element itself, measured the full uncropped frame, so the drawn hand landed off the real one.
+   * Detecting on this copy keeps the detector and the screen identical (verified with a 16:9 fake webcam).
    */
   let shown: CanvasRenderingContext2D | null = null;
   let disposed = false;

@@ -146,6 +146,17 @@ test.describe('hosted visibility: isolation from development tools', () => {
     await expect(page.getByText(PROTOTYPE_MATCH)).toHaveCount(0);
     expect(await effects()).toEqual({ camera: 1, storage: [] });
     expect(uploads).toEqual([]);
+    // The other three motion signs are labelled prototypes that offer the camera too.
+    for (const [module, id, name] of [
+      ['common-phrases', 'understand', 'Understand'],
+      ['common-phrases', 'yes', 'Yes'],
+      ['common-phrases', 'no', 'No'],
+    ]) {
+      await page.goto(`/?module=${module}&practice=${id}`);
+      await expect(page.getByRole('heading', { level: 2, name: `Practice ${name}` })).toBeFocused();
+      await expect(page.getByText(PROTOTYPE_BADGE, { exact: true })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Enable camera', exact: true })).toBeVisible();
+    }
   });
 
   test('a camera-free self-check writes and uploads nothing', async ({ page }, testInfo) => {

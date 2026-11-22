@@ -41,6 +41,10 @@ const sameShown = (a: PracticeSnapshot, b: PracticeSnapshot) =>
   a.completed === b.completed &&
   a.handMismatch === b.handMismatch &&
   a.practiceHand === b.practiceHand &&
+  a.mode === b.mode &&
+  a.fallbackReason === b.fallbackReason &&
+  a.failedMotionAttempts === b.failedMotionAttempts &&
+  a.slowDevice === b.slowDevice &&
   a.advice?.code === b.advice?.code &&
   Math.round(a.holdProgress * 10) === Math.round(b.holdProgress * 10);
 
@@ -51,6 +55,15 @@ function cameraEvent(s: PracticeSnapshot): MascotEvent | null {
   if (s.advice.code !== 'READY') return { kind: 'ENVIRONMENT', code: s.advice.code };
   return s.holdProgress > 0 ? { kind: 'ENVIRONMENT', code: 'READY' } : { kind: 'MISMATCH' };
 }
+
+/** What to do, by purpose (practice Try it, or a scored sign it) and by check (movement, or a held pose). */
+const INSTRUCTION = {
+  TRY: {
+    MOTION: 'Copy the sign from the reference, movement included. Practice only — not scored.',
+    HOLD: 'Copy the sign from the reference and hold it still. Practice only — not scored.',
+  },
+  SIGN: { MOTION: 'Sign it from memory, movement included.', HOLD: 'Sign it from memory and hold it still.' },
+} as const;
 
 function cameraLine(s: PracticeSnapshot, purpose: CameraTarget['purpose']) {
   if (s.completed) return purpose === 'TRY' ? TRY_DONE : 'Matched';
@@ -184,13 +197,7 @@ export function LessonCamera({ practice, cameraVideo, target, reference, onMatch
             Camera check
           </h3>
           <p>
-            {snapshot.mode === 'MOTION'
-              ? target.purpose === 'TRY'
-                ? 'Copy the sign from the reference, movement included. Practice only — not scored.'
-                : 'Sign it from memory, movement included.'
-              : target.purpose === 'TRY'
-                ? 'Copy the sign from the reference and hold it still. Practice only — not scored.'
-                : 'Sign it from memory and hold it still.'}
+            {INSTRUCTION[target.purpose === 'TRY' ? 'TRY' : 'SIGN'][snapshot.mode === 'MOTION' ? 'MOTION' : 'HOLD']}
           </p>
           {!running && (
             <>
@@ -211,6 +218,9 @@ export function LessonCamera({ practice, cameraVideo, target, reference, onMatch
                 {reaction ? `Mascot: ${mascotLine(reaction)}` : ''}
               </p>
               {!snapshot.completed && snapshot.mode !== 'MOTION' && <p>Hold progress: {Math.round(snapshot.holdProgress * 100)}%</p>}
+              {snapshot.slowDevice && snapshot.mode === 'MOTION' && !snapshot.completed && (
+                <p aria-live="polite">This device is processing slowly. If the movement is hard to complete, use Static Pose Fallback.</p>
+              )}
               <MotionFallbackControls
                 snapshot={snapshot}
                 onUseStaticFallback={() => setSnapshot(practice.useStaticFallback())}

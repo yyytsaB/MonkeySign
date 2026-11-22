@@ -42,6 +42,9 @@ export const isUsableFrame = (raw: RawLandmarkFrame): boolean =>
 export const toCommonUnits = (raw: RawLandmarkFrame): Landmark[] =>
   raw.landmarks.map((p) => ({ x: p.x, y: (p.y * raw.height) / raw.width, z: p.z }));
 
+/** 3D wrist-to-middle-knuckle length of common-unit points: the palm scale motion is measured in. */
+export const palmLength = (q: readonly Landmark[]): number => Math.hypot(q[9].x - q[0].x, q[9].y - q[0].y, q[9].z - q[0].z);
+
 export function normalizeLandmarks(raw: RawLandmarkFrame, handedness: HandednessMode): NormalizedPose {
   if (handedness !== 'RIGHT' && handedness !== 'LEFT') throw new RangeError('INVALID_HANDEDNESS');
   if (!isUsableFrame(raw)) throw new RangeError('INVALID_FRAME');
