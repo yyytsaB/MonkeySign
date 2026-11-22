@@ -70,7 +70,7 @@ test.describe('camera practice entry and camera-free self-check', () => {
   test('a self-check-video sign enters self-check directly and never offers the camera', async ({ page }) => {
     await watchSideEffects(page);
     await page.goto('/?module=everyday-greetings');
-    await page.getByRole('button', { name: 'Practice Hello', exact: true }).click();
+    await page.getByRole('button', { name: 'Practice Good morning', exact: true }).click();
 
     await expect(page.getByRole('heading', { name: 'Camera-Free Self-Check Mode' })).toBeVisible();
     await expect(page.getByText(/facial expressions .* not automatically scored/i)).toBeVisible();

@@ -59,7 +59,7 @@ test.describe('keyboard-only practice', () => {
     await tabTo(page, button(page, 'High contrast'));
     await page.keyboard.press('Enter');
     await expect(button(page, 'High contrast')).toHaveAttribute('aria-pressed', 'true');
-    await tabTo(page, button(page, 'Practice Hello'));
+    await tabTo(page, button(page, 'Practice Good morning'));
     await page.keyboard.press('Enter');
     await expect(page.locator('video track[kind="captions"]')).toHaveCount(1);
     await tabTo(page, button(page, 'I need more practice'));

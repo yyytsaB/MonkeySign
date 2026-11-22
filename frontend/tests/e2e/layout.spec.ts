@@ -15,7 +15,7 @@ const SCREENS = [
   ['dashboard', '/'],
   ['module page', '/?module=alphabet-a-m'],
   ['practice page', '/?module=alphabet-a-m&practice=alphabet-a'],
-  ['self-check video page', '/?module=everyday-greetings&practice=hello'],
+  ['self-check video page', '/?module=everyday-greetings&practice=good-morning'],
 ] as const;
 
 test.describe('low-fidelity layout', () => {
