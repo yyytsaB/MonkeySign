@@ -1,17 +1,10 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+import { tabTo } from './support/keyboard';
 import { framed, injectLandmarks, letterA, observations } from './support/practiceFixtures';
 
 const matching = observations(6, framed(letterA));
 const PROTOTYPE_MATCH = 'Prototype match complete — not a verified FSL result';
 
-/** Presses Tab (never the mouse) until `target` has focus. */
-async function tabTo(page: Page, target: Locator) {
-  for (let i = 0; i < 60; i++) {
-    if (await target.evaluate((el) => el === document.activeElement).catch(() => false)) return;
-    await page.keyboard.press('Tab');
-  }
-  await expect(target).toBeFocused();
-}
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 
 test.describe('keyboard-only practice', () => {
