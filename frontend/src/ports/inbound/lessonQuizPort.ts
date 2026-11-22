@@ -51,11 +51,11 @@ export interface LessonRun {
     lastTry: { leftId: string; rightId: string; correct: boolean } | null;
   } | null;
   /**
-   * Correct first answers so far, out of every exercise in the lesson (prototype content), and how many
-   * "sign it" steps were answered by card pick instead of the camera, or after Show me, and how many first
-   * answers were wrong (each was asked again until answered right).
+   * Correct first answers so far, out of every exercise in the lesson (prototype content); how many "sign it"
+   * steps were answered by a camera match, by card pick instead of the camera, or after Show me; and how many
+   * first answers were wrong (each was asked again until answered right).
    */
-  score: { correct: number; total: number; cardPicks: number; shownReferences: number; retried: number };
+  score: { correct: number; total: number; cameraMatches: number; cardPicks: number; shownReferences: number; retried: number };
   /** This step asks a missed exercise again (retries do not change the score). */
   isRetry: boolean;
   /** A step before this one can be shown again (not on the first step or the summary). */

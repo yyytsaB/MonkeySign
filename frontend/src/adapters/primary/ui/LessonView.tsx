@@ -26,6 +26,7 @@ const lessonDone = ({ lessonNumber, score, bonus }: LessonRun) => {
   const name = bonus ? 'Bonus round' : `Lesson ${lessonNumber}`;
   if (score.total === 0) return `${name} complete — ${LABEL}`;
   const notes = [
+    score.cameraMatches > 0 ? `; ${score.cameraMatches} signed to the camera` : '',
     score.cardPicks > 0 ? `; ${score.cardPicks} by card pick instead of the camera` : '',
     score.shownReferences > 0 ? `; Show me used on ${score.shownReferences} sign${score.shownReferences === 1 ? '' : 's'}` : '',
     score.retried > 0 ? `; ${score.retried} mistake${score.retried === 1 ? '' : 's'} fixed by retrying` : '',

@@ -121,6 +121,7 @@ export function createLessonQuizService(
         correct: firstAnswers.filter((x) => x.correct).length,
         total: a.steps.filter((s, i) => built(i) && s.kind !== 'INTRO').length,
         retried: firstAnswers.filter((x) => !x.correct).length,
+        cameraMatches: [...a.answers.keys()].filter((i) => a.steps[i]?.kind === 'SIGN_IT' && !a.signIts.get(i)?.cardPick).length,
         cardPicks: [...a.signIts.values()].filter((x) => x.cardPick).length,
         shownReferences: [...a.signIts.values()].filter((x) => x.shownReference).length,
       },
