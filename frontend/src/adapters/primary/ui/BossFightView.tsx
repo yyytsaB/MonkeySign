@@ -1,0 +1,177 @@
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import type { LessonModule } from '../../../domain/content/catalog.types';
+import type { MascotTone } from '../../../domain/lesson/mascotLines';
+import type { BossFightPort, BossRun } from '../../../ports/inbound/bossFightPort';
+import type { PracticeSessionPort } from '../../../ports/inbound/practiceSessionPort';
+import { ChoiceExercise, pictureOf } from './ChoiceExercise';
+import { LessonCamera, type CameraTarget } from './LessonCamera';
+
+export interface BossFightViewProps {
+  boss: BossFightPort;
+  /** Camera checks for scenario answers the camera can score (the lessons' practice session). */
+  practice: PracticeSessionPort;
+  cameraVideo: RefObject<HTMLVideoElement | null>;
+  module: LessonModule;
+  tone: MascotTone;
+  onBack: () => void;
+}
+
+/** How often the prompt timer is redrawn; the fight's clock itself is read from the injected time source. */
+const TICK_MS = 250;
+
+const lastLine = (run: BossRun) => {
+  if (!run.last) return '';
+  if (run.last.timedOut) return "Time's up — you lose a life";
+  if (run.last.correct) return `Hit! The boss loses 10 HP`;
+  return `Missed${run.last.answer ? ` — the answer was ${run.last.answer.englishMeaning}` : ''}. You lose a life`;
+};
+const endLine = (run: BossRun) =>
+  run.outcome === 'CLEARED'
+    ? `Boss defeated — module cleared in ${run.hits + run.misses} prompts (prototype; not saved yet)`
+    : `Out of lives — the boss had ${run.hp} HP left. Try again!`;
+
+/** The end-of-module Boss Fight: answer prompts to bring the boss from 100 HP to 0 before losing three lives. */
+export default function BossFightView({ boss, practice, cameraVideo, module, tone, onBack }: BossFightViewProps) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  const prompt = useRef<HTMLHeadingElement>(null);
+  const endHeading = useRef<HTMLHeadingElement>(null);
+  const [relaxed, setRelaxed] = useState(false);
+  const [run, setRun] = useState<BossRun | null>(null);
+  // The prompt (by number answered) the learner chose to sign to the camera instead of picking a card.
+  const [signingAt, setSigningAt] = useState<number | null>(null);
+  const fighting = run?.outcome === 'FIGHTING';
+  const answered = run ? run.hits + run.misses : 0;
+
+  useEffect(() => heading.current?.focus(), []);
+  useEffect(() => {
+    if (fighting) prompt.current?.focus();
+  }, [fighting, answered]);
+  useEffect(() => {
+    if (run && !fighting) endHeading.current?.focus();
+  }, [run, fighting]);
+  // The prompt timer: read the fight's clock a few times a second (none in Relaxed timing).
+  const timed = fighting && run.relaxed === false;
+  useEffect(() => {
+    if (!timed) return;
+    const timer = setInterval(() => setRun(boss.tickBoss()), TICK_MS);
+    return () => clearInterval(timer);
+  }, [timed, boss]);
+
+  const start = () => {
+    setSigningAt(null);
+    setRun(boss.startBossFight(module.slug, { relaxed }) ?? null);
+  };
+  const askedId = run?.sign?.id;
+  // Signing the scenario's answer sign is the right answer. Stable while the prompt lasts.
+  const matched = useCallback(() => {
+    if (askedId) setRun(boss.answerBoss(askedId));
+  }, [boss, askedId]);
+  const signing = Boolean(run?.cameraAnswer) && signingAt === answered;
+  // The prompt timer waits while a camera answer cannot see a ready hand.
+  const readyChanged = useCallback(
+    (ready: boolean) => {
+      if (signing) setRun(boss.setBossTimerPaused(!ready));
+    },
+    [boss, signing],
+  );
+  const cameraTarget: CameraTarget | null = signing && run?.sign ? { sign: run.sign, purpose: 'SIGN_IT' } : null;
+
+  return (
+    <section aria-labelledby="boss-heading">
+      <h2 id="boss-heading" ref={heading} tabIndex={-1}>
+        Boss Fight — {module.titleEnglish}
+      </h2>
+      <button type="button" onClick={onBack}>
+        Back to lessons
+      </button>
+      {!fighting && (
+        <>
+          <p>
+            The boss has 100 HP; each right answer deals 10. You have 3 lives: a wrong answer, or no answer within 10
+            seconds, costs one. Prototype prompts, pending FSL educator review.
+          </p>
+          <label>
+            <input type="checkbox" checked={relaxed} onChange={(e) => setRelaxed(e.target.checked)} /> Relaxed timing (no timer)
+          </label>
+          <p>
+            <button type="button" onClick={start}>
+              {run ? 'Retry Boss Fight' : 'Start Boss Fight'}
+            </button>
+          </p>
+        </>
+      )}
+      {fighting && run.prompt && (
+        <>
+          <progress aria-label="Boss HP" value={run.hp} max={run.maxHp} />
+          <p>
+            Boss HP: {run.hp} of {run.maxHp} · Lives: {run.lives} of {run.maxLives}
+          </p>
+          {run.remainingMs !== null && (
+            <p>
+              Time left: {Math.ceil(run.remainingMs / 1000)} s{run.timerPaused ? ' — paused until the camera sees your hand' : ''}
+            </p>
+          )}
+          {run.prompt.kind === 'SPELL_WORD' ? (
+            <div role="group" aria-labelledby="exercise-prompt">
+              <h3 id="exercise-prompt" ref={prompt} tabIndex={-1}>
+                Fingerspell “{run.prompt.word}”
+              </h3>
+              <p>Spelled so far: {run.spelled || 'nothing yet'}</p>
+              <div className="choices" role="group" aria-label="Letter tiles">
+                {run.options.map((tile) => {
+                  const picture = pictureOf(tile);
+                  return (
+                    <button key={tile.id} type="button" onClick={() => setRun(boss.spellBossLetter(tile.id))}>
+                      {picture ? <img src={picture.src} alt={picture.description} width={96} /> : tile.fslGloss}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ) : (
+            run.sign && (
+              <>
+                <ChoiceExercise
+                  key={answered}
+                  step={run.prompt}
+                  sign={run.sign}
+                  options={run.options}
+                  answer={null}
+                  situation={run.situation}
+                  tone={tone}
+                  promptRef={prompt}
+                  onAnswer={(id) => setRun(boss.answerBoss(id))}
+                />
+                {run.cameraAnswer && !signing && (
+                  <button type="button" onClick={() => setSigningAt(answered)}>
+                    Or sign it to the camera
+                  </button>
+                )}
+              </>
+            )
+          )}
+        </>
+      )}
+      {fighting && (
+        <LessonCamera
+          practice={practice}
+          cameraVideo={cameraVideo}
+          target={cameraTarget}
+          reference={null}
+          onMatched={matched}
+          onReadyChange={readyChanged}
+        />
+      )}
+      {run && !fighting && (
+        <h3 ref={endHeading} tabIndex={-1}>
+          {run.outcome === 'CLEARED' ? 'Boss defeated' : 'Out of lives'}
+        </h3>
+      )}
+      {run && (
+        <div className="step-actions">
+          <p role="status">{fighting ? lastLine(run) : endLine(run)}</p>
+        </div>
+      )}
+    </section>
+  );
+}

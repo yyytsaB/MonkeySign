@@ -32,7 +32,7 @@ const SPELL_DISTRACTORS = 3;
 /** Questions in a module quiz (fewer when fewer signs are in its pool). */
 const QUIZ_SIZE = 8;
 
-const shuffle = <T>(items: readonly T[], random: () => number): T[] => {
+export const shuffle = <T>(items: readonly T[], random: () => number): T[] => {
   const out = [...items];
   for (let i = out.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));

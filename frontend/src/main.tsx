@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { createCatalogService } from './application/catalog/catalogService';
 import { createLessonQuizService } from './application/lesson/lessonQuizService';
 import { createSpeedrunService } from './application/lesson/speedrunService';
+import { createBossFightService } from './application/lesson/bossFightService';
 import { createPracticeSessionService } from './application/practice/practiceSessionService';
 import { App } from './adapters/primary/ui/App';
 import { createFixtureHandTracker } from './adapters/secondary/mediapipe/fixtureHandTrackerAdapter';
@@ -39,6 +40,7 @@ const practice = createPracticeSessionService(catalog, createTracker);
 const lessonPractice = createPracticeSessionService(catalog, createTracker, { holdDurationMs: 1200 });
 const lessons = createLessonQuizService(catalog, Math.random, createJsonLessonContentRepository());
 const speedrun = createSpeedrunService(catalog, Math.random, createJsonLessonContentRepository(), () => performance.now());
+const boss = createBossFightService(catalog, lessons, Math.random, createJsonLessonContentRepository(), () => performance.now());
 const params = new URLSearchParams(window.location.search);
 const initialModuleSlug = params.get('module') ?? undefined;
 const initialPracticeId = params.get('practice') ?? undefined;
@@ -77,6 +79,7 @@ if (root) {
           lessonPractice={lessonPractice}
           lessons={lessons}
           speedrun={speedrun}
+          boss={boss}
           cameraVideo={cameraVideo}
           devRecorder={devRecorder}
           themeStorage={themeStorage}

@@ -4,6 +4,7 @@ import type { CatalogQueryPort } from '../../../ports/inbound/catalogQueryPort';
 import type { LessonQuizPort, LessonSummary } from '../../../ports/inbound/lessonQuizPort';
 import type { PracticeSessionPort } from '../../../ports/inbound/practiceSessionPort';
 import type { SpeedrunPort } from '../../../ports/inbound/speedrunPort';
+import type { BossFightPort } from '../../../ports/inbound/bossFightPort';
 import type { MascotTone } from '../../../domain/lesson/mascotLines';
 import type { Theme, ThemeStoragePort } from '../../../ports/outbound/themeStoragePort';
 import type { ToneStoragePort } from '../../../ports/outbound/toneStoragePort';
@@ -15,6 +16,7 @@ const PracticeView = lazy(() => import('./PracticeView'));
 const LessonView = lazy(() => import('./LessonView'));
 const QuizView = lazy(() => import('./QuizView'));
 const SpeedrunView = lazy(() => import('./SpeedrunView'));
+const BossFightView = lazy(() => import('./BossFightView'));
 
 export interface AppProps {
   catalog: CatalogQueryPort;
@@ -24,6 +26,8 @@ export interface AppProps {
   lessons: LessonQuizPort;
   /** The 60-second fingerspelling Speedrun (a game on the home page). */
   speedrun: SpeedrunPort;
+  /** The end-of-module Boss Fight (unlocks once every lesson of the module is done). */
+  boss: BossFightPort;
   /** Filled by the practice view with its live camera <video> for the camera adapter. */
   cameraVideo: RefObject<HTMLVideoElement | null>;
   /** DEV + ?devRecord=1 only. */
@@ -37,7 +41,7 @@ export interface AppProps {
 
 const NO_REVIEWED = 'Reviewed teaching references are not available yet';
 
-export function App({ catalog, practice, lessonPractice, lessons, speedrun, cameraVideo, devRecorder, themeStorage, toneStorage, initialModuleSlug, initialPracticeId }: AppProps) {
+export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss, cameraVideo, devRecorder, themeStorage, toneStorage, initialModuleSlug, initialPracticeId }: AppProps) {
   const [theme, setTheme] = useState<Theme>(() => themeStorage.readTheme());
   const [tone, setTone] = useState<MascotTone>(() => toneStorage.readTone());
   const modules = useMemo(() => catalog.loadFslCatalog().modules, [catalog]);
@@ -48,6 +52,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, came
   const [lessonNumber, setLessonNumber] = useState<number | null>(null);
   const [quizOpen, setQuizOpen] = useState(false);
   const [speedrunOpen, setSpeedrunOpen] = useState(false);
+  const [bossOpen, setBossOpen] = useState(false);
   const speedrunAvailable = useMemo(() => speedrun.isSpeedrunAvailable(), [speedrun]);
   const selected = modules.find((m) => m.slug === selectedSlug);
   const practiceSign = selected?.signs.find((s) => s.id === practiceId);
@@ -58,6 +63,9 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, came
   const lessonButtons = useRef<Record<number, HTMLButtonElement | null>>({});
   const quizButton = useRef<HTMLButtonElement | null>(null);
   const speedrunButton = useRef<HTMLButtonElement | null>(null);
+  const bossButton = useRef<HTMLButtonElement | null>(null);
+  // The Boss Fight was open: return focus to Start Boss Fight.
+  const bossOpener = useRef(false);
   // The Speedrun was open: return focus to its button on the home page.
   const speedrunOpener = useRef(false);
   // The quiz was open: return focus to Start Module quiz (unless Review chose a sign's card).
@@ -89,6 +97,11 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, came
     setQuizOpen(true);
   };
   const closeQuiz = () => setQuizOpen(false);
+  const openBoss = () => {
+    bossOpener.current = true;
+    setBossOpen(true);
+  };
+  const closeBoss = () => setBossOpen(false);
   const openSpeedrun = () => {
     speedrunOpener.current = true;
     setSpeedrunOpen(true);
@@ -130,8 +143,14 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, came
       document.addEventListener('keydown', onKey);
       return () => document.removeEventListener('keydown', onKey);
     }
-    if (practiceId || lessonNumber || quizOpen) {
-      const close = practiceId ? () => setPracticeId(null) : lessonNumber ? () => setLessonNumber(null) : () => setQuizOpen(false);
+    if (practiceId || lessonNumber || quizOpen || bossOpen) {
+      const close = practiceId
+        ? () => setPracticeId(null)
+        : lessonNumber
+          ? () => setLessonNumber(null)
+          : quizOpen
+            ? () => setQuizOpen(false)
+            : () => setBossOpen(false);
       const onKey = (event: KeyboardEvent) => event.key === 'Escape' && close();
       document.addEventListener('keydown', onKey);
       return () => document.removeEventListener('keydown', onKey);
@@ -140,6 +159,8 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, came
       const opener = practiceOpener.current;
       const lesson = lessonOpener.current;
       const fromQuiz = quizOpener.current;
+      const fromBoss = bossOpener.current;
+      bossOpener.current = false;
       practiceOpener.current = null;
       lessonOpener.current = null;
       quizOpener.current = false;
@@ -149,7 +170,9 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, came
           ? lessonButtons.current[lesson]
           : fromQuiz
             ? quizButton.current
-            : detailHeading.current;
+            : fromBoss
+              ? bossButton.current
+              : detailHeading.current;
       target?.focus();
       const onKey = (event: KeyboardEvent) => event.key === 'Escape' && setSelectedSlug(null);
       document.addEventListener('keydown', onKey);
@@ -159,7 +182,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, came
       speedrunOpener.current = false;
       speedrunButton.current?.focus();
     } else if (returnFocusTo.current) openButtons.current[returnFocusTo.current]?.focus();
-  }, [selectedSlug, practiceId, lessonNumber, quizOpen, speedrunOpen]);
+  }, [selectedSlug, practiceId, lessonNumber, quizOpen, speedrunOpen, bossOpen]);
 
   let view;
   if (speedrunOpen) {
@@ -194,6 +217,12 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, came
         />
       </Suspense>
     );
+  } else if (selected && bossOpen) {
+    view = (
+      <Suspense fallback={<p>Loading Boss Fight…</p>}>
+        <BossFightView boss={boss} practice={lessonPractice} cameraVideo={cameraVideo} module={selected} tone={tone} onBack={closeBoss} />
+      </Suspense>
+    );
   } else if (selected && quizOpen) {
     view = (
       <Suspense fallback={<p>Loading quiz…</p>}>
@@ -216,6 +245,9 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, came
         quizAvailable={lessons.isQuizAvailable(selected.slug)}
         onStartQuiz={openQuiz}
         quizButtonRef={quizButton}
+        bossAvailable={boss.isBossFightAvailable(selected.slug)}
+        onStartBoss={openBoss}
+        bossButtonRef={bossButton}
         onStartLesson={openLesson}
         lessonButtonRef={(n, el) => void (lessonButtons.current[n] = el)}
         headingRef={detailHeading}
@@ -281,13 +313,16 @@ interface ModuleDetailProps {
   quizAvailable: boolean;
   onStartQuiz: () => void;
   quizButtonRef: React.RefObject<HTMLButtonElement | null>;
+  bossAvailable: boolean;
+  onStartBoss: () => void;
+  bossButtonRef: React.RefObject<HTMLButtonElement | null>;
   headingRef: React.RefObject<HTMLHeadingElement | null>;
   onBack: () => void;
   onPractice: (signId: string) => void;
   practiceButtonRef: (signId: string, el: HTMLButtonElement | null) => void;
 }
 
-function ModuleDetail({ module, lessons, onStartLesson, lessonButtonRef, quizAvailable, onStartQuiz, quizButtonRef, headingRef, onBack, onPractice, practiceButtonRef }: ModuleDetailProps) {
+function ModuleDetail({ module, lessons, onStartLesson, lessonButtonRef, quizAvailable, onStartQuiz, quizButtonRef, bossAvailable, onStartBoss, bossButtonRef, headingRef, onBack, onPractice, practiceButtonRef }: ModuleDetailProps) {
   return (
     <section aria-labelledby="module-heading">
       <h2 id="module-heading" ref={headingRef} tabIndex={-1}>
@@ -324,6 +359,13 @@ function ModuleDetail({ module, lessons, onStartLesson, lessonButtonRef, quizAva
           Start Module quiz
         </button>{' '}
         {!quizAvailable && <span>Locked — finish a lesson first</span>}
+      </p>
+      <h3>Boss Fight</h3>
+      <p>
+        <button type="button" ref={bossButtonRef} disabled={!bossAvailable} onClick={onStartBoss}>
+          Start Boss Fight
+        </button>{' '}
+        {!bossAvailable && <span>Locked — finish every lesson of this module first</span>}
       </p>
       <h3>All signs</h3>
       {module.signs.map((sign) => (
