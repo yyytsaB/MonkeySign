@@ -39,6 +39,8 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
   const [run, setRun] = useState<BossRun | null>(null);
   // The prompt (by number answered) the learner chose to sign to the camera instead of picking a card.
   const [signingAt, setSigningAt] = useState<number | null>(null);
+  // The "sign it" prompt (by number answered) the learner turned into a card pick ("No camera?").
+  const [cardPickAt, setCardPickAt] = useState<number | null>(null);
   const fighting = run?.outcome === 'FIGHTING';
   const answered = run ? run.hits + run.misses : 0;
 
@@ -59,6 +61,7 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
 
   const start = () => {
     setSigningAt(null);
+    setCardPickAt(null);
     setRun(boss.startBossFight(module.slug, { relaxed }) ?? null);
   };
   const askedId = run?.sign?.id;
@@ -66,14 +69,15 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
   const matched = useCallback(() => {
     if (askedId) setRun(boss.answerBoss(askedId));
   }, [boss, askedId]);
-  const signing = Boolean(run?.cameraAnswer) && signingAt === answered;
-  // The prompt timer waits while a camera answer cannot see a ready hand.
-  const readyChanged = useCallback(
-    (ready: boolean) => {
-      if (signing) setRun(boss.setBossTimerPaused(!ready));
-    },
-    [boss, signing],
-  );
+  const signItByCamera = run?.prompt?.kind === 'SIGN_IT' && cardPickAt !== answered;
+  const signing = signItByCamera || (run?.prompt?.kind === 'SITUATION' && Boolean(run.cameraAnswer) && signingAt === answered);
+  // The prompt timer waits while a camera answer cannot see a ready hand (set again for every prompt).
+  const [cameraReady, setCameraReady] = useState(false);
+  const readyChanged = useCallback((ready: boolean) => setCameraReady(ready), []);
+  const waiting = signing && !cameraReady;
+  useEffect(() => {
+    if (fighting) setRun(boss.setBossTimerPaused(waiting));
+  }, [fighting, waiting, answered, boss]);
   const cameraTarget: CameraTarget | null = signing && run?.sign ? { sign: run.sign, purpose: 'SIGN_IT' } : null;
 
   return (
@@ -111,7 +115,17 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
               Time left: {Math.ceil(run.remainingMs / 1000)} s{run.timerPaused ? ' — paused until the camera sees your hand' : ''}
             </p>
           )}
-          {run.prompt.kind === 'SPELL_WORD' ? (
+          {signItByCamera && run.sign ? (
+            <div role="group" aria-labelledby="exercise-prompt">
+              <h3 id="exercise-prompt" ref={prompt} tabIndex={-1}>
+                Sign “{run.sign.englishMeaning}”
+              </h3>
+              <p>Sign it to the camera from memory. The timer waits until the camera sees your hand.</p>
+              <button type="button" onClick={() => setCardPickAt(answered)}>
+                No camera? Pick instead
+              </button>
+            </div>
+          ) : run.prompt.kind === 'SPELL_WORD' ? (
             <div role="group" aria-labelledby="exercise-prompt">
               <h3 id="exercise-prompt" ref={prompt} tabIndex={-1}>
                 Fingerspell “{run.prompt.word}”
@@ -133,7 +147,8 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
               <>
                 <ChoiceExercise
                   key={answered}
-                  step={run.prompt}
+                  // A "sign it" card pick: the picture when the sign has one, else its video and "what does it mean?".
+                  step={run.prompt.kind === 'SIGN_IT' && !pictureOf(run.sign) ? { ...run.prompt, kind: 'PICK_MEANING' } : run.prompt}
                   sign={run.sign}
                   options={run.options}
                   answer={null}
@@ -142,7 +157,7 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
                   promptRef={prompt}
                   onAnswer={(id) => setRun(boss.answerBoss(id))}
                 />
-                {run.cameraAnswer && !signing && (
+                {run.prompt.kind === 'SITUATION' && run.cameraAnswer && !signing && (
                   <button type="button" onClick={() => setSigningAt(answered)}>
                     Or sign it to the camera
                   </button>

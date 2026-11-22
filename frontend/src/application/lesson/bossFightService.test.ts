@@ -29,6 +29,8 @@ const finishLessons = (lessons: LessonQuizPort, slug: string) => {
     }
   }
 };
+/** The time a prompt gets: 20 s to sign it to the camera, 10 s otherwise. */
+const limitOf = (run: BossRun) => (run.prompt?.kind === 'SIGN_IT' ? 20_000 : 10_000);
 /** Answers the current prompt right (or wrong). */
 const play = (boss: BossFightPort, run: BossRun, right: boolean): BossRun => {
   const p = run.prompt!;
@@ -55,8 +57,8 @@ describe('BossFightPort', () => {
     const { lessons, boss } = setup();
     finishLessons(lessons, 'everyday-greetings');
     const run = boss.startBossFight('everyday-greetings', { relaxed: false })!;
-    expect(run).toMatchObject({ hp: 100, maxHp: 100, lives: 3, maxLives: 3, remainingMs: 10_000, relaxed: false, outcome: 'FIGHTING', last: null });
-    expect(['SITUATION', 'PICK_SIGN', 'PICK_MEANING']).toContain(run.prompt?.kind);
+    expect(run).toMatchObject({ hp: 100, maxHp: 100, lives: 3, maxLives: 3, remainingMs: limitOf(run), relaxed: false, outcome: 'FIGHTING', last: null });
+    expect(['SITUATION', 'PICK_SIGN', 'PICK_MEANING', 'SIGN_IT']).toContain(run.prompt?.kind);
     expect(run.options.map((o) => o.id)).toContain(run.sign?.id);
     expect(boss.startBossFight('everyday-greetings', { relaxed: true })).toMatchObject({ remainingMs: null, relaxed: true });
   });
@@ -75,24 +77,34 @@ describe('BossFightPort', () => {
   it('costs a life when a prompt is left for 10 s, and gives the next prompt a fresh 10 s', () => {
     const { lessons, boss, clock } = setup();
     finishLessons(lessons, 'everyday-greetings');
-    boss.startBossFight('everyday-greetings', { relaxed: false });
-    clock.now = 9_999;
+    const first = boss.startBossFight('everyday-greetings', { relaxed: false })!;
+    clock.now = limitOf(first) - 1;
     expect(boss.tickBoss()).toMatchObject({ lives: 3, remainingMs: 1 });
-    clock.now = 10_000;
-    expect(boss.tickBoss()).toMatchObject({ lives: 2, remainingMs: 10_000, last: { correct: false, timedOut: true } });
+    clock.now = limitOf(first);
+    const next = boss.tickBoss();
+    expect(next).toMatchObject({ lives: 2, last: { correct: false, timedOut: true } });
+    expect(next.remainingMs).toBe(limitOf(next));
   });
 
   it('pauses the prompt timer while a camera answer cannot see a ready hand', () => {
     const { lessons, boss, clock } = setup();
     finishLessons(lessons, 'everyday-greetings');
-    boss.startBossFight('everyday-greetings', { relaxed: false });
+    const first = boss.startBossFight('everyday-greetings', { relaxed: false })!;
     clock.now = 4_000;
     boss.setBossTimerPaused(true);
     clock.now = 30_000;
-    expect(boss.tickBoss()).toMatchObject({ lives: 3, remainingMs: 6_000, timerPaused: true });
+    expect(boss.tickBoss()).toMatchObject({ lives: 3, remainingMs: limitOf(first) - 4_000, timerPaused: true });
     boss.setBossTimerPaused(false);
-    clock.now = 36_000;
-    expect(boss.tickBoss()).toMatchObject({ lives: 2, remainingMs: 10_000 });
+    clock.now = 30_000 + limitOf(first) - 4_000;
+    expect(boss.tickBoss()).toMatchObject({ lives: 2 });
+  });
+
+  it('starts every new prompt with its timer running (a pause for the camera never carries over)', () => {
+    const { lessons, boss } = setup();
+    finishLessons(lessons, 'everyday-greetings');
+    const run = boss.startBossFight('everyday-greetings', { relaxed: false })!;
+    expect(boss.setBossTimerPaused(true).timerPaused).toBe(true);
+    expect(play(boss, run, true).timerPaused).toBe(false);
   });
 
   it('clears the boss after ten right answers, and is lost after three misses', () => {
@@ -106,6 +118,22 @@ describe('BossFightPort', () => {
     expect(run).toMatchObject({ lives: 0, outcome: 'LOST', prompt: null });
   });
 
+  it('asks camera-scorable signs to be signed, with 20 s; a camera match (the asked sign) is a hit', () => {
+    const { lessons, boss } = setup();
+    finishLessons(lessons, 'everyday-greetings');
+    const asked = new Set<string>();
+    for (let n = 0; n < 6; n++) {
+      let run = boss.startBossFight('everyday-greetings', { relaxed: false })!;
+      while (run.prompt && run.prompt.kind !== 'SIGN_IT' && run.outcome === 'FIGHTING') run = play(boss, run, true);
+      if (run.prompt?.kind !== 'SIGN_IT') continue;
+      asked.add(run.sign!.id);
+      expect(run).toMatchObject({ remainingMs: 20_000, cameraAnswer: true });
+      const hp = run.hp;
+      expect(boss.answerBoss(run.sign!.id)).toMatchObject({ hp: hp - 10, last: { correct: true } });
+    }
+    expect([...asked]).toEqual(['hello']); // the only camera-scorable greeting
+  });
+
   it('offers the camera for a scenario answered by a camera-scorable sign', () => {
     const { lessons, boss } = setup();
     finishLessons(lessons, 'everyday-greetings');
@@ -113,7 +141,7 @@ describe('BossFightPort', () => {
       let run = boss.startBossFight('everyday-greetings', { relaxed: true })!;
       for (let i = 0; i < 9 && run.prompt; i++, run = play(boss, run, true)) {
         const scorable = run.sign?.scoringMode !== 'SELF_CHECK_VIDEO';
-        expect(run.cameraAnswer).toBe(run.prompt.kind === 'SITUATION' && scorable);
+        expect(run.cameraAnswer).toBe((run.prompt.kind === 'SITUATION' && scorable) || run.prompt.kind === 'SIGN_IT');
       }
     }
   });

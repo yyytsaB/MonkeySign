@@ -1,15 +1,19 @@
 import type { FslSignItem } from '../../domain/content/catalog.types';
 import { advanceBossFight, BOSS_HP, currentPrompt, LIVES, startBossFight, type BossFightState } from '../../domain/lesson/bossFight';
 import { validateLessonContent } from '../../domain/lesson/lessonContent';
-import { buildQuizQuestions, buildSpellSteps, checkAnswer, shuffle } from '../../domain/lesson/lessonSteps';
+import { buildQuizQuestions, buildSignItSteps, buildSpellSteps, checkAnswer, shuffle } from '../../domain/lesson/lessonSteps';
 import type { BossFightPort, BossPrompt, BossRun } from '../../ports/inbound/bossFightPort';
 import type { CatalogQueryPort } from '../../ports/inbound/catalogQueryPort';
 import type { LessonQuizPort } from '../../ports/inbound/lessonQuizPort';
 import type { LessonContentRepositoryPort } from '../../ports/outbound/lessonContentRepositoryPort';
 
 const PROMPT_MS = 10_000;
+/** Holding a sign for the camera takes longer than picking a card (user decision, Nov 23, 2026). */
+const SIGN_PROMPT_MS = 20_000;
 /** Fingerspelling words mixed into an alphabet module's fight. */
 const SPELL_PROMPTS = 3;
+/** "Sign it" prompts for the module's camera-scorable signs. */
+const SIGN_PROMPTS = 4;
 
 interface ActiveFight {
   moduleSlug: string;
@@ -26,6 +30,7 @@ interface ActiveFight {
 
 /** The camera can score this sign (a held pose or a calibrated movement). */
 const cameraScorable = (sign: FslSignItem | undefined) => sign !== undefined && sign.scoringMode !== 'SELF_CHECK_VIDEO';
+const limitOf = (prompt: BossPrompt | null) => (prompt?.kind === 'SIGN_IT' ? SIGN_PROMPT_MS : PROMPT_MS);
 
 /**
  * The end-of-module Boss Fight: card-pick questions on every sign of the module (scenarios, pictures, meanings) plus,
@@ -54,7 +59,8 @@ export function createBossFightService(
     const words = spellWords.find((l) => l.moduleSlug === slug)?.words ?? [];
     const letters = all.filter((s) => s.category === 'ALPHABET' && s.referenceMedia.some((m) => m.type === 'ILLUSTRATION'));
     const spelling = buildSpellSteps(words, letters, random).slice(0, SPELL_PROMPTS) as BossPrompt[];
-    return shuffle([...questions, ...spelling], random);
+    const signIts = buildSignItSteps(module.signs, random, SIGN_PROMPTS) as BossPrompt[];
+    return shuffle([...questions, ...spelling, ...signIts], random);
   };
 
   const snapshot = (a: ActiveFight): BossRun => {
@@ -68,7 +74,7 @@ export function createBossFightService(
       options: optionIds.flatMap((id) => a.signs.get(id) ?? []),
       situation: prompt?.kind === 'SITUATION' ? prompt.prompt : null,
       spelled: prompt?.kind === 'SPELL_WORD' ? prompt.word.slice(0, a.spelledCount) : '',
-      cameraAnswer: prompt?.kind === 'SITUATION' && cameraScorable(sign ?? undefined),
+      cameraAnswer: prompt?.kind === 'SIGN_IT' || (prompt?.kind === 'SITUATION' && cameraScorable(sign ?? undefined)),
       hp: a.state.hp,
       maxHp: BOSS_HP,
       lives: a.state.lives,
@@ -77,7 +83,7 @@ export function createBossFightService(
       misses: a.state.misses,
       last: a.last,
       relaxed: a.relaxed,
-      remainingMs: a.relaxed || !prompt ? null : PROMPT_MS - a.promptMs,
+      remainingMs: a.relaxed || !prompt ? null : limitOf(prompt) - a.promptMs,
       timerPaused: a.paused,
       outcome: a.state.outcome,
     };
@@ -92,13 +98,14 @@ export function createBossFightService(
     a.last = { correct: 'correct' in input && input.correct, timedOut: 'timedOut' in input, answer };
     a.promptMs = 0;
     a.spelledCount = 0;
+    a.paused = false; // a new prompt: the screen pauses it again if it waits for the camera
   };
   /** Reads the clock; true when the current prompt ran out of time (it then counts as a time-out). */
   const timedOut = (a: ActiveFight): boolean => {
     const t = now();
     if (!a.relaxed && !a.paused && a.state.outcome === 'FIGHTING') a.promptMs += Math.max(0, t - a.lastReadMs);
     a.lastReadMs = Math.max(a.lastReadMs, t);
-    if (a.relaxed || a.promptMs < PROMPT_MS) return false;
+    if (a.relaxed || a.promptMs < limitOf(currentPrompt(a.state))) return false;
     settle(a, { timedOut: true }, null);
     return true;
   };

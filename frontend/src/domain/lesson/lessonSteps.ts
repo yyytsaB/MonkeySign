@@ -192,6 +192,21 @@ export function buildQuizQuestions(
 }
 
 /**
+ * Up to `count` "sign it" steps for the camera-scorable signs of `module` (a held pose or a calibrated movement), in a
+ * seeded order; each keeps four options from the module for a no-camera card pick.
+ */
+export function buildSignItSteps(module: readonly FslSignItem[], random: () => number, count: number): LessonStep[] {
+  const pick = optionPicker(new Set(), random);
+  const everyone = new Set(module.map((s) => s.id));
+  return shuffle(
+    module.filter((s) => s.scoringMode !== 'SELF_CHECK_VIDEO'),
+    random,
+  )
+    .slice(0, count)
+    .map((s): LessonStep => ({ kind: 'SIGN_IT', signId: s.id, optionIds: pick(s.id, everyone, module) }));
+}
+
+/**
  * A bonus round: one "spell it" step per word, in a seeded order, skipping words with a letter missing from
  * `letters` (the alphabet signs taught so far, matched by gloss). Tiles: each of the word's letters once, plus
  * up to three other taught letters, shuffled.

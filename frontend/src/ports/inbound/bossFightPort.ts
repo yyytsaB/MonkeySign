@@ -3,8 +3,8 @@ import type { BossFightOutcome } from '../../domain/lesson/bossFight';
 import type { SituationalPrompt } from '../../domain/lesson/lessonContent';
 import type { LessonStep } from '../../domain/lesson/lessonSteps';
 
-/** A Boss Fight prompt: a card-pick question (scenario, picture or meaning) or a word to fingerspell. */
-export type BossPrompt = Extract<LessonStep, { kind: 'SITUATION' | 'PICK_SIGN' | 'PICK_MEANING' | 'SPELL_WORD' }>;
+/** A Boss Fight prompt: a card-pick question (scenario, picture or meaning), a sign to sign to the camera, or a word to fingerspell. */
+export type BossPrompt = Extract<LessonStep, { kind: 'SITUATION' | 'PICK_SIGN' | 'PICK_MEANING' | 'SIGN_IT' | 'SPELL_WORD' }>;
 
 /** The current state of a module's Boss Fight (prototype content; nothing is saved until M4). */
 export interface BossRun {
@@ -18,7 +18,10 @@ export interface BossRun {
   situation: SituationalPrompt | null;
   /** Spelling prompts: the letters signed so far. */
   spelled: string;
-  /** An unanswered scenario whose answer sign the camera can score: it may be signed instead (answerBoss with that id). */
+  /**
+   * The prompt can be answered by signing its sign to the camera (answerBoss with that sign's id): a "sign it" prompt
+   * (its options are the no-camera card pick), or a scenario whose answer sign the camera can score.
+   */
   cameraAnswer: boolean;
   hp: number;
   maxHp: number;
@@ -29,7 +32,7 @@ export interface BossRun {
   /** The last answered prompt: right, wrong (with the right sign) or timed out. */
   last: { correct: boolean; timedOut: boolean; answer: FslSignItem | null } | null;
   relaxed: boolean;
-  /** Time left on this prompt; null in Relaxed timing (no timer). */
+  /** Time left on this prompt (20 s to sign it to the camera, 10 s otherwise); null in Relaxed timing (no timer). */
   remainingMs: number | null;
   timerPaused: boolean;
   outcome: BossFightOutcome;

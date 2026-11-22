@@ -4,7 +4,7 @@ import promptsJson from '../../content/prompts.json';
 import type { FslCatalog, FslSignItem } from '../content/catalog.types';
 import { validateLessonContent } from './lessonContent';
 import { buildLessonPath } from './lessonPath';
-import { buildLessonSteps, buildQuizQuestions, buildSpellSteps, checkAnswer, checkLetter, retryStep, type LessonStep } from './lessonSteps';
+import { buildLessonSteps, buildQuizQuestions, buildSignItSteps, buildSpellSteps, checkAnswer, checkLetter, retryStep, type LessonStep } from './lessonSteps';
 
 const catalog = catalogJson as unknown as FslCatalog;
 const { situations: prompts, spellWords } = validateLessonContent(promptsJson);
@@ -240,6 +240,27 @@ describe('retryStep', () => {
     expect(again.withPictures).toBe(false);
     expect([...again.leftIds].sort()).toEqual(['a', 'b', 'c']);
     expect([...again.rightIds].sort()).toEqual(['a', 'b', 'c']);
+  });
+});
+
+describe('buildSignItSteps', () => {
+  it('asks up to the given number of camera-scorable signs, reproducibly, each with four module options', () => {
+    const letters = moduleBySlug('alphabet-a-m').signs;
+    const steps = buildSignItSteps(letters, seeded(4), 4) as Choice[];
+    expect(steps).toEqual(buildSignItSteps(letters, seeded(4), 4));
+    expect(steps).toHaveLength(4);
+    expect(new Set(steps.map((s) => s.signId)).size).toBe(4);
+    for (const s of steps) {
+      expect(s.kind).toBe('SIGN_IT');
+      expect(s.optionIds).toHaveLength(4);
+      expect(s.optionIds).toContain(s.signId);
+      expect(s.optionIds.every((id) => letters.some((l) => l.id === id))).toBe(true);
+    }
+  });
+
+  it('never asks a self-check sign: in Everyday Greetings only Hello can be signed to the camera', () => {
+    const greetings = moduleBySlug('everyday-greetings').signs;
+    expect(buildSignItSteps(greetings, seeded(1), 4).map((s) => ('signId' in s ? s.signId : ''))).toEqual(['hello']);
   });
 });
 

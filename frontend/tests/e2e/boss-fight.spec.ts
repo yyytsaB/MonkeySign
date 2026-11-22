@@ -1,10 +1,18 @@
 import { expect, test, type Page } from '@playwright/test';
+import { GREETING_SAMPLES } from '../../src/domain/pose/greetingSamples.testdata';
 import { answer, finishLesson, prompt, status } from './support/lessonSteps';
+import { injectLandmarks } from './support/practiceFixtures';
 
 // The Boss Fight's 10 s prompt timer is driven with Playwright's fake clock: no real waits.
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const startBoss = (page: Page) => button(page, 'Start Boss Fight');
 const health = (page: Page) => page.getByText(/^Boss HP: /);
+/** Answers any prompt by card pick: a "sign it" prompt is first switched to its no-camera card pick. */
+async function pick(page: Page, right: boolean) {
+  await expect(prompt(page)).toBeVisible();
+  if (/^Sign “/.test((await prompt(page).textContent()) ?? '')) await button(page, 'No camera? Pick instead').click();
+  return answer(page, right);
+}
 
 async function unlockGreetings(page: Page) {
   await page.clock.install({ time: new Date('2026-11-23T08:00:00') });
@@ -26,7 +34,7 @@ test.describe('Boss Fight (card pick, session only)', () => {
     await expect(page.getByText(/^Time left/)).toHaveCount(0); // relaxed: no timer
     for (let hit = 1; hit <= 10; hit++) {
       await expect(prompt(page)).toBeFocused();
-      await answer(page, true);
+      await pick(page, true);
       if (hit < 10) {
         await expect(status(page)).toHaveText('Hit! The boss loses 10 HP');
         await expect(health(page)).toHaveText(`Boss HP: ${100 - hit * 10} of 100 · Lives: 3 of 3`);
@@ -39,24 +47,75 @@ test.describe('Boss Fight (card pick, session only)', () => {
   test('a wrong answer names the right sign and costs a life', async ({ page }) => {
     await unlockGreetings(page);
     await startBoss(page).click();
-    const correct = await answer(page, false);
+    const correct = await pick(page, false);
     await expect(status(page)).toHaveText(`Missed — the answer was ${correct}. You lose a life`);
     await expect(health(page)).toHaveText('Boss HP: 100 of 100 · Lives: 2 of 3');
   });
 
-  test('three unanswered 10 s prompts end the fight; Retry starts again and Escape returns to Start Boss Fight', async ({ page }) => {
+  test('three unanswered prompts end the fight; Retry starts again and Escape returns to Start Boss Fight', async ({ page }) => {
     await unlockGreetings(page);
     await startBoss(page).click();
-    await expect(page.getByText('Time left: 10 s', { exact: true })).toBeVisible();
-    await page.clock.runFor(10_100);
-    await expect(status(page)).toHaveText("Time's up — you lose a life");
-    await expect(health(page)).toHaveText('Boss HP: 100 of 100 · Lives: 2 of 3');
-    await page.clock.runFor(20_200);
+    for (let life = 2; life >= 0; life--) {
+      await expect(prompt(page)).toBeVisible();
+      const signIt = /^Sign “/.test((await prompt(page).textContent()) ?? '');
+      if (signIt) await button(page, 'No camera? Pick instead').click(); // no camera: the timer runs
+      await expect(page.getByText(signIt ? 'Time left: 20 s' : 'Time left: 10 s', { exact: true })).toBeVisible();
+      await page.clock.runFor(signIt ? 20_100 : 10_100);
+      if (life > 0) {
+        await expect(status(page)).toHaveText("Time's up — you lose a life");
+        await expect(health(page)).toHaveText(`Boss HP: 100 of 100 · Lives: ${life} of 3`);
+      }
+    }
     await expect(page.getByRole('heading', { level: 3, name: 'Out of lives' })).toBeFocused();
     await expect(status(page)).toHaveText('Out of lives — the boss had 100 HP left. Try again!');
     await button(page, 'Retry Boss Fight').click();
     await expect(health(page)).toHaveText('Boss HP: 100 of 100 · Lives: 3 of 3');
     await page.keyboard.press('Escape');
     await expect(startBoss(page)).toBeFocused();
+  });
+
+  /** Answers card prompts right until Hello is asked to be signed (retrying the fight if it never comes). */
+  async function toHelloSignIt(page: Page) {
+    const signHello = page.getByRole('heading', { level: 3, name: 'Sign “Hello”' });
+    for (let fight = 0; fight < 8; fight++) {
+      await startBoss(page).click(); // the fight screen's Start
+      for (let i = 0; i < 12; i++) {
+        if (await signHello.isVisible()) return;
+        if (await page.getByRole('heading', { level: 3, name: /^(Boss defeated|Out of lives)$/ }).isVisible()) break;
+        await pick(page, true);
+      }
+      if (await signHello.isVisible()) return;
+      await page.keyboard.press('Escape'); // back to the module page...
+      await startBoss(page).click(); // ...and into a fresh fight screen
+    }
+    throw new Error('Hello was never asked to be signed');
+  }
+
+  test('a camera-scorable sign is asked to be signed, with 20 s that wait for the camera; a camera match is a hit', async ({ page }) => {
+    await injectLandmarks(page, []);
+    await unlockGreetings(page);
+    await toHelloSignIt(page);
+    await expect(page.getByText('Time left: 20 s — paused until the camera sees your hand', { exact: true })).toBeVisible();
+    await button(page, 'Enable camera').click();
+    const hello = GREETING_SAMPLES.hello[0];
+    let t = 0;
+    const seen = (frame: unknown) => ({ timestampMs: (t += 80), inferenceMs: 20, frame, handedness: 'RIGHT', luminance: { meanLuminance: 0.6 } });
+    const blend = (k: number) => ({ ...hello.start, landmarks: hello.start.landmarks.map((p, i) => ({ x: p.x + (hello.end.landmarks[i].x - p.x) * k, y: p.y + (hello.end.landmarks[i].y - p.y) * k, z: p.z })) });
+    await page.evaluate(
+      (records) => (window as unknown as { __HANDSON_TEST_LANDMARKS__: unknown[] }).__HANDSON_TEST_LANDMARKS__.push(...records),
+      [...Array.from({ length: 6 }, () => seen(hello.start)), ...[1, 2, 3, 4, 5, 6].map((k) => seen(blend(k / 6))), seen(hello.end), seen(hello.end)],
+    );
+    await page.clock.runFor(3_000);
+    await expect(status(page)).toHaveText('Hit! The boss loses 10 HP');
+  });
+
+  test('without a camera, a sign it prompt becomes a card pick (a greeting shows its video and asks its meaning)', async ({ page }) => {
+    await unlockGreetings(page);
+    await toHelloSignIt(page);
+    await button(page, 'No camera? Pick instead').click();
+    await expect(prompt(page)).toHaveText('What does this sign mean?');
+    await expect(page.locator('.exercise-media video')).toHaveCount(1);
+    await answer(page, true);
+    await expect(status(page)).toHaveText('Hit! The boss loses 10 HP');
   });
 });
