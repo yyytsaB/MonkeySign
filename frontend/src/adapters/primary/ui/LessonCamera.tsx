@@ -128,13 +128,16 @@ export function LessonCamera({ practice, cameraVideo, target, reference, onMatch
 
   const running = snapshot?.camera === 'RUNNING';
   const checking = Boolean(target) && running && !snapshot?.completed;
+  // The target hand is drawn when the answer is already shown (Try it, or after Show me); otherwise only the learner's.
+  const showTarget = useRef(false);
+  showTarget.current = target?.purpose === 'TRY' || reference !== null;
   const sign = target?.sign;
   useEffect(() => {
     if (!checking || !sign) return;
     let frameId = 0;
     const loop = (now: number) => {
       const next = practice.sampleFrame(now);
-      if (canvas.current) drawGhostHand(canvas.current, next, sign);
+      if (canvas.current) drawGhostHand(canvas.current, next, sign, showTarget.current);
       setSnapshot((shown) => (shown && sameShown(shown, next) ? shown : next));
       if (next.completed) {
         if (purpose === 'SIGN_IT') matched.current();
@@ -257,7 +260,7 @@ export function LessonCamera({ practice, cameraVideo, target, reference, onMatch
         {/* Mounted for the whole lesson so the camera adapter keeps its element between steps. */}
         <div className="camera-stage">
           <video ref={cameraVideo} className="mirrored-preview" hidden={!target || !running} autoPlay muted playsInline />
-          {target && running && reference && <GhostHandCanvas ref={canvas} />}
+          {target && running && <GhostHandCanvas ref={canvas} />}
         </div>
       </div>
     </div>

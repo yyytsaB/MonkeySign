@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { start } from './support/lessonSteps';
+import { kindOf, skipIntros, solve, start } from './support/lessonSteps';
 import { framed, injectLandmarks, letterA, observations } from './support/practiceFixtures';
 
 // One camera view: while the camera runs, the hand guide is drawn over the live picture (same box, same mirror),
@@ -83,5 +83,26 @@ test.describe('the hand guide is drawn over the live camera picture', () => {
     expect(aligning.dots).toBeGreaterThanOrEqual(21); // a dot on every joint
     expect(drawn.at(-1)!.strokes.some((s) => s.dashed)).toBe(false); // completed: only your hand remains
   });
-});
 
+  test('lesson Sign it from memory: your hand is drawn over the camera, the target is not (it would give the answer away)', async ({ page }) => {
+    await page.addInitScript(() => {
+      const w = window as unknown as { __dashed: boolean[] };
+      w.__dashed = [];
+      const stroke: (this: CanvasRenderingContext2D, path?: Path2D) => void = CanvasRenderingContext2D.prototype.stroke;
+      CanvasRenderingContext2D.prototype.stroke = function (this: CanvasRenderingContext2D, path?: Path2D) {
+        w.__dashed.push(this.getLineDash().length > 0);
+        return path ? stroke.call(this, path) : stroke.call(this);
+      };
+    });
+    await injectLandmarks(page, observations(3, framed(letterA)));
+    await page.goto('/?module=alphabet-a-m');
+    await start(page, 1).click();
+    await skipIntros(page, 5);
+    while ((await kindOf(page)) !== 'SIGN') await solve(page);
+    await page.getByRole('button', { name: 'Enable camera', exact: true }).click();
+    await expectOverlaid(guide(page), video(page));
+    await expect.poll(() => page.evaluate(() => (window as unknown as { __dashed: boolean[] }).__dashed.length)).toBeGreaterThan(0);
+    const dashed = await page.evaluate(() => (window as unknown as { __dashed: boolean[] }).__dashed);
+    expect(dashed.every((d) => !d)).toBe(true); // only the learner's own (solid) hand
+  });
+});

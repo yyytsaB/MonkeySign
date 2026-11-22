@@ -55,8 +55,11 @@ function drawJoints(ctx: CanvasRenderingContext2D, points: readonly Point2D[], c
 
 const canonical = (pose: TargetPoseSpec): readonly Landmark[] => normalizeLandmarks(pose.frame, pose.handedness).points;
 
-/** Draws the latest target and live skeletons. Called from the practice loop, never from React state. */
-export function drawGhostHand(canvas: HTMLCanvasElement, snapshot: PracticeSnapshot, sign: FslSignItem) {
+/**
+ * Draws the latest target and live skeletons. Called from the practice loop, never from React state. `showTarget`
+ * false draws only the learner's hand (a "sign it" from memory, where the target would give the answer away).
+ */
+export function drawGhostHand(canvas: HTMLCanvasElement, snapshot: PracticeSnapshot, sign: FslSignItem, showTarget = true) {
   const live = snapshot.latestFrame;
   const size = snapshot.sourceSize ?? EMPTY_SIZE;
   if (canvas.width !== size.width) canvas.width = size.width;
@@ -70,10 +73,11 @@ export function drawGhostHand(canvas: HTMLCanvasElement, snapshot: PracticeSnaps
   const motion = snapshot.mode === 'MOTION' ? sign.targetMotion : null;
   const target = motion ? (snapshot.phase === 'TRACKING_MOTION' ? motion.endPose : motion.startPose) : sign.targetPose;
   // Once the sign is completed only the learner's hand remains, so the target is never mistaken for it.
-  if (snapshot.phase !== 'COMPLETED') {
+  const guiding = showTarget && snapshot.phase !== 'COMPLETED';
+  if (guiding) {
     drawSkeleton(ctx, targetGuide(canonical(target), live, snapshot.practiceHand, canvas), style.target, DASHED, 2);
   }
-  if (motion && snapshot.phase !== 'COMPLETED') {
+  if (motion && guiding) {
     const arrow = motionArrow(live, motion, snapshot.practiceHand, canvas);
     ctx.setLineDash(DASHED);
     ctx.beginPath();
