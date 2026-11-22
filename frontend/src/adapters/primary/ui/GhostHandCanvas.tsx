@@ -8,27 +8,49 @@ const EMPTY_SIZE = { width: 320, height: 240 };
 const DASHED = [6, 4];
 const DASH_DOT = [8, 3, 2, 3];
 
-/** Stroke styles per theme: target and live never share a colour, and dashes carry meaning without colour. */
+const OUTLINE = '#000000';
+
+/**
+ * Stroke styles per theme: target and live never share a colour, and dashes carry meaning without colour. Lines are
+ * drawn over the live camera picture, so the standard theme uses light, bright colours on a dark outline.
+ */
 function strokes(phase: PracticeSnapshot['phase'], highContrast: boolean) {
   const matched = phase === 'MATCHED' || phase === 'COMPLETED';
   if (!highContrast) {
-    return { target: '#111827', live: matched ? '#15803d' : '#1d4ed8', liveDash: [], liveWidth: matched ? 4 : 2 };
+    if (matched) return { target: '#ffffff', live: '#22c55e', liveDash: [], liveWidth: 4 };
+    if (phase === 'TRACKING_MOTION') return { target: '#ffffff', live: '#38bdf8', liveDash: DASH_DOT, liveWidth: 3 };
+    return { target: '#ffffff', live: '#facc15', liveDash: [], liveWidth: 3 };
   }
   if (matched) return { target: '#00ffff', live: '#00ff00', liveDash: [], liveWidth: 4 };
   if (phase === 'TRACKING_MOTION') return { target: '#00ffff', live: '#ffffff', liveDash: DASH_DOT, liveWidth: 2 };
   return { target: '#00ffff', live: '#ffff00', liveDash: [], liveWidth: 2 };
 }
 
+/** One hand's bones: a wider dark outline first, so the colour stays visible over any camera picture. */
 function drawSkeleton(ctx: CanvasRenderingContext2D, points: readonly Point2D[], color: string, dash: number[], width: number) {
-  ctx.strokeStyle = color;
-  ctx.lineWidth = width;
   ctx.setLineDash(dash);
   ctx.beginPath();
   for (const chain of FINGER_CHAINS) {
     ctx.moveTo(points[chain[0]].x, points[chain[0]].y);
     for (const i of chain.slice(1)) ctx.lineTo(points[i].x, points[i].y);
   }
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = width + 3;
   ctx.stroke();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.stroke();
+}
+
+/** A dot on every joint of the live hand. */
+function drawJoints(ctx: CanvasRenderingContext2D, points: readonly Point2D[], color: string) {
+  ctx.setLineDash([]);
+  ctx.fillStyle = color;
+  for (const p of points) {
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 3, 0, 2 * Math.PI);
+    ctx.fill();
+  }
 }
 
 const canonical = (pose: TargetPoseSpec): readonly Landmark[] => normalizeLandmarks(pose.frame, pose.handedness).points;
@@ -47,8 +69,11 @@ export function drawGhostHand(canvas: HTMLCanvasElement, snapshot: PracticeSnaps
   const style = strokes(snapshot.phase, document.documentElement.dataset.theme === 'high-contrast');
   const motion = snapshot.mode === 'MOTION' ? sign.targetMotion : null;
   const target = motion ? (snapshot.phase === 'TRACKING_MOTION' ? motion.endPose : motion.startPose) : sign.targetPose;
-  drawSkeleton(ctx, targetGuide(canonical(target), live, snapshot.practiceHand, canvas), style.target, DASHED, 2);
-  if (motion) {
+  // Once the sign is completed only the learner's hand remains, so the target is never mistaken for it.
+  if (snapshot.phase !== 'COMPLETED') {
+    drawSkeleton(ctx, targetGuide(canonical(target), live, snapshot.practiceHand, canvas), style.target, DASHED, 2);
+  }
+  if (motion && snapshot.phase !== 'COMPLETED') {
     const arrow = motionArrow(live, motion, snapshot.practiceHand, canvas);
     ctx.setLineDash(DASHED);
     ctx.beginPath();
@@ -63,6 +88,7 @@ export function drawGhostHand(canvas: HTMLCanvasElement, snapshot: PracticeSnaps
   }
   const livePoints = live.landmarks.map((p) => ({ x: p.x * canvas.width, y: p.y * canvas.height }));
   drawSkeleton(ctx, livePoints, style.live, style.liveDash, style.liveWidth);
+  drawJoints(ctx, livePoints, style.live);
 }
 
 export function GhostHandCanvas({ ref }: { ref: Ref<HTMLCanvasElement> }) {

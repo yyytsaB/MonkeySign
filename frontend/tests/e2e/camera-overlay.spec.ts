@@ -40,4 +40,48 @@ test.describe('the hand guide is drawn over the live camera picture', () => {
     await page.getByRole('button', { name: 'Enable camera', exact: true }).click();
     await expectOverlaid(guide(page), video(page));
   });
+
+  test('over a camera picture, the live hand is thick and bright on a dark outline with joint dots; the target goes once completed', async ({ page }) => {
+    await page.addInitScript(() => {
+      // Records each guide frame: strokes (colour, width, dashed) and filled joint dots, split at each clear.
+      const w = window as unknown as { __frames: { strokes: { color: string; width: number; dashed: boolean }[]; dots: number }[] };
+      w.__frames = [];
+      const proto = CanvasRenderingContext2D.prototype;
+      const clear = proto.clearRect;
+      proto.clearRect = function (this: CanvasRenderingContext2D, ...a: [number, number, number, number]) {
+        w.__frames.push({ strokes: [], dots: 0 });
+        return clear.apply(this, a);
+      };
+      const stroke: (this: CanvasRenderingContext2D, path?: Path2D) => void = proto.stroke;
+      proto.stroke = function (this: CanvasRenderingContext2D, path?: Path2D) {
+        w.__frames.at(-1)?.strokes.push({ color: String(this.strokeStyle), width: this.lineWidth, dashed: this.getLineDash().length > 0 });
+        return path ? stroke.call(this, path) : stroke.call(this);
+      };
+      const fill = proto.fill as (this: CanvasRenderingContext2D, ...a: unknown[]) => void;
+      proto.fill = function (this: CanvasRenderingContext2D, ...a: unknown[]) {
+        const frame = w.__frames.at(-1);
+        if (frame) frame.dots += 1;
+        return fill.apply(this, a);
+      } as typeof proto.fill;
+    });
+    await injectLandmarks(page, observations(6, framed(letterA)));
+    await page.goto('/?module=alphabet-a-m&practice=alphabet-a');
+    await page.getByRole('button', { name: 'Enable camera', exact: true }).click();
+    await expect(page.getByText('Phase: COMPLETED', { exact: true })).toBeVisible();
+    const frames = await page.evaluate(
+      () => (window as unknown as { __frames: { strokes: { color: string; width: number; dashed: boolean }[]; dots: number }[] }).__frames,
+    );
+    const drawn = frames.filter((f) => f.strokes.length > 0);
+    const aligning = drawn[0];
+    expect(aligning.strokes.some((s) => s.dashed)).toBe(true); // the target, while there is something to match
+    const live = aligning.strokes.filter((s) => !s.dashed);
+    const outline = live.find((s) => s.color === '#000000');
+    const bright = live.find((s) => s.color !== '#000000');
+    expect(outline && bright).toBeTruthy();
+    expect(bright!.width).toBeGreaterThanOrEqual(3);
+    expect(outline!.width).toBeGreaterThan(bright!.width);
+    expect(aligning.dots).toBeGreaterThanOrEqual(21); // a dot on every joint
+    expect(drawn.at(-1)!.strokes.some((s) => s.dashed)).toBe(false); // completed: only your hand remains
+  });
 });
+
