@@ -244,8 +244,10 @@ export function LessonCamera({ practice, cameraVideo, target, reference, onMatch
       <div className="compare">
         {target && reference && !selfCheck && <img src={reference.src} alt={reference.alt} width={240} className="mirrored-preview" />}
         {/* Mounted for the whole lesson so the camera adapter keeps its element between steps. */}
-        <video ref={cameraVideo} className="mirrored-preview" hidden={!target || !running} autoPlay muted playsInline />
-        {target && running && reference && <GhostHandCanvas ref={canvas} />}
+        <div className="camera-stage">
+          <video ref={cameraVideo} className="mirrored-preview" hidden={!target || !running} autoPlay muted playsInline />
+          {target && running && reference && <GhostHandCanvas ref={canvas} />}
+        </div>
       </div>
     </div>
   );

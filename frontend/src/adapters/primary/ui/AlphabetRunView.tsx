@@ -193,8 +193,10 @@ export default function AlphabetRunView({ catalog, practice, cameraVideo }: Alph
           {photo && (
             <img src={photo} alt={`Reference photo for ${sign.englishMeaning}`} width={240} className="mirrored-preview" />
           )}
-          <video ref={cameraVideo} className="mirrored-preview" hidden={!running} autoPlay muted playsInline />
-          {running && <GhostHandCanvas ref={canvas} />}
+          <div className="camera-stage">
+            <video ref={cameraVideo} className="mirrored-preview" hidden={!running} autoPlay muted playsInline />
+            {running && <GhostHandCanvas ref={canvas} />}
+          </div>
         </div>
         <p>Guide: dashed line is the target hand, solid line is your hand. The reference photo is shown mirrored.</p>
         <div className="step-actions">

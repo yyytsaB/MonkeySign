@@ -222,9 +222,11 @@ export default function PracticeView({ practice, sign, cameraVideo, devRecorder,
           )}
           {/* Before the camera runs this is an empty 320x240 guide; it draws once frames arrive. */}
           <p>{guideLegend(snapshot.mode)}</p>
-          <GhostHandCanvas ref={canvas} />
-          {/* Present before Enable so the camera adapter has its element; shown only while running. */}
-          <video ref={cameraVideo} className="mirrored-preview" hidden={!running} autoPlay muted playsInline />
+          <div className="camera-stage">
+            {/* Present before Enable so the camera adapter has its element; shown only while running. */}
+            <video ref={cameraVideo} className="mirrored-preview" hidden={!running} autoPlay muted playsInline />
+            <GhostHandCanvas ref={canvas} />
+          </div>
         </>
       )}
 
