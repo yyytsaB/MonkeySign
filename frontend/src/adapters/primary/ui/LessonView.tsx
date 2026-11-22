@@ -71,6 +71,8 @@ export default function LessonView({ lessons, practice, cameraVideo, module, les
   const [run, setRun] = useState<LessonRun | undefined | null>(null);
   useEffect(() => setRun(lessons.startLesson(module.slug, lessonNumber)), [lessons, module.slug, lessonNumber]);
   const [tryingIndex, setTryingIndex] = useState<number | null>(null);
+  /** The scenario step the learner chose to sign to the camera instead of picking a card. */
+  const [signingIndex, setSigningIndex] = useState<number | null>(null);
   // Once chosen, the camera spells every remaining word of the bonus round (tiles stay available).
   const [spellByCamera, setSpellByCamera] = useState(false);
 
@@ -107,7 +109,9 @@ export default function LessonView({ lessons, practice, cameraVideo, module, les
   // The camera checks the intro sign after Try it, and a "sign it" sign until it is answered or becomes a card pick.
   // A spelling step checks its next letter (run.sign) by camera once the learner chose to.
   const signItLive =
-    (step?.kind === 'SIGN_IT' && !run?.signIt?.cardPick && !run?.answer) || (step?.kind === 'SPELL_WORD' && spellByCamera);
+    (step?.kind === 'SIGN_IT' && !run?.signIt?.cardPick && !run?.answer) ||
+    (step?.kind === 'SPELL_WORD' && spellByCamera) ||
+    (step?.kind === 'SITUATION' && !!run?.cameraAnswer && signingIndex === run.stepIndex);
   const cameraTarget: CameraTarget | null =
     run?.sign && signItLive
       ? { sign: run.sign, purpose: 'SIGN_IT' }
@@ -183,16 +187,23 @@ export default function LessonView({ lessons, practice, cameraVideo, module, les
               )}
             </div>
           ) : (
-            <ChoiceExercise
-              step={run.step}
-              sign={run.sign}
-              options={run.options}
-              answer={run.answer}
-              situation={run.situation}
-              tone={tone}
-              promptRef={prompt}
-              onAnswer={(id) => setRun(lessons.answerStep(id))}
-            />
+            <>
+              <ChoiceExercise
+                step={run.step}
+                sign={run.sign}
+                options={run.options}
+                answer={run.answer}
+                situation={run.situation}
+                tone={tone}
+                promptRef={prompt}
+                onAnswer={(id) => setRun(lessons.answerStep(id))}
+              />
+              {run.cameraAnswer && signingIndex !== run.stepIndex && (
+                <button type="button" onClick={() => setSigningIndex(run.stepIndex)}>
+                  Or sign it to the camera
+                </button>
+              )}
+            </>
           )}
         </>
       )}

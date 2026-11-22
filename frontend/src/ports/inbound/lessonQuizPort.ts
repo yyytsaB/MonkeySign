@@ -62,6 +62,8 @@ export interface LessonRun {
   canGoBack: boolean;
   /** On a "sign it" step: whether it became a card pick, and whether Show me was used (null elsewhere). */
   signIt: { cardPick: boolean; shownReference: boolean } | null;
+  /** An unanswered scenario whose answer sign the camera can score: it may be signed (recordCameraMatch) instead of picked. */
+  cameraAnswer: boolean;
   finished: boolean;
 }
 
@@ -97,7 +99,8 @@ export interface LessonQuizPort {
   showReference(): LessonRun;
   /**
    * "Sign it": the camera matched the asked sign (the practice screen checks it with PracticeSessionPort), so the
-   * step is answered correctly; on a spelling step, the camera signed the next letter (as spellLetter).
+   * step is answered correctly; on a spelling step, the camera signed the next letter (as spellLetter); on a
+   * scenario whose answer the camera can score (cameraAnswer), the scenario is answered correctly.
    * Throws NOT_A_SIGN_IT elsewhere, CARD_PICK_CHOSEN after useCardPick.
    */
   recordCameraMatch(): LessonRun;

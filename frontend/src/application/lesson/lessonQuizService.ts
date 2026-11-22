@@ -34,7 +34,12 @@ interface ActiveLesson {
   signIts: Map<number, NonNullable<LessonRun['signIt']>>;
   /** Spelling progress, by step index. */
   spells: Map<number, NonNullable<LessonRun['spell']>>;
+  /** Scenarios answered by signing to the camera, by step index. */
+  signedScenarios: Set<number>;
 }
+
+/** The camera can score this sign (a held pose or a calibrated movement), so it can be signed instead of picked. */
+const cameraScorable = (sign: FslSignItem | undefined) => sign !== undefined && sign.scoringMode !== 'SELF_CHECK_VIDEO';
 
 interface ActiveQuiz {
   moduleSlug: string;
@@ -121,11 +126,14 @@ export function createLessonQuizService(
         correct: firstAnswers.filter((x) => x.correct).length,
         total: a.steps.filter((s, i) => built(i) && s.kind !== 'INTRO').length,
         retried: firstAnswers.filter((x) => !x.correct).length,
-        cameraMatches: [...a.answers.keys()].filter((i) => a.steps[i]?.kind === 'SIGN_IT' && !a.signIts.get(i)?.cardPick).length,
+        cameraMatches:
+          [...a.answers.keys()].filter((i) => a.steps[i]?.kind === 'SIGN_IT' && !a.signIts.get(i)?.cardPick).length +
+          a.signedScenarios.size,
         cardPicks: [...a.signIts.values()].filter((x) => x.cardPick).length,
         shownReferences: [...a.signIts.values()].filter((x) => x.shownReference).length,
       },
       signIt: step?.kind === 'SIGN_IT' ? (a.signIts.get(a.stepIndex) ?? SIGN_IT_START) : null,
+      cameraAnswer: step?.kind === 'SITUATION' && !a.answers.has(a.stepIndex) && cameraScorable(signOf(step.signId)),
       isRetry: step !== null && !built(a.stepIndex),
       canGoBack: step !== null && a.stepIndex > 0,
       finished: step === null,
@@ -236,6 +244,7 @@ export function createLessonQuizService(
         matches: new Map(),
         signIts: new Map(),
         spells: new Map(),
+        signedScenarios: new Set(),
       };
       return snapshot(active);
     },
@@ -255,6 +264,13 @@ export function createLessonQuizService(
       const a = current();
       const step = a.steps[a.stepIndex];
       if (step?.kind === 'SPELL_WORD') return spellNext(a, step, step.letterIds[a.spells.get(a.stepIndex)?.spelledCount ?? 0] ?? '');
+      if (step?.kind === 'SITUATION' && cameraScorable(a.signs.get(step.signId))) {
+        if (!a.answers.has(a.stepIndex)) {
+          a.signedScenarios.add(a.stepIndex);
+          record(a, { choiceId: step.signId, correct: true });
+        }
+        return snapshot(a);
+      }
       if (step?.kind !== 'SIGN_IT') throw new Error('NOT_A_SIGN_IT');
       if (a.signIts.get(a.stepIndex)?.cardPick) throw new Error('CARD_PICK_CHOSEN');
       record(a, { choiceId: step.signId, correct: true });

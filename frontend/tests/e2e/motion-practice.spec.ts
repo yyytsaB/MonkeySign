@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { GREETING_SAMPLES } from '../../src/domain/pose/greetingSamples.testdata';
 import { tabTo } from './support/keyboard';
-import { cont, start } from './support/lessonSteps';
+import { askedSign, cont, kindOf, LESSON_DONE, prompt, solve, start, status } from './support/lessonSteps';
 import type { RawLandmarkFrame as Frame } from '../../src/domain/content/catalog.types';
 import { injectLandmarks } from './support/practiceFixtures';
 
@@ -185,5 +185,36 @@ test.describe('motion in lessons', () => {
     await button(page, 'Enable camera').click();
     await feed(page, [...holdStart(HELLO.end), ...moveTo(HELLO.end, HELLO.start).slice(0, 3)]);
     await expect(page.getByText(/^Failed movement tries: 1\./)).toBeVisible();
+  });
+
+  test('a scenario answered by Hello can be signed to the camera; self-check scenarios stay card pick', async ({ page }) => {
+    await injectLandmarks(page, []);
+    await page.goto('/?module=everyday-greetings');
+    await start(page, 1).click();
+    let cardOnly = 0;
+    let signed = 0;
+    while (!/ complete — /.test((await status(page).textContent()) ?? '')) {
+      if ((await prompt(page).count()) === 0) {
+        await cont(page).click(); // an introduction
+        continue;
+      }
+      if ((await kindOf(page)) === 'SITUATION') {
+        if ((await askedSign(page)).id === 'hello') {
+          await button(page, 'Or sign it to the camera').click();
+          await button(page, 'Enable camera').click();
+          await feed(page, [...holdStart(HELLO.start), ...moveTo(HELLO.start, HELLO.end)]);
+          await expect(status(page)).toHaveText('Correct');
+          await expect(button(page, 'Or sign it to the camera')).toHaveCount(0);
+          signed += 1;
+          await cont(page).click();
+          continue;
+        }
+        await expect(button(page, 'Or sign it to the camera')).toHaveCount(0); // Good morning, Goodbye: self-check signs
+        cardOnly += 1;
+      }
+      await solve(page);
+    }
+    expect({ signed, cardOnly }).toEqual({ signed: 1, cardOnly: 2 });
+    await expect(status(page)).toHaveText(LESSON_DONE(1, 6, 6, '; 1 signed to the camera'));
   });
 });

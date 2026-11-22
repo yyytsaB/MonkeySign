@@ -319,6 +319,37 @@ describe('LessonQuizPort — scenarios', () => {
     expect(port.startLesson('letters', 1)?.situation).toBeNull();
   });
 
+  it('lets a scenario whose answer the camera can score be signed to the camera, counted as a camera match', () => {
+    const withLetters = { situations: ['letter-a', 'letter-b', 'letter-c', 'letter-d', 'greetings-1'].map(scene), spellWords: [] };
+    const port = lessons(() => 0.5, withLetters);
+    let run = port.startLesson('letters', 1)!;
+    const toScenario = () => {
+      while (run.step && run.step.kind !== 'SITUATION') {
+        if (run.step.kind === 'MATCH_PAIRS') for (const id of run.step.leftIds) port.matchPair(id, id);
+        else if (run.step.kind === 'SIGN_IT') port.recordCameraMatch();
+        else if (run.step.kind !== 'INTRO' && 'signId' in run.step) port.answerStep(run.step.signId);
+        run = port.continueLesson();
+      }
+    };
+    toScenario();
+    expect(run).toMatchObject({ step: { kind: 'SITUATION' }, cameraAnswer: true });
+    const camerasBefore = run.score.cameraMatches;
+    run = port.recordCameraMatch();
+    expect(run.answer).toEqual({ choiceId: run.sign!.id, correct: true });
+    expect(run.cameraAnswer).toBe(false); // answered: nothing more to sign
+    expect(run.score.cameraMatches).toBe(camerasBefore + 1);
+
+    const greetings = lessons(() => 0.5, withLetters);
+    run = greetings.startLesson('greetings', 1)!;
+    while (run.step && run.step.kind !== 'SITUATION') {
+      if (run.step.kind === 'MATCH_PAIRS') for (const id of run.step.leftIds) greetings.matchPair(id, id);
+      else if (run.step.kind !== 'INTRO' && 'signId' in run.step) greetings.answerStep(run.step.signId);
+      run = greetings.continueLesson();
+    }
+    expect(run.cameraAnswer).toBe(false); // a self-check sign: card pick only
+    expect(() => greetings.recordCameraMatch()).toThrow('NOT_A_SIGN_IT');
+  });
+
   it('rejects invalid lesson content', () => {
     expect(() => lessons(() => 0.5, { situations: 'none' }).startLesson('greetings', 1)).toThrow('INVALID_LESSON_CONTENT');
   });
