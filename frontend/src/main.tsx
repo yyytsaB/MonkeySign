@@ -15,6 +15,9 @@ import { createJsonLessonContentRepository } from './adapters/secondary/content/
 import { createJsonPoseExporter } from './adapters/secondary/storage/jsonPoseExporterAdapter';
 import { createLocalStorageThemeAdapter } from './adapters/secondary/storage/localStorageThemeAdapter';
 import { createLocalStorageToneAdapter } from './adapters/secondary/storage/localStorageToneAdapter';
+import { createLocalStorageProgressAdapter } from './adapters/secondary/storage/localStorageProgressAdapter';
+import { toLocalDate } from './adapters/secondary/clock/localDate';
+import { createProgressService } from './application/progress/progressService';
 import './styles.css';
 
 const catalog = createCatalogService(createJsonCatalogRepository(), {
@@ -38,9 +41,11 @@ const practice = createPracticeSessionService(catalog, createTracker);
 // Lessons check signs with a 1.2s hold: at the Practice view's 400ms, a hand still forming the sign (or passing
 // through a look-alike letter between letters) was accepted too early (user play-test, Nov 21, 2026).
 const lessonPractice = createPracticeSessionService(catalog, createTracker, { holdDurationMs: 1200 });
-const lessons = createLessonQuizService(catalog, Math.random, createJsonLessonContentRepository());
+// Progress is saved on this device only (handson.progress, no PII); a streak day ends at local midnight.
+const progress = createProgressService(catalog, createLocalStorageProgressAdapter(), () => toLocalDate(new Date()));
+const lessons = createLessonQuizService(catalog, Math.random, createJsonLessonContentRepository(), progress);
 const speedrun = createSpeedrunService(catalog, Math.random, createJsonLessonContentRepository(), () => performance.now());
-const boss = createBossFightService(catalog, lessons, Math.random, createJsonLessonContentRepository(), () => performance.now());
+const boss = createBossFightService(catalog, lessons, Math.random, createJsonLessonContentRepository(), () => performance.now(), progress);
 const params = new URLSearchParams(window.location.search);
 const initialModuleSlug = params.get('module') ?? undefined;
 const initialPracticeId = params.get('practice') ?? undefined;
@@ -80,6 +85,7 @@ if (root) {
           lessons={lessons}
           speedrun={speedrun}
           boss={boss}
+          progress={progress}
           cameraVideo={cameraVideo}
           devRecorder={devRecorder}
           themeStorage={themeStorage}

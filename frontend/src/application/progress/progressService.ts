@@ -1,0 +1,71 @@
+import {
+  emptyProgress,
+  parseProgress,
+  recordActivity,
+  recordLessonDone,
+  recordModuleCleared,
+  recordSignAttempt,
+  recordSpeedrun,
+  type LocalDate,
+  type ProgressState,
+} from '../../domain/progress/progress';
+import { getProgressSummary } from '../../domain/progress/review';
+import type { CatalogQueryPort } from '../../ports/inbound/catalogQueryPort';
+import type { ProgressPort } from '../../ports/inbound/progressPort';
+import type { ProgressRecorderPort } from '../../ports/outbound/progressRecorderPort';
+import type { ProgressStoragePort } from '../../ports/outbound/progressStoragePort';
+
+export type ProgressService = ProgressPort & ProgressRecorderPort & {
+  /** The current record (read-only use: the Daily Review reads mastery and due days). */
+  state(): ProgressState;
+  /** Today's local date, from the injected clock. */
+  today(): LocalDate;
+};
+
+/**
+ * Holds this device's progress record, saving it after every change. `today` is the injected device-local date
+ * (the composition root reads the real clock; tests pass fixed dates).
+ */
+export function createProgressService(catalog: CatalogQueryPort, storage: ProgressStoragePort, today: () => LocalDate): ProgressService {
+  let state = parseProgress(storage.read());
+  let saved = true;
+  const change = (next: ProgressState) => {
+    if (next === state) return;
+    state = next;
+    saved = storage.write(state) && saved;
+  };
+  const signIds = () => catalog.loadFslCatalog().modules.flatMap((m) => m.signs.map((s) => s.id));
+
+  return {
+    state: () => state,
+    today,
+    completedLessons: (slug) => state.lessons[slug] ?? [],
+    isModuleCleared: (slug) => state.cleared.includes(slug),
+    lessonDone(slug, lessonNumber) {
+      change(recordActivity(recordLessonDone(state, slug, lessonNumber), 'LESSON', today()));
+    },
+    moduleCleared(slug) {
+      change(recordModuleCleared(state, slug));
+    },
+    activityDone(kind) {
+      change(recordActivity(state, kind, today()));
+    },
+    signAnswered(signId, evidence, correct) {
+      change(recordSignAttempt(state, { signId, evidence, correct }, today()));
+    },
+    speedrunFinished(letters, relaxed) {
+      change(recordActivity(recordSpeedrun(state, letters, relaxed), 'SPEEDRUN', today()));
+    },
+    getSummary: () => getProgressSummary(state, signIds(), today()),
+    speedrunBest: (relaxed) => state.speedrunBest[relaxed ? 'relaxed' : 'timed'],
+    isSaved: () => saved,
+    clearProgress() {
+      storage.clear();
+      state = emptyProgress();
+    },
+  };
+}
+
+/** Progress kept for this session only (nothing saved): the default for services and tests without storage. */
+export const createSessionProgress = (catalog: CatalogQueryPort, today: () => LocalDate = () => '2026-01-01') =>
+  createProgressService(catalog, { read: () => null, write: () => true, clear: () => {} }, today);

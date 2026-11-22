@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import catalogJson from '../../content/fsl.json';
+import type { ProgressRecorderPort } from '../../ports/outbound/progressRecorderPort';
 import { createCatalogService } from '../catalog/catalogService';
 import { createLessonQuizService } from './lessonQuizService';
 
@@ -37,14 +38,32 @@ const letter = (l: string) => ({
 const letters = { slug: 'letters', titleFilipino: 'Titik', titleEnglish: 'Letters', notes: [], signs: ['a', 'b', 'c', 'd'].map(letter) };
 // SYNTHETIC_TEST_ONLY: a bonus round for the letters module (no scenarios unless a test adds them).
 const BONUS = { situations: [], spellWords: [{ moduleSlug: 'letters', draft: true, words: ['BAD', 'CAB'] }] };
-const lessons = (random: () => number = () => 0.5, content: unknown = BONUS) =>
+const lessons = (random: () => number = () => 0.5, content: unknown = BONUS, progress?: ProgressRecorderPort) =>
   createLessonQuizService(
     createCatalogService({
       readRawCatalog: () => ({ schemaVersion: 1, modules: [module('phrases', 7), module('greetings', 3), letters] }),
     }),
     random,
     { readRawLessonContent: () => content },
+    progress,
   );
+/** A recorder that starts from the given completed lessons and logs every report. */
+const spyRecorder = (done: Record<string, number[]> = {}) => {
+  const log: string[] = [];
+  const recorder: ProgressRecorderPort = {
+    completedLessons: (slug) => done[slug] ?? [],
+    isModuleCleared: () => false,
+    lessonDone: (slug, n) => {
+      (done[slug] ??= []).push(n);
+      log.push(`lesson ${slug} ${n}`);
+    },
+    moduleCleared: (slug) => void log.push(`cleared ${slug}`),
+    activityDone: (kind) => void log.push(`activity ${kind}`),
+    signAnswered: (id, evidence, correct) => void log.push(`sign ${id} ${evidence} ${correct}`),
+    speedrunFinished: (n, relaxed) => void log.push(`speedrun ${n} ${relaxed}`),
+  };
+  return { recorder, log };
+};
 
 describe('LessonQuizPort — lesson path', () => {
   it('lists a module as short lessons with only Lesson 1 open', () => {
@@ -92,7 +111,7 @@ describe('LessonQuizPort — lesson path', () => {
     expect(port.startLesson('missing', 1)).toBeUndefined();
   });
 
-  it('keeps unlocks for this session only: a new service starts locked again', () => {
+  it('without saved progress, a new service starts locked again', () => {
     const port = lessons();
     port.startLesson('greetings', 1);
     port.continueLesson();
@@ -101,6 +120,23 @@ describe('LessonQuizPort — lesson path', () => {
     port.continueLesson();
     expect(port.listLessons('greetings')[0].completed).toBe(true);
     expect(lessons().listLessons('greetings')[0].completed).toBe(false);
+  });
+
+  it('reads saved unlocks from the progress recorder and reports a finished lesson once', () => {
+    const { recorder, log } = spyRecorder({ phrases: [1] });
+    const port = lessons(undefined, undefined, recorder);
+    expect(port.listLessons('phrases').map((l) => [l.available, l.completed])).toEqual([
+      [true, true],
+      [true, false],
+    ]);
+    port.startLesson('greetings', 1);
+    port.continueLesson();
+    port.continueLesson();
+    matchAll(port);
+    port.continueLesson();
+    port.continueLesson();
+    expect(log.filter((l) => l.startsWith('lesson'))).toEqual(['lesson greetings 1']);
+    expect(port.listLessons('greetings')[0].completed).toBe(true);
   });
 
   it('throws when continuing with no lesson started', () => {

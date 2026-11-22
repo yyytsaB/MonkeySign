@@ -25,7 +25,7 @@ async function unlockGreetings(page: Page) {
   await expect(page.getByRole('heading', { level: 2, name: 'Boss Fight — Everyday Greetings' })).toBeFocused();
 }
 
-test.describe('Boss Fight (card pick, session only)', () => {
+test.describe('Boss Fight (card pick)', () => {
   test('unlocks after every lesson; ten right answers defeat the boss, by keyboard focus order', async ({ page }) => {
     await unlockGreetings(page);
     await page.getByLabel('Relaxed timing (no timer)').check();
@@ -41,7 +41,7 @@ test.describe('Boss Fight (card pick, session only)', () => {
       }
     }
     await expect(page.getByRole('heading', { level: 3, name: 'Boss defeated' })).toBeFocused();
-    await expect(status(page)).toHaveText('Boss defeated — module cleared in 10 prompts (prototype; not saved yet)');
+    await expect(status(page)).toHaveText('Boss defeated — module cleared in 10 prompts (prototype)');
   });
 
   test('a wrong answer names the right sign and costs a life', async ({ page }) => {

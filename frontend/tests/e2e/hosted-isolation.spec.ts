@@ -39,7 +39,7 @@ async function watch(page: Page) {
   const effects = () =>
     page.evaluate(() => {
       const w = window as unknown as { __cameraRequests: number; __storageWrites: string[] };
-      return { camera: w.__cameraRequests, storage: w.__storageWrites };
+      return { camera: w.__cameraRequests, storage: [...new Set(w.__storageWrites)] }; // keys written, in first-write order
     });
   return { uploads, effects };
 }
@@ -96,7 +96,7 @@ test.describe('hosted visibility: isolation from development tools', () => {
     expect(uploads).toEqual([]);
   });
 
-  test('lessons and quizzes: absent in a reviewed-only build; labelled prototypes elsewhere, storing only the two settings', async ({
+  test('lessons and quizzes: absent in a reviewed-only build; labelled prototypes elsewhere, storing only the settings and the progress record', async ({
     page,
   }, testInfo) => {
     productionOnly(testInfo);
@@ -106,6 +106,7 @@ test.describe('hosted visibility: isolation from development tools', () => {
       await expect(page.getByText('Reviewed teaching references are not available yet', { exact: true })).toBeVisible();
       for (const name of [/^Start Lesson/, /Module quiz/, /Bonus round/]) await expect(page.getByRole('button', { name })).toHaveCount(0);
       await expect(page.getByRole('heading', { name: 'Lessons' })).toHaveCount(0);
+      expect(await effects()).toEqual({ camera: 0, storage: [] });
       expect(uploads).toEqual([]);
       return;
     }
@@ -124,7 +125,7 @@ test.describe('hosted visibility: isolation from development tools', () => {
       await cont(page).click();
     }
     await expect(status(page)).toHaveText('3 of 3 correct — prototype quiz, not a verified FSL result');
-    expect(await effects()).toEqual({ camera: 0, storage: ['handson.tone', 'handson.theme'] });
+    expect(await effects()).toEqual({ camera: 0, storage: ['handson.tone', 'handson.theme', 'handson.progress'] });
     expect(uploads).toEqual([]);
   });
 
@@ -159,7 +160,7 @@ test.describe('hosted visibility: isolation from development tools', () => {
     }
   });
 
-  test('games: none in a reviewed-only build; elsewhere labelled prototypes that store and upload nothing', async ({ page }, testInfo) => {
+  test('games: none in a reviewed-only build; elsewhere labelled prototypes that upload nothing and store only progress', async ({ page }, testInfo) => {
     productionOnly(testInfo);
     const { uploads, effects } = await watch(page);
     await page.clock.install({ time: new Date('2026-11-23T08:00:00') });
@@ -168,6 +169,7 @@ test.describe('hosted visibility: isolation from development tools', () => {
       await expect(page.getByText('Reviewed teaching references are not available yet', { exact: true })).toBeVisible();
       for (const name of [/Speedrun/, /Boss Fight/]) await expect(page.getByRole('button', { name })).toHaveCount(0);
       await expect(page.getByRole('heading', { name: 'Games' })).toHaveCount(0);
+      expect(await effects()).toEqual({ camera: 0, storage: [] });
       expect(uploads).toEqual([]);
       return;
     }
@@ -196,7 +198,7 @@ test.describe('hosted visibility: isolation from development tools', () => {
     }
     await answer(page, true);
     await expect(status(page)).toHaveText('Hit! The boss loses 10 HP');
-    expect(await effects()).toEqual({ camera: 0, storage: [] });
+    expect(await effects()).toEqual({ camera: 0, storage: ['handson.progress'] });
     expect(uploads).toEqual([]);
   });
 

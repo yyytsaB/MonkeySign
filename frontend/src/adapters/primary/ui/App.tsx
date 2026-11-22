@@ -5,6 +5,7 @@ import type { LessonQuizPort, LessonSummary } from '../../../ports/inbound/lesso
 import type { PracticeSessionPort } from '../../../ports/inbound/practiceSessionPort';
 import type { SpeedrunPort } from '../../../ports/inbound/speedrunPort';
 import type { BossFightPort } from '../../../ports/inbound/bossFightPort';
+import type { ProgressPort } from '../../../ports/inbound/progressPort';
 import type { MascotTone } from '../../../domain/lesson/mascotLines';
 import type { Theme, ThemeStoragePort } from '../../../ports/outbound/themeStoragePort';
 import type { ToneStoragePort } from '../../../ports/outbound/toneStoragePort';
@@ -28,6 +29,8 @@ export interface AppProps {
   speedrun: SpeedrunPort;
   /** The end-of-module Boss Fight (unlocks once every lesson of the module is done). */
   boss: BossFightPort;
+  /** This device's saved progress (lesson unlocks, clears, streak, mastery). */
+  progress: ProgressPort;
   /** Filled by the practice view with its live camera <video> for the camera adapter. */
   cameraVideo: RefObject<HTMLVideoElement | null>;
   /** DEV + ?devRecord=1 only. */
@@ -41,7 +44,7 @@ export interface AppProps {
 
 const NO_REVIEWED = 'Reviewed teaching references are not available yet';
 
-export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss, cameraVideo, devRecorder, themeStorage, toneStorage, initialModuleSlug, initialPracticeId }: AppProps) {
+export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss, progress, cameraVideo, devRecorder, themeStorage, toneStorage, initialModuleSlug, initialPracticeId }: AppProps) {
   const [theme, setTheme] = useState<Theme>(() => themeStorage.readTheme());
   const [tone, setTone] = useState<MascotTone>(() => toneStorage.readTone());
   const modules = useMemo(() => catalog.loadFslCatalog().modules, [catalog]);
@@ -246,6 +249,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
         onStartQuiz={openQuiz}
         quizButtonRef={quizButton}
         bossAvailable={boss.isBossFightAvailable(selected.slug)}
+        cleared={progress.isModuleCleared(selected.slug)}
         onStartBoss={openBoss}
         bossButtonRef={bossButton}
         onStartLesson={openLesson}
@@ -268,6 +272,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
               Open {m.titleEnglish}
             </button>{' '}
             <span lang="fil">{m.titleFilipino}</span>
+            {progress.isModuleCleared(m.slug) && <span> · Cleared</span>}
           </li>
         ))}
       </ul>
@@ -314,6 +319,8 @@ interface ModuleDetailProps {
   onStartQuiz: () => void;
   quizButtonRef: React.RefObject<HTMLButtonElement | null>;
   bossAvailable: boolean;
+  /** The Boss Fight was won on this device. */
+  cleared: boolean;
   onStartBoss: () => void;
   bossButtonRef: React.RefObject<HTMLButtonElement | null>;
   headingRef: React.RefObject<HTMLHeadingElement | null>;
@@ -322,7 +329,7 @@ interface ModuleDetailProps {
   practiceButtonRef: (signId: string, el: HTMLButtonElement | null) => void;
 }
 
-function ModuleDetail({ module, lessons, onStartLesson, lessonButtonRef, quizAvailable, onStartQuiz, quizButtonRef, bossAvailable, onStartBoss, bossButtonRef, headingRef, onBack, onPractice, practiceButtonRef }: ModuleDetailProps) {
+function ModuleDetail({ module, lessons, onStartLesson, lessonButtonRef, quizAvailable, onStartQuiz, quizButtonRef, bossAvailable, cleared, onStartBoss, bossButtonRef, headingRef, onBack, onPractice, practiceButtonRef }: ModuleDetailProps) {
   return (
     <section aria-labelledby="module-heading">
       <h2 id="module-heading" ref={headingRef} tabIndex={-1}>
@@ -366,6 +373,7 @@ function ModuleDetail({ module, lessons, onStartLesson, lessonButtonRef, quizAva
           Start Boss Fight
         </button>{' '}
         {!bossAvailable && <span>Locked — finish every lesson of this module first</span>}
+        {cleared && <span>Cleared — boss defeated</span>}
       </p>
       <h3>All signs</h3>
       {module.signs.map((sign) => (

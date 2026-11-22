@@ -29,7 +29,7 @@ const retryLabel = (page: Page) => page.getByText('Retry a mistake', { exact: tr
 const bonus = (page: Page) => page.getByRole('button', { name: 'Start Bonus round', exact: true });
 const back = (page: Page) => page.getByRole('button', { name: 'Back', exact: true });
 
-test.describe('lesson path (session-only unlocks)', () => {
+test.describe('lesson path', () => {
   test('FSL Alphabet A–M is three short lessons with only Lesson 1 open', async ({ page }) => {
     await page.goto('/?module=alphabet-a-m');
     await expect(page.getByRole('heading', { level: 3, name: 'Lessons' })).toBeVisible();
@@ -85,8 +85,8 @@ test.describe('lesson path (session-only unlocks)', () => {
     await expect(start(page, 2)).toBeEnabled();
     await expect(start(page, 3)).toBeDisabled();
 
-    await page.reload(); // unlocks are not saved until M4
-    await expect(start(page, 2)).toBeDisabled();
+    await page.reload(); // saved on this device (handson.progress)
+    await expect(start(page, 2)).toBeEnabled();
   });
 
   test('Escape leaves a lesson and returns focus to its Start button', async ({ page }) => {
@@ -337,7 +337,8 @@ test.describe('mascot lines and Classroom Mode', () => {
 
     await page.reload();
     await expect(classroom(page)).toHaveAttribute('aria-pressed', 'true');
-    expect(await page.evaluate(() => Object.keys(window.localStorage).sort())).toEqual(['handson.tone']); // one setting, no PII
+    // One setting plus the saved progress record (no PII; checked field by field in progress.spec.ts).
+    expect(await page.evaluate(() => Object.keys(window.localStorage).sort())).toEqual(['handson.progress', 'handson.tone']);
     await classroom(page).click();
     await expect(classroom(page)).toHaveAttribute('aria-pressed', 'false');
   });

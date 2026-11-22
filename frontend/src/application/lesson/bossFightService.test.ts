@@ -4,6 +4,7 @@ import promptsJson from '../../content/prompts.json';
 import type { BossFightPort, BossRun } from '../../ports/inbound/bossFightPort';
 import type { LessonQuizPort } from '../../ports/inbound/lessonQuizPort';
 import { createCatalogService } from '../catalog/catalogService';
+import { createSessionProgress } from '../progress/progressService';
 import { createBossFightService } from './bossFightService';
 import { createLessonQuizService } from './lessonQuizService';
 
@@ -12,9 +13,10 @@ const setup = () => {
   const clock = { now: 0 };
   const catalog = createCatalogService({ readRawCatalog: () => catalogJson });
   const content = { readRawLessonContent: () => promptsJson };
-  const lessons = createLessonQuizService(catalog, () => 0.42, content);
-  const boss = createBossFightService(catalog, lessons, () => 0.42, content, () => clock.now);
-  return { lessons, boss, clock };
+  const progress = createSessionProgress(catalog, () => '2026-11-23');
+  const lessons = createLessonQuizService(catalog, () => 0.42, content, progress);
+  const boss = createBossFightService(catalog, lessons, () => 0.42, content, () => clock.now, progress);
+  return { lessons, boss, clock, progress };
 };
 /** Finishes every lesson (not the bonus round) of a module, answering everything right. */
 const finishLessons = (lessons: LessonQuizPort, slug: string) => {
@@ -125,6 +127,18 @@ describe('BossFightPort', () => {
     run = boss.startBossFight('everyday-greetings', { relaxed: true })!;
     for (let i = 0; i < 3; i++) run = play(boss, run, false);
     expect(run).toMatchObject({ lives: 0, outcome: 'LOST', prompt: null });
+  });
+
+  it('marks the module cleared when the boss is defeated (a lost fight does not)', () => {
+    const { lessons, boss, progress } = setup();
+    finishLessons(lessons, 'everyday-greetings');
+    let run = boss.startBossFight('everyday-greetings', { relaxed: true })!;
+    for (let i = 0; i < 3; i++) run = play(boss, run, false);
+    expect(progress.isModuleCleared('everyday-greetings')).toBe(false);
+    run = boss.startBossFight('everyday-greetings', { relaxed: true })!;
+    for (let i = 0; i < 10; i++) run = play(boss, run, true);
+    expect(progress.isModuleCleared('everyday-greetings')).toBe(true);
+    expect(progress.state().cleared).toEqual(['everyday-greetings']);
   });
 
   it('asks camera-scorable signs to be signed, with 20 s; a camera match (the asked sign) is a hit', () => {

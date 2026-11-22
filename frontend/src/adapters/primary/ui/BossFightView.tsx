@@ -27,7 +27,7 @@ const lastLine = (run: BossRun) => {
 };
 const endLine = (run: BossRun) =>
   run.outcome === 'CLEARED'
-    ? `Boss defeated — module cleared in ${run.hits + run.misses} prompts (prototype; not saved yet)`
+    ? `Boss defeated — module cleared in ${run.hits + run.misses} prompts (prototype)`
     : `Out of lives — the boss had ${run.hp} HP left. Try again!`;
 
 /** The end-of-module Boss Fight: answer prompts to bring the boss from 100 HP to 0 before losing three lives. */

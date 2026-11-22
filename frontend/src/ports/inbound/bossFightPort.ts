@@ -6,7 +6,7 @@ import type { LessonStep } from '../../domain/lesson/lessonSteps';
 /** A Boss Fight prompt: a card-pick question (scenario, picture or meaning), a sign to sign to the camera, or a word to fingerspell. */
 export type BossPrompt = Extract<LessonStep, { kind: 'SITUATION' | 'PICK_SIGN' | 'PICK_MEANING' | 'SIGN_IT' | 'SPELL_WORD' }>;
 
-/** The current state of a module's Boss Fight (prototype content; nothing is saved until M4). */
+/** The current state of a module's Boss Fight (prototype content; a win marks the module cleared). */
 export interface BossRun {
   moduleSlug: string;
   /** The prompt to answer now; null once the fight is over. */
@@ -40,7 +40,7 @@ export interface BossRun {
 
 /** Driving port for the end-of-module Boss Fight. Time is read from the clock the composition root injects. */
 export interface BossFightPort {
-  /** True once every lesson of the module is done this session (the bonus round is optional). */
+  /** True once every lesson of the module is done (the bonus round is optional). */
   isBossFightAvailable(moduleSlug: string): boolean;
   /** A new fight with freshly drawn prompts; undefined while locked. */
   startBossFight(moduleSlug: string, options: { relaxed: boolean }): BossRun | undefined;

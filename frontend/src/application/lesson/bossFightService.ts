@@ -6,6 +6,8 @@ import type { BossFightPort, BossPrompt, BossRun } from '../../ports/inbound/bos
 import type { CatalogQueryPort } from '../../ports/inbound/catalogQueryPort';
 import type { LessonQuizPort } from '../../ports/inbound/lessonQuizPort';
 import type { LessonContentRepositoryPort } from '../../ports/outbound/lessonContentRepositoryPort';
+import type { ProgressRecorderPort } from '../../ports/outbound/progressRecorderPort';
+import { createSessionProgress } from '../progress/progressService';
 
 const PROMPT_MS = 10_000;
 /** Holding a sign for the camera takes longer than picking a card (user decision, Nov 23, 2026). */
@@ -33,7 +35,7 @@ const limitOf = (prompt: BossPrompt | null) => (prompt?.kind === 'SIGN_IT' ? SIG
 /**
  * The end-of-module Boss Fight: card-pick questions on every sign of the module (scenarios, pictures, meanings) plus,
  * in alphabet modules, words to fingerspell; 10 s per prompt (none in Relaxed timing). Unlocks once every lesson of
- * the module is done this session. `now` is the injected clock (ms).
+ * the module is done. `now` is the injected clock (ms); `progress` records a won fight (module cleared).
  */
 export function createBossFightService(
   catalog: CatalogQueryPort,
@@ -41,6 +43,7 @@ export function createBossFightService(
   random: () => number,
   content: LessonContentRepositoryPort,
   now: () => number,
+  progress: ProgressRecorderPort = createSessionProgress(catalog),
 ): BossFightPort {
   let active: ActiveFight | null = null;
   const everySign = () => catalog.loadFslCatalog().modules.flatMap((m) => m.signs);
@@ -93,6 +96,10 @@ export function createBossFightService(
   /** Moves on to the next prompt with a fresh timer. */
   const settle = (a: ActiveFight, input: { correct: boolean } | { timedOut: true }, answer: FslSignItem | null) => {
     a.state = advanceBossFight(a.state, input);
+    if (a.state.outcome !== 'FIGHTING') {
+      if (a.state.outcome === 'CLEARED') progress.moduleCleared(a.moduleSlug);
+      progress.activityDone('BOSS_FIGHT');
+    }
     a.last = { correct: 'correct' in input && input.correct, timedOut: 'timedOut' in input, answer };
     a.promptMs = 0;
     a.spelledCount = 0;

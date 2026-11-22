@@ -16,6 +16,8 @@ import { scoreQuiz } from '../../domain/lesson/quizScore';
 import type { CatalogQueryPort } from '../../ports/inbound/catalogQueryPort';
 import type { LessonQuizPort, LessonRun, QuizRun } from '../../ports/inbound/lessonQuizPort';
 import type { LessonContentRepositoryPort } from '../../ports/outbound/lessonContentRepositoryPort';
+import type { ProgressRecorderPort } from '../../ports/outbound/progressRecorderPort';
+import { createSessionProgress } from '../progress/progressService';
 
 interface ActiveLesson {
   moduleSlug: string;
@@ -56,20 +58,20 @@ const NOT_SPELLED_YET: NonNullable<LessonRun['spell']> = { spelledCount: 0, mist
 /**
  * `random` (0 <= r < 1) orders each lesson's exercises and options; the composition root passes Math.random.
  * `content` supplies the draft scenarios and bonus spelling words (validated on first use).
+ * `progress` holds completed lessons (saved on this device in the app; session-only by default).
  */
 export function createLessonQuizService(
   catalog: CatalogQueryPort,
   random: () => number,
   content: LessonContentRepositoryPort,
+  progress: ProgressRecorderPort = createSessionProgress(catalog),
 ): LessonQuizPort {
-  // Session-only progress: completed lesson numbers per module. Persisting it is M4 (Seam 5).
-  const completed = new Map<string, Set<number>>();
   let active: ActiveLesson | null = null;
   let quiz: ActiveQuiz | null = null;
 
   // Placeholder media shared across modules must not become a question, so steps see the whole catalog.
   const everySign = () => catalog.loadFslCatalog().modules.flatMap((m) => m.signs);
-  const completedIn = (moduleSlug: string) => completed.get(moduleSlug) ?? new Set<number>();
+  const completedIn = (moduleSlug: string) => new Set(progress.completedLessons(moduleSlug));
   let validContent: LessonContent | undefined;
   const lessonContent = () => (validContent ??= validateLessonContent(content.readRawLessonContent()));
   /**
@@ -138,7 +140,7 @@ export function createLessonQuizService(
     };
   };
 
-  /** Signs of the module's lessons done this session (the bonus round adds none). */
+  /** Signs of the module's lessons done (the bonus round adds none). */
   const quizPool = (moduleSlug: string) => {
     const path = pathOf(moduleSlug);
     const done = completedIn(moduleSlug);
@@ -331,10 +333,9 @@ export function createLessonQuizService(
       const a = current();
       const step = a.steps[a.stepIndex];
       if (step && step.kind !== 'INTRO' && !a.answers.has(a.stepIndex)) throw new Error('ANSWER_REQUIRED');
-      if (a.stepIndex < a.steps.length) a.stepIndex += 1;
-      if (a.stepIndex === a.steps.length) {
-        completed.set(a.moduleSlug, completedIn(a.moduleSlug).add(a.lessonNumber));
-      }
+      if (a.stepIndex === a.steps.length) return snapshot(a);
+      a.stepIndex += 1;
+      if (a.stepIndex === a.steps.length) progress.lessonDone(a.moduleSlug, a.lessonNumber);
       return snapshot(a);
     },
   };

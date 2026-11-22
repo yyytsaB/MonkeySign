@@ -10,7 +10,7 @@ export interface LessonSummary {
   signCount: number;
   /** The fingerspelling bonus round after an alphabet module's last lesson. */
   bonus: boolean;
-  /** Lesson 1, or the lesson after one completed this session. */
+  /** Lesson 1, or the lesson after a completed one. */
   available: boolean;
   completed: boolean;
 }
@@ -92,7 +92,7 @@ export interface QuizRun {
   result: { correct: number; total: number; missed: readonly FslSignItem[] } | null;
 }
 
-/** Driving port: lessons and quizzes. Unlocks last for this session only (saving them is M4). */
+/** Driving port: lessons and quizzes. Unlocks are read from and reported to the progress recorder. */
 export interface LessonQuizPort {
   /** Empty for an unknown or filtered-out module. */
   listLessons(moduleSlug: string): LessonSummary[];
@@ -115,7 +115,7 @@ export interface LessonQuizPort {
   matchPair(leftId: string, rightId: string): LessonRun;
   /** Picks the next letter tile on a spelling step (a sign id). Throws NOT_A_SPELL_WORD elsewhere. */
   spellLetter(letterId: string): LessonRun;
-  /** A module's quiz opens once one of its lessons is done this session. */
+  /** A module's quiz opens once one of its lessons is done. */
   isQuizAvailable(moduleSlug: string): boolean;
   /** Draws a new quiz (so Retry is starting again); undefined while it is not available. */
   startQuiz(moduleSlug: string): QuizRun | undefined;
