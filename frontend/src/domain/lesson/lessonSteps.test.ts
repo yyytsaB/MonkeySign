@@ -281,6 +281,13 @@ describe('buildQuizQuestions', () => {
     }
   });
 
+  it('leaves out a sign with no fair question (no scenario, no picture, only shared placeholder media)', () => {
+    const phrases = moduleBySlug('common-phrases').signs;
+    const questions = buildQuizQuestions(phrases, phrases, seeded(2), everySign, []) as Q[]; // no scenarios at all
+    expect(questions.map((q) => q.signId).sort()).toEqual(['no', 'thank-you', 'understand', 'yes']);
+    expect(questions.every((q) => q.kind === 'PICK_MEANING')).toBe(true);
+  });
+
   it('never shows placeholder media as the question', () => {
     for (const seed of [1, 2, 3, 4, 5]) {
       for (const q of quiz('common-phrases', moduleBySlug('common-phrases').signs, seed)) {
