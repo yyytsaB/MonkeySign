@@ -62,6 +62,7 @@ const spyRecorder = (done: Record<string, number[]> = {}) => {
     signAnswered: (id, evidence, correct) => void log.push(`sign ${id} ${evidence} ${correct}`),
     speedrunFinished: (n, relaxed) => void log.push(`speedrun ${n} ${relaxed}`),
     speedrunBest: () => 0,
+    reviewQueue: () => [],
   };
   return { recorder, log };
 };

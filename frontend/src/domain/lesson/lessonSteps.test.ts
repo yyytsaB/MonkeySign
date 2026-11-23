@@ -270,6 +270,11 @@ describe('buildQuizQuestions', () => {
   const quiz = (slug: string, pool: readonly FslSignItem[], seed: number) =>
     buildQuizQuestions(pool, moduleBySlug(slug).signs, seeded(seed), everySign, prompts) as Q[];
 
+  it('asks up to a given number of signs (the Daily Review asks ten)', () => {
+    const module = moduleBySlug('alphabet-a-m').signs;
+    expect(buildQuizQuestions(module, module, seeded(3), everySign, prompts, 10)).toHaveLength(10);
+  });
+
   it('asks up to eight signs once each, only from the pool, reproducibly', () => {
     const module = moduleBySlug('alphabet-a-m').signs;
     const questions = quiz('alphabet-a-m', module, 3);

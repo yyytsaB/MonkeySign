@@ -6,6 +6,8 @@ import type { PracticeSessionPort } from '../../../ports/inbound/practiceSession
 import type { SpeedrunPort } from '../../../ports/inbound/speedrunPort';
 import type { BossFightPort } from '../../../ports/inbound/bossFightPort';
 import type { ProgressPort } from '../../../ports/inbound/progressPort';
+import type { DailyReviewPort } from '../../../ports/inbound/dailyReviewPort';
+import type { QuizSource } from './QuizView';
 import type { ProgressSummary } from '../../../domain/progress/review';
 import type { MascotTone } from '../../../domain/lesson/mascotLines';
 import type { Theme, ThemeStoragePort } from '../../../ports/outbound/themeStoragePort';
@@ -32,6 +34,8 @@ export interface AppProps {
   boss: BossFightPort;
   /** This device's saved progress (lesson unlocks, clears, streak, mastery). */
   progress: ProgressPort;
+  /** The Daily Review of due and weak signs. */
+  review: DailyReviewPort;
   /** Filled by the practice view with its live camera <video> for the camera adapter. */
   cameraVideo: RefObject<HTMLVideoElement | null>;
   /** DEV + ?devRecord=1 only. */
@@ -45,7 +49,7 @@ export interface AppProps {
 
 const NO_REVIEWED = 'Reviewed teaching references are not available yet';
 
-export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss, progress, cameraVideo, devRecorder, themeStorage, toneStorage, initialModuleSlug, initialPracticeId }: AppProps) {
+export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss, progress, review, cameraVideo, devRecorder, themeStorage, toneStorage, initialModuleSlug, initialPracticeId }: AppProps) {
   const [theme, setTheme] = useState<Theme>(() => themeStorage.readTheme());
   const [tone, setTone] = useState<MascotTone>(() => toneStorage.readTone());
   const modules = useMemo(() => catalog.loadFslCatalog().modules, [catalog]);
@@ -57,6 +61,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
   const [quizOpen, setQuizOpen] = useState(false);
   const [speedrunOpen, setSpeedrunOpen] = useState(false);
   const [bossOpen, setBossOpen] = useState(false);
+  const [reviewOpen, setReviewOpen] = useState(false);
   const speedrunAvailable = useMemo(() => speedrun.isSpeedrunAvailable(), [speedrun]);
   const selected = modules.find((m) => m.slug === selectedSlug);
   const practiceSign = selected?.signs.find((s) => s.id === practiceId);
@@ -68,6 +73,9 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
   const quizButton = useRef<HTMLButtonElement | null>(null);
   const speedrunButton = useRef<HTMLButtonElement | null>(null);
   const bossButton = useRef<HTMLButtonElement | null>(null);
+  const reviewButton = useRef<HTMLButtonElement | null>(null);
+  // The Daily Review was open: return focus to Start Daily Review.
+  const reviewOpener = useRef(false);
   // The Boss Fight was open: return focus to Start Boss Fight.
   const bossOpener = useRef(false);
   // The Speedrun was open: return focus to its button on the home page.
@@ -111,6 +119,22 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
     setSpeedrunOpen(true);
   };
   const closeSpeedrun = () => setSpeedrunOpen(false);
+  const openReview = () => {
+    reviewOpener.current = true;
+    setReviewOpen(true);
+  };
+  const closeReview = () => setReviewOpen(false);
+  const quizSource = useMemo<QuizSource | null>(
+    () =>
+      selectedSlug
+        ? { start: () => lessons.startQuiz(selectedSlug), answer: (id) => lessons.answerQuiz(id), next: () => lessons.continueQuiz() }
+        : null,
+    [lessons, selectedSlug],
+  );
+  const reviewSource = useMemo<QuizSource>(
+    () => ({ start: () => review.startDailyReview(), answer: (id) => review.answerDailyReview(id), next: () => review.continueDailyReview() }),
+    [review],
+  );
   /** Leaves the quiz for a missed sign's card: focus lands on its Practice button. */
   const reviewSign = (signId: string) => {
     practiceOpener.current = signId;
@@ -142,8 +166,12 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
 
   // Focus follows the view; Escape closes only the innermost open view.
   useEffect(() => {
-    if (speedrunOpen) {
-      const onKey = (event: KeyboardEvent) => event.key === 'Escape' && setSpeedrunOpen(false);
+    if (speedrunOpen || reviewOpen) {
+      const onKey = (event: KeyboardEvent) => {
+        if (event.key !== 'Escape') return;
+        setSpeedrunOpen(false);
+        setReviewOpen(false);
+      };
       document.addEventListener('keydown', onKey);
       return () => document.removeEventListener('keydown', onKey);
     }
@@ -185,11 +213,31 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
     if (speedrunOpener.current) {
       speedrunOpener.current = false;
       speedrunButton.current?.focus();
+    } else if (reviewOpener.current) {
+      reviewOpener.current = false;
+      reviewButton.current?.focus();
     } else if (returnFocusTo.current) openButtons.current[returnFocusTo.current]?.focus();
-  }, [selectedSlug, practiceId, lessonNumber, quizOpen, speedrunOpen, bossOpen]);
+  }, [selectedSlug, practiceId, lessonNumber, quizOpen, speedrunOpen, bossOpen, reviewOpen]);
 
   let view;
-  if (speedrunOpen) {
+  if (reviewOpen) {
+    view = (
+      <Suspense fallback={<p>Loading Daily Review…</p>}>
+        <QuizView
+          source={reviewSource}
+          title="Daily Review"
+          unavailableText="Nothing to review yet: finish a lesson first."
+          backLabel="Back to home"
+          retryLabel="Review again"
+          resultLabel="prototype review, not a verified FSL result"
+          practice={lessonPractice}
+          cameraVideo={cameraVideo}
+          tone={tone}
+          onBack={closeReview}
+        />
+      </Suspense>
+    );
+  } else if (speedrunOpen) {
     view = (
       <Suspense fallback={<p>Loading Speedrun…</p>}>
         <SpeedrunView speedrun={speedrun} practice={lessonPractice} cameraVideo={cameraVideo} onBack={closeSpeedrun} />
@@ -227,14 +275,18 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
         <BossFightView boss={boss} practice={lessonPractice} cameraVideo={cameraVideo} module={selected} tone={tone} onBack={closeBoss} />
       </Suspense>
     );
-  } else if (selected && quizOpen) {
+  } else if (selected && quizOpen && quizSource) {
     view = (
       <Suspense fallback={<p>Loading quiz…</p>}>
         <QuizView
-          lessons={lessons}
+          source={quizSource}
+          title={`Module quiz — ${selected.titleEnglish}`}
+          unavailableText="Finish a lesson of this module first."
+          backLabel="Back to lessons"
+          retryLabel="Retry quiz"
+          resultLabel="prototype quiz, not a verified FSL result"
           practice={lessonPractice}
           cameraVideo={cameraVideo}
-          module={selected}
           tone={tone}
           onBack={closeQuiz}
           onReview={reviewSign}
@@ -277,7 +329,14 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
           </li>
         ))}
       </ul>
-      <ProgressSummaryView summary={progress.getSummary()} saved={progress.isSaved()} awayLine={lessons.mascotLine({ kind: 'AWAY' }, tone)} />
+      <ProgressSummaryView
+        summary={progress.getSummary()}
+        saved={progress.isSaved()}
+        awayLine={lessons.mascotLine({ kind: 'AWAY' }, tone)}
+        reviewAvailable={review.isDailyReviewAvailable()}
+        onStartReview={openReview}
+        reviewButtonRef={reviewButton}
+      />
       {speedrunAvailable && (
         <section aria-labelledby="games-heading">
           <h2 id="games-heading">Games</h2>
@@ -315,7 +374,16 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
 const days = (n: number) => `${n} day${n === 1 ? '' : 's'}`;
 
 /** This device's progress: streak, mastery and due counts, the bored mascot after days away, and where it is kept. */
-function ProgressSummaryView({ summary, saved, awayLine }: { summary: ProgressSummary; saved: boolean; awayLine: string }) {
+interface ProgressSummaryProps {
+  summary: ProgressSummary;
+  saved: boolean;
+  awayLine: string;
+  reviewAvailable: boolean;
+  onStartReview: () => void;
+  reviewButtonRef: React.RefObject<HTMLButtonElement | null>;
+}
+
+function ProgressSummaryView({ summary, saved, awayLine, reviewAvailable, onStartReview, reviewButtonRef }: ProgressSummaryProps) {
   return (
     <section aria-labelledby="progress-heading">
       <h2 id="progress-heading">Your progress</h2>
@@ -326,6 +394,12 @@ function ProgressSummaryView({ summary, saved, awayLine }: { summary: ProgressSu
         Signs mastered: {summary.mastered} of {summary.total} · Due for review today: {summary.due}
       </p>
       {summary.bored && <p>Mascot: {awayLine}</p>}
+      <p>
+        <button type="button" ref={reviewButtonRef} disabled={!reviewAvailable} onClick={onStartReview}>
+          Start Daily Review
+        </button>{' '}
+        {!reviewAvailable && <span>Nothing to review yet — finish a lesson first</span>}
+      </p>
       <p>
         {saved
           ? 'Progress is saved in this browser on this device only. Nothing about you is collected.'

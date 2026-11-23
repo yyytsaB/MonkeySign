@@ -9,7 +9,7 @@ import {
   type LocalDate,
   type ProgressState,
 } from '../../domain/progress/progress';
-import { getProgressSummary } from '../../domain/progress/review';
+import { getDailyReviewQueue, getProgressSummary } from '../../domain/progress/review';
 import type { CatalogQueryPort } from '../../ports/inbound/catalogQueryPort';
 import type { ProgressPort } from '../../ports/inbound/progressPort';
 import type { ProgressRecorderPort } from '../../ports/outbound/progressRecorderPort';
@@ -57,6 +57,7 @@ export function createProgressService(catalog: CatalogQueryPort, storage: Progre
       change(recordActivity(recordSpeedrun(state, letters, relaxed), 'SPEEDRUN', today()));
     },
     getSummary: () => getProgressSummary(state, signIds(), today()),
+    reviewQueue: () => getDailyReviewQueue(state, signIds(), today()),
     speedrunBest: (relaxed) => state.speedrunBest[relaxed ? 'relaxed' : 'timed'],
     isSaved: () => saved,
     clearProgress() {

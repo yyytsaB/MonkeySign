@@ -18,6 +18,7 @@ import { createLocalStorageToneAdapter } from './adapters/secondary/storage/loca
 import { createLocalStorageProgressAdapter } from './adapters/secondary/storage/localStorageProgressAdapter';
 import { toLocalDate } from './adapters/secondary/clock/localDate';
 import { createProgressService } from './application/progress/progressService';
+import { createDailyReviewService } from './application/progress/dailyReviewService';
 import './styles.css';
 
 const catalog = createCatalogService(createJsonCatalogRepository(), {
@@ -46,6 +47,7 @@ const progress = createProgressService(catalog, createLocalStorageProgressAdapte
 const lessons = createLessonQuizService(catalog, Math.random, createJsonLessonContentRepository(), progress);
 const speedrun = createSpeedrunService(catalog, Math.random, createJsonLessonContentRepository(), () => performance.now(), progress);
 const boss = createBossFightService(catalog, lessons, Math.random, createJsonLessonContentRepository(), () => performance.now(), progress);
+const review = createDailyReviewService(catalog, Math.random, createJsonLessonContentRepository(), progress);
 const params = new URLSearchParams(window.location.search);
 const initialModuleSlug = params.get('module') ?? undefined;
 const initialPracticeId = params.get('practice') ?? undefined;
@@ -86,6 +88,7 @@ if (root) {
           speedrun={speedrun}
           boss={boss}
           progress={progress}
+          review={review}
           cameraVideo={cameraVideo}
           devRecorder={devRecorder}
           themeStorage={themeStorage}

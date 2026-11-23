@@ -161,6 +161,7 @@ export function buildQuizQuestions(
   random: () => number,
   everySign: readonly FslSignItem[] = module,
   prompts: readonly SituationalPrompt[] = [],
+  size = QUIZ_SIZE,
 ): LessonStep[] {
   const pick = optionPicker(new Set(pool.map((s) => s.id)), random);
   const everyone = new Set(module.map((s) => s.id));
@@ -180,7 +181,7 @@ export function buildQuizQuestions(
     pool.filter((sign) => kindsFor(sign).length > 0),
     random,
   )
-    .slice(0, QUIZ_SIZE)
+    .slice(0, size)
     .map((sign): LessonStep => {
       const prompt = promptOf.get(sign.id);
       const allowed = shuffle(kindsFor(sign), random);

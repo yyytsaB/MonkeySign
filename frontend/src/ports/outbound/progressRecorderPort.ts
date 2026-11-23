@@ -18,4 +18,6 @@ export interface ProgressRecorderPort {
   speedrunFinished(lettersSigned: number, relaxed: boolean): void;
   /** The best letters signed in one Speedrun, per timing mode (0 before any). */
   speedrunBest(relaxed: boolean): number;
+  /** The Daily Review's signs today: due ones first (oldest due first), then the weakest seen ones, up to 10. */
+  reviewQueue(): string[];
 }
