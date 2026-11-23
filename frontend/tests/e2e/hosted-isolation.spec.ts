@@ -234,5 +234,31 @@ test.describe('hosted visibility: isolation from development tools', () => {
     expect(await effects()).toEqual({ camera: 0, storage: [] }); // looking and clearing write nothing
     expect(uploads).toEqual([]);
   });
-});
 
+  test('evaluation page: hosted but never linked, writes and uploads nothing; ignored in a reviewed-only build', async ({ page }, testInfo) => {
+    productionOnly(testInfo);
+    const { uploads, effects } = await watch(page);
+    await page.goto('/');
+    await expect(page.locator('a[href*="evaluation"]')).toHaveCount(0); // not linked from the app
+    await expect(page.getByText(/evaluation/i)).toHaveCount(0);
+    await page.goto('/?evaluation=1');
+    if (reviewedOnly(testInfo)) {
+      // The parameter is ignored: the normal app shows, with no evaluation page and nothing written.
+      await expect(page.getByRole('heading', { level: 1, name: 'Learn Filipino Sign Language' })).toBeVisible();
+      await expect(page.getByRole('heading', { level: 1, name: 'Evaluation' })).toHaveCount(0);
+      await expect(page.getByLabel('Participant code')).toHaveCount(0);
+      expect(await effects()).toEqual({ camera: 0, storage: [] });
+      return;
+    }
+    await expect(page.getByRole('heading', { level: 1, name: 'Evaluation' })).toBeVisible();
+    await page.getByLabel('Participant code').selectOption('P01');
+    await page.getByRole('button', { name: 'SUS questionnaire', exact: true }).click();
+    for (let n = 0; n < 10; n++) await page.locator('fieldset').nth(n).getByRole('radio').nth(2).check();
+    await page.getByRole('button', { name: 'Save answers', exact: true }).click();
+    await expect(page.getByRole('status')).toHaveText('SUS questionnaire saved on this page.');
+    const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export CSV', exact: true }).click()]);
+    expect(download.suggestedFilename()).toMatch(/^handson-evaluation-P01-\d{4}-\d{2}-\d{2}\.csv$/);
+    expect(await effects()).toEqual({ camera: 0, storage: [] }); // answers lived in memory only
+    expect(uploads).toEqual([]);
+  });
+});

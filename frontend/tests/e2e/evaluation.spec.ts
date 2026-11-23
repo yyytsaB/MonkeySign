@@ -1,0 +1,145 @@
+import { readFileSync } from 'node:fs';
+import { expect, test, type Page } from '@playwright/test';
+import { tabTo } from './support/keyboard';
+
+// The unlinked evaluation page (?evaluation=1): Pre-Test, SUS and Post-Test for one participant, answered by keyboard
+// only, then exported as a local CSV. Nothing is stored and nothing leaves the page.
+interface Item {
+  signId: string;
+  options: string[];
+}
+const content: { items: Item[] } = JSON.parse(readFileSync(new URL('../../src/content/evaluation.json', import.meta.url), 'utf8'));
+
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+const fieldset = (page: Page, n: number) => page.locator('fieldset').nth(n);
+
+/** Answers question `n` (0-based) by keyboard: Tab to its group, then the arrow keys to option `index` (Space for the first). */
+async function choose(page: Page, n: number, index: number) {
+  await tabTo(page, fieldset(page, n).getByRole('radio').first());
+  if (index === 0) await page.keyboard.press('Space');
+  else for (let i = 0; i < index; i++) await page.keyboard.press('ArrowDown');
+  await expect(fieldset(page, n).getByRole('radio').nth(index)).toBeChecked();
+}
+
+async function watchEffects(page: Page) {
+  await page.addInitScript(() => {
+    const w = window as unknown as { __writes: string[] };
+    w.__writes = [];
+    for (const method of ['setItem', 'removeItem', 'clear'] as const) {
+      const original = Storage.prototype[method];
+      Storage.prototype[method] = function (this: Storage, ...args: never[]) {
+        w.__writes.push(method);
+        return (original as (...a: unknown[]) => unknown).apply(this, args);
+      };
+    }
+  });
+  const outside: string[] = [];
+  page.on('request', (r) => {
+    if (r.method() !== 'GET' || new URL(r.url()).hostname !== '127.0.0.1') outside.push(`${r.method()} ${r.url()}`);
+  });
+  return {
+    outside,
+    writes: () => page.evaluate(() => (window as unknown as { __writes: string[] }).__writes),
+  };
+}
+
+test.describe('evaluation page', () => {
+  test('Pre-Test, SUS and Post-Test by keyboard, then Export CSV saves exactly the answers', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-11-23T09:00:00'));
+    const effects = await watchEffects(page);
+    await page.goto('/?evaluation=1');
+    await expect(page.getByRole('heading', { level: 1, name: 'Evaluation' })).toBeFocused();
+    await expect(page.getByText(/Answers are kept only on this page until you press Export CSV\. Closing the tab loses them\./)).toBeVisible();
+    await expect(button(page, 'Pre-Test')).toBeDisabled(); // a participant code first
+    await expect(button(page, 'Export CSV')).toBeDisabled();
+
+    await tabTo(page, page.getByLabel('Participant code'));
+    for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowDown'); // Choose a code -> P01 -> P02 -> P03
+    await expect(page.getByLabel('Participant code')).toHaveValue('P03');
+
+    // Pre-Test: option (n mod 4) for question n.
+    await tabTo(page, button(page, 'Pre-Test'));
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('heading', { level: 1, name: 'Pre-Test — P03' })).toBeFocused();
+    await expect(page.getByText('Prototype signs, not a verified FSL result.', { exact: false })).toBeVisible();
+    await expect(button(page, 'Save answers')).toBeDisabled();
+    const preIndex = content.items.map((_, n) => n % 4);
+    for (const [n, index] of preIndex.entries()) await choose(page, n, index);
+    await expect(page.getByText('10 of 10 answered', { exact: true })).toBeVisible();
+    await tabTo(page, button(page, 'Save answers'));
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('status')).toHaveText('Pre-Test saved on this page.');
+    await expect(button(page, 'Pre-Test')).toBeFocused();
+
+    // SUS: the answers 4 2 5 1 3 3 4 2 5 1 (score 80).
+    const sus = [4, 2, 5, 1, 3, 3, 4, 2, 5, 1];
+    await tabTo(page, button(page, 'SUS questionnaire'));
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('heading', { level: 1, name: 'SUS questionnaire — P03' })).toBeFocused();
+    for (const [n, answer] of sus.entries()) await choose(page, n, answer - 1);
+    await tabTo(page, button(page, 'Save answers'));
+    await page.keyboard.press('Enter');
+    await expect(button(page, 'SUS questionnaire')).toBeFocused();
+
+    // Post-Test: every answer right.
+    await tabTo(page, button(page, 'Post-Test'));
+    await page.keyboard.press('Enter');
+    const postIndex = content.items.map((item) => item.options.indexOf(item.signId));
+    for (const [n, index] of postIndex.entries()) await choose(page, n, index);
+    await tabTo(page, button(page, 'Save answers'));
+    await page.keyboard.press('Enter');
+    await expect(button(page, 'Post-Test')).toBeFocused();
+
+    // Export: the file holds exactly the answers, with the participant code, no other column.
+    const expected = [
+      'participant,stage,item,answer,score',
+      ...content.items.map((item, n) => `P03,PRE,${item.signId},${item.options[preIndex[n]]},${item.options[preIndex[n]] === item.signId ? 1 : 0}`),
+      ...content.items.map((item) => `P03,POST,${item.signId},${item.signId},1`),
+      ...sus.map((answer, n) => `P03,SUS,sus-${n + 1},${answer},${n % 2 === 0 ? answer - 1 : 5 - answer}`),
+      'P03,SUS,sus-score,80,80',
+    ].join('\r\n') + '\r\n';
+    await tabTo(page, button(page, 'Export CSV'));
+    const [download] = await Promise.all([page.waitForEvent('download'), page.keyboard.press('Enter')]);
+    expect(download.suggestedFilename()).toBe('handson-evaluation-P03-2026-11-23.csv');
+    const saved = await download.createReadStream();
+    const chunks: Buffer[] = [];
+    for await (const chunk of saved) chunks.push(chunk as Buffer);
+    expect(Buffer.concat(chunks).toString('utf8')).toBe(expected);
+    await expect(page.getByRole('status')).toContainText('Export started: handson-evaluation-P03-2026-11-23.csv');
+
+    // Start next participant: memory is cleared.
+    await tabTo(page, button(page, 'Start next participant'));
+    await page.keyboard.press('Enter');
+    await expect(page.getByLabel('Participant code')).toHaveValue('');
+    await expect(page.getByRole('status')).toContainText('The previous answers are gone from this page.');
+    await expect(button(page, 'Export CSV')).toBeDisabled();
+    await expect(page.getByText('Not done yet')).toHaveCount(3);
+
+    // Nothing was written to storage, and nothing but the app's own files was requested.
+    expect(await effects.writes()).toEqual([]);
+    expect(await page.evaluate(() => localStorage.length + sessionStorage.length)).toBe(0);
+    expect(effects.outside).toEqual([]);
+  });
+
+  test('a part cannot be saved until every question is answered, and Back without saving keeps nothing', async ({ page }) => {
+    await page.goto('/?evaluation=1');
+    await page.getByLabel('Participant code').selectOption('P01');
+    await button(page, 'Pre-Test').click();
+    await choose(page, 0, 1);
+    await expect(page.getByText('1 of 10 answered', { exact: true })).toBeVisible();
+    await expect(button(page, 'Save answers')).toBeDisabled();
+    await button(page, 'Back without saving').click();
+    await expect(button(page, 'Pre-Test')).toBeFocused();
+    await expect(page.getByText('Not done yet')).toHaveCount(3);
+    await expect(button(page, 'Export CSV')).toBeDisabled();
+    await button(page, 'Pre-Test').click();
+    await expect(page.getByText('0 of 10 answered', { exact: true })).toBeVisible();
+  });
+
+  test('is not reachable from the app: nothing on the home page links or points to it', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('a[href*="evaluation"]')).toHaveCount(0);
+    await expect(page.getByText(/evaluation/i)).toHaveCount(0);
+    await expect(page.getByRole('heading', { level: 1, name: 'Evaluation' })).toHaveCount(0);
+  });
+});

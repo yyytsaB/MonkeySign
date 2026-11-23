@@ -11,6 +11,8 @@ export interface Screen {
   open: (page: Page) => Promise<void>;
   /** The control a keyboard user can reach on this screen to leave it (checked by the focus sweep). */
   primary: (page: Page) => Locator;
+  /** A page outside the app shell (no High contrast toggle of its own): it only follows the saved theme. */
+  standalone?: boolean;
 }
 
 /** Progress that opens everything: two modules cleared, five letters due for review, items owned. */
@@ -144,6 +146,34 @@ export const SCREENS: Screen[] = [
       await expect(p.getByRole('heading', { level: 2, name: 'Sari-Sari Store' })).toBeVisible();
     },
     primary: (p) => button(p, 'Back to home'),
+  },
+  {
+    name: 'evaluation page (start)',
+    standalone: true,
+    open: goto('/?evaluation=1'),
+    primary: (p) => button(p, 'Start next participant'),
+  },
+  {
+    name: 'evaluation page (Pre-Test form)',
+    standalone: true,
+    open: async (p) => {
+      await p.goto('/?evaluation=1');
+      await p.getByLabel('Participant code').selectOption('P01');
+      await button(p, 'Pre-Test').click();
+      await expect(p.getByRole('heading', { level: 1, name: 'Pre-Test — P01' })).toBeVisible();
+    },
+    primary: (p) => button(p, 'Back without saving'),
+  },
+  {
+    name: 'evaluation page (SUS form)',
+    standalone: true,
+    open: async (p) => {
+      await p.goto('/?evaluation=1');
+      await p.getByLabel('Participant code').selectOption('P01');
+      await button(p, 'SUS questionnaire').click();
+      await expect(p.getByRole('heading', { level: 1, name: 'SUS questionnaire — P01' })).toBeVisible();
+    },
+    primary: (p) => button(p, 'Back without saving'),
   },
   {
     name: 'Clear Device Progress (confirm)',

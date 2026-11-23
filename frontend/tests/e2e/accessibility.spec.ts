@@ -92,7 +92,7 @@ test.describe('focus in high contrast', () => {
     for (const screen of SCREENS) {
       await screen.open(page);
       expect(await page.evaluate(() => document.documentElement.dataset.theme), screen.name).toBe('high-contrast');
-      await expect(button(page, 'High contrast')).toHaveAttribute('aria-pressed', 'true');
+      if (!screen.standalone) await expect(button(page, 'High contrast')).toHaveAttribute('aria-pressed', 'true');
     }
   });
 });

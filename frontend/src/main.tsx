@@ -12,6 +12,7 @@ import { createMediaPipeHandTracker } from './adapters/secondary/mediapipe/media
 import { createMediaPipeStillFrameDetector } from './adapters/secondary/mediapipe/mediaPipeStillFrameDetector';
 import { createJsonCatalogRepository } from './adapters/secondary/content/jsonCatalogRepositoryAdapter';
 import { createJsonLessonContentRepository } from './adapters/secondary/content/jsonLessonContentAdapter';
+import { createJsonEvaluationContentRepository } from './adapters/secondary/content/jsonEvaluationContentAdapter';
 import { createJsonPoseExporter } from './adapters/secondary/storage/jsonPoseExporterAdapter';
 import { createLocalStorageThemeAdapter } from './adapters/secondary/storage/localStorageThemeAdapter';
 import { createLocalStorageToneAdapter } from './adapters/secondary/storage/localStorageToneAdapter';
@@ -19,6 +20,7 @@ import { createLocalStorageProgressAdapter } from './adapters/secondary/storage/
 import { toLocalDate } from './adapters/secondary/clock/localDate';
 import { createProgressService } from './application/progress/progressService';
 import { createDailyReviewService } from './application/progress/dailyReviewService';
+import { createEvaluationService } from './application/evaluation/evaluationService';
 import './styles.css';
 
 const catalog = createCatalogService(createJsonCatalogRepository(), {
@@ -71,11 +73,22 @@ if (alphabetRun) document.documentElement.dataset.theme = themeStorage.readTheme
 // The run locks each letter in with a 2s hold (normal practice keeps the approved 400ms).
 const runPractice = alphabetRun ? createPracticeSessionService(catalog, createTracker, { holdDurationMs: 2000 }) : practice;
 
+// Evaluation page (?evaluation=1): Pre/Post-Test and SUS for the user test; hosted, never linked, absent from reviewed-only
+// builds (there the parameter is ignored). Answers stay in memory until exported as a CSV: no storage, no upload.
+const EvaluationView = lazy(() => import('./adapters/primary/ui/EvaluationView'));
+const evaluationPage = params.get('evaluation') === '1' && import.meta.env.VITE_REVIEWED_ONLY !== 'true';
+if (evaluationPage) document.documentElement.dataset.theme = themeStorage.readTheme();
+const evaluation = createEvaluationService(catalog, createJsonEvaluationContentRepository(), () => toLocalDate(new Date()));
+
 const root = document.getElementById('root');
 if (root) {
   createRoot(root).render(
     <StrictMode>
-      {alphabetRun ? (
+      {evaluationPage ? (
+        <Suspense fallback={<p>Loading evaluation…</p>}>
+          <EvaluationView evaluation={evaluation} />
+        </Suspense>
+      ) : alphabetRun ? (
         <Suspense fallback={<p>Loading alphabet run…</p>}>
           <AlphabetRunView catalog={catalog} practice={runPractice} cameraVideo={cameraVideo} />
         </Suspense>
