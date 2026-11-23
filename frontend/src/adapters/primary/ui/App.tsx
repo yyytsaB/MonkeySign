@@ -239,6 +239,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
     } else if (returnFocusTo.current) openButtons.current[returnFocusTo.current]?.focus();
   }, [selectedSlug, practiceId, lessonNumber, quizOpen, speedrunOpen, bossOpen, reviewOpen, storeOpen]);
 
+  const wide = !(storeOpen || reviewOpen || speedrunOpen || practiceId || lessonNumber || bossOpen || quizOpen);
   let view;
   if (storeOpen) {
     view = (
@@ -343,18 +344,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
     view = <p>{NO_REVIEWED}</p>;
   } else {
     view = (
-      <>
-      <ul>
-        {modules.map((m) => (
-          <li key={m.slug}>
-            <button type="button" ref={(el) => void (openButtons.current[m.slug] = el)} onClick={() => openModule(m.slug)}>
-              Open {m.titleEnglish}
-            </button>{' '}
-            <span lang="fil">{m.titleFilipino}</span>
-            {progress.isModuleCleared(m.slug) && <span> · Cleared</span>}
-          </li>
-        ))}
-      </ul>
+      <div className="dashboard">
       <ProgressSummaryView
         summary={progress.getSummary()}
         saved={progress.isSaved()}
@@ -369,8 +359,31 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
           setProgressVersion((v) => v + 1);
         }}
       />
+      <section aria-labelledby="modules-heading" className="panel dashboard-modules">
+        <h2 id="modules-heading">Modules</h2>
+        <ul className="card-grid">
+          {modules.map((m) => {
+            const path = lessons.listLessons(m.slug).filter((l) => !l.bonus);
+            const done = path.filter((l) => l.completed).length;
+            return (
+              <li key={m.slug} className="card">
+                <h3>{m.titleEnglish}</h3>
+                <p lang="fil">{m.titleFilipino}</p>
+                <p>
+                  Lessons done: {done} of {path.length}
+                  {progress.isModuleCleared(m.slug) && <span> · Cleared</span>}
+                </p>
+                <progress aria-label={`${m.titleEnglish} lessons done`} value={done} max={Math.max(1, path.length)} />
+                <button type="button" ref={(el) => void (openButtons.current[m.slug] = el)} onClick={() => openModule(m.slug)}>
+                  Open {m.titleEnglish}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
       {speedrunAvailable && (
-        <section aria-labelledby="games-heading">
+        <section aria-labelledby="games-heading" className="panel dashboard-games">
           <h2 id="games-heading">Games</h2>
           <p>Fingerspell as many letters as you can in 60 seconds, with picture tiles or the camera.</p>
           <button type="button" ref={speedrunButton} onClick={openSpeedrun}>
@@ -378,7 +391,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
           </button>
         </section>
       )}
-      </>
+      </div>
     );
   }
 
@@ -398,7 +411,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
           </button>
         </div>
       </header>
-      <main>{view}</main>
+      <main className={wide ? 'wide' : 'activity'}>{view}</main>
     </>
   );
 }
@@ -436,27 +449,27 @@ function ProgressSummaryView({ summary, saved, awayLine, reviewAvailable, onStar
     setConfirming(false);
   };
   return (
-    <section aria-labelledby="progress-heading">
+    <section aria-labelledby="progress-heading" className="panel dashboard-progress">
       <h2 id="progress-heading">Your progress</h2>
-      <p>
+      {summary.bored && <p>Mascot: {awayLine}</p>}
+      <div className="stat-grid">
+      <p className="stat">
         Streak: {days(summary.streak)} · Best: {summary.bestStreak}
       </p>
-      <p>
-        Signs mastered: {summary.mastered} of {summary.total} · Due for review today: {summary.due}
+      <p className="stat">
+        Signs mastered: {summary.mastered} of {summary.total} · Due for review today: {summary.due}{' '}
+        <button type="button" ref={reviewButtonRef} disabled={!reviewAvailable} onClick={onStartReview}>
+          Start Daily Review
+        </button>
+        {!reviewAvailable && <span> Nothing to review yet — finish a lesson first</span>}
       </p>
-      <p>
+      <p className="stat">
         Barya: {summary.barya} (play coins, no real money){summary.brownoutPasses > 0 ? ` · Brownout Passes: ${summary.brownoutPasses}` : ''} · Earned today: {summary.baryaToday} of {DAILY_BARYA_CAP}{' '}
         <button type="button" ref={storeButtonRef} onClick={onOpenStore}>
           Open Sari-Sari Store
         </button>
       </p>
-      {summary.bored && <p>Mascot: {awayLine}</p>}
-      <p>
-        <button type="button" ref={reviewButtonRef} disabled={!reviewAvailable} onClick={onStartReview}>
-          Start Daily Review
-        </button>{' '}
-        {!reviewAvailable && <span>Nothing to review yet — finish a lesson first</span>}
-      </p>
+      </div>
       <p>
         {saved
           ? 'Progress is saved in this browser on this device only. Nothing about you is collected.'
@@ -505,7 +518,8 @@ interface ModuleDetailProps {
 
 function ModuleDetail({ module, lessons, onStartLesson, lessonButtonRef, quizAvailable, onStartQuiz, quizButtonRef, bossAvailable, cleared, onStartBoss, bossButtonRef, headingRef, onBack, onPractice, practiceButtonRef }: ModuleDetailProps) {
   return (
-    <section aria-labelledby="module-heading">
+    <section aria-labelledby="module-heading" className="module-page">
+      <div className="module-intro">
       <h2 id="module-heading" ref={headingRef} tabIndex={-1}>
         {module.titleEnglish}
       </h2>
@@ -516,8 +530,10 @@ function ModuleDetail({ module, lessons, onStartLesson, lessonButtonRef, quizAva
       <button type="button" onClick={onBack}>
         Back to modules
       </button>
+      </div>
+      <div className="panel module-lessons">
       <h3>Lessons</h3>
-      <ol>
+      <ol className="lesson-path">
         {lessons.map((l) => (
           <li key={l.number}>
             <span>{l.bonus ? `Bonus · ${l.signCount} slang words to spell` : `Lesson ${l.number} · ${l.signCount} signs`}</span>{' '}
@@ -534,6 +550,9 @@ function ModuleDetail({ module, lessons, onStartLesson, lessonButtonRef, quizAva
           </li>
         ))}
       </ol>
+      </div>
+      <div className="module-side">
+      <div className="panel">
       <h3>Module quiz</h3>
       <p>
         <button type="button" ref={quizButtonRef} disabled={!quizAvailable} onClick={onStartQuiz}>
@@ -541,6 +560,8 @@ function ModuleDetail({ module, lessons, onStartLesson, lessonButtonRef, quizAva
         </button>{' '}
         {!quizAvailable && <span>Locked — finish a lesson first</span>}
       </p>
+      </div>
+      <div className="panel">
       <h3>Boss Fight</h3>
       <p>
         <button type="button" ref={bossButtonRef} disabled={!bossAvailable} onClick={onStartBoss}>
@@ -549,7 +570,11 @@ function ModuleDetail({ module, lessons, onStartLesson, lessonButtonRef, quizAva
         {!bossAvailable && <span>Locked — finish every lesson of this module first</span>}
         {cleared && <span>Cleared — boss defeated</span>}
       </p>
+      </div>
+      </div>
+      <div className="module-signs">
       <h3>All signs</h3>
+      <div className="sign-grid">
       {module.signs.map((sign) => (
         <SignCard
           key={sign.id}
@@ -558,6 +583,8 @@ function ModuleDetail({ module, lessons, onStartLesson, lessonButtonRef, quizAva
           practiceButtonRef={(el) => practiceButtonRef(sign.id, el)}
         />
       ))}
+      </div>
+      </div>
     </section>
   );
 }

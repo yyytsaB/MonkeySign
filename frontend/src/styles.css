@@ -186,3 +186,167 @@ canvas {
   align-items: flex-start;
   gap: 8px;
 }
+
+/* Dashboard layout (user request, Nov 23, 2026): a learning-dashboard arrangement using layout only — grids,
+   panels with plain borders, spacing. Fonts, colours and decoration stay plain until the Figma pass. */
+main.wide {
+  max-width: 1120px;
+}
+
+main.activity {
+  max-width: 760px;
+}
+
+h2,
+h3 {
+  margin-block: 0 8px;
+}
+
+.panel {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+}
+
+.dashboard {
+  display: grid;
+  gap: 16px;
+  grid-template-areas: 'progress' 'modules' 'games';
+}
+
+.dashboard-progress {
+  grid-area: progress;
+}
+
+.dashboard-modules {
+  grid-area: modules;
+}
+
+.dashboard-games {
+  grid-area: games;
+}
+
+/* Wide screens: modules and games in the main column, progress (streak, review, store) alongside. */
+@media (min-width: 900px) {
+  .dashboard {
+    grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+    grid-template-areas: 'modules progress' 'games progress';
+    align-items: start;
+  }
+
+  .dashboard-progress {
+    position: sticky;
+    top: 16px;
+  }
+}
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+main .card-grid > .card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+}
+
+.card h3,
+.card p {
+  margin: 0;
+}
+
+/* The card's action sits at its bottom edge, so a row of cards lines up. */
+.card > button {
+  margin-top: auto;
+}
+
+.stat-grid {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.stat {
+  margin: 0;
+  padding: 12px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+}
+
+/* A tile's action goes on its own line under its numbers. */
+.stat button {
+  display: block;
+  margin-top: 8px;
+}
+
+.dashboard-progress > p {
+  margin-block: 8px;
+}
+
+/* Module page: intro on top; lessons and the quiz/Boss Fight side column; every sign in a card grid. */
+.module-page {
+  display: grid;
+  gap: 16px;
+  grid-template-areas: 'intro' 'lessons' 'side' 'signs';
+}
+
+.module-intro {
+  grid-area: intro;
+}
+
+.module-intro p {
+  margin-block: 4px;
+}
+
+.module-lessons {
+  grid-area: lessons;
+}
+
+.module-side {
+  grid-area: side;
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+
+.module-signs {
+  grid-area: signs;
+}
+
+@media (min-width: 900px) {
+  .module-page {
+    grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
+    grid-template-areas: 'intro intro' 'lessons side' 'signs signs';
+    align-items: start;
+  }
+}
+
+/* The lesson path: one bordered row per lesson. */
+main .lesson-path li {
+  margin: 0 0 8px;
+  padding: 8px 12px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+}
+
+.sign-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+
+.sign-grid article {
+  margin: 0;
+  border-radius: 8px;
+}

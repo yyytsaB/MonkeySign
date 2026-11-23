@@ -20,6 +20,7 @@ const SCREENS = [
 
 test.describe('low-fidelity layout', () => {
   test('a header holds the title and High contrast; content sits in a centred column', async ({ page }) => {
+    // Dashboard layout (Nov 23): home and module pages use a wider centred column; activities a narrower one.
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/');
     const header = page.getByRole('banner');
@@ -27,7 +28,7 @@ test.describe('low-fidelity layout', () => {
     await expect(header.getByRole('button', { name: 'High contrast', exact: true })).toBeVisible();
     const main = await page.getByRole('main').boundingBox();
     expect(main).not.toBeNull();
-    expect(main!.width).toBeLessThanOrEqual(960);
+    expect(main!.width).toBeLessThanOrEqual(1120);
     expect(Math.abs(main!.x - (1280 - main!.x - main!.width))).toBeLessThanOrEqual(2); // centred
   });
 
