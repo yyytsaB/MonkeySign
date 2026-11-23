@@ -1,6 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
-import { answer, cont, prompt, signs, status } from './support/lessonSteps';
-import { injectLandmarks, type Frame } from './support/practiceFixtures';
+import { GREETING_SAMPLES } from '../../src/domain/pose/greetingSamples.testdata';
+import type { RawLandmarkFrame } from '../../src/domain/content/catalog.types';
+import { stub, stubCamera } from './support/cameraStubs';
+import { answer, askedSign, cont, kindOf, prompt, signs, status } from './support/lessonSteps';
+import { injectLandmarks, setVisibility, type Frame } from './support/practiceFixtures';
+import { seedMathRandom } from './support/seededRandom';
 
 // Daily Review "sign it": about half of the camera-scorable signs are signed from memory; card pick without a camera.
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
@@ -75,5 +79,138 @@ test.describe('Daily Review with the camera', () => {
     await expect(prompt(page)).toBeFocused();
     await answer(page, true);
     await expect(status(page)).toHaveText('Correct');
+  });
+
+  // --- Slice 8: the rest of the camera path -------------------------------------------------------------------
+  const HELLO = GREETING_SAMPLES.hello[0];
+  type AnyFrame = Frame | RawLandmarkFrame;
+  const seen = (frame: AnyFrame, t: number) => ({ timestampMs: t, inferenceMs: 20, frame, handedness: 'RIGHT', luminance: { meanLuminance: 0.6 } });
+  const feed = (page: Page, records: unknown[]) =>
+    page.evaluate((r) => (window as unknown as { __HANDSON_TEST_LANDMARKS__: unknown[] }).__HANDSON_TEST_LANDMARKS__.push(...r), records);
+  const drained = (page: Page) =>
+    page.waitForFunction(() => (window as unknown as { __HANDSON_TEST_LANDMARKS__: unknown[] }).__HANDSON_TEST_LANDMARKS__.length === 0);
+  const hold = (frame: AnyFrame, count: number, from = 0) => Array.from({ length: count }, (_, i) => seen(frame, from + (i + 1) * 80));
+  const toSignIt = async (page: Page) => {
+    while ((await signItPrompt(page).count()) === 0) {
+      await answer(page, true);
+      await cont(page).click();
+    }
+    return /“(.+)”/.exec((await prompt(page).textContent()) ?? '')![1];
+  };
+
+  test('a wrong sign to the camera is not accepted: no Correct, the same question stays, then the right sign counts', async ({ page }) => {
+    await seedTenLetters(page);
+    await seedMathRandom(page, 1);
+    await injectLandmarks(page, []);
+    await page.goto('/');
+    await button(page, 'Start Daily Review').click();
+    await button(page, 'Use the camera').click();
+    const meaning = await toSignIt(page);
+    const wrong = meaning === 'Letter B' ? 'Letter F' : 'Letter B';
+    await feed(page, hold(targetOf(wrong), 24));
+    await drained(page);
+    await expect(status(page)).not.toHaveText('Correct');
+    await expect(signItPrompt(page)).toHaveText(`Sign “${meaning}”`);
+    await feed(page, hold(targetOf(meaning), 24, 5_000));
+    await expect(status(page)).toHaveText('Correct');
+  });
+
+  test('a scenario answered by Hello can be signed to the camera from the Daily Review', async ({ page }) => {
+    const record = {
+      v: 1,
+      lessons: { 'everyday-greetings': [1] },
+      cleared: [],
+      signs: { hello: { m: 0, seen: '2026-11-22', due: '2026-11-23' } },
+      streak: { current: 1, best: 1, last: '2026-11-22' },
+      speedrunBest: { timed: 0, relaxed: 0 },
+    };
+    await page.clock.setFixedTime(new Date('2026-11-23T09:00:00'));
+    await page.addInitScript((r) => {
+      if (!sessionStorage.getItem('seeded')) {
+        sessionStorage.setItem('seeded', '1');
+        localStorage.setItem('handson.progress', JSON.stringify(r));
+      }
+    }, record);
+    await seedMathRandom(page, 4 /* this seed asks Hello as a scenario first */);
+    await injectLandmarks(page, []);
+    await page.goto('/');
+    await button(page, 'Start Daily Review').click();
+    await button(page, 'Use the camera').click();
+    await expect(prompt(page)).toBeVisible();
+    expect(await kindOf(page)).toBe('SITUATION'); // this seed asks Hello as a scenario
+    expect((await askedSign(page)).id).toBe('hello');
+    await button(page, 'Or sign it to the camera').click();
+    await expect(page.getByRole('heading', { name: 'Camera check', exact: true })).toBeVisible(); // the camera panel has rendered
+    if ((await button(page, 'Enable camera').count()) > 0) await button(page, 'Enable camera').click();
+    const start = HELLO.start;
+    const blend = (k: number): RawLandmarkFrame => ({ ...start, landmarks: start.landmarks.map((p, i) => ({ x: p.x + (HELLO.end.landmarks[i].x - p.x) * k, y: p.y + (HELLO.end.landmarks[i].y - p.y) * k, z: p.z })) });
+    await feed(page, [...hold(start, 6), ...[1, 2, 3, 4, 5, 6].map((k, i) => seen(blend(k / 6), 560 + i * 80)), seen(HELLO.end, 1_040), seen(HELLO.end, 1_120)]);
+    await expect(status(page)).toHaveText('Correct');
+  });
+
+  test('a camera that cannot start falls back to card picks with a note, and can be turned on again', async ({ page }) => {
+    await seedTenLetters(page);
+    await stubCamera(page, { gum: 'deny' });
+    await page.goto('/');
+    await button(page, 'Start Daily Review').click();
+    await button(page, 'Use the camera').click();
+    await expect(choice(page)).toContainText('The camera could not start. Allow camera access for this site, or carry on without it.');
+    await expect(button(page, 'Turn the camera on')).toBeVisible();
+    for (let n = 1; n <= 3; n++) {
+      await expect(page.getByText(`Question ${n} of 10`, { exact: true })).toBeVisible();
+      await expect(signItPrompt(page)).toHaveCount(0); // every "sign it" is a picture pick now
+      await answer(page, true);
+      await cont(page).click();
+    }
+  });
+
+  test('hiding the page pauses the review camera; coming back needs Enable camera (by design)', async ({ page }) => {
+    await seedTenLetters(page);
+    await seedMathRandom(page, 1);
+    await injectLandmarks(page, []);
+    await page.goto('/');
+    await button(page, 'Start Daily Review').click();
+    await button(page, 'Use the camera').click();
+    const meaning = await toSignIt(page);
+    await setVisibility(page, 'hidden');
+    await expect(page.getByText('Camera paused. Select Enable camera to continue.')).toBeVisible();
+    await setVisibility(page, 'visible');
+    await expect(page.getByText('Camera paused. Select Enable camera to continue.')).toBeVisible(); // it never restarts by itself
+    await expect(status(page)).not.toHaveText('Correct');
+    await button(page, 'Enable camera').click();
+    await feed(page, hold(targetOf(meaning), 24));
+    await expect(status(page)).toHaveText('Correct');
+  });
+
+  test('Escape stops the camera (no live track, model closed) and focus returns to Start Daily Review', async ({ page }) => {
+    await seedTenLetters(page);
+    await stubCamera(page, {});
+    await page.goto('/');
+    await button(page, 'Start Daily Review').click();
+    await button(page, 'Use the camera').click();
+    await expect.poll(async () => (await stub(page)).liveTracks).toBe(1);
+    await expect.poll(async () => (await stub(page)).modelsCreated).toBe(1); // the model has loaded
+    await page.keyboard.press('Escape');
+    await expect(button(page, 'Start Daily Review')).toBeFocused();
+    await expect.poll(async () => (await stub(page)).liveTracks).toBe(0);
+    await expect.poll(async () => (await stub(page)).closed).toBe(1); // the model is closed too
+  });
+
+  test('finishing the review leaves no camera running', async ({ page }) => {
+    await seedTenLetters(page);
+    await stubCamera(page, {});
+    await page.goto('/');
+    await button(page, 'Start Daily Review').click();
+    await button(page, 'Use the camera').click();
+    await expect.poll(async () => (await stub(page)).liveTracks).toBe(1);
+    for (let n = 1; n <= 10; n++) {
+      await expect(prompt(page)).toBeVisible();
+      if ((await signItPrompt(page).count()) > 0) await button(page, 'No camera? Pick instead').click();
+      await answer(page, true);
+      await cont(page).click();
+    }
+    await expect(status(page)).toHaveText('10 of 10 correct — prototype review, not a verified FSL result');
+    await expect.poll(async () => (await stub(page)).liveTracks).toBe(0);
+    await expect.poll(async () => (await stub(page)).closed).toBe(1);
   });
 });
