@@ -1,6 +1,7 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+import { tabTo } from './support/keyboard';
 import { lowContrast, smallTargets } from './support/a11yMeasure';
-import { prepare, SCREENS } from './support/screens';
+import { prepare, SCREENS, widestOverflow } from './support/screens';
 
 // Accessibility audit (M5, automated part), on every screen in both themes: interactive targets are at least 44 px,
 // and text contrast is at least 4.5:1 in the standard theme and 7:1 in high contrast (large text 3:1 and 4.5:1).
@@ -35,3 +36,63 @@ for (const { theme, normal, large } of THEMES) {
     }
   });
 }
+
+// --- Zoom and keyboard (Slice 11) -----------------------------------------------------------------------------------
+// 200% browser zoom on a 1280x960 window leaves 640x480 CSS pixels, so that viewport stands in for 200% zoom
+// (WCAG 1.4.10 reflow): no sideways scrolling, and the keyboard can still reach the control that leaves each screen.
+test.describe('200% zoom (a 640x480 viewport)', () => {
+  for (const screen of SCREENS) {
+    test(`${screen.name}: reflows without sideways scrolling and its way out is reachable by Tab`, async ({ page }) => {
+      await page.setViewportSize({ width: 640, height: 480 });
+      await prepare(page);
+      await screen.open(page);
+      const overflow = await widestOverflow(page);
+      expect(overflow, overflow).toBe('');
+      await tabTo(page, screen.primary(page));
+      await expect(screen.primary(page)).toBeInViewport();
+    });
+  }
+});
+
+test.describe('focus in high contrast', () => {
+  const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+
+  test('Escape from the Boss Fight start screen returns focus to Start Boss Fight', async ({ page }) => {
+    await prepare(page, 'high-contrast');
+    await page.goto('/?module=everyday-greetings');
+    await button(page, 'Start Boss Fight').click();
+    await expect(page.getByRole('heading', { level: 2, name: 'Boss Fight — Everyday Greetings' })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(button(page, 'Start Boss Fight')).toBeFocused();
+  });
+
+  test('the Speedrun result takes focus, and Escape returns it to Open Fingerspell Speedrun', async ({ page }) => {
+    await prepare(page, 'high-contrast');
+    await page.goto('/');
+    await button(page, 'Open Fingerspell Speedrun').click();
+    await button(page, 'Start Speedrun').click();
+    await page.clock.runFor(61_000);
+    await expect(page.getByRole('heading', { level: 3, name: 'Speedrun result' })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(button(page, 'Open Fingerspell Speedrun')).toBeFocused();
+  });
+
+  test('Cancel on the Clear Device Progress question returns focus to the Clear button and keeps the progress', async ({ page }) => {
+    await prepare(page, 'high-contrast');
+    await page.goto('/');
+    await button(page, 'Clear Device Progress').click();
+    await expect(button(page, 'Cancel')).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(button(page, 'Clear Device Progress')).toBeFocused();
+    expect(await page.evaluate(() => localStorage.getItem('handson.progress'))).not.toBeNull();
+  });
+
+  test('high contrast stays on while walking through every screen', async ({ page }) => {
+    await prepare(page, 'high-contrast');
+    for (const screen of SCREENS) {
+      await screen.open(page);
+      expect(await page.evaluate(() => document.documentElement.dataset.theme), screen.name).toBe('high-contrast');
+      await expect(button(page, 'High contrast')).toHaveAttribute('aria-pressed', 'true');
+    }
+  });
+});
