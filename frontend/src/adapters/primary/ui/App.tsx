@@ -68,6 +68,8 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
   const [bossOpen, setBossOpen] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
   const [storeOpen, setStoreOpen] = useState(false);
+  // "Continue without the camera" in a lesson holds for this visit only (kept in memory, never stored).
+  const [lessonCameraOff, setLessonCameraOff] = useState(false);
   // Bumped after Clear Device Progress so the home page re-reads the (now empty) progress.
   const [, setProgressVersion] = useState(0);
   const speedrunAvailable = useMemo(() => speedrun.isSpeedrunAvailable(), [speedrun]);
@@ -292,6 +294,8 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
           tone={tone}
           module={selected}
           lessonNumber={lessonNumber}
+          cameraOff={lessonCameraOff}
+          onCameraOffChange={setLessonCameraOff}
           onBack={closeLesson}
         />
       </Suspense>

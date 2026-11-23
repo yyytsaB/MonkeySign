@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import type { LessonModule } from '../../../domain/content/catalog.types';
-import type { LessonStep } from '../../../domain/lesson/lessonSteps';
+import { isCameraScorable, type LessonStep } from '../../../domain/lesson/lessonSteps';
 import type { MascotEvent, MascotTone } from '../../../domain/lesson/mascotLines';
 import type { LessonQuizPort, LessonRun } from '../../../ports/inbound/lessonQuizPort';
 import type { PracticeSessionPort } from '../../../ports/inbound/practiceSessionPort';
 import { ChoiceExercise, pictureOf } from './ChoiceExercise';
 import { LessonCamera, type CameraTarget } from './LessonCamera';
+import { PrivacyNotice } from './PrivacyNotice';
 import { SignCard } from './SignReference';
 
 export interface LessonViewProps {
@@ -18,8 +19,13 @@ export interface LessonViewProps {
   lessonNumber: number;
   /** The mascot's tone and the scenarios' wording: Pinoy, or Classroom Mode. */
   tone: MascotTone;
+  /** The learner chose to learn without the camera (remembered for this visit only, never stored). */
+  cameraOff: boolean;
+  onCameraOffChange: (off: boolean) => void;
   onBack: () => void;
 }
+
+const CAMERA_FAILED = 'The camera could not start. Allow camera access for this site, or carry on without it.';
 
 const LABEL = 'prototype references, pending FSL educator review';
 const lessonDone = ({ lessonNumber, score, bonus }: LessonRun) => {
@@ -61,7 +67,8 @@ const answerEvent = (run: LessonRun): MascotEvent | null =>
  * One short lesson: each new sign in turn (with an optional, unscored Try it), mixed exercises, "sign it" from
  * memory by camera (or a picture card pick without one), then a scored summary.
  */
-export default function LessonView({ lessons, practice, cameraVideo, module, lessonNumber, tone, onBack }: LessonViewProps) {
+export default function LessonView(props: LessonViewProps) {
+  const { lessons, practice, cameraVideo, module, lessonNumber, tone, cameraOff, onCameraOffChange, onBack } = props;
   const heading = useRef<HTMLHeadingElement>(null);
   const backButton = useRef<HTMLButtonElement>(null);
   const prompt = useRef<HTMLHeadingElement>(null);
@@ -75,6 +82,31 @@ export default function LessonView({ lessons, practice, cameraVideo, module, les
   const [signingIndex, setSigningIndex] = useState<number | null>(null);
   // Once chosen, the camera spells every remaining word of the bonus round (tiles stay available).
   const [spellByCamera, setSpellByCamera] = useState(false);
+  // The camera choice offered at the start (user request, Nov 23): one sign to open the camera with, whether it was
+  // started for this lesson, whether it is running now, and a note when it could not start.
+  const warmSign = module.signs.find(isCameraScorable);
+  const [cameraStarted, setCameraStarted] = useState(false);
+  const [cameraRunning, setCameraRunning] = useState(false);
+  const [startingCamera, setStartingCamera] = useState(false);
+  const [cameraNote, setCameraNote] = useState('');
+  /** Explicit click only: opens the camera for the lesson; if it cannot start, the lesson carries on without it. */
+  const startCamera = async () => {
+    if (!warmSign) return;
+    setStartingCamera(true);
+    setCameraNote('');
+    practice.open(warmSign.id);
+    const next = await practice.enableCamera();
+    setStartingCamera(false);
+    const ok = next.camera === 'RUNNING';
+    setCameraStarted(ok);
+    setCameraNote(ok ? '' : CAMERA_FAILED);
+    onCameraOffChange(!ok);
+    heading.current?.focus();
+  };
+  const continueWithoutCamera = () => {
+    onCameraOffChange(true);
+    heading.current?.focus();
+  };
 
   useEffect(() => heading.current?.focus(), []);
   // Controls come and go between steps: keep keyboard focus on what the learner needs next.
@@ -106,6 +138,11 @@ export default function LessonView({ lessons, practice, cameraVideo, module, les
 
   const title = `${run?.bonus ? 'Bonus round' : `Lesson ${lessonNumber}`} — ${module.titleEnglish}`;
   const step = run?.step;
+  // Without the camera, "sign it" is a picture pick from the start (the camera can be turned on again).
+  const pendingSignIt = step?.kind === 'SIGN_IT' && !run?.signIt?.cardPick && !run?.answer;
+  useEffect(() => {
+    if (cameraOff && pendingSignIt) setRun(lessons.useCardPick());
+  }, [cameraOff, pendingSignIt, lessons]);
   // The camera checks the intro sign after Try it, and a "sign it" sign until it is answered or becomes a card pick.
   // A spelling step checks its next letter (run.sign) by camera once the learner chose to.
   const signItLive =
@@ -123,6 +160,9 @@ export default function LessonView({ lessons, practice, cameraVideo, module, les
   const say = useCallback((event: MascotEvent) => lessons.mascotLine(event, tone), [lessons, tone]);
   const reaction = run ? answerEvent(run) : null;
   const picture = run?.sign?.referenceMedia.find((m) => m.type === 'ILLUSTRATION');
+  const cameraOn = cameraStarted || cameraRunning;
+  // Asked until answered (hidden while a camera check shows its own notice); "off" stays as a way back.
+  const showChoice = Boolean(warmSign && run && !run.finished && !cameraOn && (cameraOff || !cameraTarget));
   return (
     <section aria-labelledby="lesson-heading">
       <h2 id="lesson-heading" ref={heading} tabIndex={-1}>
@@ -133,6 +173,35 @@ export default function LessonView({ lessons, practice, cameraVideo, module, les
       </button>
       {run?.bonus && <p>Fingerspell modern Filipino slang that usually has no sign of its own (draft word list, for the team to edit).</p>}
       {run === undefined && <p>This lesson is locked or does not exist. Finish the lesson before it first.</p>}
+      {showChoice && (
+        <section aria-label="Camera for this lesson" className="panel">
+          {cameraOff ? (
+            <>
+              {cameraNote && <p>{cameraNote}</p>}
+              <p>
+                Camera off for this visit. Signing steps are picture picks.{' '}
+                <button type="button" onClick={startCamera} disabled={startingCamera}>
+                  {startingCamera ? 'Starting camera…' : 'Turn the camera on'}
+                </button>
+              </p>
+            </>
+          ) : (
+            <>
+              <p>
+                <strong>Use the camera in this lesson?</strong> It checks your signing as you go. Without it, signing
+                steps become picture picks; you can turn it on later.
+              </p>
+              <PrivacyNotice />
+              <button type="button" onClick={startCamera} disabled={startingCamera}>
+                {startingCamera ? 'Starting camera…' : 'Use the camera'}
+              </button>{' '}
+              <button type="button" onClick={continueWithoutCamera}>
+                Continue without the camera
+              </button>
+            </>
+          )}
+        </section>
+      )}
       {run && step && (
         <>
           <progress aria-label="Lesson progress" value={run.stepIndex + 1} max={run.stepCount} />
@@ -158,13 +227,14 @@ export default function LessonView({ lessons, practice, cameraVideo, module, les
               step={step}
               promptRef={prompt}
               byCamera={spellByCamera}
+              cameraOff={cameraOff}
               onPick={(id) => setRun(lessons.spellLetter(id))}
               onUseCamera={() => setSpellByCamera(true)}
             />
           ) : !run.sign ? null : step.kind === 'INTRO' ? (
             <>
               <SignCard sign={run.sign} />
-              {tryingIndex !== run.stepIndex && (
+              {tryingIndex !== run.stepIndex && !cameraOff && (
                 <button type="button" onClick={() => setTryingIndex(run.stepIndex)}>
                   Try it
                 </button>
@@ -198,7 +268,7 @@ export default function LessonView({ lessons, practice, cameraVideo, module, les
                 promptRef={prompt}
                 onAnswer={(id) => setRun(lessons.answerStep(id))}
               />
-              {run.cameraAnswer && signingIndex !== run.stepIndex && (
+              {run.cameraAnswer && signingIndex !== run.stepIndex && !cameraOff && (
                 <button type="button" onClick={() => setSigningIndex(run.stepIndex)}>
                   Or sign it to the camera
                 </button>
@@ -219,6 +289,8 @@ export default function LessonView({ lessons, practice, cameraVideo, module, les
           }
           onMatched={matched}
           mascotLine={say}
+          alreadyOpen={cameraStarted}
+          onRunningChange={setCameraRunning}
         />
       )}
       {run && (
@@ -322,12 +394,14 @@ interface SpellWordProps {
   step: Extract<LessonStep, { kind: 'SPELL_WORD' }>;
   promptRef: RefObject<HTMLHeadingElement | null>;
   byCamera: boolean;
+  /** The learner chose no camera: tiles only. */
+  cameraOff: boolean;
   onPick: (letterId: string) => void;
   onUseCamera: () => void;
 }
 
 /** Fingerspell a word: pick its letters' picture tiles in order, or sign them one by one to the camera. */
-function SpellWord({ run, step, promptRef, byCamera, onPick, onUseCamera }: SpellWordProps) {
+function SpellWord({ run, step, promptRef, byCamera, cameraOff, onPick, onUseCamera }: SpellWordProps) {
   const spelled = step.word.slice(0, run.spell?.spelledCount ?? 0);
   return (
     <div role="group" aria-labelledby="exercise-prompt">
@@ -337,7 +411,7 @@ function SpellWord({ run, step, promptRef, byCamera, onPick, onUseCamera }: Spel
       <p>
         Spelled so far: {spelled || 'nothing yet'} ({spelled.length} of {step.word.length} letters)
       </p>
-      {!run.answer && !byCamera && (
+      {!run.answer && !byCamera && !cameraOff && (
         <button type="button" onClick={onUseCamera}>
           Spell with the camera
         </button>

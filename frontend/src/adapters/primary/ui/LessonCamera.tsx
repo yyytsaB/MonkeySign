@@ -27,6 +27,10 @@ export interface LessonCameraProps {
   mascotLine?: (event: MascotEvent) => string;
   /** Told whether the camera is running with a ready, scoreable view of the hand (the Speedrun and Boss Fight timers wait otherwise). */
   onReadyChange?: (ready: boolean) => void;
+  /** The camera was already started for this lesson (its start card): carry it on instead of opening afresh. */
+  alreadyOpen?: boolean;
+  /** Told whether the camera is running (shown or not). */
+  onRunningChange?: (running: boolean) => void;
 }
 
 export const TRY_DONE = 'Matched — practice only, not scored (prototype target)';
@@ -79,7 +83,8 @@ function cameraLine(s: PracticeSnapshot, purpose: CameraTarget['purpose']) {
  * with continueWith, paused when the page is hidden, and closed (camera stopped) when the lesson unmounts.
  * Signs the camera cannot score get a self-rating instead (practice only).
  */
-export function LessonCamera({ practice, cameraVideo, target, reference, onMatched, mascotLine, onReadyChange }: LessonCameraProps) {
+export function LessonCamera(props: LessonCameraProps) {
+  const { practice, cameraVideo, target, reference, onMatched, mascotLine, onReadyChange, alreadyOpen = false, onRunningChange } = props;
   const [snapshot, setSnapshot] = useState<PracticeSnapshot | undefined>();
   const [starting, setStarting] = useState(false);
   const opened = useRef(false);
@@ -108,6 +113,7 @@ export function LessonCamera({ practice, cameraVideo, target, reference, onMatch
   // A new activity: a fresh attempt for its sign, keeping a running camera. Try it moves focus to the check.
   const signId = target?.sign.id;
   const purpose = target?.purpose;
+  if (alreadyOpen) opened.current = true;
   useEffect(() => {
     if (!signId) return;
     const next = opened.current ? practice.continueWith(signId) : practice.open(signId);
@@ -129,6 +135,9 @@ export function LessonCamera({ practice, cameraVideo, target, reference, onMatch
   }, [practice]);
 
   const running = snapshot?.camera === 'RUNNING';
+  useEffect(() => {
+    onRunningChange?.(running);
+  }, [running, onRunningChange]);
   const checking = Boolean(target) && running && !snapshot?.completed;
   const ready = running && snapshot?.advice?.code === 'READY' && !snapshot?.handMismatch;
   useEffect(() => {
