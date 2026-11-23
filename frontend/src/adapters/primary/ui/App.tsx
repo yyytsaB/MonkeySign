@@ -62,6 +62,8 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
   const [speedrunOpen, setSpeedrunOpen] = useState(false);
   const [bossOpen, setBossOpen] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
+  // Bumped after Clear Device Progress so the home page re-reads the (now empty) progress.
+  const [, setProgressVersion] = useState(0);
   const speedrunAvailable = useMemo(() => speedrun.isSpeedrunAvailable(), [speedrun]);
   const selected = modules.find((m) => m.slug === selectedSlug);
   const practiceSign = selected?.signs.find((s) => s.id === practiceId);
@@ -336,6 +338,10 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
         reviewAvailable={review.isDailyReviewAvailable()}
         onStartReview={openReview}
         reviewButtonRef={reviewButton}
+        onClear={() => {
+          progress.clearProgress();
+          setProgressVersion((v) => v + 1);
+        }}
       />
       {speedrunAvailable && (
         <section aria-labelledby="games-heading">
@@ -381,9 +387,26 @@ interface ProgressSummaryProps {
   reviewAvailable: boolean;
   onStartReview: () => void;
   reviewButtonRef: React.RefObject<HTMLButtonElement | null>;
+  onClear: () => void;
 }
 
-function ProgressSummaryView({ summary, saved, awayLine, reviewAvailable, onStartReview, reviewButtonRef }: ProgressSummaryProps) {
+function ProgressSummaryView({ summary, saved, awayLine, reviewAvailable, onStartReview, reviewButtonRef, onClear }: ProgressSummaryProps) {
+  const [confirming, setConfirming] = useState(false);
+  const [cleared, setCleared] = useState(false);
+  const clearButton = useRef<HTMLButtonElement>(null);
+  const cancelButton = useRef<HTMLButtonElement>(null);
+  // Focus moves to Cancel when the confirm step opens, and back to the Clear button when it closes.
+  const wasConfirming = useRef(false);
+  useEffect(() => {
+    if (confirming) cancelButton.current?.focus();
+    else if (wasConfirming.current) clearButton.current?.focus();
+    wasConfirming.current = confirming;
+  }, [confirming]);
+  const done = (didClear: boolean) => {
+    if (didClear) onClear();
+    setCleared(didClear);
+    setConfirming(false);
+  };
   return (
     <section aria-labelledby="progress-heading">
       <h2 id="progress-heading">Your progress</h2>
@@ -405,6 +428,24 @@ function ProgressSummaryView({ summary, saved, awayLine, reviewAvailable, onStar
           ? 'Progress is saved in this browser on this device only. Nothing about you is collected.'
           : "This browser can't save progress: it lasts until you close this page."}
       </p>
+      {confirming ? (
+        <div role="group" aria-labelledby="clear-warning">
+          <p id="clear-warning">This deletes this device's HandsOn progress. Theme and Classroom Mode stay.</p>
+          <button type="button" onClick={() => done(true)}>
+            Yes, clear it
+          </button>{' '}
+          <button type="button" ref={cancelButton} onClick={() => done(false)}>
+            Cancel
+          </button>
+        </div>
+      ) : (
+        <p>
+          <button type="button" ref={clearButton} onClick={() => setConfirming(true)}>
+            Clear Device Progress
+          </button>{' '}
+          <span role="status">{cleared ? 'Progress cleared on this device' : ''}</span>
+        </p>
+      )}
     </section>
   );
 }
