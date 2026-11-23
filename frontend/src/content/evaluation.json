@@ -1,0 +1,31 @@
+{
+  "status": "DRAFT",
+  "note": "DRAFT sign list for the Pre/Post-Test: the confusable letters A E S T M N and four greetings and phrases. The team may swap signs or reorder options by editing this file only (every id must exist in fsl.json; each item keeps four fixed options that include the answer).",
+  "items": [
+    { "signId": "alphabet-a", "options": ["alphabet-s", "alphabet-a", "alphabet-e", "alphabet-t"] },
+    { "signId": "alphabet-e", "options": ["alphabet-e", "alphabet-m", "alphabet-s", "alphabet-a"] },
+    { "signId": "alphabet-s", "options": ["alphabet-t", "alphabet-n", "alphabet-s", "alphabet-a"] },
+    { "signId": "alphabet-t", "options": ["alphabet-m", "alphabet-s", "alphabet-n", "alphabet-t"] },
+    { "signId": "alphabet-m", "options": ["alphabet-n", "alphabet-m", "alphabet-a", "alphabet-t"] },
+    { "signId": "alphabet-n", "options": ["alphabet-s", "alphabet-e", "alphabet-m", "alphabet-n"] },
+    { "signId": "hello", "options": ["yes", "no", "hello", "thank-you"] },
+    { "signId": "thank-you", "options": ["hello", "thank-you", "no", "yes"] },
+    { "signId": "yes", "options": ["no", "hello", "thank-you", "yes"] },
+    { "signId": "no", "options": ["thank-you", "yes", "no", "hello"] }
+  ],
+  "sus": {
+    "attribution": "System Usability Scale (SUS): Brooke, J. (1996). SUS: a quick and dirty usability scale. In P. W. Jordan et al. (Eds.), Usability Evaluation in Industry. London: Taylor and Francis. Scored 0 to 100.",
+    "statements": [
+      "I think that I would like to use this system frequently.",
+      "I found the system unnecessarily complex.",
+      "I thought the system was easy to use.",
+      "I think that I would need the support of a technical person to be able to use this system.",
+      "I found the various functions in this system were well integrated.",
+      "I thought there was too much inconsistency in this system.",
+      "I would imagine that most people would learn to use this system very quickly.",
+      "I found the system very cumbersome to use.",
+      "I felt very confident using the system.",
+      "I needed to learn a lot of things before I could get going with this system."
+    ]
+  }
+}
