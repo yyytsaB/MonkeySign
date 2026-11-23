@@ -58,7 +58,7 @@ const spyRecorder = (done: Record<string, number[]> = {}) => {
       log.push(`lesson ${slug} ${n}`);
     },
     moduleCleared: (slug) => void log.push(`cleared ${slug}`),
-    activityDone: (kind) => void log.push(`activity ${kind}`),
+    activityDone: (kind, right) => void log.push(`activity ${kind}${right === undefined ? '' : ` ${right}`}`),
     signAnswered: (id, evidence, correct) => void log.push(`sign ${id} ${evidence} ${correct}`),
     speedrunFinished: (n, relaxed) => void log.push(`speedrun ${n} ${relaxed}`),
     speedrunBest: () => 0,
@@ -593,6 +593,6 @@ describe('LessonQuizPort — reporting answers to progress', () => {
     }
     port.continueQuiz();
     expect(signs(log)).toHaveLength(4);
-    expect(log.filter((l) => l === 'activity QUIZ')).toHaveLength(1);
+    expect(log.filter((l) => l === 'activity QUIZ 4')).toHaveLength(1); // 4 right answers earn 4 Barya
   });
 });

@@ -7,12 +7,12 @@ import type { ActivityKind, Evidence } from '../../domain/progress/progress';
 export interface ProgressRecorderPort {
   completedLessons(moduleSlug: string): readonly number[];
   isModuleCleared(moduleSlug: string): boolean;
-  /** A lesson (or bonus round) finished: unlocks the next and counts for the streak. */
+  /** A lesson (or bonus round) finished: unlocks the next, counts for the streak and earns Barya. */
   lessonDone(moduleSlug: string, lessonNumber: number): void;
-  /** A Boss Fight won. */
+  /** A Boss Fight won (earns Barya; the fight is also reported with activityDone). */
   moduleCleared(moduleSlug: string): void;
-  /** A finished quiz, review or game (counts for the streak). */
-  activityDone(kind: ActivityKind): void;
+  /** A finished quiz, review or game: counts for the streak and earns Barya (a quiz: per right answer). */
+  activityDone(kind: ActivityKind, rightAnswers?: number): void;
   /** A scored answer about one sign (moves its mastery and next review day). */
   signAnswered(signId: string, evidence: Evidence, correct: boolean): void;
   speedrunFinished(lettersSigned: number, relaxed: boolean): void;

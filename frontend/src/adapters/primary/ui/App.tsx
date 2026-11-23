@@ -416,6 +416,9 @@ function ProgressSummaryView({ summary, saved, awayLine, reviewAvailable, onStar
       <p>
         Signs mastered: {summary.mastered} of {summary.total} · Due for review today: {summary.due}
       </p>
+      <p>
+        Barya: {summary.barya} (play coins, no real money){summary.brownoutPasses > 0 ? ` · Brownout Passes: ${summary.brownoutPasses}` : ''}
+      </p>
       {summary.bored && <p>Mascot: {awayLine}</p>}
       <p>
         <button type="button" ref={reviewButtonRef} disabled={!reviewAvailable} onClick={onStartReview}>

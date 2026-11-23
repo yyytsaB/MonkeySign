@@ -10,6 +10,7 @@ import {
   type ProgressState,
 } from '../../domain/progress/progress';
 import { getDailyReviewQueue, getProgressSummary } from '../../domain/progress/review';
+import { BARYA, earnBarya, speedrunBarya } from '../../domain/progress/store';
 import type { CatalogQueryPort } from '../../ports/inbound/catalogQueryPort';
 import type { ProgressPort } from '../../ports/inbound/progressPort';
 import type { ProgressRecorderPort } from '../../ports/outbound/progressRecorderPort';
@@ -39,19 +40,20 @@ export function createProgressService(catalog: CatalogQueryPort, storage: Progre
     completedLessons: (slug) => state.lessons[slug] ?? [],
     isModuleCleared: (slug) => state.cleared.includes(slug),
     lessonDone(slug, lessonNumber) {
-      change(recordActivity(recordLessonDone(state, slug, lessonNumber), 'LESSON', today()));
+      change(earnBarya(recordActivity(recordLessonDone(state, slug, lessonNumber), 'LESSON', today()), BARYA.LESSON));
     },
     moduleCleared(slug) {
-      change(recordModuleCleared(state, slug));
+      change(earnBarya(recordModuleCleared(state, slug), BARYA.BOSS_WIN));
     },
-    activityDone(kind) {
-      change(recordActivity(state, kind, today()));
+    activityDone(kind, rightAnswers = 0) {
+      const earned = kind === 'QUIZ' ? rightAnswers * BARYA.QUIZ_RIGHT_ANSWER : kind === 'REVIEW' ? BARYA.REVIEW : 0;
+      change(earnBarya(recordActivity(state, kind, today()), earned));
     },
     signAnswered(signId, evidence, correct) {
       change(recordSignAttempt(state, { signId, evidence, correct }, today()));
     },
     speedrunFinished(letters, relaxed) {
-      change(recordActivity(recordSpeedrun(state, letters, relaxed), 'SPEEDRUN', today()));
+      change(earnBarya(recordActivity(recordSpeedrun(state, letters, relaxed), 'SPEEDRUN', today()), speedrunBarya(letters, relaxed)));
     },
     getSummary: () => getProgressSummary(state, signIds(), today()),
     reviewQueue: () => getDailyReviewQueue(state, signIds(), today()),

@@ -33,3 +33,14 @@ test('a lesson one day and a quiz the next make a 2-day streak; days away reset 
   await expect(summary(page)).toContainText(/Mascot: .+/);
   await expect(summary(page)).toContainText(/Due for review today: [1-9]/); // signs answered on day 1 are due again
 });
+
+test('Barya are earned from a lesson and a quiz and shown on the home page', async ({ page }) => {
+  await day(page, '2026-11-23');
+  await page.goto('/');
+  await expect(summary(page)).toContainText('Barya: 0 (play coins, no real money)');
+  await page.getByRole('button', { name: 'Open Everyday Greetings', exact: true }).click();
+  await finishLesson(page, 1);
+  await finishQuiz(page);
+  await page.goto('/');
+  await expect(summary(page)).toContainText('Barya: 18 (play coins, no real money)'); // 10 lesson + 5 new day + 3 right answers
+});

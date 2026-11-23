@@ -315,7 +315,7 @@ export function createLessonQuizService(
       if (q.index < q.questions.length && q.answers[q.index] == null) throw new Error('ANSWER_REQUIRED');
       if (q.index < q.questions.length) {
         q.index += 1;
-        if (q.index === q.questions.length) progress.activityDone('QUIZ');
+        if (q.index === q.questions.length) progress.activityDone('QUIZ', scoreQuiz(q.questions, q.answers).correct);
       }
       return quizSnapshot(q);
     },

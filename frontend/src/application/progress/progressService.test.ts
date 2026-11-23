@@ -42,7 +42,7 @@ describe('ProgressService', () => {
   it('does not save when nothing changed', () => {
     const { box, progress } = setup();
     progress.lessonDone('alphabet-a-m', 1);
-    progress.lessonDone('alphabet-a-m', 1);
+    progress.activityDone('BOSS_FIGHT'); // a lost fight later the same day: no streak or Barya change
     expect(box.writes).toBe(1);
   });
 
@@ -71,5 +71,21 @@ describe('ProgressService', () => {
     expect(progress.speedrunBest(true)).toBe(0);
     clock.today = '2026-11-26';
     expect(progress.getSummary()).toMatchObject({ streak: 0, bored: true, due: 1 });
+  });
+
+  it('earns Barya: 10 a lesson, 1 per right quiz answer, 5 a review, 1 per Speedrun letter (half relaxed), 30 a win, +5 a new day', () => {
+    const { progress, clock } = setup();
+    progress.lessonDone('alphabet-a-m', 1); // 10 + 5 (first activity today)
+    expect(progress.getSummary().barya).toBe(15);
+    progress.activityDone('QUIZ', 6);
+    progress.activityDone('REVIEW');
+    progress.speedrunFinished(9, true);
+    progress.speedrunFinished(3, false);
+    progress.moduleCleared('alphabet-a-m');
+    progress.activityDone('BOSS_FIGHT');
+    expect(progress.getSummary().barya).toBe(15 + 6 + 5 + 4 + 3 + 30);
+    clock.today = '2026-11-24';
+    progress.activityDone('BOSS_FIGHT'); // a lost fight: only the new-day bonus
+    expect(progress.getSummary().barya).toBe(63 + 5);
   });
 });
