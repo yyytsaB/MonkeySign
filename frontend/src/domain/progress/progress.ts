@@ -6,6 +6,12 @@
 /** A device-local calendar date, 'YYYY-MM-DD'. */
 export type LocalDate = string;
 
+/** The Sari-Sari Store's single-use items (M4b). */
+export type StoreItemId = 'BROWNOUT_PASS' | 'KAPE' | 'PANDESAL' | 'PAMATO';
+export const STORE_ITEM_IDS: readonly StoreItemId[] = ['BROWNOUT_PASS', 'KAPE', 'PANDESAL', 'PAMATO'];
+/** Barya for the first finished activity of a new streak day. */
+export const NEW_DAY_BARYA = 5;
+
 export type ActivityKind = 'LESSON' | 'QUIZ' | 'REVIEW' | 'SPEEDRUN' | 'BOSS_FIGHT';
 export type Evidence = 'CAMERA' | 'CARD' | 'SELF_CHECK';
 
@@ -25,6 +31,10 @@ export interface ProgressState {
   signs: Record<string, SignProgress>;
   streak: { current: number; best: number; last: LocalDate | null };
   speedrunBest: { timed: number; relaxed: number };
+  /** Play coins (no real money). */
+  barya: number;
+  /** Owned single-use items. */
+  items: Record<StoreItemId, number>;
 }
 
 /** Days until the next review, by mastery level 0–5. */
@@ -44,6 +54,8 @@ export const emptyProgress = (): ProgressState => ({
   signs: {},
   streak: { current: 0, best: 0, last: null },
   speedrunBest: { timed: 0, relaxed: 0 },
+  barya: 0,
+  items: { BROWNOUT_PASS: 0, KAPE: 0, PANDESAL: 0, PAMATO: 0 },
 });
 
 const DAY_MS = 86_400_000;
@@ -61,13 +73,23 @@ export const isLocalDate = (d: unknown): d is LocalDate => {
 export const daysBetween = (a: LocalDate, b: LocalDate): number => Math.round((toUtc(b) - toUtc(a)) / DAY_MS);
 export const addDays = (d: LocalDate, days: number): LocalDate => new Date(toUtc(d) + days * DAY_MS).toISOString().slice(0, 10);
 
-/** A finished lesson, quiz, review or game: keeps or grows the streak (a missed day restarts it at 1). */
+/**
+ * A finished lesson, quiz, review or game: keeps or grows the streak. Missed days are covered by Brownout Passes,
+ * one per day, when enough are owned; otherwise the streak restarts at 1. The first activity of a day earns Barya.
+ */
 export function recordActivity(state: ProgressState, _kind: ActivityKind, today: LocalDate): ProgressState {
   const { last, current, best } = state.streak;
   const gap = last === null ? Infinity : daysBetween(last, today);
   if (gap <= 0) return state; // same day, or the device clock went back
-  const next = gap === 1 ? current + 1 : 1;
-  return { ...state, streak: { current: next, best: Math.max(best, next), last: today } };
+  const missed = gap - 1;
+  const covered = missed > 0 && missed <= state.items.BROWNOUT_PASS;
+  const next = gap === 1 || covered ? current + 1 : 1;
+  return {
+    ...state,
+    streak: { current: next, best: Math.max(best, next), last: today },
+    barya: state.barya + NEW_DAY_BARYA,
+    items: covered ? { ...state.items, BROWNOUT_PASS: state.items.BROWNOUT_PASS - missed } : state.items,
+  };
 }
 
 /** A scored answer about a sign: right +1, wrong −1; a self-check counts as practice up to mastery 2. */
@@ -133,5 +155,8 @@ export function parseProgress(raw: unknown): ProgressState {
   };
   const sb = speedrunBest as Record<string, unknown>;
   out.speedrunBest = { timed: isCount(sb.timed) ? sb.timed : 0, relaxed: isCount(sb.relaxed) ? sb.relaxed : 0 };
+  out.barya = isCount(raw.barya) ? raw.barya : 0;
+  const items = isObject(raw.items) ? raw.items : {};
+  for (const id of STORE_ITEM_IDS) out.items[id] = isCount(items[id]) ? items[id] : 0;
   return out;
 }

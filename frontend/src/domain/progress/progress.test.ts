@@ -108,6 +108,8 @@ describe('parseProgress', () => {
     signs: { 'alphabet-a': { m: 3, seen: '2026-11-22', due: '2026-11-26' } },
     streak: { current: 2, best: 5, last: '2026-11-22' },
     speedrunBest: { timed: 14, relaxed: 20 },
+    barya: 35,
+    items: { BROWNOUT_PASS: 1, KAPE: 0, PANDESAL: 2, PAMATO: 0 },
   };
 
   it('round-trips a valid record', () => {
@@ -128,7 +130,14 @@ describe('parseProgress', () => {
       streak: { current: -1, best: 5, last: '2026-13-45' },
       speedrunBest: { timed: 'lots' },
     });
-    expect(parsed).toEqual({ ...emptyProgress(), lessons: { 'alphabet-a-m': [1] }, cleared: ['alphabet-a-m'], streak: { current: 0, best: 5, last: null } });
+    expect(parsed).toEqual({
+      ...emptyProgress(),
+      barya: valid.barya,
+      items: valid.items,
+      lessons: { 'alphabet-a-m': [1] },
+      cleared: ['alphabet-a-m'],
+      streak: { current: 0, best: 5, last: null },
+    });
     expect(parsed).not.toHaveProperty('name');
   });
 

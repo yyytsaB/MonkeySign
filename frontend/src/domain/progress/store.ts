@@ -1,0 +1,49 @@
+import type { ProgressState, StoreItemId } from './progress';
+import { NEW_DAY_BARYA } from './progress';
+
+/** Barya earned (spec Section 2, decision 7: tune after play-testing). Play coins only, never real money. */
+export const BARYA = { LESSON: 10, QUIZ_RIGHT_ANSWER: 1, REVIEW: 5, BOSS_WIN: 30, NEW_DAY: NEW_DAY_BARYA } as const;
+
+/** 1 Barya per letter; Relaxed timing (twice the time) earns half, rounded down (decision 8). */
+export const speedrunBarya = (letters: number, relaxed: boolean): number => (relaxed ? Math.floor(letters / 2) : letters);
+
+export interface StoreItem {
+  id: StoreItemId;
+  name: string;
+  /** What it does, once, in plain words. */
+  effect: string;
+  shelf: 1 | 2 | 3;
+  price: number;
+}
+
+/** DRAFT names and copy. Every item is used up once; nothing is random and nothing costs real money. */
+export const STORE_ITEMS: readonly StoreItem[] = [
+  { id: 'BROWNOUT_PASS', name: 'Brownout Pass', effect: 'Keeps your streak if you miss a day (used by itself).', shelf: 1, price: 50 },
+  { id: 'KAPE', name: '3-in-1 Kape', effect: '+5 seconds on every prompt of one Boss Fight.', shelf: 2, price: 40 },
+  { id: 'PANDESAL', name: 'Pandesal', effect: 'One extra life in one Boss Fight.', shelf: 2, price: 40 },
+  { id: 'PAMATO', name: 'Pamato', effect: 'Double damage in one Boss Fight.', shelf: 3, price: 60 },
+];
+
+/** Shelf 1 opens with one module cleared, shelf 2 with two, shelf 3 only once every module is cleared. */
+export function shelvesOpen(modulesCleared: number, moduleCount: number): number {
+  if (moduleCount > 0 && modulesCleared >= moduleCount) return 3;
+  return Math.min(2, Math.max(0, modulesCleared));
+}
+
+export function earnBarya(state: ProgressState, amount: number): ProgressState {
+  return Number.isInteger(amount) && amount > 0 ? { ...state, barya: state.barya + amount } : state;
+}
+
+/** Throws SHELF_LOCKED or NOT_ENOUGH_BARYA. */
+export function buyItem(state: ProgressState, id: StoreItemId, open: number): ProgressState {
+  const item = STORE_ITEMS.find((i) => i.id === id);
+  if (!item || item.shelf > open) throw new Error('SHELF_LOCKED');
+  if (state.barya < item.price) throw new Error('NOT_ENOUGH_BARYA');
+  return { ...state, barya: state.barya - item.price, items: { ...state.items, [id]: state.items[id] + 1 } };
+}
+
+/** Throws NOT_OWNED. */
+export function useItem(state: ProgressState, id: StoreItemId): ProgressState {
+  if (state.items[id] < 1) throw new Error('NOT_OWNED');
+  return { ...state, items: { ...state.items, [id]: state.items[id] - 1 } };
+}

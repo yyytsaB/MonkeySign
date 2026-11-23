@@ -5,7 +5,7 @@ export const DAILY_REVIEW_SIZE = 10;
 export const BORED_AFTER_DAYS = 2;
 
 export interface ProgressSummary {
-  /** The streak still alive (last active today or yesterday), else 0. */
+  /** The streak still alive (last active today or yesterday, or missed days all coverable by Brownout Passes), else 0. */
   streak: number;
   bestStreak: number;
   activeToday: boolean;
@@ -18,6 +18,8 @@ export interface ProgressSummary {
   due: number;
   /** Signs answered at least once. */
   seen: number;
+  barya: number;
+  brownoutPasses: number;
 }
 
 /**
@@ -41,7 +43,7 @@ export function getProgressSummary(state: ProgressState, signIds: readonly strin
   const away = last === null ? null : daysBetween(last, today);
   const signs = signIds.map((id) => state.signs[id]).filter((s) => s !== undefined);
   return {
-    streak: away !== null && away <= 1 ? current : 0,
+    streak: away !== null && (away <= 1 || away - 1 <= state.items.BROWNOUT_PASS) ? current : 0,
     bestStreak: best,
     activeToday: away !== null && away <= 0,
     bored: away !== null && away >= BORED_AFTER_DAYS,
@@ -49,5 +51,7 @@ export function getProgressSummary(state: ProgressState, signIds: readonly strin
     total: signIds.length,
     due: signs.filter((s) => daysBetween(s.due, today) >= 0).length,
     seen: signs.length,
+    barya: state.barya,
+    brownoutPasses: state.items.BROWNOUT_PASS,
   };
 }

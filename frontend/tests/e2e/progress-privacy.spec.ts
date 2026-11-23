@@ -34,7 +34,9 @@ test('after lessons, a quiz, both games and a review, the record holds only allo
   await answer(page, true);
 
   const saved = await record(page);
-  expect(Object.keys(saved).sort()).toEqual(['cleared', 'lessons', 'signs', 'speedrunBest', 'streak', 'v']);
+  expect(Object.keys(saved).sort()).toEqual(['barya', 'cleared', 'items', 'lessons', 'signs', 'speedrunBest', 'streak', 'v']);
+  expect(saved.barya).toEqual(expect.any(Number));
+  expect(Object.keys(saved.items as object).sort()).toEqual(['BROWNOUT_PASS', 'KAPE', 'PAMATO', 'PANDESAL']);
   expect(saved.v).toBe(1);
   for (const [slug, numbers] of Object.entries(saved.lessons as Record<string, unknown>)) {
     expect(moduleSlugs).toContain(slug);

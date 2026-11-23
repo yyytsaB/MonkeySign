@@ -16,10 +16,8 @@ import type { ProgressRecorderPort } from '../../ports/outbound/progressRecorder
 import type { ProgressStoragePort } from '../../ports/outbound/progressStoragePort';
 
 export type ProgressService = ProgressPort & ProgressRecorderPort & {
-  /** The current record (read-only use: the Daily Review reads mastery and due days). */
+  /** The current record (read-only; tests inspect it). */
   state(): ProgressState;
-  /** Today's local date, from the injected clock. */
-  today(): LocalDate;
 };
 
 /**
@@ -38,7 +36,6 @@ export function createProgressService(catalog: CatalogQueryPort, storage: Progre
 
   return {
     state: () => state,
-    today,
     completedLessons: (slug) => state.lessons[slug] ?? [],
     isModuleCleared: (slug) => state.cleared.includes(slug),
     lessonDone(slug, lessonNumber) {
