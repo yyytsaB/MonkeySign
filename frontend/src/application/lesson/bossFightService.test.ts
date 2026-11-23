@@ -156,6 +156,33 @@ describe('BossFightPort', () => {
     expect(progress.state().signs).toEqual(signs);
   });
 
+  it('uses owned boosters when the fight starts: Pandesal 4 lives, Pamato 20 damage, Kape +5 s', () => {
+    const { lessons, boss, progress } = setup();
+    finishLessons(lessons, 'everyday-greetings');
+    Object.assign(progress.state().items, { KAPE: 1, PANDESAL: 1, PAMATO: 1 }); // test setup: owned items
+    expect(boss.ownedBoosters().map((b) => [b.id, b.owned])).toEqual([
+      ['KAPE', 1],
+      ['PANDESAL', 1],
+      ['PAMATO', 1],
+    ]);
+    let run = boss.startBossFight('everyday-greetings', { relaxed: false, boosters: ['KAPE', 'PANDESAL', 'PAMATO'] })!;
+    expect(run).toMatchObject({ lives: 4, maxLives: 4, boosters: ['KAPE', 'PANDESAL', 'PAMATO'] });
+    expect(run.remainingMs).toBe(limitOf(run) + 5_000);
+    run = play(boss, run, true);
+    expect(run.hp).toBe(80);
+    expect(progress.state().items).toMatchObject({ KAPE: 0, PANDESAL: 0, PAMATO: 0 });
+    expect(boss.ownedBoosters()).toEqual([]);
+  });
+
+  it('ignores boosters not owned, and keeps Kape for a timed fight in Relaxed timing', () => {
+    const { lessons, boss, progress } = setup();
+    finishLessons(lessons, 'everyday-greetings');
+    Object.assign(progress.state().items, { KAPE: 1 });
+    const run = boss.startBossFight('everyday-greetings', { relaxed: true, boosters: ['KAPE', 'PANDESAL'] })!;
+    expect(run).toMatchObject({ lives: 3, maxLives: 3, boosters: [] });
+    expect(progress.state().items.KAPE).toBe(1);
+  });
+
   it('asks camera-scorable signs to be signed, with 20 s; a camera match (the asked sign) is a hit', () => {
     const { lessons, boss } = setup();
     finishLessons(lessons, 'everyday-greetings');

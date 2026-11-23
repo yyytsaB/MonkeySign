@@ -1,5 +1,7 @@
 import type { FslSignItem } from '../../domain/content/catalog.types';
-import { advanceBossFight, BOSS_HP, currentPrompt, LIVES, startBossFight, type BossFightState } from '../../domain/lesson/bossFight';
+import { advanceBossFight, BOSS_HP, currentPrompt, DAMAGE, LIVES, startBossFight, type BossFightState } from '../../domain/lesson/bossFight';
+import type { StoreItemId } from '../../domain/progress/progress';
+import { STORE_ITEMS } from '../../domain/progress/store';
 import { validateLessonContent } from '../../domain/lesson/lessonContent';
 import { buildQuizQuestions, buildSignItSteps, buildSpellSteps, checkAnswer, isCameraScorable, shuffle } from '../../domain/lesson/lessonSteps';
 import type { BossFightPort, BossPrompt, BossRun } from '../../ports/inbound/bossFightPort';
@@ -16,6 +18,9 @@ const SIGN_PROMPT_MS = 20_000;
 const SPELL_PROMPTS = 3;
 /** "Sign it" prompts for the module's camera-scorable signs. */
 const SIGN_PROMPTS = 4;
+/** 3-in-1 Kape: extra time on every prompt of one fight. */
+const KAPE_MS = 5_000;
+const BOOSTERS: readonly StoreItemId[] = ['KAPE', 'PANDESAL', 'PAMATO'];
 
 interface ActiveFight {
   moduleSlug: string;
@@ -28,9 +33,11 @@ interface ActiveFight {
   paused: boolean;
   spelledCount: number;
   last: BossRun['last'];
+  boosters: StoreItemId[];
+  extraMs: number;
 }
 
-const limitOf = (prompt: BossPrompt | null) => (prompt?.kind === 'SIGN_IT' ? SIGN_PROMPT_MS : PROMPT_MS);
+const baseLimit = (prompt: BossPrompt | null) => (prompt?.kind === 'SIGN_IT' ? SIGN_PROMPT_MS : PROMPT_MS);
 
 /**
  * The end-of-module Boss Fight: card-pick questions on every sign of the module (scenarios, pictures, meanings) plus,
@@ -79,16 +86,18 @@ export function createBossFightService(
       hp: a.state.hp,
       maxHp: BOSS_HP,
       lives: a.state.lives,
-      maxLives: LIVES,
+      maxLives: a.state.maxLives,
       hits: a.state.hits,
       misses: a.state.misses,
       last: a.last,
       relaxed: a.relaxed,
-      remainingMs: a.relaxed || !prompt ? null : limitOf(prompt) - a.promptMs,
+      remainingMs: a.relaxed || !prompt ? null : limitOf(a, prompt) - a.promptMs,
       timerPaused: a.paused,
       outcome: a.state.outcome,
+      boosters: a.boosters,
     };
   };
+  const limitOf = (a: ActiveFight, prompt: BossPrompt | null) => baseLimit(prompt) + a.extraMs;
   const current = () => {
     if (!active) throw new Error('NO_ACTIVE_BOSS_FIGHT');
     return active;
@@ -110,19 +119,30 @@ export function createBossFightService(
     const t = now();
     if (!a.relaxed && !a.paused && a.state.outcome === 'FIGHTING') a.promptMs += Math.max(0, t - a.lastReadMs);
     a.lastReadMs = Math.max(a.lastReadMs, t);
-    if (a.relaxed || a.promptMs < limitOf(currentPrompt(a.state))) return false;
+    if (a.relaxed || a.promptMs < limitOf(a, currentPrompt(a.state))) return false;
     settle(a, { timedOut: true }, null);
     return true;
   };
 
   return {
     isBossFightAvailable: available,
-    startBossFight(slug, { relaxed }) {
+    ownedBoosters() {
+      const owned = progress.itemsOwned();
+      return STORE_ITEMS.filter((i) => BOOSTERS.includes(i.id) && owned[i.id] > 0).map((i) => ({ ...i, owned: owned[i.id] }));
+    },
+    startBossFight(slug, { relaxed, boosters = [] }) {
       if (!available(slug)) return undefined;
       const all = everySign();
+      // Kape adds time, so it is kept for a timed fight; each chosen booster is used up only if one is owned.
+      const used = BOOSTERS.filter((id) => boosters.includes(id) && !(id === 'KAPE' && relaxed) && progress.useItem(id));
       active = {
         moduleSlug: slug,
-        state: startBossFight(prompts(slug)),
+        state: startBossFight(prompts(slug), {
+          lives: LIVES + (used.includes('PANDESAL') ? 1 : 0),
+          damage: DAMAGE * (used.includes('PAMATO') ? 2 : 1),
+        }),
+        boosters: used,
+        extraMs: used.includes('KAPE') ? KAPE_MS : 0,
         signs: new Map(all.map((s) => [s.id, s])),
         relaxed,
         promptMs: 0,

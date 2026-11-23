@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { finishLesson } from './support/lessonSteps';
 
 // The Sari-Sari Store: play coins (Barya) only, shelves opened by clearing modules, single-use items.
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
@@ -37,4 +38,17 @@ test.describe('Sari-Sari Store', () => {
     await page.reload();
     expect(JSON.parse((await page.evaluate(() => localStorage.getItem('handson.progress')))!)).toMatchObject({ barya: 20, items: { PANDESAL: 1 } });
   });
+});
+
+test('a Pandesal bought earlier gives the next Boss Fight a fourth life, and is used up', async ({ page }) => {
+  await seed(page, { ...base, cleared: [], barya: 0, items: { PANDESAL: 1, KAPE: 0, PAMATO: 0, BROWNOUT_PASS: 0 } });
+  await page.goto('/?module=everyday-greetings');
+  await finishLesson(page, 1);
+  await button(page, 'Start Boss Fight').click();
+  await expect(page.getByLabel(/3-in-1 Kape/)).toHaveCount(0);
+  await page.getByLabel('Use Pandesal: One extra life in one Boss Fight. (you have 1)').check();
+  await button(page, 'Start Boss Fight').click();
+  await expect(page.getByText('Boss HP: 100 of 100 · Lives: 4 of 4', { exact: true })).toBeVisible();
+  await expect(page.getByText('Boosters: Pandesal', { exact: true })).toBeVisible();
+  expect(JSON.parse((await page.evaluate(() => localStorage.getItem('handson.progress')))!).items.PANDESAL).toBe(0);
 });

@@ -10,7 +10,7 @@ import {
   type ProgressState,
 } from '../../domain/progress/progress';
 import { getDailyReviewQueue, getProgressSummary } from '../../domain/progress/review';
-import { BARYA, buyItem, earnBarya, shelvesOpen, speedrunBarya, STORE_ITEMS } from '../../domain/progress/store';
+import { BARYA, buyItem, earnBarya, shelvesOpen, speedrunBarya, STORE_ITEMS, useItem } from '../../domain/progress/store';
 import type { CatalogQueryPort } from '../../ports/inbound/catalogQueryPort';
 import type { ProgressPort } from '../../ports/inbound/progressPort';
 import type { StorePort, StoreState } from '../../ports/inbound/storePort';
@@ -74,6 +74,12 @@ export function createProgressService(catalog: CatalogQueryPort, storage: Progre
     speedrunBest: (relaxed) => state.speedrunBest[relaxed ? 'relaxed' : 'timed'],
     isSaved: () => saved,
     getStore: store,
+    itemsOwned: () => state.items,
+    useItem(id) {
+      if (state.items[id] < 1) return false;
+      change(useItem(state, id));
+      return true;
+    },
     buy(id) {
       change(buyItem(state, id, store().shelvesOpen));
       return store();

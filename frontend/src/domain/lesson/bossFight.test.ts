@@ -21,6 +21,15 @@ describe('startBossFight', () => {
   });
 });
 
+describe('startBossFight with boosters', () => {
+  it('can start with an extra life and double damage', () => {
+    let s = startBossFight(['p'], { lives: 4, damage: 20 });
+    expect(s).toMatchObject({ lives: 4, maxLives: 4, damage: 20 });
+    s = advanceBossFight(s, { correct: true });
+    expect(s.hp).toBe(80);
+  });
+});
+
 describe('advanceBossFight', () => {
   it('deals 10 damage for a correct answer and moves to the next prompt', () => {
     const s = answer(startBossFight(prompts), ['hit']);

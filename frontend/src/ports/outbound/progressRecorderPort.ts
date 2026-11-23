@@ -1,4 +1,4 @@
-import type { ActivityKind, Evidence } from '../../domain/progress/progress';
+import type { ActivityKind, Evidence, StoreItemId } from '../../domain/progress/progress';
 
 /**
  * Driven port the lesson, quiz and game services use to read and report progress (implemented by the progress
@@ -20,4 +20,8 @@ export interface ProgressRecorderPort {
   speedrunBest(relaxed: boolean): number;
   /** The Daily Review's signs today: due ones first (oldest due first), then the weakest seen ones, up to 10. */
   reviewQueue(): string[];
+  /** How many of each store item are owned. */
+  itemsOwned(): Readonly<Record<StoreItemId, number>>;
+  /** Uses up one owned item; false when none is owned. */
+  useItem(id: StoreItemId): boolean;
 }

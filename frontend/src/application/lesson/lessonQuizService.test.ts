@@ -63,6 +63,8 @@ const spyRecorder = (done: Record<string, number[]> = {}) => {
     speedrunFinished: (n, relaxed) => void log.push(`speedrun ${n} ${relaxed}`),
     speedrunBest: () => 0,
     reviewQueue: () => [],
+    itemsOwned: () => ({ BROWNOUT_PASS: 0, KAPE: 0, PANDESAL: 0, PAMATO: 0 }),
+    useItem: () => false,
   };
   return { recorder, log };
 };

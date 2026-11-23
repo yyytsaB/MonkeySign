@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import type { StoreItemId } from '../../../domain/progress/progress';
+import { STORE_ITEMS } from '../../../domain/progress/store';
 import type { LessonModule } from '../../../domain/content/catalog.types';
 import type { MascotTone } from '../../../domain/lesson/mascotLines';
 import type { BossFightPort, BossRun } from '../../../ports/inbound/bossFightPort';
@@ -31,6 +33,8 @@ const endLine = (run: BossRun) =>
     : `Out of lives — the boss had ${run.hp} HP left. Try again!`;
 
 /** The end-of-module Boss Fight: answer prompts to bring the boss from 100 HP to 0 before losing three lives. */
+const boosterName = (id: StoreItemId) => STORE_ITEMS.find((i) => i.id === id)?.name ?? id;
+
 export default function BossFightView({ boss, practice, cameraVideo, module, tone, onBack }: BossFightViewProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   const prompt = useRef<HTMLHeadingElement>(null);
@@ -59,10 +63,14 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
     return () => clearInterval(timer);
   }, [timed, boss]);
 
+  // Store boosters to use in the next fight (only owned ones are offered; each is used up when the fight starts).
+  const [chosen, setChosen] = useState<readonly StoreItemId[]>([]);
+  const toggleBooster = (id: StoreItemId, on: boolean) => setChosen((c) => (on ? [...c, id] : c.filter((x) => x !== id)));
   const start = () => {
     setSigningAt(null);
     setCardPickAt(null);
-    setRun(boss.startBossFight(module.slug, { relaxed }) ?? null);
+    setRun(boss.startBossFight(module.slug, { relaxed, boosters: chosen }) ?? null);
+    setChosen([]);
   };
   const askedId = run?.sign?.id;
   // Signing the scenario's answer sign is the right answer. Stable while the prompt lasts.
@@ -97,6 +105,25 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
           <label>
             <input type="checkbox" checked={relaxed} onChange={(e) => setRelaxed(e.target.checked)} /> Relaxed timing (no timer)
           </label>
+          {boss.ownedBoosters().length > 0 && (
+            <fieldset>
+              <legend>Boosters from the Sari-Sari Store (each is used up once)</legend>
+              {boss.ownedBoosters().map((b) => {
+                const noTimer = b.id === 'KAPE' && relaxed;
+                return (
+                  <label key={b.id}>
+                    <input
+                      type="checkbox"
+                      disabled={noTimer}
+                      checked={chosen.includes(b.id) && !noTimer}
+                      onChange={(e) => toggleBooster(b.id, e.target.checked)}
+                    />{' '}
+                    Use {b.name}: {b.effect} (you have {b.owned}){noTimer ? ' — no timer in Relaxed timing' : ''}
+                  </label>
+                );
+              })}
+            </fieldset>
+          )}
           <p>
             <button type="button" onClick={start}>
               {run ? 'Retry Boss Fight' : 'Start Boss Fight'}
@@ -110,6 +137,7 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
           <p>
             Boss HP: {run.hp} of {run.maxHp} · Lives: {run.lives} of {run.maxLives}
           </p>
+          {run.boosters.length > 0 && <p>Boosters: {run.boosters.map(boosterName).join(', ')}</p>}
           {run.remainingMs !== null && (
             <p>
               Time left: {Math.ceil(run.remainingMs / 1000)} s{run.timerPaused ? ' — paused until the camera sees your hand' : ''}

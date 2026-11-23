@@ -1,4 +1,6 @@
 import type { FslSignItem } from '../../domain/content/catalog.types';
+import type { StoreItemId } from '../../domain/progress/progress';
+import type { StoreItem } from '../../domain/progress/store';
 import type { BossFightOutcome } from '../../domain/lesson/bossFight';
 import type { SituationalPrompt } from '../../domain/lesson/lessonContent';
 import type { LessonStep } from '../../domain/lesson/lessonSteps';
@@ -36,14 +38,24 @@ export interface BossRun {
   remainingMs: number | null;
   timerPaused: boolean;
   outcome: BossFightOutcome;
+  /** Store boosters used up by this fight. */
+  boosters: readonly StoreItemId[];
 }
+
+/** A booster the learner owns and may use in the next fight. */
+export type OwnedBooster = StoreItem & { owned: number };
 
 /** Driving port for the end-of-module Boss Fight. Time is read from the clock the composition root injects. */
 export interface BossFightPort {
   /** True once every lesson of the module is done (the bonus round is optional). */
   isBossFightAvailable(moduleSlug: string): boolean;
-  /** A new fight with freshly drawn prompts; undefined while locked. */
-  startBossFight(moduleSlug: string, options: { relaxed: boolean }): BossRun | undefined;
+  /** Owned Boss Fight boosters (3-in-1 Kape, Pandesal, Pamato). */
+  ownedBoosters(): OwnedBooster[];
+  /**
+   * A new fight with freshly drawn prompts; undefined while locked. Chosen boosters that are owned are used up:
+   * Kape +5 s per prompt (not in Relaxed timing, which has no timer), Pandesal 4 lives, Pamato double damage.
+   */
+  startBossFight(moduleSlug: string, options: { relaxed: boolean; boosters?: readonly StoreItemId[] }): BossRun | undefined;
   /** Answers a choice prompt by sign id (a camera match passes the asked sign). Throws NOT_A_CHOICE on a spelling prompt. */
   answerBoss(choiceId: string): BossRun;
   /** Spells the next letter (a tile or the camera): a wrong letter is a miss; the finished word is a hit. Throws NOT_A_SPELL_WORD elsewhere. */
