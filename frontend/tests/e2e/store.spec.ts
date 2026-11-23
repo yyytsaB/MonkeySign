@@ -34,6 +34,7 @@ test.describe('Sari-Sari Store', () => {
     await expect(page.getByText('Barya: 20', { exact: true })).toBeVisible();
     await expect(page.getByRole('listitem').filter({ hasText: 'Pandesal' })).toContainText('You have 1');
     await expect(button(page, 'Buy 3-in-1 Kape for 40 Barya')).toBeDisabled(); // not enough left
+    await expect(page.getByText('Barya: 20', { exact: true })).toBeFocused(); // focus is never lost to the page
     await page.keyboard.press('Escape');
     await expect(button(page, 'Open Sari-Sari Store')).toBeFocused();
     await page.reload();

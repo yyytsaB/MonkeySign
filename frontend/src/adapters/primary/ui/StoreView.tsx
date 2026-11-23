@@ -12,6 +12,7 @@ const SHELF_OPENS = { 1: 'Opens when you clear 1 module', 2: 'Opens when you cle
 /** The Sari-Sari Store: Barya (play coins) buy single-use helpers; shelves open as modules are cleared. */
 export default function StoreView({ store, onBack }: StoreViewProps) {
   const heading = useRef<HTMLHeadingElement>(null);
+  const balance = useRef<HTMLParagraphElement>(null);
   const [state, setState] = useState<StoreState>(() => store.getStore());
   const [line, setLine] = useState('');
   useEffect(() => heading.current?.focus(), []);
@@ -20,6 +21,9 @@ export default function StoreView({ store, onBack }: StoreViewProps) {
     const next = store.buy(id);
     setState(next);
     setLine(`Bought ${name}. Barya left: ${next.barya}`);
+    // The pressed button may now be disabled (not enough Barya left): keep focus on the page, on the balance.
+    const still = next.items.find((i) => i.id === id);
+    if (!still?.open || !still.affordable) balance.current?.focus();
   };
 
   return (
@@ -30,7 +34,9 @@ export default function StoreView({ store, onBack }: StoreViewProps) {
       <button type="button" onClick={onBack}>
         Back to home
       </button>
-      <p>Barya: {state.barya}</p>
+      <p ref={balance} tabIndex={-1}>
+        Barya: {state.barya}
+      </p>
       <p>
         Barya are play coins you earn by learning; there is no real money here. Every item is used up once. Modules
         cleared: {state.modulesCleared} of {state.moduleCount}.

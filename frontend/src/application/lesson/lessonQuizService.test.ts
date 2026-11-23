@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import catalogJson from '../../content/fsl.json';
 import type { ProgressRecorderPort } from '../../ports/outbound/progressRecorderPort';
 import { createCatalogService } from '../catalog/catalogService';
+import { createSessionProgress } from '../progress/progressService';
 import { createLessonQuizService } from './lessonQuizService';
 
 // SYNTHETIC_TEST_ONLY: a 7-sign module (lessons of 4 and 3) and a 3-sign module (one lesson).
@@ -38,15 +39,12 @@ const letter = (l: string) => ({
 const letters = { slug: 'letters', titleFilipino: 'Titik', titleEnglish: 'Letters', notes: [], signs: ['a', 'b', 'c', 'd'].map(letter) };
 // SYNTHETIC_TEST_ONLY: a bonus round for the letters module (no scenarios unless a test adds them).
 const BONUS = { situations: [], spellWords: [{ moduleSlug: 'letters', draft: true, words: ['BAD', 'CAB'] }] };
-const lessons = (random: () => number = () => 0.5, content: unknown = BONUS, progress?: ProgressRecorderPort) =>
-  createLessonQuizService(
-    createCatalogService({
-      readRawCatalog: () => ({ schemaVersion: 1, modules: [module('phrases', 7), module('greetings', 3), letters] }),
-    }),
-    random,
-    { readRawLessonContent: () => content },
-    progress,
-  );
+const lessons = (random: () => number = () => 0.5, content: unknown = BONUS, progress?: ProgressRecorderPort) => {
+  const catalog = createCatalogService({
+    readRawCatalog: () => ({ schemaVersion: 1, modules: [module('phrases', 7), module('greetings', 3), letters] }),
+  });
+  return createLessonQuizService(catalog, random, { readRawLessonContent: () => content }, progress ?? createSessionProgress(catalog));
+};
 /** A recorder that starts from the given completed lessons and logs every report. */
 const spyRecorder = (done: Record<string, number[]> = {}) => {
   const log: string[] = [];

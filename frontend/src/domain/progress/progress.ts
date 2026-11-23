@@ -109,6 +109,24 @@ export function recordActivity(state: ProgressState, _kind: ActivityKind, today:
   return addBarya(kept, NEW_DAY_BARYA, today);
 }
 
+/**
+ * Settles days already missed before the store changes the passes: passes owned now cover them (the streak then
+ * continues from yesterday); otherwise the streak is lost, so passes bought afterwards cannot rescue it.
+ */
+export function settleStreak(state: ProgressState, today: LocalDate): ProgressState {
+  const { last, current, best } = state.streak;
+  if (last === null || daysBetween(last, today) <= 1) return state;
+  const missed = daysBetween(last, today) - 1;
+  if (current > 0 && missed <= state.items.BROWNOUT_PASS) {
+    return {
+      ...state,
+      streak: { current, best, last: addDays(today, -1) },
+      items: { ...state.items, BROWNOUT_PASS: state.items.BROWNOUT_PASS - missed },
+    };
+  }
+  return { ...state, streak: { current: 0, best, last: null } };
+}
+
 /** A scored answer about a sign: right +1, wrong −1; a self-check counts as practice up to mastery 2. */
 export function recordSignAttempt(
   state: ProgressState,

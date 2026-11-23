@@ -17,7 +17,6 @@ import type { CatalogQueryPort } from '../../ports/inbound/catalogQueryPort';
 import type { LessonQuizPort, LessonRun, QuizRun } from '../../ports/inbound/lessonQuizPort';
 import type { LessonContentRepositoryPort } from '../../ports/outbound/lessonContentRepositoryPort';
 import type { ProgressRecorderPort } from '../../ports/outbound/progressRecorderPort';
-import { createSessionProgress } from '../progress/progressService';
 
 interface ActiveLesson {
   moduleSlug: string;
@@ -58,13 +57,13 @@ const NOT_SPELLED_YET: NonNullable<LessonRun['spell']> = { spelledCount: 0, mist
 /**
  * `random` (0 <= r < 1) orders each lesson's exercises and options; the composition root passes Math.random.
  * `content` supplies the draft scenarios and bonus spelling words (validated on first use).
- * `progress` holds completed lessons (saved on this device in the app; session-only by default).
+ * `progress` holds completed lessons and takes every scored answer (saved on this device in the app).
  */
 export function createLessonQuizService(
   catalog: CatalogQueryPort,
   random: () => number,
   content: LessonContentRepositoryPort,
-  progress: ProgressRecorderPort = createSessionProgress(catalog),
+  progress: ProgressRecorderPort,
 ): LessonQuizPort {
   let active: ActiveLesson | null = null;
   let quiz: ActiveQuiz | null = null;

@@ -6,7 +6,6 @@ import type { CatalogQueryPort } from '../../ports/inbound/catalogQueryPort';
 import type { SpeedrunPort, SpeedrunRun } from '../../ports/inbound/speedrunPort';
 import type { LessonContentRepositoryPort } from '../../ports/outbound/lessonContentRepositoryPort';
 import type { ProgressRecorderPort } from '../../ports/outbound/progressRecorderPort';
-import { createSessionProgress } from '../progress/progressService';
 
 const RELAXED_FACTOR = 2;
 const DURATION_MS = 60_000;
@@ -33,7 +32,7 @@ export function createSpeedrunService(
   random: () => number,
   content: LessonContentRepositoryPort,
   now: () => number,
-  progress: ProgressRecorderPort = createSessionProgress(catalog),
+  progress: ProgressRecorderPort,
 ): SpeedrunPort {
   let active: ActiveRun | null = null;
   const letters = () => catalog.loadFslCatalog().modules.flatMap((m) => m.signs).filter((s) => s.category === 'ALPHABET');

@@ -9,7 +9,6 @@ import type { CatalogQueryPort } from '../../ports/inbound/catalogQueryPort';
 import type { LessonQuizPort } from '../../ports/inbound/lessonQuizPort';
 import type { LessonContentRepositoryPort } from '../../ports/outbound/lessonContentRepositoryPort';
 import type { ProgressRecorderPort } from '../../ports/outbound/progressRecorderPort';
-import { createSessionProgress } from '../progress/progressService';
 
 const PROMPT_MS = 10_000;
 /** Holding a sign for the camera takes longer than picking a card (user decision, Nov 23, 2026). */
@@ -50,7 +49,7 @@ export function createBossFightService(
   random: () => number,
   content: LessonContentRepositoryPort,
   now: () => number,
-  progress: ProgressRecorderPort = createSessionProgress(catalog),
+  progress: ProgressRecorderPort,
 ): BossFightPort {
   let active: ActiveFight | null = null;
   const everySign = () => catalog.loadFslCatalog().modules.flatMap((m) => m.signs);

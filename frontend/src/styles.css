@@ -207,7 +207,6 @@ h3 {
   min-width: 0;
   padding: 16px;
   border: 1px solid currentColor;
-  border-radius: 8px;
 }
 
 .dashboard {
@@ -257,7 +256,6 @@ main .card-grid > .card {
   margin: 0;
   padding: 12px;
   border: 1px solid currentColor;
-  border-radius: 8px;
 }
 
 .card h3,
@@ -280,7 +278,6 @@ main .card-grid > .card {
   margin: 0;
   padding: 12px;
   border: 1px solid currentColor;
-  border-radius: 8px;
 }
 
 /* A tile's action goes on its own line under its numbers. */
@@ -336,7 +333,6 @@ main .lesson-path li {
   margin: 0 0 8px;
   padding: 8px 12px;
   border: 1px solid currentColor;
-  border-radius: 8px;
 }
 
 .sign-grid {
@@ -348,5 +344,4 @@ main .lesson-path li {
 
 .sign-grid article {
   margin: 0;
-  border-radius: 8px;
 }

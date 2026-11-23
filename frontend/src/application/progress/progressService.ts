@@ -6,6 +6,7 @@ import {
   recordModuleCleared,
   recordSignAttempt,
   recordSpeedrun,
+  settleStreak,
   type LocalDate,
   type ProgressState,
 } from '../../domain/progress/progress';
@@ -87,7 +88,7 @@ export function createProgressService(catalog: CatalogQueryPort, storage: Progre
       return true;
     },
     buy(id) {
-      change(buyItem(state, id, store().shelvesOpen));
+      change(buyItem(settleStreak(state, today()), id, store().shelvesOpen));
       return store();
     },
     clearProgress() {

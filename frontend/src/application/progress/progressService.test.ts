@@ -121,4 +121,30 @@ describe('ProgressService', () => {
     expect(() => progress.buy('PAMATO')).toThrow('SHELF_LOCKED');
     expect(() => progress.buy('KAPE')).toThrow('NOT_ENOUGH_BARYA');
   });
+
+  it('settles a broken streak before a purchase: Brownout Passes bought after the missed days do not rescue it', () => {
+    const { progress } = setup({ ...emptyProgress(), barya: 100, cleared: ['alphabet-a-m'], streak: { current: 6, best: 6, last: '2026-11-20' } });
+    expect(progress.getSummary().streak).toBe(0); // away 3 days, no passes
+    progress.buy('BROWNOUT_PASS');
+    progress.buy('BROWNOUT_PASS');
+    expect(progress.getSummary()).toMatchObject({ streak: 0, bestStreak: 6, brownoutPasses: 2 });
+    progress.activityDone('REVIEW');
+    expect(progress.state().streak).toEqual({ current: 1, best: 6, last: '2026-11-23' });
+    expect(progress.state().items.BROWNOUT_PASS).toBe(2); // kept for a later missed day
+  });
+
+  it('uses passes owned before a purchase for the days already missed', () => {
+    const { progress } = setup({
+      ...emptyProgress(),
+      barya: 100,
+      cleared: ['alphabet-a-m'],
+      streak: { current: 6, best: 6, last: '2026-11-21' },
+      items: { ...emptyProgress().items, BROWNOUT_PASS: 1 },
+    });
+    progress.buy('BROWNOUT_PASS'); // the owned pass covers 22 Nov first; the new one is kept
+    expect(progress.state().items.BROWNOUT_PASS).toBe(1);
+    progress.activityDone('REVIEW');
+    expect(progress.state().streak).toMatchObject({ current: 7, last: '2026-11-23' });
+  });
 });
+
