@@ -110,6 +110,7 @@ describe('parseProgress', () => {
     speedrunBest: { timed: 14, relaxed: 20 },
     barya: 35,
     items: { BROWNOUT_PASS: 1, KAPE: 0, PANDESAL: 2, PAMATO: 0 },
+    daily: { day: '2026-11-22', barya: 12, reviewed: true },
   };
 
   it('round-trips a valid record', () => {
@@ -134,6 +135,7 @@ describe('parseProgress', () => {
       ...emptyProgress(),
       barya: valid.barya,
       items: valid.items,
+      daily: valid.daily,
       lessons: { 'alphabet-a-m': [1] },
       cleared: ['alphabet-a-m'],
       streak: { current: 0, best: 5, last: null },

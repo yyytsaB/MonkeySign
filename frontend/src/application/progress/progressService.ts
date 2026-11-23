@@ -10,7 +10,7 @@ import {
   type ProgressState,
 } from '../../domain/progress/progress';
 import { getDailyReviewQueue, getProgressSummary } from '../../domain/progress/review';
-import { BARYA, buyItem, earnBarya, shelvesOpen, speedrunBarya, STORE_ITEMS, useItem } from '../../domain/progress/store';
+import { BARYA, buyItem, earnBarya, recordReviewReward, shelvesOpen, speedrunBarya, STORE_ITEMS, useItem } from '../../domain/progress/store';
 import type { CatalogQueryPort } from '../../ports/inbound/catalogQueryPort';
 import type { ProgressPort } from '../../ports/inbound/progressPort';
 import type { StorePort, StoreState } from '../../ports/inbound/storePort';
@@ -54,20 +54,26 @@ export function createProgressService(catalog: CatalogQueryPort, storage: Progre
     completedLessons: (slug) => state.lessons[slug] ?? [],
     isModuleCleared: (slug) => state.cleared.includes(slug),
     lessonDone(slug, lessonNumber) {
-      change(earnBarya(recordActivity(recordLessonDone(state, slug, lessonNumber), 'LESSON', today()), BARYA.LESSON));
+      const replay = state.lessons[slug]?.includes(lessonNumber) ?? false;
+      const day = today();
+      change(earnBarya(recordActivity(recordLessonDone(state, slug, lessonNumber), 'LESSON', day), replay ? BARYA.LESSON_REPLAY : BARYA.LESSON, day));
     },
     moduleCleared(slug) {
-      change(earnBarya(recordModuleCleared(state, slug), BARYA.BOSS_WIN));
+      const again = state.cleared.includes(slug);
+      change(earnBarya(recordModuleCleared(state, slug), again ? BARYA.BOSS_REWIN : BARYA.BOSS_WIN, today()));
     },
     activityDone(kind, rightAnswers = 0) {
-      const earned = kind === 'QUIZ' ? rightAnswers * BARYA.QUIZ_RIGHT_ANSWER : kind === 'REVIEW' ? BARYA.REVIEW : 0;
-      change(earnBarya(recordActivity(state, kind, today()), earned));
+      const day = today();
+      const done = recordActivity(state, kind, day);
+      if (kind === 'REVIEW') change(recordReviewReward(done, day));
+      else change(earnBarya(done, kind === 'QUIZ' ? rightAnswers * BARYA.QUIZ_RIGHT_ANSWER : 0, day));
     },
     signAnswered(signId, evidence, correct) {
       change(recordSignAttempt(state, { signId, evidence, correct }, today()));
     },
     speedrunFinished(letters, relaxed) {
-      change(earnBarya(recordActivity(recordSpeedrun(state, letters, relaxed), 'SPEEDRUN', today()), speedrunBarya(letters, relaxed)));
+      const day = today();
+      change(earnBarya(recordActivity(recordSpeedrun(state, letters, relaxed), 'SPEEDRUN', day), speedrunBarya(letters, relaxed), day));
     },
     getSummary: () => getProgressSummary(state, signIds(), today()),
     reviewQueue: () => getDailyReviewQueue(state, signIds(), today()),

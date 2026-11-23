@@ -34,7 +34,8 @@ test('after lessons, a quiz, both games and a review, the record holds only allo
   await answer(page, true);
 
   const saved = await record(page);
-  expect(Object.keys(saved).sort()).toEqual(['barya', 'cleared', 'items', 'lessons', 'signs', 'speedrunBest', 'streak', 'v']);
+  expect(Object.keys(saved).sort()).toEqual(['barya', 'cleared', 'daily', 'items', 'lessons', 'signs', 'speedrunBest', 'streak', 'v']);
+  expect(saved.daily).toEqual({ day: '2026-11-23', barya: expect.any(Number), reviewed: false }); // the review was not finished
   expect(saved.barya).toEqual(expect.any(Number));
   expect(Object.keys(saved.items as object).sort()).toEqual(['BROWNOUT_PASS', 'KAPE', 'PAMATO', 'PANDESAL']);
   expect(saved.v).toBe(1);

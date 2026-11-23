@@ -11,6 +11,8 @@ export type StoreItemId = 'BROWNOUT_PASS' | 'KAPE' | 'PANDESAL' | 'PAMATO';
 export const STORE_ITEM_IDS: readonly StoreItemId[] = ['BROWNOUT_PASS', 'KAPE', 'PANDESAL', 'PAMATO'];
 /** Barya for the first finished activity of a new streak day. */
 export const NEW_DAY_BARYA = 5;
+/** At most this many Barya are earned per local day, from every source (user, Nov 23: earning was too easy). */
+export const DAILY_BARYA_CAP = 50;
 
 export type ActivityKind = 'LESSON' | 'QUIZ' | 'REVIEW' | 'SPEEDRUN' | 'BOSS_FIGHT';
 export type Evidence = 'CAMERA' | 'CARD' | 'SELF_CHECK';
@@ -35,6 +37,8 @@ export interface ProgressState {
   barya: number;
   /** Owned single-use items. */
   items: Record<StoreItemId, number>;
+  /** Barya earned on `day` (for the daily cap) and whether that day's Daily Review was already paid. */
+  daily: { day: LocalDate | null; barya: number; reviewed: boolean };
 }
 
 /** Days until the next review, by mastery level 0–5. */
@@ -56,7 +60,20 @@ export const emptyProgress = (): ProgressState => ({
   speedrunBest: { timed: 0, relaxed: 0 },
   barya: 0,
   items: { BROWNOUT_PASS: 0, KAPE: 0, PANDESAL: 0, PAMATO: 0 },
+  daily: { day: null, barya: 0, reviewed: false },
 });
+
+/** Today's earning record (a new day starts from 0). */
+export const dailyOf = (state: ProgressState, today: LocalDate): ProgressState['daily'] =>
+  state.daily.day === today ? state.daily : { day: today, barya: 0, reviewed: false };
+
+/** Adds Barya up to what is left of today's cap; whole, positive amounts only. */
+export function addBarya(state: ProgressState, amount: number, today: LocalDate): ProgressState {
+  const daily = dailyOf(state, today);
+  const granted = Number.isInteger(amount) ? Math.min(amount, DAILY_BARYA_CAP - daily.barya) : 0;
+  if (granted <= 0) return state;
+  return { ...state, barya: state.barya + granted, daily: { ...daily, barya: daily.barya + granted } };
+}
 
 const DAY_MS = 86_400_000;
 const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -84,12 +101,12 @@ export function recordActivity(state: ProgressState, _kind: ActivityKind, today:
   const missed = gap - 1;
   const covered = missed > 0 && missed <= state.items.BROWNOUT_PASS;
   const next = gap === 1 || covered ? current + 1 : 1;
-  return {
+  const kept: ProgressState = {
     ...state,
     streak: { current: next, best: Math.max(best, next), last: today },
-    barya: state.barya + NEW_DAY_BARYA,
     items: covered ? { ...state.items, BROWNOUT_PASS: state.items.BROWNOUT_PASS - missed } : state.items,
   };
+  return addBarya(kept, NEW_DAY_BARYA, today);
 }
 
 /** A scored answer about a sign: right +1, wrong −1; a self-check counts as practice up to mastery 2. */
@@ -158,5 +175,9 @@ export function parseProgress(raw: unknown): ProgressState {
   out.barya = isCount(raw.barya) ? raw.barya : 0;
   const items = isObject(raw.items) ? raw.items : {};
   for (const id of STORE_ITEM_IDS) out.items[id] = isCount(items[id]) ? items[id] : 0;
+  const daily = isObject(raw.daily) ? raw.daily : {};
+  if (isLocalDate(daily.day) && isCount(daily.barya)) {
+    out.daily = { day: daily.day, barya: Math.min(daily.barya, DAILY_BARYA_CAP), reviewed: daily.reviewed === true };
+  }
   return out;
 }

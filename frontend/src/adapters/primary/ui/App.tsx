@@ -10,6 +10,7 @@ import type { DailyReviewPort } from '../../../ports/inbound/dailyReviewPort';
 import type { StorePort } from '../../../ports/inbound/storePort';
 import type { QuizSource } from './QuizView';
 import type { ProgressSummary } from '../../../domain/progress/review';
+import { DAILY_BARYA_CAP } from '../../../domain/progress/store';
 import type { MascotTone } from '../../../domain/lesson/mascotLines';
 import type { Theme, ThemeStoragePort } from '../../../ports/outbound/themeStoragePort';
 import type { ToneStoragePort } from '../../../ports/outbound/toneStoragePort';
@@ -444,7 +445,7 @@ function ProgressSummaryView({ summary, saved, awayLine, reviewAvailable, onStar
         Signs mastered: {summary.mastered} of {summary.total} · Due for review today: {summary.due}
       </p>
       <p>
-        Barya: {summary.barya} (play coins, no real money){summary.brownoutPasses > 0 ? ` · Brownout Passes: ${summary.brownoutPasses}` : ''}{' '}
+        Barya: {summary.barya} (play coins, no real money){summary.brownoutPasses > 0 ? ` · Brownout Passes: ${summary.brownoutPasses}` : ''} · Earned today: {summary.baryaToday} of {DAILY_BARYA_CAP}{' '}
         <button type="button" ref={storeButtonRef} onClick={onOpenStore}>
           Open Sari-Sari Store
         </button>

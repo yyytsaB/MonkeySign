@@ -81,12 +81,27 @@ describe('ProgressService', () => {
     progress.activityDone('REVIEW');
     progress.speedrunFinished(9, true);
     progress.speedrunFinished(3, false);
-    progress.moduleCleared('alphabet-a-m');
-    progress.activityDone('BOSS_FIGHT');
-    expect(progress.getSummary().barya).toBe(15 + 6 + 5 + 4 + 3 + 30);
+    expect(progress.getSummary()).toMatchObject({ barya: 33, baryaToday: 33 });
+    progress.moduleCleared('alphabet-a-m'); // 30, but only 17 left under today's cap of 50
+    expect(progress.getSummary()).toMatchObject({ barya: 50, baryaToday: 50 });
     clock.today = '2026-11-24';
     progress.activityDone('BOSS_FIGHT'); // a lost fight: only the new-day bonus
-    expect(progress.getSummary().barya).toBe(63 + 5);
+    expect(progress.getSummary()).toMatchObject({ barya: 55, baryaToday: 5 });
+  });
+
+  it('pays less for replays and repeated reviews: a lesson again 2, a cleared boss again 10, a second review 0', () => {
+    const { progress } = setup();
+    progress.lessonDone('alphabet-a-m', 1); // 10 + 5 new day
+    progress.lessonDone('alphabet-a-m', 1); // replay: 2
+    progress.moduleCleared('alphabet-a-m'); // 30
+    progress.moduleCleared('alphabet-a-m'); // again: 10 (cap: only 3 left)
+    expect(progress.getSummary().barya).toBe(50);
+    const { progress: other } = setup();
+    other.activityDone('REVIEW'); // 5 + 5 new day
+    other.activityDone('REVIEW'); // nothing
+    other.lessonDone('alphabet-a-m', 1);
+    other.lessonDone('alphabet-a-m', 1);
+    expect(other.getSummary().barya).toBe(10 + 10 + 2);
   });
 
   it('lists the store by shelf, opening shelves as modules are cleared, and buys with Barya', () => {

@@ -1,8 +1,21 @@
-import type { ProgressState, StoreItemId } from './progress';
-import { NEW_DAY_BARYA } from './progress';
+import type { LocalDate, ProgressState, StoreItemId } from './progress';
+import { addBarya, dailyOf, NEW_DAY_BARYA } from './progress';
 
-/** Barya earned (spec Section 2, decision 7: tune after play-testing). Play coins only, never real money. */
-export const BARYA = { LESSON: 10, QUIZ_RIGHT_ANSWER: 1, REVIEW: 5, BOSS_WIN: 30, NEW_DAY: NEW_DAY_BARYA } as const;
+export { DAILY_BARYA_CAP } from './progress';
+
+/**
+ * Barya earned (spec Section 2; tuned Nov 23 by the user's play-test: replays pay less, one paid review a day,
+ * and at most DAILY_BARYA_CAP a day). Play coins only, never real money.
+ */
+export const BARYA = {
+  LESSON: 10,
+  LESSON_REPLAY: 2,
+  QUIZ_RIGHT_ANSWER: 1,
+  REVIEW: 5,
+  BOSS_WIN: 30,
+  BOSS_REWIN: 10,
+  NEW_DAY: NEW_DAY_BARYA,
+} as const;
 
 /** 1 Barya per letter; Relaxed timing (twice the time) earns half, rounded down (decision 8). */
 export const speedrunBarya = (letters: number, relaxed: boolean): number => (relaxed ? Math.floor(letters / 2) : letters);
@@ -30,8 +43,14 @@ export function shelvesOpen(modulesCleared: number, moduleCount: number): number
   return Math.min(2, Math.max(0, modulesCleared));
 }
 
-export function earnBarya(state: ProgressState, amount: number): ProgressState {
-  return Number.isInteger(amount) && amount > 0 ? { ...state, barya: state.barya + amount } : state;
+/** Adds Barya, within today's cap. */
+export const earnBarya = (state: ProgressState, amount: number, today: LocalDate): ProgressState => addBarya(state, amount, today);
+
+/** The Daily Review pays once a day (repeating it the same day earns nothing). */
+export function recordReviewReward(state: ProgressState, today: LocalDate): ProgressState {
+  const daily = dailyOf(state, today);
+  if (daily.reviewed) return state;
+  return addBarya({ ...state, daily: { ...daily, reviewed: true } }, BARYA.REVIEW, today);
 }
 
 /** Throws SHELF_LOCKED or NOT_ENOUGH_BARYA. */

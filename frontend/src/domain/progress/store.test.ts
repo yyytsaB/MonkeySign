@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { emptyProgress, parseProgress, recordActivity, type ProgressState } from './progress';
 import { getProgressSummary } from './review';
-import { BARYA, buyItem, earnBarya, shelvesOpen, speedrunBarya, STORE_ITEMS, useItem } from './store';
+import { BARYA, buyItem, DAILY_BARYA_CAP, earnBarya, recordReviewReward, shelvesOpen, speedrunBarya, STORE_ITEMS, useItem } from './store';
 
 const withBarya = (barya: number, items: Partial<ProgressState['items']> = {}): ProgressState => ({
   ...emptyProgress(),
@@ -11,16 +11,34 @@ const withBarya = (barya: number, items: Partial<ProgressState['items']> = {}): 
 
 describe('Barya', () => {
   it('uses the spec amounts, and half for a relaxed Speedrun', () => {
-    expect(BARYA).toEqual({ LESSON: 10, QUIZ_RIGHT_ANSWER: 1, REVIEW: 5, BOSS_WIN: 30, NEW_DAY: 5 });
+    expect(BARYA).toEqual({ LESSON: 10, LESSON_REPLAY: 2, QUIZ_RIGHT_ANSWER: 1, REVIEW: 5, BOSS_WIN: 30, BOSS_REWIN: 10, NEW_DAY: 5 });
+    expect(DAILY_BARYA_CAP).toBe(50);
     expect(speedrunBarya(13, false)).toBe(13);
     expect(speedrunBarya(13, true)).toBe(6);
   });
 
   it('adds whole, non-negative amounts only', () => {
-    expect(earnBarya(withBarya(5), 10).barya).toBe(15);
+    expect(earnBarya(withBarya(5), 10, '2026-11-23').barya).toBe(15);
     const s = withBarya(5);
-    expect(earnBarya(s, 0)).toBe(s);
-    expect(earnBarya(s, -3)).toBe(s);
+    expect(earnBarya(s, 0, '2026-11-23')).toBe(s);
+    expect(earnBarya(s, -3, '2026-11-23')).toBe(s);
+  });
+
+  it('earns at most 50 a day, counted again from 0 the next day', () => {
+    let s = earnBarya(withBarya(0), 45, '2026-11-23');
+    s = earnBarya(s, 20, '2026-11-23');
+    expect(s).toMatchObject({ barya: 50, daily: { day: '2026-11-23', barya: 50 } });
+    expect(earnBarya(s, 10, '2026-11-23')).toBe(s);
+    s = earnBarya(s, 10, '2026-11-24');
+    expect(s).toMatchObject({ barya: 60, daily: { day: '2026-11-24', barya: 10, reviewed: false } });
+  });
+
+  it('pays for the first finished Daily Review of a day only', () => {
+    let s = recordReviewReward(withBarya(0), '2026-11-23');
+    expect(s).toMatchObject({ barya: 5, daily: { reviewed: true } });
+    expect(recordReviewReward(s, '2026-11-23')).toBe(s);
+    s = recordReviewReward(s, '2026-11-24');
+    expect(s.barya).toBe(10);
   });
 
   it('gives the new-day bonus once per day', () => {

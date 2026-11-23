@@ -1,4 +1,4 @@
-import { daysBetween, MAX_MASTERY, type LocalDate, type ProgressState } from './progress';
+import { dailyOf, daysBetween, MAX_MASTERY, type LocalDate, type ProgressState } from './progress';
 
 export const DAILY_REVIEW_SIZE = 10;
 /** After this many days without an activity the mascot line turns bored. */
@@ -19,6 +19,8 @@ export interface ProgressSummary {
   /** Signs answered at least once. */
   seen: number;
   barya: number;
+  /** Barya earned today (towards the daily cap). */
+  baryaToday: number;
   brownoutPasses: number;
 }
 
@@ -52,6 +54,7 @@ export function getProgressSummary(state: ProgressState, signIds: readonly strin
     due: signs.filter((s) => daysBetween(s.due, today) >= 0).length,
     seen: signs.length,
     barya: state.barya,
+    baryaToday: dailyOf(state, today).barya,
     brownoutPasses: state.items.BROWNOUT_PASS,
   };
 }
