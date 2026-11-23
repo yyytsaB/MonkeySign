@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { prepare, SCREENS, widestOverflow } from './support/screens';
 
 /** Every visible button is a comfortable target (at least 44 px tall). */
 async function expectTallButtons(page: Page) {
@@ -10,13 +11,6 @@ async function expectTallButtons(page: Page) {
 /** No sideways scrolling: the page fits the window width. */
 const expectNoHorizontalScroll = async (page: Page) =>
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
-
-const SCREENS = [
-  ['dashboard', '/'],
-  ['module page', '/?module=alphabet-a-m'],
-  ['practice page', '/?module=alphabet-a-m&practice=alphabet-a'],
-  ['self-check video page', '/?module=everyday-greetings&practice=good-morning'],
-] as const;
 
 test.describe('low-fidelity layout', () => {
   test('a header holds the title and High contrast; content sits in a centred column', async ({ page }) => {
@@ -32,12 +26,15 @@ test.describe('low-fidelity layout', () => {
     expect(Math.abs(main!.x - (1280 - main!.x - main!.width))).toBeLessThanOrEqual(2); // centred
   });
 
-  for (const [name, url] of SCREENS) {
-    test(`${name}: buttons are at least 44 px tall and nothing scrolls sideways at 360 px`, async ({ page }) => {
-      await page.setViewportSize({ width: 360, height: 740 });
-      await page.goto(url);
-      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  // R4: 320 px wide (the smallest phone width), every screen: no sideways scroll, buttons at least 44 px tall.
+  for (const screen of SCREENS) {
+    test(`${screen.name}: buttons are at least 44 px tall and nothing scrolls sideways at 320 px`, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 640 });
+      await prepare(page);
+      await screen.open(page);
       await expectTallButtons(page);
+      const overflow = await widestOverflow(page);
+      expect(overflow, overflow).toBe('');
       await expectNoHorizontalScroll(page);
     });
   }

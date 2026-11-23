@@ -1,0 +1,173 @@
+// Every screen of the app a learner can reach, with a way to open each one: shared by the layout, target-size,
+// contrast, zoom and focus checks (M5). A seeded record makes the Daily Review, the store and the Boss Fight reachable.
+import { expect, type Locator, type Page } from '@playwright/test';
+import { seedMathRandom } from './seededRandom';
+import { skipIntros, start } from './lessonSteps';
+
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+
+export interface Screen {
+  name: string;
+  open: (page: Page) => Promise<void>;
+  /** The control a keyboard user can reach on this screen to leave it (checked by the focus sweep). */
+  primary: (page: Page) => Locator;
+}
+
+/** Progress that opens everything: two modules cleared, five letters due for review, items owned. */
+export const SEED = {
+  v: 1,
+  lessons: { 'alphabet-a-m': [1, 2], 'everyday-greetings': [1] },
+  cleared: ['alphabet-a-m', 'everyday-greetings'],
+  signs: Object.fromEntries(
+    ['a', 'b', 'c', 'd', 'e'].map((l) => [`alphabet-${l}`, { m: 0, seen: '2026-11-22', due: '2026-11-23' }]),
+  ),
+  streak: { current: 1, best: 1, last: '2026-11-22' },
+  speedrunBest: { timed: 4, relaxed: 2 },
+  barya: 100,
+  items: { BROWNOUT_PASS: 1, KAPE: 1, PANDESAL: 1, PAMATO: 1 },
+};
+
+/** Fake clock, seeded record (once per tab session), seeded randomness: the same screens every run. */
+export async function prepare(page: Page, theme: 'standard' | 'high-contrast' = 'standard') {
+  await page.clock.install({ time: new Date('2026-11-23T09:00:00') });
+  await seedMathRandom(page, 1);
+  await page.addInitScript(
+    ([record, t]) => {
+      if (!sessionStorage.getItem('seeded')) {
+        sessionStorage.setItem('seeded', '1');
+        localStorage.setItem('handson.progress', JSON.stringify(record));
+        if (t === 'high-contrast') localStorage.setItem('handson.theme', 'high-contrast');
+      }
+    },
+    [SEED, theme] as const,
+  );
+}
+
+const goto = (url: string) => async (p: Page) => {
+  await p.goto(url);
+};
+
+export const SCREENS: Screen[] = [
+  { name: 'dashboard', open: goto('/'), primary: (p) => button(p, 'High contrast') },
+  { name: 'module page', open: goto('/?module=alphabet-a-m'), primary: (p) => button(p, 'Back to home') },
+  { name: 'practice page', open: goto('/?module=alphabet-a-m&practice=alphabet-a'), primary: (p) => button(p, 'Back to references') },
+  { name: 'self-check video page', open: goto('/?module=everyday-greetings&practice=good-morning'), primary: (p) => button(p, 'Back to references') },
+  {
+    name: 'lesson introduction',
+    open: async (p) => {
+      await p.goto('/?module=alphabet-a-m');
+      await start(p, 1).click();
+    },
+    primary: (p) => button(p, 'Continue'),
+  },
+  {
+    name: 'lesson exercise',
+    open: async (p) => {
+      await p.goto('/?module=alphabet-a-m');
+      await start(p, 1).click();
+      await skipIntros(p, 5);
+      await expect(p.locator('#exercise-prompt')).toBeVisible();
+    },
+    primary: (p) => button(p, 'Back'),
+  },
+  {
+    name: 'module quiz',
+    open: async (p) => {
+      await p.goto('/?module=everyday-greetings');
+      await button(p, 'Start Module quiz').click();
+      await expect(p.locator('#exercise-prompt')).toBeVisible();
+    },
+    primary: (p) => button(p, 'Back to lessons'),
+  },
+  {
+    name: 'Daily Review (camera choice)',
+    open: async (p) => {
+      await p.goto('/');
+      await button(p, 'Start Daily Review').click();
+      await expect(p.getByRole('region', { name: 'Camera for this review' })).toBeVisible();
+    },
+    primary: (p) => button(p, 'Back to home'),
+  },
+  {
+    name: 'Daily Review (question)',
+    open: async (p) => {
+      await p.goto('/');
+      await button(p, 'Start Daily Review').click();
+      await button(p, 'Continue without the camera').click();
+      await expect(p.locator('#exercise-prompt')).toBeVisible();
+    },
+    primary: (p) => button(p, 'Back to home'),
+  },
+  {
+    name: 'Boss Fight start (with boosters)',
+    open: async (p) => {
+      await p.goto('/?module=everyday-greetings');
+      await button(p, 'Start Boss Fight').click();
+      await expect(p.getByLabel('Relaxed timing (no timer)')).toBeVisible();
+    },
+    primary: (p) => button(p, 'Back to lessons'),
+  },
+  {
+    name: 'Boss Fight (a prompt)',
+    open: async (p) => {
+      await p.goto('/?module=everyday-greetings');
+      await button(p, 'Start Boss Fight').click();
+      await button(p, 'Start Boss Fight').click();
+      await expect(p.locator('#exercise-prompt')).toBeVisible();
+    },
+    primary: (p) => button(p, 'Back to lessons'),
+  },
+  {
+    name: 'Speedrun start',
+    open: async (p) => {
+      await p.goto('/');
+      await button(p, 'Open Fingerspell Speedrun').click();
+      await expect(p.getByLabel('Relaxed timing (2 minutes)')).toBeVisible();
+    },
+    primary: (p) => button(p, 'Back to home'),
+  },
+  {
+    name: 'Speedrun (running)',
+    open: async (p) => {
+      await p.goto('/');
+      await button(p, 'Open Fingerspell Speedrun').click();
+      await button(p, 'Start Speedrun').click();
+      await expect(p.locator('#speedrun-word')).toBeVisible();
+    },
+    primary: (p) => button(p, 'Back to home'),
+  },
+  {
+    name: 'Sari-Sari Store',
+    open: async (p) => {
+      await p.goto('/');
+      await button(p, 'Open Sari-Sari Store').click();
+      await expect(p.getByRole('heading', { level: 2, name: 'Sari-Sari Store' })).toBeVisible();
+    },
+    primary: (p) => button(p, 'Back to home'),
+  },
+  {
+    name: 'Clear Device Progress (confirm)',
+    open: async (p) => {
+      await p.goto('/');
+      await button(p, 'Clear Device Progress').click();
+      await expect(button(p, 'Yes, clear it')).toBeVisible();
+    },
+    primary: (p) => button(p, 'Cancel'),
+  },
+];
+
+/** The element reaching furthest right of the viewport, for a failure message ("" when nothing overflows). */
+export const widestOverflow = (page: Page) =>
+  page.evaluate(() => {
+    const w = document.documentElement.clientWidth;
+    let worst: { sel: string; right: number } | null = null;
+    for (const el of Array.from(document.body.querySelectorAll('*'))) {
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) continue;
+      if (r.right > w + 0.5 && (!worst || r.right > worst.right)) {
+        const cls = typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\s+/).join('.') : '';
+        worst = { sel: `${el.tagName.toLowerCase()}${el.id ? '#' + el.id : ''}${cls} "${(el.textContent ?? '').trim().slice(0, 30)}"`, right: Math.round(r.right) };
+      }
+    }
+    return worst ? `${worst.sel} reaches ${worst.right}px (viewport ${w}px)` : '';
+  });
