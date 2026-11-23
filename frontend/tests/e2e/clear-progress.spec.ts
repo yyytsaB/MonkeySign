@@ -39,4 +39,39 @@ test.describe('Clear Device Progress', () => {
     await expect(button(page, 'Classroom Mode')).toHaveAttribute('aria-pressed', 'true');
     await expect(button(page, 'High contrast')).toHaveAttribute('aria-pressed', 'true');
   });
+
+  test('the store is empty and closed afterwards: no Barya, no items, every shelf shut, no Brownout Pass on home', async ({ page }) => {
+    const record = {
+      v: 1,
+      lessons: {},
+      cleared: ['alphabet-a-m', 'everyday-greetings'],
+      signs: {},
+      streak: { current: 0, best: 0, last: null },
+      speedrunBest: { timed: 0, relaxed: 0 },
+      barya: 100,
+      items: { BROWNOUT_PASS: 1, KAPE: 1, PANDESAL: 1, PAMATO: 1 },
+    };
+    await page.addInitScript((r) => localStorage.setItem('handson.progress', JSON.stringify(r)), record);
+    await page.goto('/');
+    const home = page.getByRole('region', { name: 'Your progress' });
+    await expect(home).toContainText('Barya: 100 (play coins, no real money) · Brownout Passes: 1');
+    await button(page, 'Clear Device Progress').click();
+    await button(page, 'Yes, clear it').click();
+    await expect(page.getByRole('status').filter({ hasText: 'Progress cleared on this device' })).toBeVisible();
+    await expect(home).toContainText('Barya: 0 (play coins, no real money) · Earned today: 0 of 50');
+    await expect(home).not.toContainText('Brownout Passes');
+    await button(page, 'Open Sari-Sari Store').click();
+    await expect(page.getByText('Barya: 0', { exact: true })).toBeVisible();
+    await expect(page.getByText('Modules cleared: 0 of 4.')).toBeVisible();
+    await expect(page.getByText('Opens when you clear 1 module', { exact: true })).toBeVisible();
+    await expect(page.getByText('Opens when you clear 2 modules', { exact: true })).toBeVisible();
+    await expect(page.getByText('Opens when you clear every module', { exact: true })).toBeVisible();
+    const buys = page.getByRole('button', { name: /^Buy / });
+    await expect(buys).toHaveCount(4);
+    for (const buy of await buys.all()) await expect(buy).toBeDisabled();
+    for (const name of ['Brownout Pass', 'Kape', 'Pandesal', 'Pamato']) {
+      await expect(page.getByRole('listitem').filter({ hasText: name })).toContainText('You have 0.');
+    }
+    expect(await keys(page)).not.toContain('handson.progress');
+  });
 });
