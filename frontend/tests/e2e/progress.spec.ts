@@ -47,4 +47,30 @@ test.describe('Saved progress (this device only)', () => {
     await finishLesson(page, 1);
     expect(JSON.parse((await stored(page))!)).toMatchObject({ lessons: { 'alphabet-a-m': [1] } });
   });
+
+  test('a lost fight clears nothing and pays nothing: the module stays uncleared and Barya are unchanged', async ({ page }) => {
+    await page.goto('/?module=everyday-greetings');
+    await finishLesson(page, 1);
+    const before = JSON.parse((await stored(page))!);
+    await button(page, 'Start Boss Fight').click();
+    await page.getByLabel('Relaxed timing (no timer)').check();
+    await button(page, 'Start Boss Fight').click();
+    for (let life = 0; life < 3; life++) {
+      await expect(prompt(page)).toBeVisible();
+      if (/^Sign “/.test((await prompt(page).textContent()) ?? '')) await button(page, 'No camera? Pick instead').click();
+      await answer(page, false);
+    }
+    await expect(page.getByRole('heading', { level: 3, name: 'Out of lives' })).toBeFocused();
+    const after = JSON.parse((await stored(page))!);
+    expect(after.cleared).toEqual([]);
+    expect(after.barya).toBe(before.barya);
+    expect(after.daily).toEqual(before.daily);
+    expect(after.lessons).toEqual(before.lessons);
+    expect(after.streak).toEqual(before.streak);
+    await page.reload();
+    await expect(page.getByText('Cleared — boss defeated', { exact: true })).toHaveCount(0);
+    await page.goto('/');
+    await expect(page.getByRole('listitem').filter({ has: button(page, 'Open Everyday Greetings') })).not.toContainText('Cleared');
+    await expect(page.getByRole('region', { name: 'Your progress' })).toContainText(`Barya: ${before.barya} (play coins`);
+  });
 });

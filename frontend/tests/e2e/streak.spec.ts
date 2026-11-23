@@ -44,3 +44,25 @@ test('Barya are earned from a lesson and a quiz and shown on the home page', asy
   await page.goto('/');
   await expect(summary(page)).toContainText('Barya: 18 (play coins, no real money)'); // 10 lesson + 5 new day + 3 right answers
 });
+
+// After 3 days away the bored mascot shows and the streak reads 0; one finished activity restarts it at 1 and the line goes.
+const PINOY_AWAY = 'Huy, na-bore ako dito! Tara, review tayo ng signs mo.';
+const CLASSROOM_AWAY = 'Welcome back. A short review will help you remember your signs.';
+for (const [tone, line] of [['Pinoy', PINOY_AWAY], ['Classroom Mode', CLASSROOM_AWAY]] as const) {
+  test(`${tone}: after days away the bored line shows, and an activity restarts the streak at 1 and clears it`, async ({ page }) => {
+    await day(page, '2026-11-23');
+    await page.goto('/');
+    if (tone === 'Classroom Mode') await page.getByRole('button', { name: 'Classroom Mode', exact: true }).click();
+    await page.getByRole('button', { name: 'Open Everyday Greetings', exact: true }).click();
+    await finishLesson(page, 1);
+    await day(page, '2026-11-27'); // three days with nothing finished
+    await page.goto('/');
+    await expect(summary(page)).toContainText('Streak: 0 days · Best: 1');
+    await expect(summary(page)).toContainText(`Mascot: ${line}`);
+    await page.goto('/?module=everyday-greetings');
+    await finishQuiz(page);
+    await page.goto('/');
+    await expect(summary(page)).toContainText('Streak: 1 day · Best: 1');
+    await expect(summary(page)).not.toContainText('Mascot:');
+  });
+}
