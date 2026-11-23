@@ -25,6 +25,28 @@ test.describe('Clear Device Progress', () => {
     expect(await keys(page)).toContain('handson.progress');
   });
 
+  test('Escape cancels the question like Cancel: nothing is cleared and focus returns to Clear Device Progress', async ({ page }) => {
+    await withProgress(page);
+    const before = await page.evaluate(() => localStorage.getItem('handson.progress'));
+    await button(page, 'Clear Device Progress').click();
+    await expect(button(page, 'Cancel')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(page.getByText("This deletes this device's HandsOn progress. Theme and Classroom Mode stay.")).toHaveCount(0);
+    await expect(button(page, 'Clear Device Progress')).toBeFocused();
+    await expect(page.getByText('Progress cleared on this device')).toHaveCount(0);
+    expect(await page.evaluate(() => localStorage.getItem('handson.progress'))).toBe(before);
+  });
+
+  test('Escape on the home page with no question open does nothing', async ({ page }) => {
+    await withProgress(page);
+    const before = await page.evaluate(() => localStorage.getItem('handson.progress'));
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('heading', { level: 2, name: 'Your progress' })).toBeVisible();
+    await expect(page.getByText("This deletes this device's HandsOn progress.", { exact: false })).toHaveCount(0);
+    await expect(page.getByText('Progress cleared on this device')).toHaveCount(0);
+    expect(await page.evaluate(() => localStorage.getItem('handson.progress'))).toBe(before);
+  });
+
   test('confirming deletes the progress record only: lessons lock again, settings stay', async ({ page }) => {
     await withProgress(page);
     await button(page, 'Clear Device Progress').click();

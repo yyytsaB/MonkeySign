@@ -452,6 +452,13 @@ function ProgressSummaryView({ summary, saved, awayLine, reviewAvailable, onStar
     else if (wasConfirming.current) clearButton.current?.focus();
     wasConfirming.current = confirming;
   }, [confirming]);
+  // Escape answers the question like Cancel, and only while it is open.
+  useEffect(() => {
+    if (!confirming) return;
+    const onKey = (event: KeyboardEvent) => event.key === 'Escape' && setConfirming(false);
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [confirming]);
   const done = (didClear: boolean) => {
     if (didClear) onClear();
     setCleared(didClear);
