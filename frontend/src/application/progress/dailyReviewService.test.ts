@@ -66,4 +66,40 @@ describe('DailyReviewPort', () => {
     expect(run.cameraAnswer).toBe(run.question?.kind === 'SITUATION');
     expect(() => review.continueDailyReview()).toThrow('ANSWER_REQUIRED');
   });
+
+  it('asks about half of the camera-scorable signs to be signed from memory ("sign it"), never the scenarios', () => {
+    const { progress, review } = setup();
+    letters.slice(0, 10).forEach((s) => progress.signAnswered(s.id, 'CARD', false));
+    let run = review.startDailyReview()!;
+    const kinds: string[] = [];
+    for (; !run.finished; run = review.continueDailyReview()) {
+      kinds.push(run.question!.kind);
+      if (run.question!.kind === 'SIGN_IT') {
+        expect(run.options.map((o) => o.id)).toContain(run.sign!.id); // its no-camera card pick
+        expect(run.cameraAnswer).toBe(false);
+      }
+      review.answerDailyReview(run.sign!.id);
+    }
+    const signIts = kinds.filter((k) => k === 'SIGN_IT').length;
+    expect(signIts).toBeGreaterThanOrEqual(4);
+    expect(signIts).toBeLessThanOrEqual(6);
+  });
+
+  it('records a camera answer as camera evidence, a card pick as a card', () => {
+    const { progress, review } = setup();
+    const log: string[] = [];
+    const record = progress.signAnswered;
+    progress.signAnswered = (id, evidence, correct) => {
+      log.push(`${evidence} ${correct}`);
+      record(id, evidence, correct);
+    };
+    letters.slice(0, 2).forEach((s) => progress.signAnswered(s.id, 'CARD', false));
+    log.length = 0;
+    let run = review.startDailyReview()!;
+    review.answerDailyReview(run.sign!.id, true);
+    run = review.continueDailyReview();
+    review.answerDailyReview(run.sign!.id);
+    expect(log).toEqual(['CAMERA true', 'CARD true']);
+  });
 });
+

@@ -23,6 +23,8 @@ test.describe('Daily Review', () => {
     await tabTo(page, button(page, 'Start Daily Review'));
     await page.keyboard.press('Enter');
     await expect(page.getByRole('heading', { level: 2, name: 'Daily Review' })).toBeVisible();
+    await tabTo(page, button(page, 'Continue without the camera')); // asked before the first question
+    await page.keyboard.press('Enter');
     for (let n = 1; n <= 3; n++) {
       await expect(prompt(page)).toBeFocused();
       await expect(page.getByText(`Question ${n} of 3`, { exact: true })).toBeVisible();

@@ -2,13 +2,15 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import type { MascotTone } from '../../../domain/lesson/mascotLines';
 import type { ReviewRun } from '../../../ports/inbound/dailyReviewPort';
 import type { PracticeSessionPort } from '../../../ports/inbound/practiceSessionPort';
-import { ChoiceExercise } from './ChoiceExercise';
+import { CameraChoicePanel, useCameraChoice } from './CameraChoice';
+import { ChoiceExercise, pictureOf } from './ChoiceExercise';
 import { LessonCamera, type CameraTarget } from './LessonCamera';
 
 /** Where the questions come from: a module quiz or the Daily Review (memoized by the caller: a new one restarts). */
 export interface QuizSource {
   start(): ReviewRun | undefined;
-  answer(choiceId: string): ReviewRun;
+  /** `byCamera`: a camera match (saved as camera evidence). */
+  answer(choiceId: string, byCamera?: boolean): ReviewRun;
   next(): ReviewRun;
 }
 
@@ -29,14 +31,18 @@ export interface QuizViewProps {
   onBack: () => void;
   /** Leaves for this sign's card on the module page (module quiz only; elsewhere missed signs are listed). */
   onReview?: (signId: string) => void;
+  /** The Daily Review offers the camera once at the start ("without" is remembered for this visit). */
+  camera?: { off: boolean; onOffChange: (off: boolean) => void };
 }
+
+const noop = () => {};
 
 const feedback = ({ answer, sign }: ReviewRun) =>
   answer ? (answer.correct ? 'Correct' : `Incorrect — the answer is ${sign?.englishMeaning}`) : '';
 
 /** A quiz: one card-pick question per sign (or the camera, where it can score), then the score and signs to review. */
 export default function QuizView(props: QuizViewProps) {
-  const { source, title, unavailableText, backLabel, retryLabel, resultLabel, practice, cameraVideo, tone, onBack, onReview } = props;
+  const { source, title, unavailableText, backLabel, retryLabel, resultLabel, practice, cameraVideo, tone, onBack, onReview, camera } = props;
   const heading = useRef<HTMLHeadingElement>(null);
   const prompt = useRef<HTMLHeadingElement>(null);
   const continueButton = useRef<HTMLButtonElement>(null);
@@ -46,20 +52,34 @@ export default function QuizView(props: QuizViewProps) {
   useEffect(() => setRun(source.start()), [source]);
   // A scenario the learner chose to sign to the camera (by question index), instead of picking a card.
   const [signingIndex, setSigningIndex] = useState<number | null>(null);
+  // A "sign it" question the learner chose to answer by card pick instead (by question index).
+  const [cardPickAt, setCardPickAt] = useState<number | null>(null);
+  const cameraOff = camera?.off ?? false;
+  const choice = useCameraChoice(practice, run?.cameraSign ?? undefined, camera?.onOffChange ?? noop, () => heading.current?.focus());
+  // The review asks before its first question (which may already be "sign it"); "without" skips the question.
+  const choosing = Boolean(camera && run && !run.finished && run.cameraSign && !cameraOff && !choice.on);
+  const signItByCamera = run?.question?.kind === 'SIGN_IT' && !run.answer && cardPickAt !== run.index && !cameraOff;
   const cameraTarget: CameraTarget | null =
-    run?.cameraAnswer && run.sign && signingIndex === run.index ? { sign: run.sign, purpose: 'SIGN_IT' } : null;
+    run?.sign && (signItByCamera || (run.cameraAnswer && signingIndex === run.index)) ? { sign: run.sign, purpose: 'SIGN_IT' } : null;
   const askedId = run?.sign?.id;
-  // Signing the scenario's answer sign is the correct answer. Stable while the question lasts.
+  // Signing the asked sign (a scenario's answer, or "sign it") is the correct answer. Stable while the question lasts.
   const matched = useCallback(() => {
-    if (askedId) setRun(source.answer(askedId));
+    if (askedId) setRun(source.answer(askedId, true));
   }, [source, askedId]);
+  const showChoice = choosing || Boolean(camera && run && !run.finished && run.cameraSign && cameraOff);
+  const restart = () => {
+    setSigningIndex(null);
+    setCardPickAt(null);
+    setRun(source.start());
+  };
 
   // Focus: the question on each new one (Retry starts again at 0), Continue once answered, the result at the end.
   const questionKey = run?.question ? `${run.index}:${run.question.kind}:${'signId' in run.question ? run.question.signId : ''}` : null;
   useEffect(() => {
     if (questionKey) prompt.current?.focus();
     else if (run === undefined) heading.current?.focus();
-  }, [questionKey, run]);
+    // cardPickAt and choosing only re-trigger it: the card pick, or the end of the camera question, shows a new prompt.
+  }, [questionKey, run, cardPickAt, choosing]);
   useEffect(() => {
     if (run?.answer) continueButton.current?.focus();
   }, [run?.answer]);
@@ -76,14 +96,36 @@ export default function QuizView(props: QuizViewProps) {
         {backLabel}
       </button>
       {run === undefined && <p>{unavailableText}</p>}
-      {run?.question && run.sign && (
+      {showChoice && (
+        <CameraChoicePanel
+          activity="review"
+          off={cameraOff}
+          starting={choice.starting}
+          note={choice.note}
+          onStart={choice.start}
+          onContinueWithout={choice.continueWithout}
+        />
+      )}
+      {!choosing && run?.question && run.sign && (
         <>
           <progress aria-label="Quiz progress" value={run.index + 1} max={run.count} />
           <p>
             Question {run.index + 1} of {run.count}
           </p>
+          {signItByCamera ? (
+            <div role="group" aria-labelledby="exercise-prompt">
+              <h3 id="exercise-prompt" ref={prompt} tabIndex={-1}>
+                Sign “{run.sign.englishMeaning}”
+              </h3>
+              <p>Sign it to the camera from memory.</p>
+              <button type="button" onClick={() => setCardPickAt(run.index)}>
+                No camera? Pick instead
+              </button>
+            </div>
+          ) : (
           <ChoiceExercise
-            step={run.question}
+            // A "sign it" card pick shows pictures; a sign without one (a greeting) is asked by its meaning instead.
+            step={run.question.kind === 'SIGN_IT' && !pictureOf(run.sign) ? { ...run.question, kind: 'PICK_MEANING' } : run.question}
             sign={run.sign}
             options={run.options}
             answer={run.answer}
@@ -92,6 +134,7 @@ export default function QuizView(props: QuizViewProps) {
             promptRef={prompt}
             onAnswer={(id) => setRun(source.answer(id))}
           />
+          )}
           {run.cameraAnswer && signingIndex !== run.index && (
             <button type="button" onClick={() => setSigningIndex(run.index)}>
               Or sign it to the camera
@@ -100,7 +143,15 @@ export default function QuizView(props: QuizViewProps) {
         </>
       )}
       {run && !run.finished && (
-        <LessonCamera practice={practice} cameraVideo={cameraVideo} target={cameraTarget} reference={null} onMatched={matched} />
+        <LessonCamera
+          practice={practice}
+          cameraVideo={cameraVideo}
+          target={choosing ? null : cameraTarget}
+          reference={null}
+          onMatched={matched}
+          alreadyOpen={choice.started}
+          onRunningChange={choice.onRunningChange}
+        />
       )}
       {run?.result && (
         <>
@@ -125,7 +176,7 @@ export default function QuizView(props: QuizViewProps) {
               </ul>
             </>
           )}
-          <button type="button" onClick={() => setRun(source.start())}>
+          <button type="button" onClick={restart}>
             {retryLabel}
           </button>
         </>

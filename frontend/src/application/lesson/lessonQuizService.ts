@@ -301,11 +301,13 @@ export function createLessonQuizService(
       quiz = { moduleSlug, questions, signs: new Map(all.map((s) => [s.id, s])), index: 0, answers: [] };
       return quizSnapshot(quiz);
     },
-    answerQuiz(choiceId) {
+    answerQuiz(choiceId, byCamera = false) {
       const q = currentQuiz();
       if (q.index >= q.questions.length) throw new Error('NOT_A_QUESTION');
       const question = q.questions[q.index];
-      if (q.answers[q.index] == null && 'signId' in question) progress.signAnswered(question.signId, 'CARD', checkAnswer(question, choiceId));
+      if (q.answers[q.index] == null && 'signId' in question) {
+        progress.signAnswered(question.signId, byCamera ? 'CAMERA' : 'CARD', checkAnswer(question, choiceId));
+      }
       q.answers[q.index] ??= choiceId;
       return quizSnapshot(q);
     },

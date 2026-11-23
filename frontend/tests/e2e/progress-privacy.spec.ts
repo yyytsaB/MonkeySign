@@ -31,6 +31,7 @@ test('after lessons, a quiz, both games and a review, the record holds only allo
   await page.clock.runFor(61_000);
   await page.keyboard.press('Escape');
   await button(page, 'Start Daily Review').click();
+  await button(page, 'Continue without the camera').click();
   await answer(page, true);
 
   const saved = await record(page);
@@ -68,6 +69,8 @@ for (const theme of ['standard', 'high-contrast'] as const) {
       await page.keyboard.press('Enter');
     }
     await tabTo(page, button(page, 'Start Daily Review'));
+    await page.keyboard.press('Enter');
+    await tabTo(page, button(page, 'Continue without the camera'));
     await page.keyboard.press('Enter');
     await expect(prompt(page)).toBeFocused();
     const sign = await askedSign(page);

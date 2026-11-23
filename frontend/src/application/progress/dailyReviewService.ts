@@ -13,6 +13,7 @@ interface ActiveReview {
   signs: ReadonlyMap<string, FslSignItem>;
   index: number;
   answers: (string | null)[];
+  cameraSign: FslSignItem | null;
 }
 
 /**
@@ -33,13 +34,22 @@ export function createDailyReviewService(
     const modules = catalog.loadFslCatalog().modules;
     const all = modules.flatMap((m) => m.signs);
     const { situations } = validateLessonContent(content.readRawLessonContent());
+    const byId = new Map(all.map((s) => [s.id, s]));
+    let scorable = 0;
     return modules
       .flatMap((m) => {
         const pool = m.signs.filter((s) => order.has(s.id));
         return pool.length === 0 ? [] : buildQuizQuestions(pool, m.signs, r, all, situations, DAILY_REVIEW_SIZE);
       })
-      .filter((q): q is Extract<LessonStep, { signId: string }> => 'signId' in q)
-      .sort((a, b) => order.get(a.signId)! - order.get(b.signId)!);
+      .filter((q): q is Extract<LessonStep, { signId: string; optionIds: readonly string[] }> => 'signId' in q && 'optionIds' in q)
+      .sort((a, b) => order.get(a.signId)! - order.get(b.signId)!)
+      .map((q): LessonStep => {
+        // Every other camera-scorable sign is signed from memory; its card-pick options stay as the no-camera way.
+        // Scenarios keep their own camera answer.
+        if (q.kind === 'SITUATION' || !isCameraScorable(byId.get(q.signId))) return q;
+        scorable += 1;
+        return scorable % 2 === 1 ? { kind: 'SIGN_IT', signId: q.signId, optionIds: q.optionIds } : q;
+      });
   };
 
   const snapshot = (a: ActiveReview): ReviewRun => {
@@ -58,6 +68,7 @@ export function createDailyReviewService(
       answer: question && choiceId !== null ? { choiceId, correct: checkAnswer(question, choiceId) } : null,
       cameraAnswer: question?.kind === 'SITUATION' && choiceId === null && isCameraScorable(sign ?? undefined),
       finished,
+      cameraSign: a.cameraSign,
       result: score && {
         correct: score.correct,
         total: score.total,
@@ -76,14 +87,17 @@ export function createDailyReviewService(
       const asked = questions(random);
       if (asked.length === 0) return undefined;
       const signs = new Map(catalog.loadFslCatalog().modules.flatMap((m) => m.signs.map((s) => [s.id, s] as const)));
-      active = { questions: asked, signs, index: 0, answers: [] };
+      const cameraSign = asked.map((q) => ('signId' in q ? signs.get(q.signId) : undefined)).find(isCameraScorable) ?? null;
+      active = { questions: asked, signs, index: 0, answers: [], cameraSign };
       return snapshot(active);
     },
-    answerDailyReview(choiceId) {
+    answerDailyReview(choiceId, byCamera = false) {
       const a = current();
       const question = a.questions[a.index];
       if (!question) throw new Error('NOT_A_QUESTION');
-      if (a.answers[a.index] == null && 'signId' in question) progress.signAnswered(question.signId, 'CARD', checkAnswer(question, choiceId));
+      if (a.answers[a.index] == null && 'signId' in question) {
+        progress.signAnswered(question.signId, byCamera ? 'CAMERA' : 'CARD', checkAnswer(question, choiceId));
+      }
       a.answers[a.index] ??= choiceId;
       return snapshot(a);
     },

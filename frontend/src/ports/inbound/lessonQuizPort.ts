@@ -119,8 +119,8 @@ export interface LessonQuizPort {
   isQuizAvailable(moduleSlug: string): boolean;
   /** Draws a new quiz (so Retry is starting again); undefined while it is not available. */
   startQuiz(moduleSlug: string): QuizRun | undefined;
-  /** Answers the current question by sign id; only the first answer counts. Throws NOT_A_QUESTION once finished. */
-  answerQuiz(choiceId: string): QuizRun;
+  /** Answers the current question by sign id (`byCamera`: a camera match, saved as camera evidence); only the first answer counts. Throws NOT_A_QUESTION once finished. */
+  answerQuiz(choiceId: string, byCamera?: boolean): QuizRun;
   /** Moves to the next question (answer first: ANSWER_REQUIRED). */
   continueQuiz(): QuizRun;
   /** The mascot's line (draft copy) for an event, in Pinoy or Classroom tone. */

@@ -145,12 +145,16 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
   const quizSource = useMemo<QuizSource | null>(
     () =>
       selectedSlug
-        ? { start: () => lessons.startQuiz(selectedSlug), answer: (id) => lessons.answerQuiz(id), next: () => lessons.continueQuiz() }
+        ? { start: () => lessons.startQuiz(selectedSlug), answer: (id, byCamera) => lessons.answerQuiz(id, byCamera), next: () => lessons.continueQuiz() }
         : null,
     [lessons, selectedSlug],
   );
   const reviewSource = useMemo<QuizSource>(
-    () => ({ start: () => review.startDailyReview(), answer: (id) => review.answerDailyReview(id), next: () => review.continueDailyReview() }),
+    () => ({
+      start: () => review.startDailyReview(),
+      answer: (id, byCamera) => review.answerDailyReview(id, byCamera),
+      next: () => review.continueDailyReview(),
+    }),
     [review],
   );
   /** Leaves the quiz for a missed sign's card: focus lands on its Practice button. */
@@ -263,6 +267,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
           cameraVideo={cameraVideo}
           tone={tone}
           onBack={closeReview}
+          camera={{ off: lessonCameraOff, onOffChange: setLessonCameraOff }}
         />
       </Suspense>
     );

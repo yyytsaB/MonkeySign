@@ -6,7 +6,7 @@ import type { LessonQuizPort, LessonRun } from '../../../ports/inbound/lessonQui
 import type { PracticeSessionPort } from '../../../ports/inbound/practiceSessionPort';
 import { ChoiceExercise, pictureOf } from './ChoiceExercise';
 import { LessonCamera, type CameraTarget } from './LessonCamera';
-import { PrivacyNotice } from './PrivacyNotice';
+import { CameraChoicePanel, useCameraChoice } from './CameraChoice';
 import { SignCard } from './SignReference';
 
 export interface LessonViewProps {
@@ -25,7 +25,6 @@ export interface LessonViewProps {
   onBack: () => void;
 }
 
-const CAMERA_FAILED = 'The camera could not start. Allow camera access for this site, or carry on without it.';
 
 const LABEL = 'prototype references, pending FSL educator review';
 const lessonDone = ({ lessonNumber, score, bonus }: LessonRun) => {
@@ -82,36 +81,9 @@ export default function LessonView(props: LessonViewProps) {
   const [signingIndex, setSigningIndex] = useState<number | null>(null);
   // Once chosen, the camera spells every remaining word of the bonus round (tiles stay available).
   const [spellByCamera, setSpellByCamera] = useState(false);
-  // The camera choice offered at the start (user request, Nov 23): one sign to open the camera with, whether it was
-  // started for this lesson, whether it is running now, and a note when it could not start.
+  // The camera choice offered at the start (user request, Nov 23), opened on the module's first camera sign.
   const warmSign = module.signs.find(isCameraScorable);
-  const [cameraStarted, setCameraStarted] = useState(false);
-  const [cameraRunning, setCameraRunning] = useState(false);
-  const [startingCamera, setStartingCamera] = useState(false);
-  const [cameraNote, setCameraNote] = useState('');
-  /** Explicit click only: opens the camera for the lesson; if it cannot start, the lesson carries on without it. */
-  const startCamera = async () => {
-    if (!warmSign) return;
-    setStartingCamera(true);
-    setCameraNote('');
-    practice.open(warmSign.id);
-    const next = await practice.enableCamera();
-    setStartingCamera(false);
-    const ok = next.camera === 'RUNNING';
-    setCameraStarted(ok);
-    setCameraNote(ok ? '' : CAMERA_FAILED);
-    onCameraOffChange(!ok);
-    heading.current?.focus();
-  };
-  // Once running (from the start panel or a step's Enable camera), the lesson counts the camera as on.
-  const cameraRunningChanged = useCallback((running: boolean) => {
-    setCameraRunning(running);
-    if (running) setCameraStarted(true);
-  }, []);
-  const continueWithoutCamera = () => {
-    onCameraOffChange(true);
-    heading.current?.focus();
-  };
+  const camera = useCameraChoice(practice, warmSign, onCameraOffChange, () => heading.current?.focus());
 
   useEffect(() => heading.current?.focus(), []);
   // Controls come and go between steps: keep keyboard focus on what the learner needs next.
@@ -165,9 +137,8 @@ export default function LessonView(props: LessonViewProps) {
   const say = useCallback((event: MascotEvent) => lessons.mascotLine(event, tone), [lessons, tone]);
   const reaction = run ? answerEvent(run) : null;
   const picture = run?.sign?.referenceMedia.find((m) => m.type === 'ILLUSTRATION');
-  const cameraOn = cameraStarted || cameraRunning;
   // Asked until answered (hidden while a camera check shows its own notice); "off" stays as a way back.
-  const showChoice = Boolean(warmSign && run && !run.finished && !cameraOn && (cameraOff || !cameraTarget));
+  const showChoice = Boolean(warmSign && run && !run.finished && !camera.on && (cameraOff || !cameraTarget));
   return (
     <section aria-labelledby="lesson-heading">
       <h2 id="lesson-heading" ref={heading} tabIndex={-1}>
@@ -179,33 +150,14 @@ export default function LessonView(props: LessonViewProps) {
       {run?.bonus && <p>Fingerspell modern Filipino slang that usually has no sign of its own (draft word list, for the team to edit).</p>}
       {run === undefined && <p>This lesson is locked or does not exist. Finish the lesson before it first.</p>}
       {showChoice && (
-        <section aria-label="Camera for this lesson" className="panel">
-          {cameraOff ? (
-            <>
-              {cameraNote && <p>{cameraNote}</p>}
-              <p>
-                Camera off for this visit. Signing steps are picture picks.{' '}
-                <button type="button" onClick={startCamera} disabled={startingCamera}>
-                  {startingCamera ? 'Starting camera…' : 'Turn the camera on'}
-                </button>
-              </p>
-            </>
-          ) : (
-            <>
-              <p>
-                <strong>Use the camera in this lesson?</strong> It checks your signing as you go. Without it, signing
-                steps become picture picks; you can turn it on later.
-              </p>
-              <PrivacyNotice />
-              <button type="button" onClick={startCamera} disabled={startingCamera}>
-                {startingCamera ? 'Starting camera…' : 'Use the camera'}
-              </button>{' '}
-              <button type="button" onClick={continueWithoutCamera}>
-                Continue without the camera
-              </button>
-            </>
-          )}
-        </section>
+        <CameraChoicePanel
+          activity="lesson"
+          off={cameraOff}
+          starting={camera.starting}
+          note={camera.note}
+          onStart={camera.start}
+          onContinueWithout={camera.continueWithout}
+        />
       )}
       {run && step && (
         <>
@@ -294,8 +246,8 @@ export default function LessonView(props: LessonViewProps) {
           }
           onMatched={matched}
           mascotLine={say}
-          alreadyOpen={cameraStarted}
-          onRunningChange={cameraRunningChanged}
+          alreadyOpen={camera.started}
+          onRunningChange={camera.onRunningChange}
         />
       )}
       {run && (
