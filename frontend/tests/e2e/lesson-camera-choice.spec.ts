@@ -29,6 +29,14 @@ test.describe('camera choice at the start of a lesson', () => {
   });
 
   test('without the camera: no Try it, "sign it" becomes a picture pick, and the choice holds for the next lesson', async ({ page }) => {
+    // Records any "Sign …" prompt shown even for one frame: without the camera it must never appear (no flash).
+    await page.addInitScript(() => {
+      const seen: string[] = ((window as unknown as { __signPrompts: string[] }).__signPrompts = []);
+      new MutationObserver(() => {
+        const text = document.getElementById('exercise-prompt')?.textContent ?? '';
+        if (text.startsWith('Sign “')) seen.push(text);
+      }).observe(document, { subtree: true, childList: true, characterData: true });
+    });
     await page.goto('/?module=alphabet-a-m');
     await start(page, 1).click();
     await button(page, 'Continue without the camera').click();
@@ -38,6 +46,7 @@ test.describe('camera choice at the start of a lesson', () => {
     await expect(tryIt(page)).toHaveCount(0);
     await finishOpenLesson(page);
     await expect(status(page)).toHaveText(/; 2 by card pick instead of the camera/);
+    expect(await page.evaluate(() => (window as unknown as { __signPrompts: string[] }).__signPrompts)).toEqual([]);
     await button(page, 'Back to lessons').click();
     await start(page, 2).click();
     await expect(choice(page)).toContainText('Camera off for this visit.');

@@ -197,7 +197,7 @@ export default function LessonView(props: LessonViewProps) {
                 </button>
               )}
             </>
-          ) : step.kind === 'SIGN_IT' && !run.signIt?.cardPick ? (
+          ) : step.kind === 'SIGN_IT' && !run.signIt?.cardPick && !cameraOff ? (
             <div role="group" aria-labelledby="exercise-prompt">
               <h3 id="exercise-prompt" ref={prompt} tabIndex={-1}>
                 Sign “{run.sign.englishMeaning}”
@@ -223,7 +223,12 @@ export default function LessonView(props: LessonViewProps) {
                 situation={run.situation}
                 tone={tone}
                 promptRef={prompt}
-                onAnswer={(id) => setRun(lessons.answerStep(id))}
+                onAnswer={(id) => {
+                  // Without the camera, "sign it" is shown as its picture pick from the first frame (no flash of
+                  // "Sign …"); make sure the lesson has switched it before answering.
+                  if (step.kind === 'SIGN_IT' && !run.signIt?.cardPick) lessons.useCardPick();
+                  setRun(lessons.answerStep(id));
+                }}
               />
               {run.cameraAnswer && signingIndex !== run.stepIndex && !cameraOff && (
                 <button type="button" onClick={() => setSigningIndex(run.stepIndex)}>
