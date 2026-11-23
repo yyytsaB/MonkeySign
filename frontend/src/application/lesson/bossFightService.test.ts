@@ -141,6 +141,21 @@ describe('BossFightPort', () => {
     expect(progress.state().cleared).toEqual(['everyday-greetings']);
   });
 
+  it('moves sign mastery on each answered choice prompt (not on a time-out)', () => {
+    const { lessons, boss, progress, clock } = setup();
+    finishLessons(lessons, 'everyday-greetings');
+    const before = structuredClone(progress.state().signs);
+    let run = boss.startBossFight('everyday-greetings', { relaxed: false })!;
+    while (run.prompt?.kind === 'SPELL_WORD') run = play(boss, run, true);
+    const asked = run.sign!.id;
+    run = play(boss, run, false);
+    expect(progress.state().signs[asked].m).toBe(Math.max(0, (before[asked]?.m ?? 0) - 1));
+    const signs = structuredClone(progress.state().signs);
+    clock.now += limitOf(run);
+    boss.tickBoss(); // a time-out changes no mastery
+    expect(progress.state().signs).toEqual(signs);
+  });
+
   it('asks camera-scorable signs to be signed, with 20 s; a camera match (the asked sign) is a hit', () => {
     const { lessons, boss } = setup();
     finishLessons(lessons, 'everyday-greetings');

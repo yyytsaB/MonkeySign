@@ -143,9 +143,15 @@ export default function SpeedrunView({ speedrun, practice, cameraVideo, onBack }
         />
       )}
       {run?.finished && (
-        <h3 ref={resultHeading} tabIndex={-1}>
-          Speedrun result
-        </h3>
+        <>
+          <h3 ref={resultHeading} tabIndex={-1}>
+            Speedrun result
+          </h3>
+          <p>
+            Your best{run.relaxed ? ' (relaxed timing)' : ''} on this device: {run.best} letter{run.best === 1 ? '' : 's'}
+            {run.newBest ? ' — new best!' : ''}
+          </p>
+        </>
       )}
       {run && (
         <div className="step-actions">

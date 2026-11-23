@@ -61,6 +61,7 @@ const spyRecorder = (done: Record<string, number[]> = {}) => {
     activityDone: (kind) => void log.push(`activity ${kind}`),
     signAnswered: (id, evidence, correct) => void log.push(`sign ${id} ${evidence} ${correct}`),
     speedrunFinished: (n, relaxed) => void log.push(`speedrun ${n} ${relaxed}`),
+    speedrunBest: () => 0,
   };
   return { recorder, log };
 };
@@ -537,5 +538,60 @@ describe('LessonQuizPort — module quiz', () => {
       return ids.join();
     };
     expect(order()).not.toEqual(order());
+  });
+});
+
+describe('LessonQuizPort — reporting answers to progress', () => {
+  type Port = ReturnType<typeof lessons>;
+  const play = (port: Port, wrongFirst: boolean, signItByCamera: boolean) => {
+    let run = port.startLesson('letters', 1)!;
+    let missed = !wrongFirst;
+    while (!run.finished) {
+      const step = run.step!;
+      if (step.kind === 'MATCH_PAIRS') for (const id of step.leftIds) port.matchPair(id, id);
+      else if (step.kind === 'SIGN_IT') {
+        if (signItByCamera) port.recordCameraMatch();
+        else {
+          port.useCardPick();
+          port.answerStep(step.signId);
+        }
+      } else if (step.kind !== 'INTRO' && 'signId' in step) {
+        port.answerStep(missed ? step.signId : step.optionIds.find((id) => id !== step.signId)!);
+        missed = true;
+      }
+      run = port.continueLesson();
+    }
+  };
+  const signs = (log: string[]) => log.filter((l) => l.startsWith('sign '));
+
+  it('reports every first answer about a sign: card picks as CARD, signing to the camera as CAMERA, wrong ones too', () => {
+    const { recorder, log } = spyRecorder();
+    play(lessons(undefined, undefined, recorder), true, true);
+    const reported = signs(log);
+    expect(reported.filter((l) => l.endsWith('CARD false'))).toHaveLength(1);
+    expect(reported.filter((l) => l.includes(' CAMERA true'))).toHaveLength(2); // the two "sign it" steps
+    expect(reported.every((l) => /^sign letter-[a-d] (CARD|CAMERA) (true|false)$/.test(l))).toBe(true);
+    expect(log.at(-1)).toBe('lesson letters 1');
+  });
+
+  it('reports a "sign it" answered by card pick as CARD, and never reports matching pairs', () => {
+    const { recorder, log } = spyRecorder();
+    play(lessons(undefined, undefined, recorder), false, false);
+    expect(signs(log).some((l) => l.includes('CAMERA'))).toBe(false);
+    expect(signs(log).length).toBeGreaterThan(0);
+  });
+
+  it('reports quiz answers once each and the finished quiz as an activity', () => {
+    const { recorder, log } = spyRecorder({ letters: [1] });
+    const port = lessons(undefined, undefined, recorder);
+    let run = port.startQuiz('letters')!;
+    for (; !run.finished; run = port.continueQuiz()) {
+      const id = (run.question as { signId: string }).signId;
+      port.answerQuiz(id);
+      port.answerQuiz(id); // the first answer stands: reported once
+    }
+    port.continueQuiz();
+    expect(signs(log)).toHaveLength(4);
+    expect(log.filter((l) => l === 'activity QUIZ')).toHaveLength(1);
   });
 });

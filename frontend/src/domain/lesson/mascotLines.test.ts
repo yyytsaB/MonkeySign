@@ -10,6 +10,7 @@ const events: MascotEvent[] = [
   { kind: 'CORRECT' },
   { kind: 'WRONG' },
   { kind: 'COMPLETED' },
+  { kind: 'AWAY' },
 ];
 const tones: MascotTone[] = ['PINOY', 'CLASSROOM'];
 // Tagalog/Taglish banter from the Pinoy lines; none of it may leak into the formal tone.

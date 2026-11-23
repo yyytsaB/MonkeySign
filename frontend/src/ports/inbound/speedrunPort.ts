@@ -21,6 +21,10 @@ export interface SpeedrunRun {
   finished: boolean;
   /** Once finished: the draft rank title for the letters signed. */
   rank: string | null;
+  /** The best letters signed in one run of this timing mode on this device (this run included once finished). */
+  best: number;
+  /** This finished run beat the saved best. */
+  newBest: boolean;
 }
 
 /** Driving port for the Speedrun. Time is read from the clock the composition root injects. */

@@ -10,7 +10,9 @@ export type MascotEvent =
   | { kind: 'WRONG_HAND' }
   | { kind: 'CORRECT' }
   | { kind: 'WRONG' }
-  | { kind: 'COMPLETED' };
+  | { kind: 'COMPLETED' }
+  /** Back after 2+ days without an activity (the "bored" mascot; art comes with the Figma pass). */
+  | { kind: 'AWAY' };
 
 type Key = EnvironmentCode | Exclude<MascotEvent['kind'], 'ENVIRONMENT'>;
 
@@ -42,6 +44,10 @@ const LINES: Record<Key, Record<MascotTone, string>> = {
   CORRECT: { PINOY: "Uy, galing! Tama 'yan.", CLASSROOM: 'Correct.' },
   WRONG: { PINOY: 'Sablay! Bawi ka next.', CLASSROOM: 'Incorrect. The correct answer is shown.' },
   COMPLETED: { PINOY: 'Solid! Tapos na, petmalu ka.', CLASSROOM: 'Complete. Well done.' },
+  AWAY: {
+    PINOY: 'Huy, na-bore ako dito! Tara, review tayo ng signs mo.',
+    CLASSROOM: 'Welcome back. A short review will help you remember your signs.',
+  },
 };
 
 /** The mascot's one line for an event, in the chosen tone. */

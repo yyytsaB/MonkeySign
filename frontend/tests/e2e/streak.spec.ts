@@ -1,0 +1,35 @@
+import { expect, test, type Page } from '@playwright/test';
+import { answer, cont, finishLesson } from './support/lessonSteps';
+
+// The streak counts device-local days with a finished lesson, quiz, review or game (fake clock: no real days pass).
+const summary = (page: Page) => page.getByRole('region', { name: 'Your progress' });
+const day = (page: Page, date: string) => page.clock.setFixedTime(new Date(`${date}T09:00:00`));
+
+async function finishQuiz(page: Page) {
+  await page.getByRole('button', { name: 'Start Module quiz', exact: true }).click();
+  for (let n = 0; n < 3; n++) {
+    await answer(page, true);
+    await cont(page).click();
+  }
+}
+
+test('a lesson one day and a quiz the next make a 2-day streak; days away reset it and bore the mascot', async ({ page }) => {
+  await day(page, '2026-11-23');
+  await page.goto('/');
+  await expect(summary(page)).toContainText('Streak: 0 days');
+  await expect(summary(page)).toContainText('Signs mastered: 0 of 36 · Due for review today: 0');
+  await expect(summary(page)).toContainText('Progress is saved in this browser on this device only');
+  await page.getByRole('button', { name: 'Open Everyday Greetings', exact: true }).click();
+  await finishLesson(page, 1);
+  await day(page, '2026-11-24');
+  await page.reload();
+  await finishQuiz(page);
+  await page.goto('/');
+  await expect(summary(page)).toContainText('Streak: 2 days · Best: 2');
+  await expect(summary(page)).not.toContainText('Mascot:');
+  await day(page, '2026-11-27');
+  await page.reload();
+  await expect(summary(page)).toContainText('Streak: 0 days · Best: 2');
+  await expect(summary(page)).toContainText(/Mascot: .+/);
+  await expect(summary(page)).toContainText(/Due for review today: [1-9]/); // signs answered on day 1 are due again
+});

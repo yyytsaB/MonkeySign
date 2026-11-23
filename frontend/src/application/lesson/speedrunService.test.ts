@@ -2,18 +2,16 @@ import { describe, expect, it } from 'vitest';
 import catalogJson from '../../content/fsl.json';
 import promptsJson from '../../content/prompts.json';
 import { createCatalogService } from '../catalog/catalogService';
+import { createSessionProgress } from '../progress/progressService';
 import { createSpeedrunService } from './speedrunService';
 
 // The shipped catalog and lesson content, a fixed random source and a hand-driven clock (ms).
 const setup = (raw: unknown = catalogJson, content: unknown = promptsJson) => {
   const clock = { now: 0 };
-  const port = createSpeedrunService(
-    createCatalogService({ readRawCatalog: () => raw }),
-    () => 0.42,
-    { readRawLessonContent: () => content },
-    () => clock.now,
-  );
-  return { port, clock };
+  const catalog = createCatalogService({ readRawCatalog: () => raw });
+  const progress = createSessionProgress(catalog, () => '2026-11-23');
+  const port = createSpeedrunService(catalog, () => 0.42, { readRawLessonContent: () => content }, () => clock.now, progress);
+  return { port, clock, progress };
 };
 const tileFor = (run: { tiles: readonly { id: string; fslGloss: string }[] }, letter: string) => run.tiles.find((t) => t.fslGloss === letter)!.id;
 
@@ -58,6 +56,22 @@ describe('SpeedrunPort', () => {
     port.setPaused(false);
     clock.now = 90_000;
     expect(port.tick()).toMatchObject({ finished: true, remainingMs: 0, rank: 'Baguhan', nextLetter: null });
+  });
+
+  it('saves the best letters per timing mode once a run ends, and counts the run for the streak', () => {
+    const { port, clock, progress } = setup();
+    const run = port.startSpeedrun({ relaxed: false })!;
+    expect(run.best).toBe(0);
+    port.signLetter(tileFor(run, run.word[0]));
+    clock.now = 61_000;
+    expect(port.tick()).toMatchObject({ finished: true, lettersSigned: 1, best: 1, newBest: true });
+    port.tick(); // reported once
+    expect(progress.state().speedrunBest).toEqual({ timed: 1, relaxed: 0 });
+    expect(progress.state().streak).toMatchObject({ current: 1, last: '2026-11-23' });
+    clock.now = 70_000;
+    port.startSpeedrun({ relaxed: false });
+    clock.now = 140_000;
+    expect(port.tick()).toMatchObject({ finished: true, lettersSigned: 0, best: 1, newBest: false });
   });
 
   it('starts each run on a new word order and resets the counts', () => {

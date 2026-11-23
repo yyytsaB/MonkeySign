@@ -16,4 +16,6 @@ export interface ProgressRecorderPort {
   /** A scored answer about one sign (moves its mastery and next review day). */
   signAnswered(signId: string, evidence: Evidence, correct: boolean): void;
   speedrunFinished(lettersSigned: number, relaxed: boolean): void;
+  /** The best letters signed in one Speedrun, per timing mode (0 before any). */
+  speedrunBest(relaxed: boolean): number;
 }

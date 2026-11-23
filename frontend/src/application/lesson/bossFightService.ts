@@ -138,7 +138,9 @@ export function createBossFightService(
       const prompt = currentPrompt(a.state);
       if (prompt?.kind === 'SPELL_WORD') throw new Error('NOT_A_CHOICE');
       if (!prompt || timedOut(a)) return snapshot(a);
-      settle(a, { correct: checkAnswer(prompt, choiceId) }, a.signs.get(prompt.signId) ?? null);
+      const correct = checkAnswer(prompt, choiceId);
+      progress.signAnswered(prompt.signId, 'CARD', correct); // a time-out is not reported: the learner may not have looked
+      settle(a, { correct }, a.signs.get(prompt.signId) ?? null);
       return snapshot(a);
     },
     spellBossLetter(letterId) {

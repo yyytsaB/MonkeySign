@@ -180,7 +180,19 @@ export function createLessonQuizService(
   const record = (a: ActiveLesson, answer: { choiceId: string; correct: boolean }) => {
     if (a.answers.has(a.stepIndex)) return;
     a.answers.set(a.stepIndex, answer);
+    reportSign(a, answer.correct);
     if (!answer.correct) a.steps.push(retryStep(a.steps[a.stepIndex], random));
+  };
+
+  /**
+   * A first answer about one sign moves its mastery: card picks and scenarios (CARD, or CAMERA when signed), and
+   * "sign it" (CAMERA, or CARD by card pick). Matching pairs and spelling are not about one sign: not reported.
+   */
+  const reportSign = (a: ActiveLesson, correct: boolean) => {
+    const step = a.steps[a.stepIndex];
+    if (!step || !(step.kind === 'PICK_MEANING' || step.kind === 'PICK_SIGN' || step.kind === 'SITUATION' || step.kind === 'SIGN_IT')) return;
+    const byCamera = step.kind === 'SIGN_IT' ? !a.signIts.get(a.stepIndex)?.cardPick : a.signedScenarios.has(a.stepIndex);
+    progress.signAnswered(step.signId, byCamera ? 'CAMERA' : 'CARD', correct);
   };
 
   const current = () => {
@@ -293,13 +305,18 @@ export function createLessonQuizService(
     answerQuiz(choiceId) {
       const q = currentQuiz();
       if (q.index >= q.questions.length) throw new Error('NOT_A_QUESTION');
+      const question = q.questions[q.index];
+      if (q.answers[q.index] == null && 'signId' in question) progress.signAnswered(question.signId, 'CARD', checkAnswer(question, choiceId));
       q.answers[q.index] ??= choiceId;
       return quizSnapshot(q);
     },
     continueQuiz() {
       const q = currentQuiz();
       if (q.index < q.questions.length && q.answers[q.index] == null) throw new Error('ANSWER_REQUIRED');
-      if (q.index < q.questions.length) q.index += 1;
+      if (q.index < q.questions.length) {
+        q.index += 1;
+        if (q.index === q.questions.length) progress.activityDone('QUIZ');
+      }
       return quizSnapshot(q);
     },
     spellLetter(letterId) {

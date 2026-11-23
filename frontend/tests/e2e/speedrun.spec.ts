@@ -42,6 +42,7 @@ test.describe('Fingerspell Speedrun', () => {
     await expect(page.getByRole('heading', { level: 3, name: 'Speedrun result' })).toBeFocused();
     await expect(status(page)).toHaveText('1 letter signed, 0 words — Baguhan (prototype run, draft word list, not a verified FSL result)');
     await expect(tilesOf(page)).toHaveCount(0);
+    await expect(page.getByText('Your best on this device: 1 letter — new best!', { exact: true })).toBeVisible();
     await button(page, 'Play again').click();
     await expect(timeLeft(page)).toHaveText('Time left: 60 s');
     await page.keyboard.press('Escape');

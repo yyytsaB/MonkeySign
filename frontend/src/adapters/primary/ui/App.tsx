@@ -6,6 +6,7 @@ import type { PracticeSessionPort } from '../../../ports/inbound/practiceSession
 import type { SpeedrunPort } from '../../../ports/inbound/speedrunPort';
 import type { BossFightPort } from '../../../ports/inbound/bossFightPort';
 import type { ProgressPort } from '../../../ports/inbound/progressPort';
+import type { ProgressSummary } from '../../../domain/progress/review';
 import type { MascotTone } from '../../../domain/lesson/mascotLines';
 import type { Theme, ThemeStoragePort } from '../../../ports/outbound/themeStoragePort';
 import type { ToneStoragePort } from '../../../ports/outbound/toneStoragePort';
@@ -276,6 +277,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
           </li>
         ))}
       </ul>
+      <ProgressSummaryView summary={progress.getSummary()} saved={progress.isSaved()} awayLine={lessons.mascotLine({ kind: 'AWAY' }, tone)} />
       {speedrunAvailable && (
         <section aria-labelledby="games-heading">
           <h2 id="games-heading">Games</h2>
@@ -307,6 +309,29 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
       </header>
       <main>{view}</main>
     </>
+  );
+}
+
+const days = (n: number) => `${n} day${n === 1 ? '' : 's'}`;
+
+/** This device's progress: streak, mastery and due counts, the bored mascot after days away, and where it is kept. */
+function ProgressSummaryView({ summary, saved, awayLine }: { summary: ProgressSummary; saved: boolean; awayLine: string }) {
+  return (
+    <section aria-labelledby="progress-heading">
+      <h2 id="progress-heading">Your progress</h2>
+      <p>
+        Streak: {days(summary.streak)} · Best: {summary.bestStreak}
+      </p>
+      <p>
+        Signs mastered: {summary.mastered} of {summary.total} · Due for review today: {summary.due}
+      </p>
+      {summary.bored && <p>Mascot: {awayLine}</p>}
+      <p>
+        {saved
+          ? 'Progress is saved in this browser on this device only. Nothing about you is collected.'
+          : "This browser can't save progress: it lasts until you close this page."}
+      </p>
+    </section>
   );
 }
 
