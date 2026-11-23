@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { tabTo } from './support/keyboard';
 import { finishLesson } from './support/lessonSteps';
 
 // The Sari-Sari Store: play coins (Barya) only, shelves opened by clearing modules, single-use items.
@@ -52,3 +53,24 @@ test('a Pandesal bought earlier gives the next Boss Fight a fourth life, and is 
   await expect(page.getByText('Boosters: Pandesal', { exact: true })).toBeVisible();
   expect(JSON.parse((await page.evaluate(() => localStorage.getItem('handson.progress')))!).items.PANDESAL).toBe(0);
 });
+
+for (const theme of ['standard', 'high-contrast'] as const) {
+  test(`keyboard only (${theme}): open the store, buy, Escape home`, async ({ page }) => {
+    await seed(page, { ...base, cleared: ['alphabet-a-m'], barya: 55 });
+    await page.goto('/');
+    if (theme === 'high-contrast') {
+      await tabTo(page, button(page, 'High contrast'));
+      await page.keyboard.press('Enter');
+    }
+    await tabTo(page, button(page, 'Open Sari-Sari Store'));
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('heading', { level: 2, name: 'Sari-Sari Store' })).toBeFocused();
+    await tabTo(page, button(page, 'Buy Brownout Pass for 50 Barya'));
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('status')).toHaveText('Bought Brownout Pass. Barya left: 5');
+    await page.keyboard.press('Escape');
+    await expect(button(page, 'Open Sari-Sari Store')).toBeFocused();
+    await expect(page.getByRole('region', { name: 'Your progress' })).toContainText('Barya: 5 (play coins, no real money) · Brownout Passes: 1');
+    expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe(theme);
+  });
+}

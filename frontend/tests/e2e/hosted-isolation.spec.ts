@@ -213,4 +213,26 @@ test.describe('hosted visibility: isolation from development tools', () => {
     expect(await effects()).toEqual({ camera: 0, storage: [] });
     expect(uploads).toEqual([]);
   });
+
+  test('progress, Daily Review and the store: none in a reviewed-only build; elsewhere nothing written until used', async ({ page }, testInfo) => {
+    productionOnly(testInfo);
+    const { uploads, effects } = await watch(page);
+    await page.goto('/');
+    if (reviewedOnly(testInfo)) {
+      for (const name of ['Start Daily Review', 'Open Sari-Sari Store', 'Clear Device Progress']) {
+        await expect(page.getByRole('button', { name, exact: true })).toHaveCount(0);
+      }
+      expect(await effects()).toEqual({ camera: 0, storage: [] });
+      return;
+    }
+    await expect(page.getByRole('region', { name: 'Your progress' })).toContainText('Progress is saved in this browser on this device only');
+    await page.getByRole('button', { name: 'Open Sari-Sari Store', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Buy Brownout Pass for 50 Barya', exact: true })).toBeDisabled();
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Clear Device Progress', exact: true }).click();
+    await page.getByRole('button', { name: 'Yes, clear it', exact: true }).click();
+    expect(await effects()).toEqual({ camera: 0, storage: [] }); // looking and clearing write nothing
+    expect(uploads).toEqual([]);
+  });
 });
+
