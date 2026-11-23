@@ -69,7 +69,9 @@ export interface PracticeSessionPort {
   /**
    * Moves on to another sign with a fresh attempt, keeping a running camera, its size and the practice hand
    * (e.g. the next letter of an alphabet run). Undefined, with the current attempt kept, for an unknown sign.
+   * A camera-free (self-check) sign stops the camera, unless `keepCamera`: a lesson keeps it running, unused, for
+   * its next camera sign (the learner turned it on for the whole lesson).
    */
-  continueWith(signId: string): PracticeSnapshot | undefined;
+  continueWith(signId: string, options?: { keepCamera?: boolean }): PracticeSnapshot | undefined;
   close(): void;
 }

@@ -442,6 +442,17 @@ describe('PracticeSessionPort — continuing with the next sign (alphabet run)',
     expect(practice.continueWith('wave')).toMatchObject({ signId: 'wave', mode: 'SELF_CHECK', camera: 'STOPPED' });
     expect(calls.dispose).toBe(1);
   });
+
+  it('can keep the camera through a self-check sign (a lesson the learner turned the camera on for)', async () => {
+    const { tracker, calls } = fakeTracker();
+    const practice = createPracticeSessionService(withB(), () => tracker);
+    practice.open('static-a');
+    await practice.enableCamera();
+    expect(practice.continueWith('wave', { keepCamera: true })).toMatchObject({ signId: 'wave', mode: 'SELF_CHECK', camera: 'STOPPED' });
+    expect(calls.dispose).toBe(0);
+    expect(practice.continueWith('static-b')).toMatchObject({ signId: 'static-b', camera: 'RUNNING', sourceSize: { width: 800, height: 800 } });
+    expect(calls).toEqual({ start: 1, dispose: 0 });
+  });
 });
 
 describe('PracticeSessionPort — configurable hold duration', () => {

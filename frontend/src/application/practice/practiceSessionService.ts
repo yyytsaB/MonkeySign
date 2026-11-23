@@ -67,6 +67,8 @@ export function createPracticeSessionService(
   let sign: FslSignItem | undefined;
   let snapshot: PracticeSnapshot | undefined;
   let tracker: HandTrackerPort | null = null;
+  // The running camera's size, kept while a self-check sign holds the camera unused (continueWith keepCamera).
+  let liveSourceSize: PracticeSnapshot['sourceSize'] = null;
   let targetPose: NormalizedPose | null = null;
   let hold: HoldMachineState = INITIAL_HOLD_STATE;
   let motion: MotionMachineState = INITIAL_MOTION_STATE;
@@ -200,6 +202,7 @@ export function createPracticeSessionService(
         mine.dispose();
         return snapshot ?? before;
       }
+      liveSourceSize = sourceSize;
       return update({ camera: 'RUNNING', cameraFailure: null, sourceSize });
     },
     sampleFrame(nowMs) {
@@ -242,15 +245,19 @@ export function createPracticeSessionService(
       disposeTracker();
       return pause();
     },
-    continueWith(signId) {
+    continueWith(signId, options = {}) {
       const next = findSign(signId);
       if (!next) return undefined;
       const { camera, cameraFailure, sourceSize, practiceHand } = current();
       select(next);
       const fresh = initialSnapshot(next);
       if (!fresh.cameraEligible) {
-        disposeTracker(); // a camera-free sign never keeps the camera
+        if (!options.keepCamera) disposeTracker(); // a camera-free sign stops the camera unless a lesson keeps it
         return (snapshot = fresh);
+      }
+      // Back from a self-check sign that kept the camera: it is still running.
+      if (tracker && camera !== 'RUNNING' && camera !== 'STARTING') {
+        return (snapshot = { ...fresh, camera: 'RUNNING', cameraFailure: null, sourceSize: liveSourceSize, practiceHand });
       }
       return (snapshot = { ...fresh, camera, cameraFailure, sourceSize, practiceHand });
     },

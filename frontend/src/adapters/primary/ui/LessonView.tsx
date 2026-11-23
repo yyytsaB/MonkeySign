@@ -103,6 +103,11 @@ export default function LessonView(props: LessonViewProps) {
     onCameraOffChange(!ok);
     heading.current?.focus();
   };
+  // Once running (from the start panel or a step's Enable camera), the lesson counts the camera as on.
+  const cameraRunningChanged = useCallback((running: boolean) => {
+    setCameraRunning(running);
+    if (running) setCameraStarted(true);
+  }, []);
   const continueWithoutCamera = () => {
     onCameraOffChange(true);
     heading.current?.focus();
@@ -290,7 +295,7 @@ export default function LessonView(props: LessonViewProps) {
           onMatched={matched}
           mascotLine={say}
           alreadyOpen={cameraStarted}
-          onRunningChange={setCameraRunning}
+          onRunningChange={cameraRunningChanged}
         />
       )}
       {run && (

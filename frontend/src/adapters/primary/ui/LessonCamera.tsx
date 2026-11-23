@@ -116,7 +116,8 @@ export function LessonCamera(props: LessonCameraProps) {
   if (alreadyOpen) opened.current = true;
   useEffect(() => {
     if (!signId) return;
-    const next = opened.current ? practice.continueWith(signId) : practice.open(signId);
+    // The lesson's camera stays on through self-check signs, ready for the next camera sign.
+    const next = opened.current ? practice.continueWith(signId, { keepCamera: true }) : practice.open(signId);
     opened.current = opened.current || next !== undefined;
     setSnapshot(next);
     focusHeading.current = purpose === 'TRY';
