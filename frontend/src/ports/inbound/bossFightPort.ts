@@ -27,6 +27,8 @@ export interface BossRun {
   cameraAnswer: boolean;
   hp: number;
   maxHp: number;
+  /** HP the boss loses on each right answer (10, or 20 with Pamato). */
+  damage: number;
   lives: number;
   maxLives: number;
   hits: number;

@@ -166,7 +166,7 @@ describe('BossFightPort', () => {
       ['PAMATO', 1],
     ]);
     let run = boss.startBossFight('everyday-greetings', { relaxed: false, boosters: ['KAPE', 'PANDESAL', 'PAMATO'] })!;
-    expect(run).toMatchObject({ lives: 4, maxLives: 4, boosters: ['KAPE', 'PANDESAL', 'PAMATO'] });
+    expect(run).toMatchObject({ lives: 4, maxLives: 4, damage: 20, boosters: ['KAPE', 'PANDESAL', 'PAMATO'] });
     expect(run.remainingMs).toBe(limitOf(run) + 5_000);
     run = play(boss, run, true);
     expect(run.hp).toBe(80);

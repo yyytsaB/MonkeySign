@@ -84,6 +84,7 @@ export function createBossFightService(
       cameraAnswer: prompt?.kind === 'SIGN_IT' || (prompt?.kind === 'SITUATION' && isCameraScorable(sign ?? undefined)),
       hp: a.state.hp,
       maxHp: BOSS_HP,
+      damage: a.state.damage,
       lives: a.state.lives,
       maxLives: a.state.maxLives,
       hits: a.state.hits,

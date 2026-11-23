@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { tabTo } from './support/keyboard';
-import { finishLesson } from './support/lessonSteps';
+import { answer, finishLesson, prompt } from './support/lessonSteps';
 
 // The Sari-Sari Store: play coins (Barya) only, shelves opened by clearing modules, single-use items.
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
@@ -53,6 +53,20 @@ test('a Pandesal bought earlier gives the next Boss Fight a fourth life, and is 
   await expect(page.getByText('Boss HP: 100 of 100 · Lives: 4 of 4', { exact: true })).toBeVisible();
   await expect(page.getByText('Boosters: Pandesal', { exact: true })).toBeVisible();
   expect(JSON.parse((await page.evaluate(() => localStorage.getItem('handson.progress')))!).items.PANDESAL).toBe(0);
+});
+
+test('a Pamato bought earlier doubles the damage of every hit, and the hit line says so', async ({ page }) => {
+  await seed(page, { ...base, cleared: [], barya: 0, items: { PANDESAL: 0, KAPE: 0, PAMATO: 1, BROWNOUT_PASS: 0 } });
+  await page.goto('/?module=everyday-greetings');
+  await finishLesson(page, 1);
+  await button(page, 'Start Boss Fight').click();
+  await page.getByLabel('Use Pamato: Double damage in one Boss Fight. (you have 1)').check();
+  await button(page, 'Start Boss Fight').click();
+  await expect(prompt(page)).toBeVisible();
+  if (/^Sign “/.test((await prompt(page).textContent()) ?? '')) await button(page, 'No camera? Pick instead').click();
+  await answer(page, true);
+  await expect(page.getByRole('status')).toHaveText('Hit! The boss loses 20 HP');
+  await expect(page.getByText('Boss HP: 80 of 100 · Lives: 3 of 3', { exact: true })).toBeVisible();
 });
 
 for (const theme of ['standard', 'high-contrast'] as const) {

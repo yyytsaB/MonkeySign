@@ -24,7 +24,7 @@ const TICK_MS = 250;
 const lastLine = (run: BossRun) => {
   if (!run.last) return '';
   if (run.last.timedOut) return "Time's up — you lose a life";
-  if (run.last.correct) return `Hit! The boss loses 10 HP`;
+  if (run.last.correct) return `Hit! The boss loses ${run.damage} HP`;
   return `Missed${run.last.answer ? ` — the answer was ${run.last.answer.englishMeaning}` : ''}. You lose a life`;
 };
 const endLine = (run: BossRun) =>
