@@ -2,9 +2,12 @@ import { expect, test, type Page } from '@playwright/test';
 import { GREETING_SAMPLES } from '../../src/domain/pose/greetingSamples.testdata';
 import { answer, finishLesson, prompt, status } from './support/lessonSteps';
 import { injectLandmarks } from './support/practiceFixtures';
+import { seedMathRandom } from './support/seededRandom';
 
 // The Boss Fight's 10 s prompt timer is driven with Playwright's fake clock: no real waits.
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+// Seeds the random prompt order: the tests below search for a Hello sign-it or a scenario prompt.
+const SEED = 1; // chosen so a Hello sign-it prompt and a scenario prompt come up within a few fights (seed 2 never reaches the scenario)
 const startBoss = (page: Page) => button(page, 'Start Boss Fight');
 const health = (page: Page) => page.getByText(/^Boss HP: /);
 /** Answers any prompt by card pick: a "sign it" prompt is first switched to its no-camera card pick. */
@@ -92,6 +95,7 @@ test.describe('Boss Fight (card pick)', () => {
   }
 
   test('a camera-scorable sign is asked to be signed, with 20 s that wait for the camera; a camera match is a hit', async ({ page }) => {
+    await seedMathRandom(page, SEED);
     await injectLandmarks(page, []);
     await unlockGreetings(page);
     await toHelloSignIt(page);
@@ -110,6 +114,7 @@ test.describe('Boss Fight (card pick)', () => {
   });
 
   test('without a camera, a sign it prompt becomes a card pick (a greeting shows its video and asks its meaning)', async ({ page }) => {
+    await seedMathRandom(page, SEED);
     await unlockGreetings(page);
     await toHelloSignIt(page);
     await button(page, 'No camera? Pick instead').click();
@@ -120,6 +125,7 @@ test.describe('Boss Fight (card pick)', () => {
   });
 
   test('signing a scenario to the camera hides the cards (the paused timer cannot be gamed); "Pick a card instead" brings them back', async ({ page }) => {
+    await seedMathRandom(page, SEED);
     await injectLandmarks(page, []);
     await unlockGreetings(page);
     const signScenario = button(page, 'Or sign it to the camera');
