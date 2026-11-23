@@ -1,0 +1,40 @@
+import { expect, test, type Page } from '@playwright/test';
+
+// The Sari-Sari Store: play coins (Barya) only, shelves opened by clearing modules, single-use items.
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+const seed = (page: Page, record: object) =>
+  page.addInitScript((r) => {
+    if (!sessionStorage.getItem('seeded')) {
+      sessionStorage.setItem('seeded', '1');
+      localStorage.setItem('handson.progress', JSON.stringify(r));
+    }
+  }, record);
+const base = { v: 1, lessons: {}, signs: {}, streak: { current: 0, best: 0, last: null }, speedrunBest: { timed: 0, relaxed: 0 } };
+
+test.describe('Sari-Sari Store', () => {
+  test('is closed until a module is cleared', async ({ page }) => {
+    await page.goto('/');
+    await button(page, 'Open Sari-Sari Store').click();
+    await expect(page.getByRole('heading', { level: 2, name: 'Sari-Sari Store' })).toBeFocused();
+    await expect(page.getByText('Barya: 0', { exact: true })).toBeVisible();
+    await expect(page.getByText('Opens when you clear 1 module', { exact: true })).toBeVisible();
+    await expect(button(page, 'Buy Brownout Pass for 50 Barya')).toBeDisabled();
+  });
+
+  test('buys from open shelves with Barya; the purchase is saved; Escape returns to the store button', async ({ page }) => {
+    await seed(page, { ...base, cleared: ['alphabet-a-m', 'everyday-greetings'], barya: 60 });
+    await page.goto('/');
+    await button(page, 'Open Sari-Sari Store').click();
+    await expect(page.getByText('Opens when you clear every module', { exact: true })).toBeVisible();
+    await expect(button(page, 'Buy Pamato for 60 Barya')).toBeDisabled();
+    await button(page, 'Buy Pandesal for 40 Barya').click();
+    await expect(page.getByRole('status')).toHaveText('Bought Pandesal. Barya left: 20');
+    await expect(page.getByText('Barya: 20', { exact: true })).toBeVisible();
+    await expect(page.getByRole('listitem').filter({ hasText: 'Pandesal' })).toContainText('You have 1');
+    await expect(button(page, 'Buy 3-in-1 Kape for 40 Barya')).toBeDisabled(); // not enough left
+    await page.keyboard.press('Escape');
+    await expect(button(page, 'Open Sari-Sari Store')).toBeFocused();
+    await page.reload();
+    expect(JSON.parse((await page.evaluate(() => localStorage.getItem('handson.progress')))!)).toMatchObject({ barya: 20, items: { PANDESAL: 1 } });
+  });
+});

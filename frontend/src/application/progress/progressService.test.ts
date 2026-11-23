@@ -88,4 +88,22 @@ describe('ProgressService', () => {
     progress.activityDone('BOSS_FIGHT'); // a lost fight: only the new-day bonus
     expect(progress.getSummary().barya).toBe(63 + 5);
   });
+
+  it('lists the store by shelf, opening shelves as modules are cleared, and buys with Barya', () => {
+    const { progress } = setup({ ...emptyProgress(), barya: 60, cleared: ['alphabet-a-m', 'everyday-greetings', 'gone-module'] });
+    let store = progress.getStore();
+    expect(store).toMatchObject({ barya: 60, modulesCleared: 2, moduleCount: 4, shelvesOpen: 2 });
+    expect(store.items.map((i) => [i.id, i.open, i.affordable, i.owned])).toEqual([
+      ['BROWNOUT_PASS', true, true, 0],
+      ['KAPE', true, true, 0],
+      ['PANDESAL', true, true, 0],
+      ['PAMATO', false, true, 0],
+    ]);
+    store = progress.buy('PANDESAL');
+    expect(store.barya).toBe(20);
+    expect(store.items.find((i) => i.id === 'PANDESAL')).toMatchObject({ owned: 1, affordable: false });
+    expect(progress.state().items.PANDESAL).toBe(1);
+    expect(() => progress.buy('PAMATO')).toThrow('SHELF_LOCKED');
+    expect(() => progress.buy('KAPE')).toThrow('NOT_ENOUGH_BARYA');
+  });
 });

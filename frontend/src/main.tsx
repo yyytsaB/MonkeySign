@@ -89,6 +89,7 @@ if (root) {
           boss={boss}
           progress={progress}
           review={review}
+          store={progress}
           cameraVideo={cameraVideo}
           devRecorder={devRecorder}
           themeStorage={themeStorage}

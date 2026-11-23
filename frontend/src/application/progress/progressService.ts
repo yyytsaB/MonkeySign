@@ -10,13 +10,14 @@ import {
   type ProgressState,
 } from '../../domain/progress/progress';
 import { getDailyReviewQueue, getProgressSummary } from '../../domain/progress/review';
-import { BARYA, earnBarya, speedrunBarya } from '../../domain/progress/store';
+import { BARYA, buyItem, earnBarya, shelvesOpen, speedrunBarya, STORE_ITEMS } from '../../domain/progress/store';
 import type { CatalogQueryPort } from '../../ports/inbound/catalogQueryPort';
 import type { ProgressPort } from '../../ports/inbound/progressPort';
+import type { StorePort, StoreState } from '../../ports/inbound/storePort';
 import type { ProgressRecorderPort } from '../../ports/outbound/progressRecorderPort';
 import type { ProgressStoragePort } from '../../ports/outbound/progressStoragePort';
 
-export type ProgressService = ProgressPort & ProgressRecorderPort & {
+export type ProgressService = ProgressPort & ProgressRecorderPort & StorePort & {
   /** The current record (read-only; tests inspect it). */
   state(): ProgressState;
 };
@@ -34,6 +35,19 @@ export function createProgressService(catalog: CatalogQueryPort, storage: Progre
     saved = storage.write(state) && saved;
   };
   const signIds = () => catalog.loadFslCatalog().modules.flatMap((m) => m.signs.map((s) => s.id));
+  /** Shelves count only modules the catalog shows now. */
+  const store = (): StoreState => {
+    const slugs = catalog.loadFslCatalog().modules.map((m) => m.slug);
+    const modulesCleared = state.cleared.filter((slug) => slugs.includes(slug)).length;
+    const open = shelvesOpen(modulesCleared, slugs.length);
+    return {
+      barya: state.barya,
+      modulesCleared,
+      moduleCount: slugs.length,
+      shelvesOpen: open,
+      items: STORE_ITEMS.map((item) => ({ ...item, open: item.shelf <= open, affordable: state.barya >= item.price, owned: state.items[item.id] })),
+    };
+  };
 
   return {
     state: () => state,
@@ -59,6 +73,11 @@ export function createProgressService(catalog: CatalogQueryPort, storage: Progre
     reviewQueue: () => getDailyReviewQueue(state, signIds(), today()),
     speedrunBest: (relaxed) => state.speedrunBest[relaxed ? 'relaxed' : 'timed'],
     isSaved: () => saved,
+    getStore: store,
+    buy(id) {
+      change(buyItem(state, id, store().shelvesOpen));
+      return store();
+    },
     clearProgress() {
       storage.clear();
       state = emptyProgress();

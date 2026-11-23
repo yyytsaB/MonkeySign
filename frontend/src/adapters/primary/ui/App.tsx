@@ -7,6 +7,7 @@ import type { SpeedrunPort } from '../../../ports/inbound/speedrunPort';
 import type { BossFightPort } from '../../../ports/inbound/bossFightPort';
 import type { ProgressPort } from '../../../ports/inbound/progressPort';
 import type { DailyReviewPort } from '../../../ports/inbound/dailyReviewPort';
+import type { StorePort } from '../../../ports/inbound/storePort';
 import type { QuizSource } from './QuizView';
 import type { ProgressSummary } from '../../../domain/progress/review';
 import type { MascotTone } from '../../../domain/lesson/mascotLines';
@@ -19,6 +20,7 @@ import { SignCard } from './SignReference';
 const PracticeView = lazy(() => import('./PracticeView'));
 const LessonView = lazy(() => import('./LessonView'));
 const QuizView = lazy(() => import('./QuizView'));
+const StoreView = lazy(() => import('./StoreView'));
 const SpeedrunView = lazy(() => import('./SpeedrunView'));
 const BossFightView = lazy(() => import('./BossFightView'));
 
@@ -36,6 +38,8 @@ export interface AppProps {
   progress: ProgressPort;
   /** The Daily Review of due and weak signs. */
   review: DailyReviewPort;
+  /** The Sari-Sari Store (Barya, single-use items). */
+  store: StorePort;
   /** Filled by the practice view with its live camera <video> for the camera adapter. */
   cameraVideo: RefObject<HTMLVideoElement | null>;
   /** DEV + ?devRecord=1 only. */
@@ -49,7 +53,7 @@ export interface AppProps {
 
 const NO_REVIEWED = 'Reviewed teaching references are not available yet';
 
-export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss, progress, review, cameraVideo, devRecorder, themeStorage, toneStorage, initialModuleSlug, initialPracticeId }: AppProps) {
+export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss, progress, review, store, cameraVideo, devRecorder, themeStorage, toneStorage, initialModuleSlug, initialPracticeId }: AppProps) {
   const [theme, setTheme] = useState<Theme>(() => themeStorage.readTheme());
   const [tone, setTone] = useState<MascotTone>(() => toneStorage.readTone());
   const modules = useMemo(() => catalog.loadFslCatalog().modules, [catalog]);
@@ -62,6 +66,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
   const [speedrunOpen, setSpeedrunOpen] = useState(false);
   const [bossOpen, setBossOpen] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
+  const [storeOpen, setStoreOpen] = useState(false);
   // Bumped after Clear Device Progress so the home page re-reads the (now empty) progress.
   const [, setProgressVersion] = useState(0);
   const speedrunAvailable = useMemo(() => speedrun.isSpeedrunAvailable(), [speedrun]);
@@ -78,6 +83,9 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
   const reviewButton = useRef<HTMLButtonElement | null>(null);
   // The Daily Review was open: return focus to Start Daily Review.
   const reviewOpener = useRef(false);
+  const storeButton = useRef<HTMLButtonElement | null>(null);
+  // The store was open: return focus to Open Sari-Sari Store.
+  const storeOpener = useRef(false);
   // The Boss Fight was open: return focus to Start Boss Fight.
   const bossOpener = useRef(false);
   // The Speedrun was open: return focus to its button on the home page.
@@ -126,6 +134,11 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
     setReviewOpen(true);
   };
   const closeReview = () => setReviewOpen(false);
+  const openStore = () => {
+    storeOpener.current = true;
+    setStoreOpen(true);
+  };
+  const closeStore = () => setStoreOpen(false);
   const quizSource = useMemo<QuizSource | null>(
     () =>
       selectedSlug
@@ -168,11 +181,12 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
 
   // Focus follows the view; Escape closes only the innermost open view.
   useEffect(() => {
-    if (speedrunOpen || reviewOpen) {
+    if (speedrunOpen || reviewOpen || storeOpen) {
       const onKey = (event: KeyboardEvent) => {
         if (event.key !== 'Escape') return;
         setSpeedrunOpen(false);
         setReviewOpen(false);
+        setStoreOpen(false);
       };
       document.addEventListener('keydown', onKey);
       return () => document.removeEventListener('keydown', onKey);
@@ -218,11 +232,20 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
     } else if (reviewOpener.current) {
       reviewOpener.current = false;
       reviewButton.current?.focus();
+    } else if (storeOpener.current) {
+      storeOpener.current = false;
+      storeButton.current?.focus();
     } else if (returnFocusTo.current) openButtons.current[returnFocusTo.current]?.focus();
-  }, [selectedSlug, practiceId, lessonNumber, quizOpen, speedrunOpen, bossOpen, reviewOpen]);
+  }, [selectedSlug, practiceId, lessonNumber, quizOpen, speedrunOpen, bossOpen, reviewOpen, storeOpen]);
 
   let view;
-  if (reviewOpen) {
+  if (storeOpen) {
+    view = (
+      <Suspense fallback={<p>Loading the store…</p>}>
+        <StoreView store={store} onBack={closeStore} />
+      </Suspense>
+    );
+  } else if (reviewOpen) {
     view = (
       <Suspense fallback={<p>Loading Daily Review…</p>}>
         <QuizView
@@ -338,6 +361,8 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
         reviewAvailable={review.isDailyReviewAvailable()}
         onStartReview={openReview}
         reviewButtonRef={reviewButton}
+        onOpenStore={openStore}
+        storeButtonRef={storeButton}
         onClear={() => {
           progress.clearProgress();
           setProgressVersion((v) => v + 1);
@@ -387,10 +412,12 @@ interface ProgressSummaryProps {
   reviewAvailable: boolean;
   onStartReview: () => void;
   reviewButtonRef: React.RefObject<HTMLButtonElement | null>;
+  onOpenStore: () => void;
+  storeButtonRef: React.RefObject<HTMLButtonElement | null>;
   onClear: () => void;
 }
 
-function ProgressSummaryView({ summary, saved, awayLine, reviewAvailable, onStartReview, reviewButtonRef, onClear }: ProgressSummaryProps) {
+function ProgressSummaryView({ summary, saved, awayLine, reviewAvailable, onStartReview, reviewButtonRef, onOpenStore, storeButtonRef, onClear }: ProgressSummaryProps) {
   const [confirming, setConfirming] = useState(false);
   const [cleared, setCleared] = useState(false);
   const clearButton = useRef<HTMLButtonElement>(null);
@@ -417,7 +444,10 @@ function ProgressSummaryView({ summary, saved, awayLine, reviewAvailable, onStar
         Signs mastered: {summary.mastered} of {summary.total} · Due for review today: {summary.due}
       </p>
       <p>
-        Barya: {summary.barya} (play coins, no real money){summary.brownoutPasses > 0 ? ` · Brownout Passes: ${summary.brownoutPasses}` : ''}
+        Barya: {summary.barya} (play coins, no real money){summary.brownoutPasses > 0 ? ` · Brownout Passes: ${summary.brownoutPasses}` : ''}{' '}
+        <button type="button" ref={storeButtonRef} onClick={onOpenStore}>
+          Open Sari-Sari Store
+        </button>
       </p>
       {summary.bored && <p>Mascot: {awayLine}</p>}
       <p>
