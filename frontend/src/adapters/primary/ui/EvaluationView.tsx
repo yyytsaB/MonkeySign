@@ -150,10 +150,12 @@ export default function EvaluationView({ evaluation }: EvaluationViewProps) {
                       <legend>
                         Question {i + 1} of {setup.items.length}: What does this sign mean?
                       </legend>
+                      {/* The picture is the question: its alt text is neutral on purpose (the catalog description names the
+                          sign, which would hand a screen reader user the answer). No captions track either; do not "fix" it. */}
                       {media.type === 'VIDEO' ? (
-                        <video controls muted preload="metadata" width={320} src={media.src} />
+                        <video controls muted preload="metadata" width={320} src={media.src} aria-label={`FSL sign video for question ${i + 1}`} />
                       ) : (
-                        <img src={media.src} alt={media.description} width={160} />
+                        <img src={media.src} alt={`FSL sign picture for question ${i + 1}`} width={160} />
                       )}
                       {item.options.map((option) => (
                         <label key={option.id}>

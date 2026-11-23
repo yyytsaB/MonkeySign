@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { tabTo } from './support/keyboard';
+import { signs } from './support/lessonSteps';
 
 // The unlinked evaluation page (?evaluation=1): Pre-Test, SUS and Post-Test for one participant, answered by keyboard
 // only, then exported as a local CSV. Nothing is stored and nothing leaves the page.
@@ -142,4 +143,37 @@ test.describe('evaluation page', () => {
     await expect(page.getByText(/evaluation/i)).toHaveCount(0);
     await expect(page.getByRole('heading', { level: 1, name: 'Evaluation' })).toHaveCount(0);
   });
+
+  // The picture or video is the question: nothing a learner or a screen reader gets from it, apart from the option labels,
+  // may name the answer (a Pre/Post-Test where the alt text says "Letter A" measures nothing).
+  for (const form of ['Pre-Test', 'Post-Test'] as const) {
+    test(`${form}: no picture, video, title or other text in a question names its answer`, async ({ page }) => {
+      await page.goto('/?evaluation=1');
+      await page.getByLabel('Participant code').selectOption('P01');
+      await button(page, form).click();
+      for (const [n, item] of content.items.entries()) {
+        const sign = signs.find((s) => s.id === item.signId)!;
+        const seen = await fieldset(page, n).evaluate((box) => {
+          const copy = box.cloneNode(true) as HTMLElement;
+          copy.querySelectorAll('label').forEach((label) => label.remove()); // the option labels are meant to name signs
+          const names = Array.from(copy.querySelectorAll('[alt], [title], [aria-label], [aria-labelledby], track')).flatMap((el) => [
+            el.getAttribute('alt'),
+            el.getAttribute('title'),
+            el.getAttribute('aria-label'),
+            el.tagName === 'TRACK' ? `track ${el.getAttribute('label') ?? ''} ${el.getAttribute('src') ?? ''}` : null,
+          ]);
+          return { text: copy.textContent ?? '', names: names.filter((x): x is string => Boolean(x)), media: copy.querySelectorAll('img, video').length };
+        });
+        expect(seen.media, `question ${n + 1} shows its sign`).toBe(1);
+        const everything = [seen.text, ...seen.names].join(' | ');
+        // Whole words only, any case: "No" must not match inside "question", but must match "FSL sign for no".
+        const words = (text: string) => ` ${text.toLowerCase().replace(/[^a-z0-9]+/g, ' ')} `;
+        const named = (phrase: string) => words(everything).includes(words(phrase));
+        expect(named(sign.englishMeaning), `question ${n + 1}: the meaning "${sign.englishMeaning}" in: ${everything}`).toBe(false);
+        expect(named(sign.fslGloss) && sign.fslGloss.length > 1, `question ${n + 1}: the gloss "${sign.fslGloss}"`).toBe(false);
+        expect(everything, `question ${n + 1}: the sign id`).not.toContain(sign.id);
+        expect(seen.names.some((name) => /track/.test(name)), `question ${n + 1}: no caption track`).toBe(false);
+      }
+    });
+  }
 });
