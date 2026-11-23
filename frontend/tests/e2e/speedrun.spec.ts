@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { signs, tileFor, tilesOf, status } from './support/lessonSteps';
 import { injectLandmarks, type Frame } from './support/practiceFixtures';
+import { seedMathRandom } from './support/seededRandom';
 
 // The Speedrun's clock is driven with Playwright's fake clock: no real 60 s waits.
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
@@ -88,5 +89,64 @@ test.describe('Fingerspell Speedrun', () => {
     await expect(tilesOf(page).first()).toBeVisible();
     await page.clock.runFor(10_000);
     await expect(timeLeft(page)).toHaveText('Time left: 50 s');
+  });
+
+  // Saved bests: timed 5 letters, relaxed 3. The streak is seeded as active today, so no new-day Barya mix in.
+  async function openWithBests(page: Page) {
+    const record = {
+      v: 1,
+      lessons: {},
+      cleared: [],
+      signs: {},
+      streak: { current: 1, best: 1, last: '2026-11-22' },
+      speedrunBest: { timed: 5, relaxed: 3 },
+      barya: 0,
+      items: { BROWNOUT_PASS: 0, KAPE: 0, PANDESAL: 0, PAMATO: 0 },
+    };
+    await page.addInitScript((r) => localStorage.setItem('handson.progress', JSON.stringify(r)), record);
+    await seedMathRandom(page, 1); // the same words every run
+    await openSpeedrun(page);
+  }
+  /** Spells `count` letters with the picture tiles, across words if needed. */
+  async function spell(page: Page, count: number) {
+    let done = 0;
+    while (done < count) {
+      const w = await word(page);
+      for (const letter of w) {
+        if (done === count) return;
+        await tileFor(page, letter).click();
+        done++;
+      }
+      if (done < count) await expect(page.locator('#speedrun-word')).not.toHaveText(`Fingerspell “${w}”`);
+    }
+  }
+  const record = async (page: Page) => JSON.parse((await page.evaluate(() => localStorage.getItem('handson.progress')))!);
+
+  test('a timed run below the best is not a new best: the best stays, 1 Barya a letter', async ({ page }) => {
+    await openWithBests(page);
+    await button(page, 'Start Speedrun').click();
+    await spell(page, 2);
+    await page.clock.runFor(61_000);
+    await expect(status(page)).toHaveText(/^2 letters signed, /);
+    await expect(page.getByText('Your best on this device: 5 letters', { exact: true })).toBeVisible();
+    await expect(page.getByText(/new best/)).toHaveCount(0);
+    expect(await record(page)).toMatchObject({ speedrunBest: { timed: 5, relaxed: 3 }, barya: 2 });
+  });
+
+  test('Relaxed timing keeps its own best, labelled, and pays half the Barya', async ({ page }) => {
+    await openWithBests(page);
+    await page.getByLabel('Relaxed timing (2 minutes)').check();
+    await button(page, 'Start Speedrun').click();
+    await spell(page, 2); // below the relaxed best of 3
+    await page.clock.runFor(121_000);
+    await expect(status(page)).toHaveText(/ \(relaxed timing\) \(prototype run/);
+    await expect(page.getByText('Your best (relaxed timing) on this device: 3 letters', { exact: true })).toBeVisible();
+    await expect(page.getByText(/new best/)).toHaveCount(0);
+    expect(await record(page)).toMatchObject({ speedrunBest: { timed: 5, relaxed: 3 }, barya: 1 }); // 2 letters, halved
+    await button(page, 'Play again').click();
+    await spell(page, 4); // beats the relaxed best of 3; the timed best of 5 is untouched
+    await page.clock.runFor(121_000);
+    await expect(page.getByText('Your best (relaxed timing) on this device: 4 letters — new best!', { exact: true })).toBeVisible();
+    expect(await record(page)).toMatchObject({ speedrunBest: { timed: 5, relaxed: 4 }, barya: 3 }); // + 4 letters halved = 2
   });
 });
