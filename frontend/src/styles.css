@@ -62,6 +62,15 @@ button {
   padding: 0 16px;
 }
 
+/* A checkbox or radio is only a small box: its label is the target, so the label is at least 44 px tall. */
+label:has(> input[type='checkbox']),
+label:has(> input[type='radio']) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+
 main ul,
 main ol {
   padding-left: 0;
