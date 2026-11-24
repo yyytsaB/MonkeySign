@@ -26,29 +26,31 @@ export default function EvaluationView({ evaluation }: EvaluationViewProps) {
   const partHeading = useRef<HTMLHeadingElement>(null);
   const partButtons = useRef<Partial<Record<Part, HTMLButtonElement | null>>>({});
   const returnTo = useRef<Part | null>(null);
-  // "Start next participant" asks first while saved answers are not exported yet (same pattern as Clear Device Progress).
+  // "Start next participant" and "Exit evaluation" ask first while saved answers are not exported yet (same pattern as Clear
+  // Device Progress). Cancel and Escape keep everything and send focus back to the control that asked.
   const [exported, setExported] = useState(false);
-  const [confirming, setConfirming] = useState(false);
+  const [asking, setAsking] = useState<'NEXT' | 'LEAVE' | null>(null);
   const cancelButton = useRef<HTMLButtonElement>(null);
   const nextButton = useRef<HTMLButtonElement>(null);
-  const cancelled = useRef(false);
+  const exitLink = useRef<HTMLAnchorElement>(null);
+  const cancelledFrom = useRef<'NEXT' | 'LEAVE' | null>(null);
 
   useEffect(() => {
-    if (confirming) cancelButton.current?.focus();
-    else if (cancelled.current) nextButton.current?.focus();
-    cancelled.current = false;
-  }, [confirming]);
+    if (asking) cancelButton.current?.focus();
+    else (cancelledFrom.current === 'LEAVE' ? exitLink : cancelledFrom.current === 'NEXT' ? nextButton : null)?.current?.focus();
+    cancelledFrom.current = null;
+  }, [asking]);
   // Escape answers the question like Cancel, and only while it is open.
   useEffect(() => {
-    if (!confirming) return;
+    if (!asking) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
-      cancelled.current = true;
-      setConfirming(false);
+      cancelledFrom.current = asking;
+      setAsking(null);
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [confirming]);
+  }, [asking]);
 
   // Focus follows the screen: the form's heading when one opens, otherwise the button that opened it (or the title).
   useEffect(() => {
@@ -62,9 +64,13 @@ export default function EvaluationView({ evaluation }: EvaluationViewProps) {
   const anySaved = saved.PRE || saved.POST || saved.SUS;
   const questionCount = part === 'SUS' ? setup.sus.statements.length : setup.items.length;
   const answered = Object.keys(draft).length;
+  const unexported = anySaved && !exported;
+  // Who made the pictures and videos, once each. A credit title names its sign after the first " / ", so only the source
+  // and licence before it are shown: the credit must not hand over the answer.
+  const credit = `Pictures and videos: ${[...new Set(setup.items.map(({ sign }) => sign.creditSource.title.split(' / ')[0]))].join('; ')}.`;
 
   const open = (next: Part) => {
-    setConfirming(false);
+    setAsking(null);
     setDraft({});
     setMessage('');
     setPart(next);
@@ -91,19 +97,24 @@ export default function EvaluationView({ evaluation }: EvaluationViewProps) {
     document.body.appendChild(link);
     link.click();
     link.remove();
-    URL.revokeObjectURL(url);
+    // Revoked a second later, not at once: some browsers cancel the download if the file's address goes away too soon.
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
     setExported(true);
     setMessage(`Export started: ${filename}. Save the file; the answers are still on this page.`);
   };
   const nextParticipant = () => {
-    if (anySaved && !exported) {
-      setConfirming(true);
+    if (unexported) {
+      setAsking('NEXT');
       return;
     }
     clearAnswers();
   };
+  const cancel = () => {
+    cancelledFrom.current = asking;
+    setAsking(null);
+  };
   const clearAnswers = () => {
-    setConfirming(false);
+    setAsking(null);
     setExported(false);
     setParticipant('');
     setPre(undefined);
@@ -117,9 +128,30 @@ export default function EvaluationView({ evaluation }: EvaluationViewProps) {
     <>
       <header className="app-header">
         <p>Filipino Sign Language (FSL)</p>
-        <a href="/">Exit evaluation</a>
+        <a
+          href="/"
+          ref={exitLink}
+          onClick={(event) => {
+            if (!unexported) return; // nothing to lose: the link works as a link
+            event.preventDefault();
+            setAsking('LEAVE');
+          }}
+        >
+          Exit evaluation
+        </a>
       </header>
       <main className="activity">
+        {asking === 'LEAVE' && (
+          <div role="group" aria-labelledby="leave-warning">
+            <p id="leave-warning">Answers for {participant} are not exported yet. Leave anyway?</p>
+            <button type="button" onClick={() => window.location.assign('/')}>
+              Leave
+            </button>{' '}
+            <button type="button" ref={cancelButton} onClick={cancel}>
+              Cancel
+            </button>
+          </div>
+        )}
         {part === null ? (
           <section aria-labelledby="evaluation-heading">
             <h1 id="evaluation-heading" ref={heading} tabIndex={-1}>
@@ -130,6 +162,7 @@ export default function EvaluationView({ evaluation }: EvaluationViewProps) {
               uploaded or saved on this device, and no name, age or other personal detail is asked.
             </p>
             {setup.status === 'DRAFT' && <p>Draft sign list for the Pre-Test and Post-Test: the team may change it.</p>}
+            <p>{credit}</p>
             <p>
               <label>
                 Participant code{' '}
@@ -155,29 +188,22 @@ export default function EvaluationView({ evaluation }: EvaluationViewProps) {
               ))}
             </ul>
             <p>
-              <button type="button" disabled={!participant || !anySaved || confirming} onClick={exportCsv}>
+              <button type="button" disabled={!participant || !anySaved || asking !== null} onClick={exportCsv}>
                 Export CSV
               </button>{' '}
-              {!confirming && (
+              {asking !== 'NEXT' && (
                 <button type="button" ref={nextButton} onClick={nextParticipant}>
                   Start next participant
                 </button>
               )}
             </p>
-            {confirming && (
+            {asking === 'NEXT' && (
               <div role="group" aria-labelledby="clear-answers-warning">
                 <p id="clear-answers-warning">Answers for {participant} are not exported yet. Clear them anyway?</p>
                 <button type="button" onClick={clearAnswers}>
                   Clear answers
                 </button>{' '}
-                <button
-                  type="button"
-                  ref={cancelButton}
-                  onClick={() => {
-                    cancelled.current = true;
-                    setConfirming(false);
-                  }}
-                >
+                <button type="button" ref={cancelButton} onClick={cancel}>
                   Cancel
                 </button>
               </div>
@@ -198,6 +224,7 @@ export default function EvaluationView({ evaluation }: EvaluationViewProps) {
             {part !== 'SUS' ? (
               <>
                 <p>Prototype signs, not a verified FSL result. Pick what each sign means.</p>
+                <p>{credit}</p>
                 {setup.items.map((item, i) => {
                   const media = item.sign.referenceMedia[0];
                   return (

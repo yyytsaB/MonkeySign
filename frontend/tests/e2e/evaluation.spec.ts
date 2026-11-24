@@ -178,8 +178,48 @@ test.describe('evaluation page', () => {
   }
 });
 
-// "Start next participant" wipes the answers from memory. When something is saved and not exported yet, it asks first.
-test.describe('evaluation page: starting the next participant', () => {
+// The pictures and videos come from CC0 and CC BY 4.0 sources, so the page credits them. A credit that named a sign
+// would hand over the answer, so it names the source and its licence only.
+test.describe('evaluation page: credit line', () => {
+  const credit = (page: Page) => page.getByText(/^Pictures and videos: /);
+  const words = (text: string) => ` ${text.toLowerCase().replace(/[^a-z0-9]+/g, ' ')} `;
+  async function expectCredit(page: Page) {
+    const text = (await credit(page).textContent()) ?? '';
+    expect(text, 'the CC0 source is credited with its licence').toContain('CC0');
+    expect(text, 'the CC BY 4.0 source is credited with its licence').toContain('CC BY 4.0');
+    for (const sign of signs) {
+      expect(words(text).includes(words(sign.englishMeaning)), `the credit names "${sign.englishMeaning}": ${text}`).toBe(false);
+      expect(words(text).includes(words(sign.id)), `the credit names the id "${sign.id}": ${text}`).toBe(false);
+    }
+  }
+
+  test('the start screen credits its sources by name and licence, without naming a sign', async ({ page }) => {
+    await page.goto('/?evaluation=1');
+    await expect(credit(page)).toHaveCount(1);
+    await expectCredit(page);
+  });
+
+  for (const form of ['Pre-Test', 'Post-Test'] as const) {
+    test(`${form}: the credit line shows under the notice and names no sign`, async ({ page }) => {
+      await page.goto('/?evaluation=1');
+      await page.getByLabel('Participant code').selectOption('P01');
+      await button(page, form).click();
+      await expect(credit(page)).toHaveCount(1);
+      await expectCredit(page);
+    });
+  }
+
+  test('the SUS questionnaire shows no pictures, so no credit line', async ({ page }) => {
+    await page.goto('/?evaluation=1');
+    await page.getByLabel('Participant code').selectOption('P01');
+    await button(page, 'SUS questionnaire').click();
+    await expect(credit(page)).toHaveCount(0);
+  });
+});
+
+// "Start next participant" and "Exit evaluation" lose the answers held in memory. When something is saved and not exported
+// yet, each asks first.
+test.describe('evaluation page: leaving with unexported answers', () => {
   const group = (page: Page) => page.getByRole('group', { name: /Answers for P01 are not exported yet\. Clear them anyway\?/ });
 
   /** Answers every question of a part with its first option (mouse), saves it, and is back on the start screen. */
@@ -266,5 +306,61 @@ test.describe('evaluation page: starting the next participant', () => {
     await button(page, 'Start next participant').click();
     await expect(page.getByRole('group')).toHaveCount(0);
     await expect(page.getByLabel('Participant code')).toHaveValue('');
+  });
+
+  // Exit evaluation: the header link back to the app.
+  const exitLink = (page: Page) => page.getByRole('link', { name: 'Exit evaluation', exact: true });
+  const leaveGroup = (page: Page) => page.getByRole('group', { name: /Answers for P01 are not exported yet\. Leave anyway\?/ });
+  async function expectInApp(page: Page) {
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'Learn Filipino Sign Language' })).toBeVisible();
+  }
+
+  test('Exit asks first when answers are saved and not exported, with Cancel focused', async ({ page }) => {
+    await openWithPre(page);
+    await exitLink(page).click();
+    await expect(leaveGroup(page)).toBeVisible();
+    await expect(button(page, 'Leave')).toBeVisible();
+    await expect(button(page, 'Cancel')).toBeFocused();
+    await expect(page).toHaveURL(/evaluation=1/); // still on the page
+    await expect(page.getByText('Saved on this page', { exact: true })).toHaveCount(1);
+  });
+
+  test('Cancel and Escape keep everything and return focus to the Exit link', async ({ page }) => {
+    await openWithPre(page);
+    await exitLink(page).click();
+    await button(page, 'Cancel').click();
+    await expect(leaveGroup(page)).toHaveCount(0);
+    await expect(exitLink(page)).toBeFocused();
+    await expect(page.getByText('Saved on this page', { exact: true })).toHaveCount(1);
+    await expect(page.getByLabel('Participant code')).toHaveValue('P01');
+
+    await exitLink(page).click();
+    await page.keyboard.press('Escape');
+    await expect(leaveGroup(page)).toHaveCount(0);
+    await expect(exitLink(page)).toBeFocused();
+    await expect(page.getByText('Saved on this page', { exact: true })).toHaveCount(1);
+    await exportFile(page); // the answers are still there to export
+  });
+
+  test('Leave goes to the app', async ({ page }) => {
+    await openWithPre(page);
+    await exitLink(page).click();
+    await button(page, 'Leave').click();
+    await expectInApp(page);
+  });
+
+  test('after an export, Exit goes straight to the app', async ({ page }) => {
+    await openWithPre(page);
+    await exportFile(page);
+    await exitLink(page).click();
+    await expectInApp(page);
+  });
+
+  test('with nothing saved, Exit goes straight to the app', async ({ page }) => {
+    await page.goto('/?evaluation=1');
+    await page.getByLabel('Participant code').selectOption('P01');
+    await exitLink(page).click();
+    await expectInApp(page);
   });
 });
