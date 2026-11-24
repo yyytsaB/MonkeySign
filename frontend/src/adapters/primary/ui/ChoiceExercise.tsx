@@ -55,16 +55,18 @@ export function ChoiceExercise({ step, sign, options, answer, situation, tone, p
             // The reference videos have no audio; their captions name the sign, so they stay on the intro card.
             <video controls muted preload="metadata" width={320} src={shown.src} />
           ) : (
-            <img src={shown.src} alt={shown.description} width={160} />
+            // The picture is the question: a neutral alt, because the catalog description names the answer.
+            <img src={shown.src} alt="FSL sign picture" width={160} />
           )}
         </div>
       )}
       <div className="choices">
-        {options.map((option) => {
+        {options.map((option, i) => {
           const picture = pictureOf(option);
           return (
             <button key={option.id} type="button" disabled={answer !== null} onClick={() => onAnswer(option.id)}>
-              {pickSign && picture ? <img src={picture.src} alt={picture.description} width={120} /> : option.englishMeaning}
+              {/* Which picture shows X? The picture's alt must not say which sign it is, or the question answers itself. */}
+              {pickSign && picture ? <img src={picture.src} alt={`Picture ${i + 1}`} width={120} /> : option.englishMeaning}
               {mark(option)}
             </button>
           );

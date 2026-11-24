@@ -12,6 +12,7 @@ import {
   leftOf,
   leftSign,
   LESSON_DONE,
+  photoOfLetter,
   prompt,
   rightOf,
   scenario,
@@ -117,7 +118,7 @@ test.describe('lesson path', () => {
     await page.keyboard.press('Enter');
     while ((await kindOf(page)) !== 'PICTURE') await solve(page);
     for (const img of await choicesOf(page).locator('img').all()) {
-      await expect(img).toHaveAttribute('alt', /^Unreviewed reference photo of Letter [A-E] /);
+      await expect(img).toHaveAttribute('alt', /^Picture [1-4]$/); // neutral: it must not say which letter
     }
   });
 
@@ -129,7 +130,7 @@ test.describe('lesson path', () => {
     await expect(prompt(page)).toHaveText('Match each sign to its meaning');
     await expect(leftOf(page)).toHaveCount(4);
     await expect(rightOf(page)).toHaveCount(4);
-    for (const img of await leftOf(page).locator('img').all()) await expect(img).toHaveAttribute('alt', /Letter [A-E]/);
+    for (const img of await leftOf(page).locator('img').all()) await expect(img).toHaveAttribute('alt', /^Sign picture [1-4]$/);
 
     // Keyboard: Tab to the first sign, choose it, Tab on to a wrong meaning.
     const first = await leftSign(page, 0);
@@ -274,10 +275,10 @@ test.describe('scenarios and the bonus spelling round', () => {
     await expect(page.getByText('Step 1 of 5', { exact: true })).toBeVisible();
     const word = await askedWord(page);
     expect(['KILIG', 'GIGIL', 'CHIKA', 'DEDMA', 'EME']).toContain(word);
-    for (const img of await tilesOf(page).locator('img').all()) await expect(img).toHaveAttribute('alt', /^Unreviewed reference photo of Letter [A-M] /);
+    for (const img of await tilesOf(page).locator('img').all()) await expect(img).toHaveAttribute('alt', /^Picture \d+$/);
 
     // A wrong tile first, then the word letter by letter (by keyboard).
-    await tilesOf(page).filter({ hasNot: page.getByRole('img', { name: new RegExp(`of Letter ${word[0]}\\b`) }) }).first().click();
+    await tilesOf(page).filter({ hasNot: page.locator(`img[src="${photoOfLetter(word[0])}"]`) }).first().click();
     await expect(status(page)).toHaveText('Not the next letter — try again');
     for (const [i, letter] of [...word].entries()) {
       await tileFor(page, letter).focus();

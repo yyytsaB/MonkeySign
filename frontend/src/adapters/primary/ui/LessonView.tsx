@@ -309,7 +309,7 @@ function MatchPairs({ run, withPictures, rightIds, promptRef, onTry }: MatchPair
       </h3>
       <div className="match-columns">
         <div role="group" aria-label={withPictures ? 'Signs' : 'Filipino words'} ref={leftGroup}>
-          {run.options.map((option) => {
+          {run.options.map((option, i) => {
             const picture = pictureOf(option);
             return (
               <button
@@ -320,7 +320,8 @@ function MatchPairs({ run, withPictures, rightIds, promptRef, onTry }: MatchPair
                 onClick={() => setChosen(chosen === option.id ? null : option.id)}
               >
                 {withPictures && picture ? (
-                  <img src={picture.src} alt={picture.description} width={96} />
+                  // Match each sign to its meaning: the alt must not say which meaning a picture belongs to.
+                  <img src={picture.src} alt={`Sign picture ${i + 1}`} width={96} />
                 ) : (
                   <span lang="fil">{option.filipinoMeaning}</span>
                 )}
@@ -379,11 +380,12 @@ function SpellWord({ run, step, promptRef, byCamera, cameraOff, onPick, onUseCam
         </button>
       )}
       <div className="choices" role="group" aria-label="Letter tiles">
-        {run.options.map((option) => {
+        {run.options.map((option, i) => {
           const picture = pictureOf(option);
           return (
             <button key={option.id} type="button" disabled={run.answer !== null} onClick={() => onPick(option.id)}>
-              {picture ? <img src={picture.src} alt={picture.description} width={96} /> : option.fslGloss}
+              {/* Fingerspell the word from the pictures: the alt must not name the letter each picture shows. */}
+              {picture ? <img src={picture.src} alt={`Picture ${i + 1}`} width={96} /> : option.fslGloss}
             </button>
           );
         })}

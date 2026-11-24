@@ -96,9 +96,10 @@ export const cardPick = (page: Page) => page.getByRole('button', { name: 'No cam
 
 /** The word a spelling step asks for. */
 export const askedWord = async (page: Page) => /“(.+)”/.exec((await prompt(page).textContent()) ?? '')![1];
+/** The reference photo of a letter, by its file: the tiles' alt text is neutral ("Picture 3") and never names the letter. */
+export const photoOfLetter = (letter: string) => pictureOf(signs.find((s) => s.fslGloss === letter && pictureOf(s))!);
 /** The tile showing this letter's reference photo. */
-export const tileFor = (page: Page, letter: string) =>
-  tilesOf(page).filter({ has: page.getByRole('img', { name: new RegExp(`of Letter ${letter}\\b`) }) });
+export const tileFor = (page: Page, letter: string) => tilesOf(page).filter({ has: page.locator(`img[src="${photoOfLetter(letter)}"]`) });
 
 /** Solves the current exercise (right, or wrong) and continues; "sign it" by its card pick. Returns its kind. */
 export async function solve(page: Page, right = true): Promise<Kind> {
