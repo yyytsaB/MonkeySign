@@ -177,3 +177,94 @@ test.describe('evaluation page', () => {
     });
   }
 });
+
+// "Start next participant" wipes the answers from memory. When something is saved and not exported yet, it asks first.
+test.describe('evaluation page: starting the next participant', () => {
+  const group = (page: Page) => page.getByRole('group', { name: /Answers for P01 are not exported yet\. Clear them anyway\?/ });
+
+  /** Answers every question of a part with its first option (mouse), saves it, and is back on the start screen. */
+  async function savePart(page: Page, name: string) {
+    await button(page, name).click();
+    const boxes = page.locator('fieldset');
+    for (let n = 0; n < (await boxes.count()); n++) await boxes.nth(n).getByRole('radio').first().check();
+    await button(page, 'Save answers').click();
+    await expect(page.getByRole('status')).toHaveText(`${name} saved on this page.`);
+  }
+  async function exportFile(page: Page) {
+    const [download] = await Promise.all([page.waitForEvent('download'), button(page, 'Export CSV').click()]);
+    expect(download.suggestedFilename()).toMatch(/^handson-evaluation-P01-/);
+  }
+  async function openWithPre(page: Page) {
+    await page.goto('/?evaluation=1');
+    await page.getByLabel('Participant code').selectOption('P01');
+    await savePart(page, 'Pre-Test');
+  }
+
+  test('saved but not exported: the click asks first, with Cancel focused', async ({ page }) => {
+    await openWithPre(page);
+    await button(page, 'Start next participant').click();
+    await expect(group(page)).toBeVisible();
+    await expect(button(page, 'Clear answers')).toBeVisible();
+    await expect(button(page, 'Cancel')).toBeFocused();
+    await expect(page.getByText('Saved on this page', { exact: true })).toHaveCount(1); // nothing is cleared yet
+    await expect(page.getByLabel('Participant code')).toHaveValue('P01');
+  });
+
+  test('Cancel keeps the answers: focus returns to Start next participant and Export still works', async ({ page }) => {
+    await openWithPre(page);
+    await button(page, 'Start next participant').click();
+    await button(page, 'Cancel').click();
+    await expect(group(page)).toHaveCount(0);
+    await expect(button(page, 'Start next participant')).toBeFocused();
+    await expect(page.getByText('Saved on this page', { exact: true })).toHaveCount(1);
+    await exportFile(page);
+  });
+
+  test('Escape acts like Cancel, and does nothing when the question is not open', async ({ page }) => {
+    await openWithPre(page);
+    await page.keyboard.press('Escape'); // no question open: nothing happens
+    await expect(page.getByText('Saved on this page', { exact: true })).toHaveCount(1);
+    await button(page, 'Start next participant').click();
+    await page.keyboard.press('Escape');
+    await expect(group(page)).toHaveCount(0);
+    await expect(button(page, 'Start next participant')).toBeFocused();
+    await expect(page.getByText('Saved on this page', { exact: true })).toHaveCount(1);
+    await expect(page.getByLabel('Participant code')).toHaveValue('P01');
+  });
+
+  test('Clear answers wipes everything, without any storage write', async ({ page }) => {
+    const effects = await watchEffects(page);
+    await openWithPre(page);
+    await button(page, 'Start next participant').click();
+    await button(page, 'Clear answers').click();
+    await expect(page.getByLabel('Participant code')).toHaveValue('');
+    await expect(page.getByText('Not done yet')).toHaveCount(3);
+    await expect(button(page, 'Export CSV')).toBeDisabled();
+    await expect(page.getByRole('status')).toContainText('The previous answers are gone from this page.');
+    await expect(page.getByRole('heading', { level: 1, name: 'Evaluation' })).toBeFocused();
+    expect(await effects.writes()).toEqual([]);
+  });
+
+  test('after an export the click clears at once, and a new save brings the question back', async ({ page }) => {
+    await openWithPre(page);
+    await exportFile(page);
+    await button(page, 'Start next participant').click();
+    await expect(group(page)).toHaveCount(0);
+    await expect(page.getByLabel('Participant code')).toHaveValue('');
+
+    await page.getByLabel('Participant code').selectOption('P01');
+    await savePart(page, 'Pre-Test');
+    await exportFile(page);
+    await savePart(page, 'Post-Test'); // saved after the export: not exported yet
+    await button(page, 'Start next participant').click();
+    await expect(group(page)).toBeVisible();
+  });
+
+  test('with nothing saved the click clears at once', async ({ page }) => {
+    await page.goto('/?evaluation=1');
+    await page.getByLabel('Participant code').selectOption('P01');
+    await button(page, 'Start next participant').click();
+    await expect(page.getByRole('group')).toHaveCount(0);
+    await expect(page.getByLabel('Participant code')).toHaveValue('');
+  });
+});

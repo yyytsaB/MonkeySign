@@ -26,6 +26,29 @@ export default function EvaluationView({ evaluation }: EvaluationViewProps) {
   const partHeading = useRef<HTMLHeadingElement>(null);
   const partButtons = useRef<Partial<Record<Part, HTMLButtonElement | null>>>({});
   const returnTo = useRef<Part | null>(null);
+  // "Start next participant" asks first while saved answers are not exported yet (same pattern as Clear Device Progress).
+  const [exported, setExported] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const cancelButton = useRef<HTMLButtonElement>(null);
+  const nextButton = useRef<HTMLButtonElement>(null);
+  const cancelled = useRef(false);
+
+  useEffect(() => {
+    if (confirming) cancelButton.current?.focus();
+    else if (cancelled.current) nextButton.current?.focus();
+    cancelled.current = false;
+  }, [confirming]);
+  // Escape answers the question like Cancel, and only while it is open.
+  useEffect(() => {
+    if (!confirming) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      cancelled.current = true;
+      setConfirming(false);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [confirming]);
 
   // Focus follows the screen: the form's heading when one opens, otherwise the button that opened it (or the title).
   useEffect(() => {
@@ -41,6 +64,7 @@ export default function EvaluationView({ evaluation }: EvaluationViewProps) {
   const answered = Object.keys(draft).length;
 
   const open = (next: Part) => {
+    setConfirming(false);
     setDraft({});
     setMessage('');
     setPart(next);
@@ -54,6 +78,7 @@ export default function EvaluationView({ evaluation }: EvaluationViewProps) {
     if (part === 'PRE') setPre(draft);
     else if (part === 'POST') setPost(draft);
     else setSus(setup.sus.statements.map((_, i) => Number(draft[String(i)])));
+    setExported(false); // what was just saved has not been exported
     setMessage(`${PART_NAME[part]} saved on this page.`);
     leave();
   };
@@ -67,9 +92,19 @@ export default function EvaluationView({ evaluation }: EvaluationViewProps) {
     link.click();
     link.remove();
     URL.revokeObjectURL(url);
+    setExported(true);
     setMessage(`Export started: ${filename}. Save the file; the answers are still on this page.`);
   };
   const nextParticipant = () => {
+    if (anySaved && !exported) {
+      setConfirming(true);
+      return;
+    }
+    clearAnswers();
+  };
+  const clearAnswers = () => {
+    setConfirming(false);
+    setExported(false);
     setParticipant('');
     setPre(undefined);
     setPost(undefined);
@@ -120,13 +155,33 @@ export default function EvaluationView({ evaluation }: EvaluationViewProps) {
               ))}
             </ul>
             <p>
-              <button type="button" disabled={!participant || !anySaved} onClick={exportCsv}>
+              <button type="button" disabled={!participant || !anySaved || confirming} onClick={exportCsv}>
                 Export CSV
               </button>{' '}
-              <button type="button" onClick={nextParticipant}>
-                Start next participant
-              </button>
+              {!confirming && (
+                <button type="button" ref={nextButton} onClick={nextParticipant}>
+                  Start next participant
+                </button>
+              )}
             </p>
+            {confirming && (
+              <div role="group" aria-labelledby="clear-answers-warning">
+                <p id="clear-answers-warning">Answers for {participant} are not exported yet. Clear them anyway?</p>
+                <button type="button" onClick={clearAnswers}>
+                  Clear answers
+                </button>{' '}
+                <button
+                  type="button"
+                  ref={cancelButton}
+                  onClick={() => {
+                    cancelled.current = true;
+                    setConfirming(false);
+                  }}
+                >
+                  Cancel
+                </button>
+              </div>
+            )}
             <p role="status">{message}</p>
           </section>
         ) : (
