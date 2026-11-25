@@ -14,6 +14,22 @@ const fakeStream = () => {
 
 afterEach(() => vi.unstubAllGlobals());
 
+describe('MediaPipeHandTracker camera start failures', () => {
+  const refusing = (name: string) => {
+    vi.stubGlobal('navigator', { mediaDevices: { getUserMedia: () => Promise.reject(new DOMException('refused', name)) } });
+    return createMediaPipeHandTracker({ srcObject: null } as HTMLVideoElement).start();
+  };
+
+  it('a camera another app holds (NotReadableError) is CAMERA_BUSY, not a missing camera', async () => {
+    await expect(refusing('NotReadableError')).rejects.toThrow('CAMERA_BUSY');
+  });
+
+  it('keeps denied and missing cameras apart', async () => {
+    await expect(refusing('NotAllowedError')).rejects.toThrow('PERMISSION_DENIED');
+    await expect(refusing('NotFoundError')).rejects.toThrow('NO_CAMERA');
+  });
+});
+
 describe('MediaPipeHandTracker ownership of the shared video element', () => {
   it('a superseded start that resolves late stops its own stream but leaves the newer owner attached', async () => {
     const late = fakeStream();

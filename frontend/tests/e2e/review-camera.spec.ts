@@ -154,7 +154,7 @@ test.describe('Daily Review with the camera', () => {
     await page.goto('/');
     await button(page, 'Start Daily Review').click();
     await button(page, 'Use the camera').click();
-    await expect(choice(page)).toContainText('The camera could not start. Allow camera access for this site, or carry on without it.');
+    await expect(choice(page)).toContainText('Camera permission was denied. Allow camera access for this site and try again, or carry on without it.');
     await expect(button(page, 'Turn the camera on')).toBeVisible();
     for (let n = 1; n <= 3; n++) {
       await expect(page.getByText(`Question ${n} of 10`, { exact: true })).toBeVisible();

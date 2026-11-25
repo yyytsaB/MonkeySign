@@ -8,6 +8,8 @@ import { createBossFightService } from './application/lesson/bossFightService';
 import { createAlphabetFinaleService } from './application/lesson/alphabetFinaleService';
 import { createPracticeSessionService } from './application/practice/practiceSessionService';
 import { App } from './adapters/primary/ui/App';
+import { ErrorBoundary } from './adapters/primary/ui/ErrorBoundary';
+import { DevCrash } from './adapters/primary/ui/DevCrash';
 import { createFixtureHandTracker } from './adapters/secondary/mediapipe/fixtureHandTrackerAdapter';
 import { createMediaPipeHandTracker } from './adapters/secondary/mediapipe/mediaPipeHandTrackerAdapter';
 import { warmHandLandmarker } from './adapters/secondary/mediapipe/handLandmarkerLoader';
@@ -93,6 +95,9 @@ const root = document.getElementById('root');
 if (root) {
   createRoot(root).render(
     <StrictMode>
+      {/* A crash screen replaces a blank page; unmounting the views stops any running camera. */}
+      <ErrorBoundary>
+      {import.meta.env.DEV && <DevCrash />}
       {evaluationPage ? (
         <Suspense fallback={<p>Loading evaluation…</p>}>
           <EvaluationView evaluation={evaluation} />
@@ -122,6 +127,7 @@ if (root) {
           initialPracticeId={initialPracticeId}
         />
       )}
+      </ErrorBoundary>
     </StrictMode>,
   );
 }

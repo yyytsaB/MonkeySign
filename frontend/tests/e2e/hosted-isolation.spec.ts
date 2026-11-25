@@ -86,6 +86,16 @@ test.describe('hosted visibility: isolation from development tools', () => {
     expect(uploads).toEqual([]);
   });
 
+  test('ignores the DEV crash trigger: the app keeps running', async ({ page }, testInfo) => {
+    productionOnly(testInfo);
+    await page.goto('/');
+    await expect(page.getByRole('heading', { level: 1, name: 'Learn Filipino Sign Language' })).toBeVisible();
+    await page.evaluate(() => window.dispatchEvent(new Event('handson:dev-crash')));
+    await page.waitForTimeout(300);
+    await expect(page.getByRole('heading', { name: 'Something went wrong' })).toHaveCount(0);
+    await expect(page.getByRole('heading', { level: 1, name: 'Learn Filipino Sign Language' })).toBeVisible();
+  });
+
   test('never renders the recorder or file capture, even with their query', async ({ page }, testInfo) => {
     productionOnly(testInfo);
     await page.goto(`${PRACTICE_A}&devRecord=1`);
@@ -109,7 +119,7 @@ test.describe('hosted visibility: isolation from development tools', () => {
     await expect(page.getByRole('heading', { name: 'Minor & Guardian Privacy Notice' })).toBeVisible();
     await expect(page.getByText('Prototype reference — pending FSL educator review', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Enable camera', exact: true }).click();
-    await expect(page.getByRole('status')).toHaveText('The camera could not start. Allow camera access, then select Try camera again.');
+    await expect(page.getByRole('status')).toHaveText('Camera permission was denied. Allow camera access for this site and try again.');
     await expect(page.getByRole('button', { name: 'Try camera again', exact: true })).toBeVisible();
     await expect(page.getByText('Signed so far: none', { exact: true })).toBeVisible();
     expect(await effects()).toEqual({ camera: 1, storage: [] });
@@ -283,7 +293,7 @@ test.describe('hosted visibility: isolation from development tools', () => {
     await page.getByLabel('No cue cards').check();
     expect(await effects()).toEqual({ camera: 0, storage: [] }); // nothing asks for the camera before the click
     await page.getByRole('button', { name: 'Enable camera', exact: true }).click();
-    await expect(page.getByRole('status')).toHaveText('The camera could not start. Allow camera access, then select Try camera again.');
+    await expect(page.getByRole('status')).toHaveText('Camera permission was denied. Allow camera access for this site and try again.');
     await expect(page.getByText(/^Letter 1 of 26/)).toHaveCount(0); // the test hook is ignored: no run starts
     expect(await effects()).toEqual({ camera: 1, storage: [] });
     expect(uploads).toEqual([]);

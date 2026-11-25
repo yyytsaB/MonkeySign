@@ -34,7 +34,7 @@ function isContinuous(o: PracticeObservation, lastTimestampMs: number | null, in
   return lastTimestampMs === null || (gap > 0 && gap <= MAX_GAP_INTERVALS * intervalMs);
 }
 
-const FAILURES: readonly TrackerStartFailure[] = ['PERMISSION_DENIED', 'NO_CAMERA', 'UNSUPPORTED', 'PLAYBACK_FAILED', 'MODEL_FAILED'];
+const FAILURES: readonly TrackerStartFailure[] = ['PERMISSION_DENIED', 'CAMERA_BUSY', 'NO_CAMERA', 'UNSUPPORTED', 'PLAYBACK_FAILED', 'MODEL_FAILED'];
 const toFailure = (error: unknown): TrackerStartFailure => {
   const message = error instanceof Error ? error.message : '';
   return FAILURES.find((f) => f === message) ?? 'UNSUPPORTED';

@@ -346,6 +346,12 @@ describe('PracticeSessionPort — camera failures and recovery', () => {
     expect(await practice.enableCamera()).toMatchObject({ camera: 'FAILED', cameraFailure: 'PERMISSION_DENIED' });
   });
 
+  it('reports a camera busy in another app as its own reason', async () => {
+    const practice = createPracticeSessionService(catalog(), failingStart('CAMERA_BUSY'));
+    practice.open('static-a');
+    expect(await practice.enableCamera()).toMatchObject({ camera: 'FAILED', cameraFailure: 'CAMERA_BUSY' });
+  });
+
   it('treats an unrecognised start error as unsupported', async () => {
     const practice = createPracticeSessionService(catalog(), failingStart('boom'));
     practice.open('static-a');
