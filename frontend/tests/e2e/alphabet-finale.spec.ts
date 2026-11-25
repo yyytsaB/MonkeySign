@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { tabTo } from './support/keyboard';
+import { releaseStub, stub, stubCamera } from './support/cameraStubs';
 import { injectLandmarks } from './support/practiceFixtures';
 
 // The Alphabet Finale: opens once both alphabet Boss Fights are won (seeded record), signed with the DEV fixture tracker.
@@ -93,6 +94,19 @@ test.describe('Alphabet Finale', () => {
     await expect(position(page, 3, 'C')).toBeVisible();
     await expect(page.getByText('Signed: A · Skipped: B', { exact: true })).toBeVisible();
     await expect(page.getByRole('progressbar', { name: 'Alphabet progress' })).toHaveAttribute('value', '2');
+  });
+
+  test('while the camera starts, it says so and Enable cannot be pressed again', async ({ page }) => {
+    await stubCamera(page, { holdGum: true, holdModel: true }); // a slow permission answer and model download
+    await openOn(page, '/');
+    await button(page, 'Open Alphabet Finale').click();
+    await button(page, 'Enable camera').click();
+    await expect(button(page, 'Starting camera…')).toBeDisabled();
+    await expect(page.getByRole('status')).toHaveText('Starting the camera and hand tracker… this can take a few seconds.');
+    await releaseStub(page);
+    await expect(position(page, 1, 'A')).toBeVisible();
+    await expect(button(page, 'Starting camera…')).toHaveCount(0);
+    expect((await stub(page)).gumCalls).toHaveLength(1);
   });
 
   test('No cue cards hides the reference photo', async ({ page }) => {

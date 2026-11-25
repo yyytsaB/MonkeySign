@@ -19,6 +19,7 @@ const GET_READY_MS = 1500;
 const PROTOTYPE_BADGE = 'Prototype reference — pending FSL educator review';
 const RESULT_LABEL = 'prototype run, not a verified FSL result';
 const CAMERA_FAILED = 'The camera could not start. Allow camera access, then select Try camera again.';
+const CAMERA_STARTING = 'Starting the camera and hand tracker… this can take a few seconds.';
 const CAMERA_PAUSED = 'Camera paused. Select Enable camera to continue.';
 
 const photoOf = (sign: FslSignItem) => sign.referenceMedia.find((m) => m.type === 'ILLUSTRATION')?.src;
@@ -43,6 +44,8 @@ export default function AlphabetFinaleView({ finale, practice, cameraVideo, onBa
   const [run, setRun] = useState<FinaleRun | null>(null);
   const [snapshot, setSnapshot] = useState<PracticeSnapshot | undefined>();
   const [gettingReady, setGettingReady] = useState(false);
+  // The permission prompt and the hand tracker download can take seconds: say so, and allow one start at a time.
+  const [starting, setStarting] = useState(false);
   // The camera loop reads the live run and pause without re-subscribing on every letter.
   const live = useRef<{ run: FinaleRun | null; readyAt: number }>({ run: null, readyAt: 0 });
   const running = snapshot?.camera === 'RUNNING';
@@ -114,23 +117,30 @@ export default function AlphabetFinaleView({ finale, practice, cameraVideo, onBa
   }, [running, playing, practice, finale]);
 
   const enableCamera = async () => {
-    const next = await practice.enableCamera();
-    setSnapshot(next);
-    if (next.camera === 'RUNNING' && !live.current.run) begin(); // the run's clock starts once the camera runs
+    setStarting(true);
+    try {
+      const next = await practice.enableCamera();
+      setSnapshot(next);
+      if (next.camera === 'RUNNING' && !live.current.run) begin(); // the run's clock starts once the camera runs
+    } finally {
+      setStarting(false);
+    }
   };
 
   const letter = run?.letter ?? null;
   const status = run?.finished
     ? `${run.signed.length} of ${run.total} letters signed, ${run.skipped.length} skipped, in ${clockTime(run.result?.timeMs ?? 0)} — ${run.cueCards ? 'with cue cards' : 'no cue cards'}`
-    : snapshot?.camera === 'FAILED'
-      ? CAMERA_FAILED
-      : snapshot?.camera === 'STOPPED'
-        ? CAMERA_PAUSED
-        : letter && gettingReady
-          ? `Get ready for ${letter.englishMeaning}`
-          : letter
-            ? `Sign ${letter.englishMeaning}`
-            : '';
+    : starting
+      ? CAMERA_STARTING
+      : snapshot?.camera === 'FAILED'
+        ? CAMERA_FAILED
+        : snapshot?.camera === 'STOPPED'
+          ? CAMERA_PAUSED
+          : letter && gettingReady
+            ? `Get ready for ${letter.englishMeaning}`
+            : letter
+              ? `Sign ${letter.englishMeaning}`
+              : '';
   const photo = playing && run.cueCards && letter ? photoOf(letter) : undefined;
   const record = finale.record();
 
@@ -211,8 +221,8 @@ export default function AlphabetFinaleView({ finale, practice, cameraVideo, onBa
       <div className="step-actions">
         <p role="status">{status}</p>
         {!running && (
-          <button type="button" onClick={enableCamera}>
-            {snapshot?.camera === 'FAILED' ? 'Try camera again' : 'Enable camera'}
+          <button type="button" onClick={enableCamera} disabled={starting}>
+            {starting ? 'Starting camera…' : snapshot?.camera === 'FAILED' ? 'Try camera again' : 'Enable camera'}
           </button>
         )}
         {running && playing && (
