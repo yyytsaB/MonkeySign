@@ -2,6 +2,7 @@ import {
   emptyProgress,
   parseProgress,
   recordActivity,
+  recordAlphabetFinale,
   recordLessonDone,
   recordModuleCleared,
   recordSignAttempt,
@@ -11,7 +12,7 @@ import {
   type ProgressState,
 } from '../../domain/progress/progress';
 import { getDailyReviewQueue, getProgressSummary } from '../../domain/progress/review';
-import { BARYA, buyItem, earnBarya, recordReviewReward, shelvesOpen, speedrunBarya, STORE_ITEMS, useItem } from '../../domain/progress/store';
+import { BARYA, buyItem, earnBarya, finaleBarya, recordReviewReward, shelvesOpen, speedrunBarya, STORE_ITEMS, useItem } from '../../domain/progress/store';
 import type { CatalogQueryPort } from '../../ports/inbound/catalogQueryPort';
 import type { ProgressPort } from '../../ports/inbound/progressPort';
 import type { StorePort, StoreState } from '../../ports/inbound/storePort';
@@ -76,6 +77,13 @@ export function createProgressService(catalog: CatalogQueryPort, storage: Progre
       const day = today();
       change(earnBarya(recordActivity(recordSpeedrun(state, letters, relaxed), 'SPEEDRUN', day), speedrunBarya(letters, relaxed), day));
     },
+    alphabetFinaleFinished(run) {
+      const day = today();
+      const firstClear = run.cleared && !state.alphabetRun.done;
+      const done = recordActivity(recordAlphabetFinale(state, run), 'ALPHABET_FINALE', day);
+      change(earnBarya(done, finaleBarya(run.signed, run.cueCards, firstClear), day));
+    },
+    alphabetFinale: () => state.alphabetRun,
     getSummary: () => getProgressSummary(state, signIds(), today()),
     reviewQueue: () => getDailyReviewQueue(state, signIds(), today()),
     speedrunBest: (relaxed) => state.speedrunBest[relaxed ? 'relaxed' : 'timed'],

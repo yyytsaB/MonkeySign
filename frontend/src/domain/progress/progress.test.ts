@@ -5,6 +5,7 @@ import {
   emptyProgress,
   parseProgress,
   recordActivity,
+  recordAlphabetFinale,
   recordLessonDone,
   recordModuleCleared,
   recordSignAttempt,
@@ -100,6 +101,33 @@ describe('lessons, clears and Speedrun bests', () => {
   });
 });
 
+describe('recordAlphabetFinale', () => {
+  const run = (cleared: boolean, timeMs: number, bestTimeCounts: boolean) => ({ cleared, timeMs, bestTimeCounts });
+
+  it('starts not done, with no best time', () => {
+    expect(emptyProgress().alphabetRun).toEqual({ done: false, bestMs: 0 });
+  });
+
+  it('marks the finale done on a cleared run and never undoes it', () => {
+    const s = recordAlphabetFinale(frozen(emptyProgress()), run(false, 90_000, false));
+    expect(s.alphabetRun.done).toBe(false);
+    const done = recordAlphabetFinale(s, run(true, 90_000, false));
+    expect(done.alphabetRun).toEqual({ done: true, bestMs: 0 });
+    expect(recordAlphabetFinale(frozen(done), run(false, 50_000, false)).alphabetRun.done).toBe(true);
+  });
+
+  it('keeps the fastest time of runs that count for the best time', () => {
+    let s = recordAlphabetFinale(frozen(emptyProgress()), run(true, 80_000, true));
+    expect(s.alphabetRun.bestMs).toBe(80_000);
+    s = recordAlphabetFinale(s, run(true, 95_000, true));
+    expect(s.alphabetRun.bestMs).toBe(80_000);
+    s = recordAlphabetFinale(s, run(true, 40_000, false)); // cue cards or skips: not a best time
+    expect(s.alphabetRun.bestMs).toBe(80_000);
+    s = recordAlphabetFinale(s, run(true, 70_000, true));
+    expect(s.alphabetRun.bestMs).toBe(70_000);
+  });
+});
+
 describe('parseProgress', () => {
   const valid = {
     v: 1,
@@ -111,6 +139,7 @@ describe('parseProgress', () => {
     barya: 35,
     items: { BROWNOUT_PASS: 1, KAPE: 0, PANDESAL: 2, PAMATO: 0 },
     daily: { day: '2026-11-22', barya: 12, reviewed: true },
+    alphabetRun: { done: true, bestMs: 81_500 },
   };
 
   it('round-trips a valid record', () => {
@@ -119,6 +148,23 @@ describe('parseProgress', () => {
 
   it.each([null, undefined, 'garbage', 42, [], { v: 2 }, { ...valid, v: '1' }, { ...valid, streak: 'x' }])('starts fresh for %j', (raw) => {
     expect(parseProgress(raw)).toEqual(emptyProgress());
+  });
+
+  it('reads a record saved before the Alphabet Finale existed', () => {
+    const older: Partial<typeof valid> = { ...valid };
+    delete older.alphabetRun;
+    expect(parseProgress(older).alphabetRun).toEqual({ done: false, bestMs: 0 });
+  });
+
+  it.each([
+    [{ done: 'yes', bestMs: 81_500 }, { done: false, bestMs: 81_500 }],
+    [{ done: true, bestMs: -5 }, { done: true, bestMs: 0 }],
+    [{ done: true, bestMs: 1.5 }, { done: true, bestMs: 0 }],
+    [{ done: true, bestMs: 7 * 86_400_000 }, { done: true, bestMs: 0 }],
+    [{ done: true, bestMs: 80_000, name: 'Juan' }, { done: true, bestMs: 80_000 }],
+    ['x', { done: false, bestMs: 0 }],
+  ])('keeps only valid Alphabet Finale values from %j', (alphabetRun, expected) => {
+    expect(parseProgress({ ...valid, alphabetRun }).alphabetRun).toEqual(expected);
   });
 
   it('drops unknown fields and invalid entries instead of keeping them', () => {
@@ -136,6 +182,7 @@ describe('parseProgress', () => {
       barya: valid.barya,
       items: valid.items,
       daily: valid.daily,
+      alphabetRun: valid.alphabetRun,
       lessons: { 'alphabet-a-m': [1] },
       cleared: ['alphabet-a-m'],
       streak: { current: 0, best: 5, last: null },

@@ -60,6 +60,8 @@ const spyRecorder = (done: Record<string, number[]> = {}) => {
     signAnswered: (id, evidence, correct) => void log.push(`sign ${id} ${evidence} ${correct}`),
     speedrunFinished: (n, relaxed) => void log.push(`speedrun ${n} ${relaxed}`),
     speedrunBest: () => 0,
+    alphabetFinaleFinished: () => void log.push('finale'),
+    alphabetFinale: () => ({ done: false, bestMs: 0 }),
     reviewQueue: () => [],
     itemsOwned: () => ({ BROWNOUT_PASS: 0, KAPE: 0, PANDESAL: 0, PAMATO: 0 }),
     useItem: () => false,
