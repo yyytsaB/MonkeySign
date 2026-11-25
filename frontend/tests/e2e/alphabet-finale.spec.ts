@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { tabTo } from './support/keyboard';
 import { injectLandmarks } from './support/practiceFixtures';
 
 // The Alphabet Finale: opens once both alphabet Boss Fights are won (seeded record), signed with the DEV fixture tracker.
@@ -130,3 +131,30 @@ test.describe('Alphabet Finale', () => {
     await expect(page.getByText('Completed — alphabet complete')).toBeVisible();
   });
 });
+
+for (const theme of ['standard', 'high-contrast'] as const) {
+  test(`Alphabet Finale by keyboard only (${theme}): open, no cue cards, camera, skip, Escape back to Games`, async ({ page }) => {
+    await injectLandmarks(page, hold('A'));
+    await openOn(page, '/');
+    if (theme === 'high-contrast') {
+      await tabTo(page, button(page, 'High contrast'));
+      await page.keyboard.press('Enter');
+    }
+    await tabTo(page, button(page, 'Open Alphabet Finale'));
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('heading', { name: 'Alphabet Finale', level: 2 })).toBeFocused();
+    await tabTo(page, page.getByLabel('No cue cards'));
+    await page.keyboard.press('Space');
+    await expect(page.getByLabel('No cue cards')).toBeChecked();
+    await tabTo(page, button(page, 'Enable camera'));
+    await page.keyboard.press('Enter');
+    await expect(position(page, 2, 'B')).toBeVisible({ timeout: 10_000 });
+    await tabTo(page, button(page, 'Skip letter'));
+    await page.keyboard.press('Enter');
+    await expect(position(page, 3, 'C')).toBeVisible();
+    await expect(button(page, 'Skip letter')).toBeFocused(); // focus stays on the button used
+    await page.keyboard.press('Escape');
+    await expect(button(page, 'Open Alphabet Finale')).toBeFocused();
+    expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe(theme);
+  });
+}
