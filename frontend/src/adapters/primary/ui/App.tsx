@@ -17,6 +17,7 @@ import type { Theme, ThemeStoragePort } from '../../../ports/outbound/themeStora
 import type { ToneStoragePort } from '../../../ports/outbound/toneStoragePort';
 import type { DevRecorder } from './PoseRecorder';
 import { SignCard } from './SignReference';
+import { ProgressBackup } from './ProgressBackup';
 
 // Practice code loads only when a learner opens practice; the MediaPipe SDK only on Enable camera.
 const PracticeView = lazy(() => import('./PracticeView'));
@@ -404,6 +405,8 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
           progress.clearProgress();
           setProgressVersion((v) => v + 1);
         }}
+        backup={progress}
+        onRestored={() => setProgressVersion((v) => v + 1)}
       />
       <section aria-labelledby="modules-heading" className="panel dashboard-modules">
         <h2 id="modules-heading">Modules</h2>
@@ -496,9 +499,12 @@ interface ProgressSummaryProps {
   onOpenStore: () => void;
   storeButtonRef: React.RefObject<HTMLButtonElement | null>;
   onClear: () => void;
+  /** Download my progress / Restore progress. */
+  backup: ProgressPort;
+  onRestored: () => void;
 }
 
-function ProgressSummaryView({ summary, saved, awayLine, reviewAvailable, onStartReview, reviewButtonRef, onOpenStore, storeButtonRef, onClear }: ProgressSummaryProps) {
+function ProgressSummaryView({ summary, saved, awayLine, reviewAvailable, onStartReview, reviewButtonRef, onOpenStore, storeButtonRef, onClear, backup, onRestored }: ProgressSummaryProps) {
   const [confirming, setConfirming] = useState(false);
   const [cleared, setCleared] = useState(false);
   const clearButton = useRef<HTMLButtonElement>(null);
@@ -546,9 +552,10 @@ function ProgressSummaryView({ summary, saved, awayLine, reviewAvailable, onStar
       </div>
       <p>
         {saved
-          ? 'Progress is saved in this browser on this device only. Nothing about you is collected.'
+          ? 'Progress is saved in this browser on this device only. Nothing about you is collected. Download it to move it to another device.'
           : "This browser can't save progress: it lasts until you close this page."}
       </p>
+      <ProgressBackup progress={backup} onRestored={onRestored} />
       {confirming ? (
         <div role="group" aria-labelledby="clear-warning">
           <p id="clear-warning">This deletes this device's HandsOn progress. Theme and Classroom Mode stay.</p>

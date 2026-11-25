@@ -265,6 +265,33 @@ test.describe('hosted visibility: isolation from development tools', () => {
     expect(uploads).toEqual([]);
   });
 
+  test('progress backup: none in a reviewed-only build; elsewhere a download and a restore that upload nothing and store only progress', async ({
+    page,
+  }, testInfo) => {
+    productionOnly(testInfo);
+    const { uploads, effects } = await watch(page);
+    await page.goto('/');
+    if (reviewedOnly(testInfo)) {
+      for (const name of ['Download my progress', 'Restore progress']) {
+        await expect(page.getByRole('button', { name, exact: true })).toHaveCount(0);
+      }
+      expect(await effects()).toEqual({ camera: 0, storage: [] });
+      return;
+    }
+    const started = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Download my progress', exact: true }).click();
+    const file = await started;
+    const text = await (await file.createReadStream()).toArray().then((chunks) => Buffer.concat(chunks).toString('utf8'));
+    expect(await effects()).toEqual({ camera: 0, storage: [] }); // downloading writes nothing
+    const chooser = page.waitForEvent('filechooser');
+    await page.getByRole('button', { name: 'Restore progress', exact: true }).click();
+    await (await chooser).setFiles({ name: file.suggestedFilename(), mimeType: 'application/json', buffer: Buffer.from(text) });
+    await page.getByRole('button', { name: 'Yes, restore it', exact: true }).click();
+    await expect(page.locator('#backup-message')).toHaveText(/^Progress restored from the backup of /);
+    expect(await effects()).toEqual({ camera: 0, storage: ['handson.progress'] });
+    expect(uploads).toEqual([]);
+  });
+
   test('Alphabet Finale: none in a reviewed-only build; elsewhere notice first, real camera on click only, nothing stored or uploaded', async ({
     page,
   }, testInfo) => {
