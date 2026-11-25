@@ -1,0 +1,160 @@
+import { expect, test, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { tabTo } from './support/keyboard';
+import { injectLandmarks } from './support/practiceFixtures';
+
+// The Alphabet Finale: opens once both alphabet Boss Fights are won (seeded record), signed with the DEV fixture tracker.
+// The streak is seeded as active today, so the +5 new-day Barya stays out of the sums.
+interface Sign {
+  fslGloss: string;
+  targetPose: { frame: { width: number; height: number; landmarks: { x: number; y: number; z: number }[] } };
+}
+const catalog = JSON.parse(readFileSync(new URL('../../src/content/fsl.json', import.meta.url), 'utf8'));
+const letters: Sign[] = catalog.modules.slice(0, 2).flatMap((m: { signs: Sign[] }) => m.signs);
+const target = (gloss: string) => (letters.find((s) => s.fslGloss === gloss) as Sign).targetPose.frame;
+let clock = 0;
+/** 26 READY observations 80ms apart: the finale's 2s lock-in hold of `gloss`'s own target pose, right hand. */
+const hold = (gloss: string) =>
+  Array.from({ length: 26 }, () => ({
+    timestampMs: (clock += 80),
+    inferenceMs: 20,
+    frame: target(gloss),
+    handedness: 'RIGHT',
+    luminance: { meanLuminance: 0.6 },
+  }));
+
+const TODAY = '2026-11-25';
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+const reference = (page: Page, gloss: string) => page.getByRole('img', { name: `Reference photo for Letter ${gloss}`, exact: true });
+const position = (page: Page, n: number, gloss: string) => page.getByText(`Letter ${n} of 26: ${gloss}`, { exact: true });
+const saved = async (page: Page) => JSON.parse((await page.evaluate(() => localStorage.getItem('handson.progress')))!);
+
+async function openOn(page: Page, path: string, cleared: string[] = ['alphabet-a-m', 'alphabet-n-z']) {
+  await page.clock.setFixedTime(new Date(`${TODAY}T09:00:00`));
+  const record = {
+    v: 1,
+    lessons: {},
+    cleared,
+    signs: {},
+    streak: { current: 1, best: 1, last: TODAY },
+    speedrunBest: { timed: 0, relaxed: 0 },
+    barya: 0,
+    items: { BROWNOUT_PASS: 0, KAPE: 0, PANDESAL: 0, PAMATO: 0 },
+    daily: { day: TODAY, barya: 0, reviewed: false },
+  };
+  await page.addInitScript((r) => {
+    if (!sessionStorage.getItem('seeded')) {
+      sessionStorage.setItem('seeded', '1');
+      localStorage.setItem('handson.progress', JSON.stringify(r));
+    }
+  }, record);
+  await page.goto(path);
+}
+
+test.describe('Alphabet Finale', () => {
+  test('is locked on the alphabet module pages until both alphabet Boss Fights are won, and absent from Games', async ({ page }) => {
+    await openOn(page, '/?module=alphabet-n-z', ['alphabet-a-m']);
+    await expect(button(page, 'Start Alphabet Finale')).toBeDisabled();
+    await expect(page.getByText('Locked — beat both alphabet Boss Fights to unlock')).toBeVisible();
+    await page.goto('/?module=everyday-greetings');
+    await expect(button(page, 'Start Boss Fight')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Alphabet Finale' })).toHaveCount(0); // not on other modules
+    await page.goto('/');
+    await expect(button(page, 'Open Fingerspell Speedrun')).toBeVisible();
+    await expect(button(page, 'Open Alphabet Finale')).toHaveCount(0);
+  });
+
+  test('opens from the module page with the privacy notice first; Escape returns to its button', async ({ page }) => {
+    await openOn(page, '/?module=alphabet-a-m');
+    await button(page, 'Start Alphabet Finale').click();
+    await expect(page.getByRole('heading', { name: 'Alphabet Finale', level: 2 })).toBeFocused();
+    await expect(page.getByRole('heading', { name: 'Minor & Guardian Privacy Notice' })).toBeVisible();
+    await expect(page.getByText('Prototype reference — pending FSL educator review', { exact: true })).toBeVisible();
+    await expect(button(page, 'Enable camera')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Practise the alphabet without a camera', exact: true })).toBeVisible();
+    await expect(page.getByLabel('No cue cards')).not.toBeChecked();
+    await page.keyboard.press('Escape');
+    await expect(button(page, 'Start Alphabet Finale')).toBeFocused();
+  });
+
+  test('with cue cards the reference photo shows; a held letter moves on; Skip letter lists the letter', async ({ page }) => {
+    await injectLandmarks(page, hold('A'));
+    await openOn(page, '/');
+    await button(page, 'Open Alphabet Finale').click();
+    await button(page, 'Enable camera').click();
+    await expect(position(page, 1, 'A')).toBeVisible();
+    await expect(reference(page, 'A')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Minor & Guardian Privacy Notice' })).toHaveCount(0);
+
+    await expect(position(page, 2, 'B')).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole('status')).toHaveText('Get ready for Letter B');
+    await expect(page.getByText('Signed: A · Skipped: none', { exact: true })).toBeVisible();
+    await button(page, 'Skip letter').click();
+    await expect(position(page, 3, 'C')).toBeVisible();
+    await expect(page.getByText('Signed: A · Skipped: B', { exact: true })).toBeVisible();
+    await expect(page.getByRole('progressbar', { name: 'Alphabet progress' })).toHaveAttribute('value', '2');
+  });
+
+  test('No cue cards hides the reference photo', async ({ page }) => {
+    await injectLandmarks(page, hold('A').slice(0, 3));
+    await openOn(page, '/');
+    await button(page, 'Open Alphabet Finale').click();
+    await page.getByLabel('No cue cards').check();
+    await button(page, 'Enable camera').click();
+    await expect(position(page, 1, 'A')).toBeVisible();
+    await expect(page.getByText('No cue cards: the solid line is your hand. Sign the letter from memory.')).toBeVisible();
+    await expect(reference(page, 'A')).toHaveCount(0);
+  });
+
+  test('signing A to Z with no cue cards clears the finale once: bonus, marks and best time', async ({ page }) => {
+    test.setTimeout(150_000); // 26 letters, each a 2s hold and a 1.5s get-ready pause
+    await injectLandmarks(page, letters.flatMap((s) => hold(s.fslGloss)));
+    await openOn(page, '/');
+    await button(page, 'Open Alphabet Finale').click();
+    await page.getByLabel('No cue cards').check();
+    await button(page, 'Enable camera').click();
+
+    await expect(page.getByRole('heading', { name: 'Finale result' })).toBeFocused({ timeout: 130_000 });
+    await expect(page.getByRole('status')).toHaveText(/^26 of 26 letters signed, 0 skipped, in \d+:\d\d — no cue cards$/);
+    await expect(page.getByText('Alphabet complete! First clear bonus: 20 Barya.')).toBeVisible();
+    await expect(page.getByText(/^New best time with no cue cards: \d+:\d\d$/)).toBeVisible();
+    const record = await saved(page);
+    expect(record.barya).toBe(26 + 20);
+    expect(record.alphabetRun.done).toBe(true);
+    expect(record.alphabetRun.bestMs).toBeGreaterThan(0);
+    expect(record.signs['alphabet-z'].m).toBe(1); // a camera answer
+
+    await page.keyboard.press('Escape');
+    await expect(button(page, 'Open Alphabet Finale')).toBeFocused();
+    await expect(page.getByText(/Alphabet complete\. Best time with no cue cards: \d+:\d\d\./)).toBeVisible();
+    await page.goto('/?module=alphabet-n-z');
+    await expect(page.getByText('Completed — alphabet complete')).toBeVisible();
+  });
+});
+
+for (const theme of ['standard', 'high-contrast'] as const) {
+  test(`Alphabet Finale by keyboard only (${theme}): open, no cue cards, camera, skip, Escape back to Games`, async ({ page }) => {
+    await injectLandmarks(page, hold('A'));
+    await openOn(page, '/');
+    if (theme === 'high-contrast') {
+      await tabTo(page, button(page, 'High contrast'));
+      await page.keyboard.press('Enter');
+    }
+    await tabTo(page, button(page, 'Open Alphabet Finale'));
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('heading', { name: 'Alphabet Finale', level: 2 })).toBeFocused();
+    await tabTo(page, page.getByLabel('No cue cards'));
+    await page.keyboard.press('Space');
+    await expect(page.getByLabel('No cue cards')).toBeChecked();
+    await tabTo(page, button(page, 'Enable camera'));
+    await page.keyboard.press('Enter');
+    await expect(position(page, 2, 'B')).toBeVisible({ timeout: 10_000 });
+    await tabTo(page, button(page, 'Skip letter'));
+    await page.keyboard.press('Enter');
+    await expect(position(page, 3, 'C')).toBeVisible();
+    await expect(button(page, 'Skip letter')).toBeFocused(); // focus stays on the button used
+    await page.keyboard.press('Escape');
+    await expect(button(page, 'Open Alphabet Finale')).toBeFocused();
+    expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe(theme);
+  });
+}

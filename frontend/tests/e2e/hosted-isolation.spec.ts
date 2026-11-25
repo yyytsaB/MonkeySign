@@ -235,6 +235,40 @@ test.describe('hosted visibility: isolation from development tools', () => {
     expect(uploads).toEqual([]);
   });
 
+  test('Alphabet Finale: none in a reviewed-only build; elsewhere notice first, real camera on click only, nothing stored or uploaded', async ({
+    page,
+  }, testInfo) => {
+    productionOnly(testInfo);
+    // Both alphabet Boss Fights won (seeded before the watch starts, so the seed itself is not counted as a write).
+    await page.addInitScript(() => {
+      if (sessionStorage.getItem('seeded')) return;
+      sessionStorage.setItem('seeded', '1');
+      localStorage.setItem(
+        'handson.progress',
+        JSON.stringify({ v: 1, lessons: {}, cleared: ['alphabet-a-m', 'alphabet-n-z'], signs: {}, streak: { current: 0, best: 0, last: null }, speedrunBest: { timed: 0, relaxed: 0 } }),
+      );
+    });
+    const { uploads, effects } = await watch(page);
+    await page.goto('/');
+    if (reviewedOnly(testInfo)) {
+      await expect(page.getByText('Reviewed teaching references are not available yet', { exact: true })).toBeVisible();
+      await expect(page.getByRole('button', { name: /Alphabet Finale/ })).toHaveCount(0);
+      expect(await effects()).toEqual({ camera: 0, storage: [] });
+      expect(uploads).toEqual([]);
+      return;
+    }
+    await page.getByRole('button', { name: 'Open Alphabet Finale', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Minor & Guardian Privacy Notice' })).toBeVisible();
+    await expect(page.getByText(PROTOTYPE_BADGE, { exact: true })).toBeVisible();
+    await page.getByLabel('No cue cards').check();
+    expect(await effects()).toEqual({ camera: 0, storage: [] }); // nothing asks for the camera before the click
+    await page.getByRole('button', { name: 'Enable camera', exact: true }).click();
+    await expect(page.getByRole('status')).toHaveText('The camera could not start. Allow camera access, then select Try camera again.');
+    await expect(page.getByText(/^Letter 1 of 26/)).toHaveCount(0); // the test hook is ignored: no run starts
+    expect(await effects()).toEqual({ camera: 1, storage: [] });
+    expect(uploads).toEqual([]);
+  });
+
   test('evaluation page: hosted but never linked, writes and uploads nothing; ignored in a reviewed-only build', async ({ page }, testInfo) => {
     productionOnly(testInfo);
     const { uploads, effects } = await watch(page);

@@ -18,6 +18,10 @@ export interface ProgressRecorderPort {
   speedrunFinished(lettersSigned: number, relaxed: boolean): void;
   /** The best letters signed in one Speedrun, per timing mode (0 before any). */
   speedrunBest(relaxed: boolean): number;
+  /** A finished Alphabet Finale: streak, letter Barya, the first-clear bonus once, and the done mark / best time. */
+  alphabetFinaleFinished(run: { signed: number; cueCards: boolean; cleared: boolean; timeMs: number; bestTimeCounts: boolean }): void;
+  /** Whether the Alphabet Finale was ever cleared, and the best no-cue-card time in ms (0 before any). */
+  alphabetFinale(): { done: boolean; bestMs: number };
   /** The Daily Review's signs today: due ones first (oldest due first), then the weakest seen ones, up to 10. */
   reviewQueue(): string[];
   /** How many of each store item are owned. */

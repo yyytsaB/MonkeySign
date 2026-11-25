@@ -5,6 +5,7 @@ import { createCatalogService } from './application/catalog/catalogService';
 import { createLessonQuizService } from './application/lesson/lessonQuizService';
 import { createSpeedrunService } from './application/lesson/speedrunService';
 import { createBossFightService } from './application/lesson/bossFightService';
+import { createAlphabetFinaleService } from './application/lesson/alphabetFinaleService';
 import { createPracticeSessionService } from './application/practice/practiceSessionService';
 import { App } from './adapters/primary/ui/App';
 import { createFixtureHandTracker } from './adapters/secondary/mediapipe/fixtureHandTrackerAdapter';
@@ -49,6 +50,7 @@ const progress = createProgressService(catalog, createLocalStorageProgressAdapte
 const lessons = createLessonQuizService(catalog, Math.random, createJsonLessonContentRepository(), progress);
 const speedrun = createSpeedrunService(catalog, Math.random, createJsonLessonContentRepository(), () => performance.now(), progress);
 const boss = createBossFightService(catalog, lessons, Math.random, createJsonLessonContentRepository(), () => performance.now(), progress);
+const finale = createAlphabetFinaleService(catalog, () => performance.now(), progress);
 const review = createDailyReviewService(catalog, Math.random, createJsonLessonContentRepository(), progress);
 const params = new URLSearchParams(window.location.search);
 const initialModuleSlug = params.get('module') ?? undefined;
@@ -70,8 +72,8 @@ const AlphabetRunView = lazy(() => import('./adapters/primary/ui/AlphabetRunView
 const alphabetRun = params.get('alphabetRun') === '1';
 const themeStorage = createLocalStorageThemeAdapter();
 if (alphabetRun) document.documentElement.dataset.theme = themeStorage.readTheme(); // the app shell sets it otherwise
-// The run locks each letter in with a 2s hold (normal practice keeps the approved 400ms).
-const runPractice = alphabetRun ? createPracticeSessionService(catalog, createTracker, { holdDurationMs: 2000 }) : practice;
+// The run and the Alphabet Finale lock each letter in with a 2s hold (normal practice keeps the approved 400ms).
+const runPractice = createPracticeSessionService(catalog, createTracker, { holdDurationMs: 2000 });
 
 // Evaluation page (?evaluation=1): Pre/Post-Test and SUS for the user test; hosted, never linked, absent from reviewed-only
 // builds (there the parameter is ignored). Answers stay in memory until exported as a CSV: no storage, no upload.
@@ -103,6 +105,8 @@ if (root) {
           progress={progress}
           review={review}
           store={progress}
+          finale={finale}
+          finalePractice={runPractice}
           cameraVideo={cameraVideo}
           devRecorder={devRecorder}
           themeStorage={themeStorage}
