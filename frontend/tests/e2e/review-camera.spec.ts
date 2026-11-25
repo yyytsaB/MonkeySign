@@ -189,7 +189,9 @@ test.describe('Daily Review with the camera', () => {
     await button(page, 'Start Daily Review').click();
     await button(page, 'Use the camera').click();
     await expect.poll(async () => (await stub(page)).liveTracks).toBe(1);
-    await expect.poll(async () => (await stub(page)).modelsCreated).toBe(1); // the model has loaded
+    // The camera start has finished and holds the model (the notice's warm-up alone already counts one built).
+    await expect(button(page, 'Starting camera…')).toHaveCount(0);
+    expect((await stub(page)).modelsCreated).toBe(1);
     await page.keyboard.press('Escape');
     await expect(button(page, 'Start Daily Review')).toBeFocused();
     await expect.poll(async () => (await stub(page)).liveTracks).toBe(0);

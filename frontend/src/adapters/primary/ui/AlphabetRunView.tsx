@@ -170,7 +170,7 @@ export default function AlphabetRunView({ catalog, practice, cameraVideo }: Alph
               it in; the next letter unlocks only after that, with a short pause to get ready. The letter targets are
               unreviewed prototypes.
             </p>
-            <PrivacyNotice heading="h2" />
+            <PrivacyNotice heading="h2" onShow={practice.prepareCamera} />
             <p>
               <a href="/?module=alphabet-a-m">Practise the alphabet without a camera</a>
             </p>

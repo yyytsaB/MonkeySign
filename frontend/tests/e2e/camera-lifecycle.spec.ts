@@ -21,17 +21,42 @@ const selfCheck = (page: Page) => page.getByRole('button', { name: 'Switch to Se
 const PROTOTYPE_MATCH = 'Prototype match complete — not a verified FSL result';
 
 test.describe('real MediaPipe adapter behind browser-boundary stubs', () => {
-  test('no SDK, model or WASM loads on the dashboard, the notice, or self-check', async ({ page }) => {
+  test('no SDK, model or WASM loads on the dashboard, a module page, or a camera-free sign', async ({ page }) => {
     await stubCamera(page, {});
     const requests = watchMediaPipeRequests(page);
     await page.goto('/');
     await page.getByRole('button', { name: 'Open FSL Alphabet: A–M', exact: true }).click();
-    await page.getByRole('button', { name: 'Practice Letter A', exact: true }).click();
-    await expect(page.getByRole('heading', { name: 'Minor & Guardian Privacy Notice' })).toBeVisible();
-    await selfCheck(page).click();
-    await page.getByRole('button', { name: 'I practiced this reference', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Practice Letter A', exact: true })).toBeVisible();
+    await page.goto('/?module=common-phrases&practice=thank-you'); // a self-check sign: no camera offered
+    await expect(page.getByRole('button', { name: 'I practiced this reference', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Minor & Guardian Privacy Notice' })).toHaveCount(0);
     expect(requests).toEqual([]);
     expect((await stub(page)).gumCalls).toEqual([]);
+  });
+
+  test('the privacy notice gets the hand tracker ready without asking for the camera; Enable uses it', async ({ page }) => {
+    await stubCamera(page, { results: detected('Right', 8) });
+    await page.goto(PRACTICE_A);
+    await expect(page.getByRole('heading', { name: 'Minor & Guardian Privacy Notice' })).toBeVisible();
+    await expect.poll(async () => (await stub(page)).modelsCreated).toBe(1);
+    expect((await stub(page)).gumCalls).toEqual([]);
+    await enable(page);
+    await expect(page.getByRole('status')).toHaveText(PROTOTYPE_MATCH);
+    expect((await stub(page)).modelsCreated).toBe(1); // the warmed tracker, not a second download
+  });
+
+  test('a camera-choice panel gets the tracker ready too; a held warm-up still lets the camera start', async ({ page }) => {
+    await stubCamera(page, { holdModel: true });
+    await page.goto('/?module=alphabet-a-m');
+    await page.getByRole('button', { name: 'Start Lesson 1', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Use the camera', exact: true })).toBeVisible();
+    await expect.poll(async () => (await stub(page)).pending).toBe(1); // the warm-up is downloading
+    expect((await stub(page)).gumCalls).toEqual([]);
+    await page.getByRole('button', { name: 'Use the camera', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Starting camera…', exact: true })).toBeDisabled();
+    await releaseStub(page);
+    await expect(page.getByRole('button', { name: 'Starting camera…', exact: true })).toHaveCount(0);
+    expect(await stub(page)).toMatchObject({ modelsCreated: 1, liveTracks: 1 });
   });
 
   test('enable requests low-end capture, configures one-hand CPU video tracking and completes a match', async ({ page }) => {
@@ -194,12 +219,15 @@ test.describe('one camera owner across exits, races and interruptions', () => {
         await page.goto(PRACTICE_A);
         await enable(page);
         await expect.poll(async () => (await stub(page)).pending).toBe(1);
+        // The notice's warm-up is itself a held download: wait until this start has played the video and taken it.
+        if (name === 'model download') await expect.poll(() => page.locator('video').evaluate((v: HTMLVideoElement) => !v.paused)).toBe(true);
         await leave(page);
         await releaseStub(page);
         await settle(page);
         const s = await stub(page);
         expect(s).toMatchObject({ liveTracks: 0, detections: 0 });
-        expect(s.closed).toBe(s.modelsCreated);
+        // Left during the prompt, the start never took the tracker warmed by the notice: it stays ready for the next Enable.
+        expect(s.closed).toBe(s.modelsCreated - (name === 'permission prompt' ? 1 : 0));
         await expect(page.getByText(/^Phase: /)).toHaveCount(0);
         expect(errors).toEqual([]);
       });

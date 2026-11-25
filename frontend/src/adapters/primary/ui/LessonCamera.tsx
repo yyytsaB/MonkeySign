@@ -223,7 +223,7 @@ export function LessonCamera(props: LessonCameraProps) {
             <>
               {snapshot.camera === 'FAILED' && <p>{CAMERA_FAILED}</p>}
               {snapshot.camera === 'STOPPED' && <p>{CAMERA_PAUSED}</p>}
-              <PrivacyNotice />
+              <PrivacyNotice onShow={practice.prepareCamera} />
               <button type="button" onClick={enableCamera} disabled={starting}>
                 {starting ? 'Starting camera…' : snapshot.camera === 'FAILED' ? 'Try camera again' : 'Enable camera'}
               </button>

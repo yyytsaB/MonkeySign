@@ -50,6 +50,11 @@ export interface PracticeSnapshot {
 export interface PracticeSessionPort {
   /** Starts a fresh attempt; undefined when the sign is unknown or filtered out (reviewed-only). */
   open(signId: string): PracticeSnapshot | undefined;
+  /**
+   * A camera offer (the privacy notice) is showing: get the hand tracker ready in the background. Never asks for the
+   * camera, never throws, may do nothing (Data Saver, already ready).
+   */
+  prepareCamera(): void;
   /** Explicit learner click only; starts the hand tracker. */
   enableCamera(): Promise<PracticeSnapshot>;
   /** Called by the UI loop: pulls at most one new observation from the tracker and scores it. */
