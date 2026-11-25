@@ -8,6 +8,7 @@ import type { BossFightPort } from '../../../ports/inbound/bossFightPort';
 import type { ProgressPort } from '../../../ports/inbound/progressPort';
 import type { DailyReviewPort } from '../../../ports/inbound/dailyReviewPort';
 import type { StorePort } from '../../../ports/inbound/storePort';
+import type { AlphabetFinalePort, FinaleAvailability } from '../../../ports/inbound/alphabetFinalePort';
 import type { QuizSource } from './QuizView';
 import type { ProgressSummary } from '../../../domain/progress/review';
 import { DAILY_BARYA_CAP } from '../../../domain/progress/store';
@@ -24,6 +25,7 @@ const QuizView = lazy(() => import('./QuizView'));
 const StoreView = lazy(() => import('./StoreView'));
 const SpeedrunView = lazy(() => import('./SpeedrunView'));
 const BossFightView = lazy(() => import('./BossFightView'));
+const AlphabetFinaleView = lazy(() => import('./AlphabetFinaleView'));
 
 export interface AppProps {
   catalog: CatalogQueryPort;
@@ -41,6 +43,10 @@ export interface AppProps {
   review: DailyReviewPort;
   /** The Sari-Sari Store (Barya, single-use items). */
   store: StorePort;
+  /** The Alphabet Finale (A to Z with the camera; opens once every alphabet Boss Fight is won). */
+  finale: AlphabetFinalePort;
+  /** Camera checks in the Alphabet Finale (a 2 s lock-in hold). */
+  finalePractice: PracticeSessionPort;
   /** Filled by the practice view with its live camera <video> for the camera adapter. */
   cameraVideo: RefObject<HTMLVideoElement | null>;
   /** DEV + ?devRecord=1 only. */
@@ -54,7 +60,7 @@ export interface AppProps {
 
 const NO_REVIEWED = 'Reviewed teaching references are not available yet';
 
-export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss, progress, review, store, cameraVideo, devRecorder, themeStorage, toneStorage, initialModuleSlug, initialPracticeId }: AppProps) {
+export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss, progress, review, store, finale, finalePractice, cameraVideo, devRecorder, themeStorage, toneStorage, initialModuleSlug, initialPracticeId }: AppProps) {
   const [theme, setTheme] = useState<Theme>(() => themeStorage.readTheme());
   const [tone, setTone] = useState<MascotTone>(() => toneStorage.readTone());
   const modules = useMemo(() => catalog.loadFslCatalog().modules, [catalog]);
@@ -68,6 +74,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
   const [bossOpen, setBossOpen] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
   const [storeOpen, setStoreOpen] = useState(false);
+  const [finaleOpen, setFinaleOpen] = useState(false);
   // "Continue without the camera" in a lesson holds for this visit only (kept in memory, never stored).
   const [lessonCameraOff, setLessonCameraOff] = useState(false);
   // Bumped after Clear Device Progress so the home page re-reads the (now empty) progress.
@@ -87,6 +94,10 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
   // The Daily Review was open: return focus to Start Daily Review.
   const reviewOpener = useRef(false);
   const storeButton = useRef<HTMLButtonElement | null>(null);
+  // The Alphabet Finale opens from an alphabet module page or the Games panel: focus returns to the button used.
+  const finaleModuleButton = useRef<HTMLButtonElement | null>(null);
+  const finaleGamesButton = useRef<HTMLButtonElement | null>(null);
+  const finaleOpener = useRef<'MODULE' | 'GAMES' | null>(null);
   // The store was open: return focus to Open Sari-Sari Store.
   const storeOpener = useRef(false);
   // The Boss Fight was open: return focus to Start Boss Fight.
@@ -142,6 +153,13 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
     setStoreOpen(true);
   };
   const closeStore = () => setStoreOpen(false);
+  const openFinale = (from: 'MODULE' | 'GAMES') => {
+    finaleOpener.current = from;
+    setFinaleOpen(true);
+  };
+  const closeFinale = () => setFinaleOpen(false);
+  const finaleAvailability = finale.availability();
+  const finaleRecord = finale.record();
   const quizSource = useMemo<QuizSource | null>(
     () =>
       selectedSlug
@@ -188,9 +206,10 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
 
   // Focus follows the view; Escape closes only the innermost open view.
   useEffect(() => {
-    if (speedrunOpen || reviewOpen || storeOpen) {
+    if (speedrunOpen || reviewOpen || storeOpen || finaleOpen) {
       const onKey = (event: KeyboardEvent) => {
         if (event.key !== 'Escape') return;
+        setFinaleOpen(false);
         setSpeedrunOpen(false);
         setReviewOpen(false);
         setStoreOpen(false);
@@ -215,6 +234,8 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
       const lesson = lessonOpener.current;
       const fromQuiz = quizOpener.current;
       const fromBoss = bossOpener.current;
+      const fromFinale = finaleOpener.current === 'MODULE';
+      if (fromFinale) finaleOpener.current = null;
       bossOpener.current = false;
       practiceOpener.current = null;
       lessonOpener.current = null;
@@ -227,13 +248,18 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
             ? quizButton.current
             : fromBoss
               ? bossButton.current
-              : detailHeading.current;
+              : fromFinale
+                ? finaleModuleButton.current
+                : detailHeading.current;
       target?.focus();
       const onKey = (event: KeyboardEvent) => event.key === 'Escape' && setSelectedSlug(null);
       document.addEventListener('keydown', onKey);
       return () => document.removeEventListener('keydown', onKey);
     }
-    if (speedrunOpener.current) {
+    if (finaleOpener.current === 'GAMES') {
+      finaleOpener.current = null;
+      finaleGamesButton.current?.focus();
+    } else if (speedrunOpener.current) {
       speedrunOpener.current = false;
       speedrunButton.current?.focus();
     } else if (reviewOpener.current) {
@@ -243,11 +269,17 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
       storeOpener.current = false;
       storeButton.current?.focus();
     } else if (returnFocusTo.current) openButtons.current[returnFocusTo.current]?.focus();
-  }, [selectedSlug, practiceId, lessonNumber, quizOpen, speedrunOpen, bossOpen, reviewOpen, storeOpen]);
+  }, [selectedSlug, practiceId, lessonNumber, quizOpen, speedrunOpen, bossOpen, reviewOpen, storeOpen, finaleOpen]);
 
-  const wide = !(storeOpen || reviewOpen || speedrunOpen || practiceId || lessonNumber || bossOpen || quizOpen);
+  const wide = !(finaleOpen || storeOpen || reviewOpen || speedrunOpen || practiceId || lessonNumber || bossOpen || quizOpen);
   let view;
-  if (storeOpen) {
+  if (finaleOpen) {
+    view = (
+      <Suspense fallback={<p>Loading Alphabet Finale…</p>}>
+        <AlphabetFinaleView finale={finale} practice={finalePractice} cameraVideo={cameraVideo} onBack={closeFinale} />
+      </Suspense>
+    );
+  } else if (storeOpen) {
     view = (
       <Suspense fallback={<p>Loading the store…</p>}>
         <StoreView store={store} onBack={closeStore} />
@@ -341,6 +373,11 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
         cleared={progress.isModuleCleared(selected.slug)}
         onStartBoss={openBoss}
         bossButtonRef={bossButton}
+        finale={
+          selected.signs.some((s) => s.category === 'ALPHABET') && finaleAvailability !== 'HIDDEN'
+            ? { availability: finaleAvailability, done: finaleRecord.done, onStart: () => openFinale('MODULE'), buttonRef: finaleModuleButton }
+            : undefined
+        }
         onStartLesson={openLesson}
         lessonButtonRef={(n, el) => void (lessonButtons.current[n] = el)}
         headingRef={detailHeading}
@@ -391,13 +428,29 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
           })}
         </ul>
       </section>
-      {speedrunAvailable && (
+      {(speedrunAvailable || finaleAvailability === 'OPEN') && (
         <section aria-labelledby="games-heading" className="panel dashboard-games">
           <h2 id="games-heading">Games</h2>
-          <p>Fingerspell as many letters as you can in 60 seconds, with picture tiles or the camera.</p>
-          <button type="button" ref={speedrunButton} onClick={openSpeedrun}>
-            Open Fingerspell Speedrun
-          </button>
+          {speedrunAvailable && (
+            <>
+              <p>Fingerspell as many letters as you can in 60 seconds, with picture tiles or the camera.</p>
+              <button type="button" ref={speedrunButton} onClick={openSpeedrun}>
+                Open Fingerspell Speedrun
+              </button>
+            </>
+          )}
+          {finaleAvailability === 'OPEN' && (
+            <>
+              <p>
+                Alphabet Finale — sign all 26 letters in a row with the camera.
+                {finaleRecord.done ? ' Alphabet complete.' : ''}
+                {finaleRecord.bestMs > 0 ? ` Best time with no cue cards: ${clockTime(finaleRecord.bestMs)}.` : ''}
+              </p>
+              <button type="button" ref={finaleGamesButton} onClick={() => openFinale('GAMES')}>
+                Open Alphabet Finale
+              </button>
+            </>
+          )}
         </section>
       )}
       </div>
@@ -424,6 +477,11 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
     </>
   );
 }
+
+const clockTime = (ms: number) => {
+  const seconds = Math.round(ms / 1000);
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+};
 
 const days = (n: number) => `${n} day${n === 1 ? '' : 's'}`;
 
@@ -526,13 +584,15 @@ interface ModuleDetailProps {
   cleared: boolean;
   onStartBoss: () => void;
   bossButtonRef: React.RefObject<HTMLButtonElement | null>;
+  /** Alphabet modules only: the Alphabet Finale step after the Boss Fight. */
+  finale?: { availability: FinaleAvailability; done: boolean; onStart: () => void; buttonRef: React.RefObject<HTMLButtonElement | null> };
   headingRef: React.RefObject<HTMLHeadingElement | null>;
   onBack: () => void;
   onPractice: (signId: string) => void;
   practiceButtonRef: (signId: string, el: HTMLButtonElement | null) => void;
 }
 
-function ModuleDetail({ module, lessons, onStartLesson, lessonButtonRef, quizAvailable, onStartQuiz, quizButtonRef, bossAvailable, cleared, onStartBoss, bossButtonRef, headingRef, onBack, onPractice, practiceButtonRef }: ModuleDetailProps) {
+function ModuleDetail({ module, lessons, onStartLesson, lessonButtonRef, quizAvailable, onStartQuiz, quizButtonRef, bossAvailable, cleared, onStartBoss, bossButtonRef, finale, headingRef, onBack, onPractice, practiceButtonRef }: ModuleDetailProps) {
   return (
     <section aria-labelledby="module-heading" className="module-page">
       <div className="module-intro">
@@ -587,6 +647,19 @@ function ModuleDetail({ module, lessons, onStartLesson, lessonButtonRef, quizAva
         {cleared && <span>Cleared — boss defeated</span>}
       </p>
       </div>
+      {finale && (
+        <div className="panel">
+          <h3>Alphabet Finale</h3>
+          <p>Sign all 26 letters in a row with the camera.</p>
+          <p>
+            <button type="button" ref={finale.buttonRef} disabled={finale.availability !== 'OPEN'} onClick={finale.onStart}>
+              Start Alphabet Finale
+            </button>{' '}
+            {finale.availability === 'LOCKED' && <span>Locked — beat both alphabet Boss Fights to unlock</span>}
+            {finale.done && <span>Completed — alphabet complete</span>}
+          </p>
+        </div>
+      )}
       </div>
       <div className="module-signs">
       <h3>All signs</h3>
