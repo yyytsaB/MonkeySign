@@ -187,7 +187,7 @@ export default function PracticeView({ practice, sign, cameraVideo, devRecorder,
 
       {snapshot && !selfCheck && (
         <>
-          <PrivacyNotice />
+          <PrivacyNotice onShow={practice.prepareCamera} />
           {!running && (
             <button type="button" onClick={enableCamera} disabled={starting}>
               {starting ? 'Starting camera…' : snapshot.camera === 'FAILED' ? 'Try camera again' : 'Enable camera'}

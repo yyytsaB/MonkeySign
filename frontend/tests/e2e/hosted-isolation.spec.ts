@@ -66,6 +66,26 @@ test.describe('hosted visibility: isolation from development tools', () => {
     expect(uploads).toEqual([]);
   });
 
+  test('the privacy notice downloads the hand tracker before Enable, but never with Data Saver on', async ({ page }, testInfo) => {
+    productionOnly(testInfo);
+    test.skip(reviewedOnly(testInfo), 'no camera signs in a reviewed-only build');
+    const models: string[] = [];
+    page.on('request', (r) => r.url().endsWith('/mediapipe/hand_landmarker.task') && models.push(r.url()));
+    const { uploads, effects } = await watch(page);
+    await page.goto(PRACTICE_A);
+    await expect(page.getByRole('heading', { name: 'Minor & Guardian Privacy Notice' })).toBeVisible();
+    await expect.poll(() => models.length).toBe(1);
+    expect(await effects()).toEqual({ camera: 0, storage: [] });
+
+    models.length = 0;
+    await page.addInitScript(() => Object.defineProperty(navigator, 'connection', { value: { saveData: true } }));
+    await page.reload();
+    await expect(page.getByRole('heading', { name: 'Minor & Guardian Privacy Notice' })).toBeVisible();
+    await page.waitForTimeout(1000); // time for a warm-up that must not happen
+    expect(models).toEqual([]);
+    expect(uploads).toEqual([]);
+  });
+
   test('never renders the recorder or file capture, even with their query', async ({ page }, testInfo) => {
     productionOnly(testInfo);
     await page.goto(`${PRACTICE_A}&devRecord=1`);

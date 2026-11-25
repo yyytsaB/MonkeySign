@@ -126,6 +126,31 @@ describe('PracticeSessionPort — opening and camera-free self-check', () => {
   });
 });
 
+describe('PracticeSessionPort — getting the hand tracker ready while the notice shows', () => {
+  it('prepareCamera warms the tracker without starting it; open and enableCamera never warm', async () => {
+    let warmed = 0;
+    const fake = fakeTracker();
+    const practice = createPracticeSessionService(catalog(), () => fake.tracker, { warmUp: () => void warmed++ });
+    practice.open('static-a');
+    expect(warmed).toBe(0);
+    practice.prepareCamera();
+    expect(warmed).toBe(1);
+    expect(fake.calls.start).toBe(0); // never the camera itself
+    await practice.enableCamera();
+    expect(warmed).toBe(1);
+  });
+
+  it('a failing warm-up is silent, and without one prepareCamera does nothing', () => {
+    const failing = createPracticeSessionService(catalog(), () => fakeTracker().tracker, {
+      warmUp: () => {
+        throw new Error('offline');
+      },
+    });
+    expect(() => failing.prepareCamera()).not.toThrow();
+    expect(() => createPracticeSessionService(catalog(), () => fakeTracker().tracker).prepareCamera()).not.toThrow();
+  });
+});
+
 describe('PracticeSessionPort — static camera practice through the M1 pipeline', () => {
   it('holds a framed correct pose for 400ms: MATCHED, then completed', async () => {
     const { tracker, queue } = fakeTracker(STATIC_TIMES.slice(0, 5).map((t) => seen(t)));

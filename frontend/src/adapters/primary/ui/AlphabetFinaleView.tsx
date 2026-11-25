@@ -162,7 +162,7 @@ export default function AlphabetFinaleView({ finale, practice, cameraVideo, onBa
             with your right hand. Hold each letter still for 2 seconds; a short pause follows so you can get ready for
             the next. Skip any letter that will not match. The letter targets are unreviewed prototypes.
           </p>
-          <PrivacyNotice heading="h3" />
+          <PrivacyNotice heading="h3" onShow={practice.prepareCamera} />
           <p>
             <a href="/?module=alphabet-a-m">Practise the alphabet without a camera</a>
           </p>

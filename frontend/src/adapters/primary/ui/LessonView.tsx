@@ -157,6 +157,7 @@ export default function LessonView(props: LessonViewProps) {
           note={camera.note}
           onStart={camera.start}
           onContinueWithout={camera.continueWithout}
+          onShow={camera.prepare}
         />
       )}
       {run && step && (

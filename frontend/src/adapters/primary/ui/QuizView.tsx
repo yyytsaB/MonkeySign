@@ -104,6 +104,7 @@ export default function QuizView(props: QuizViewProps) {
           note={choice.note}
           onStart={choice.start}
           onContinueWithout={choice.continueWithout}
+          onShow={choice.prepare}
         />
       )}
       {!choosing && run?.question && run.sign && (

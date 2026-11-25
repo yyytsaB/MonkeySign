@@ -42,7 +42,7 @@ export function useCameraChoice(
     setRunning(now);
     if (now) setStarted(true);
   }, []);
-  return { started, on: started || running, starting, note, start, continueWithout, onRunningChange };
+  return { started, on: started || running, starting, note, start, continueWithout, onRunningChange, prepare: practice.prepareCamera };
 }
 
 export interface CameraChoicePanelProps {
@@ -53,10 +53,12 @@ export interface CameraChoicePanelProps {
   note: string;
   onStart: () => void;
   onContinueWithout: () => void;
+  /** Gets the hand tracker ready while the offer and its privacy notice show. */
+  onShow?: () => void;
 }
 
 /** Asks once (with the privacy notice); once declined, a short line keeps the way back. */
-export function CameraChoicePanel({ activity, off, starting, note, onStart, onContinueWithout }: CameraChoicePanelProps) {
+export function CameraChoicePanel({ activity, off, starting, note, onStart, onContinueWithout, onShow }: CameraChoicePanelProps) {
   return (
     <section aria-label={`Camera for this ${activity}`} className="panel">
       {off ? (
@@ -75,7 +77,7 @@ export function CameraChoicePanel({ activity, off, starting, note, onStart, onCo
             <strong>Use the camera in this {activity}?</strong> It checks your signing as you go. Without it, signing
             steps become picture picks; you can turn it on later.
           </p>
-          <PrivacyNotice />
+          <PrivacyNotice onShow={onShow} />
           <button type="button" onClick={onStart} disabled={starting}>
             {starting ? 'Starting camera…' : 'Use the camera'}
           </button>{' '}

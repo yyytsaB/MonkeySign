@@ -60,8 +60,11 @@ function initialSnapshot(sign: FslSignItem): PracticeSnapshot {
 export function createPracticeSessionService(
   catalog: CatalogQueryPort,
   createTracker: () => HandTrackerPort,
-  /** Composition-root tuning, e.g. a longer lock-in hold for the DEV alphabet run. */
-  options: { holdDurationMs?: number } = {},
+  /**
+   * Composition-root tuning, e.g. a longer lock-in hold for the DEV alphabet run, and `warmUp`: gets the real hand
+   * tracker ready while a camera offer shows (prepareCamera).
+   */
+  options: { holdDurationMs?: number; warmUp?: () => void } = {},
 ): PracticeSessionPort {
   const holdConfig: HoldConfig = { ...HOLD_CONFIG, holdDurationMs: options.holdDurationMs ?? HOLD_CONFIG.holdDurationMs };
   let sign: FslSignItem | undefined;
@@ -180,6 +183,13 @@ export function createPracticeSessionService(
       select(findSign(signId));
       snapshot = sign && initialSnapshot(sign);
       return snapshot;
+    },
+    prepareCamera() {
+      try {
+        options.warmUp?.();
+      } catch {
+        // Only a head start: Enable camera loads and reports on its own.
+      }
     },
     async enableCamera() {
       disposeTracker();
