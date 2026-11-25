@@ -86,6 +86,16 @@ test.describe('hosted visibility: isolation from development tools', () => {
     expect(uploads).toEqual([]);
   });
 
+  test('ignores the DEV crash trigger: the app keeps running', async ({ page }, testInfo) => {
+    productionOnly(testInfo);
+    await page.goto('/');
+    await expect(page.getByRole('heading', { level: 1, name: 'Learn Filipino Sign Language' })).toBeVisible();
+    await page.evaluate(() => window.dispatchEvent(new Event('handson:dev-crash')));
+    await page.waitForTimeout(300);
+    await expect(page.getByRole('heading', { name: 'Something went wrong' })).toHaveCount(0);
+    await expect(page.getByRole('heading', { level: 1, name: 'Learn Filipino Sign Language' })).toBeVisible();
+  });
+
   test('never renders the recorder or file capture, even with their query', async ({ page }, testInfo) => {
     productionOnly(testInfo);
     await page.goto(`${PRACTICE_A}&devRecord=1`);
