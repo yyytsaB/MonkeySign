@@ -99,7 +99,7 @@ test.describe('camera choice at the start of a lesson', () => {
     await page.goto('/?module=alphabet-a-m');
     await start(page, 1).click();
     await button(page, 'Use the camera').click();
-    await expect(choice(page)).toContainText('The camera could not start. Allow camera access for this site, or carry on without it.');
+    await expect(choice(page)).toContainText('Camera permission was denied. Allow camera access for this site and try again, or carry on without it.');
     await expect(button(page, 'Turn the camera on')).toBeVisible();
     await expect(tryIt(page)).toHaveCount(0);
   });

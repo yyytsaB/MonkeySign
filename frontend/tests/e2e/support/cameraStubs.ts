@@ -4,7 +4,7 @@ import { framed, letterA } from './practiceFixtures';
 // Browser-boundary stubs: getUserMedia returns a real canvas stream and the MediaPipe SDK module is
 // replaced by a recorder. The real MediaPipeHandTrackerAdapter and practice service run in between.
 export interface StubConfig {
-  gum?: 'ok' | 'deny' | 'notfound' | 'missing';
+  gum?: 'ok' | 'deny' | 'notfound' | 'busy' | 'missing';
   play?: 'ok' | 'fail';
   model?: 'ok' | 'fail';
   inference?: 'ok' | 'fail';
@@ -101,6 +101,7 @@ export async function stubCamera(page: Page, config: StubConfig) {
       if (state.config.holdGum) await new Promise<void>((release) => state.pending.push(release));
       if (state.config.gum === 'deny') throw new DOMException('denied', 'NotAllowedError');
       if (state.config.gum === 'notfound') throw new DOMException('none', 'NotFoundError');
+      if (state.config.gum === 'busy') throw new DOMException('in use', 'NotReadableError');
       const canvas = document.createElement('canvas');
       canvas.width = 240;
       canvas.height = 240;

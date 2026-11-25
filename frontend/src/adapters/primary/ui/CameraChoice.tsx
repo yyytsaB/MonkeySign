@@ -2,8 +2,7 @@ import { useCallback, useState } from 'react';
 import type { FslSignItem } from '../../../domain/content/catalog.types';
 import type { PracticeSessionPort } from '../../../ports/inbound/practiceSessionPort';
 import { PrivacyNotice } from './PrivacyNotice';
-
-const CAMERA_FAILED = 'The camera could not start. Allow camera access for this site, or carry on without it.';
+import { CameraHelp, cameraAdvice } from './CameraHelp';
 
 /**
  * The camera offered once at the start of a lesson or review (user request, Nov 23): started only by an explicit
@@ -29,7 +28,7 @@ export function useCameraChoice(
     setStarting(false);
     const ok = next.camera === 'RUNNING';
     setStarted(ok);
-    setNote(ok ? '' : CAMERA_FAILED);
+    setNote(ok ? '' : cameraAdvice(next.cameraFailure, 'carry on without it'));
     onCameraOffChange(!ok);
     focusAfter();
   };
@@ -64,6 +63,7 @@ export function CameraChoicePanel({ activity, off, starting, note, onStart, onCo
       {off ? (
         <>
           {note && <p>{note}</p>}
+          {note && <CameraHelp open />}
           <p>
             Camera off for this visit. Signing steps are picture picks.{' '}
             <button type="button" onClick={onStart} disabled={starting}>

@@ -23,7 +23,9 @@ const fail = (reason: TrackerStartFailure) => new Error(reason);
 function cameraFailure(error: unknown): Error {
   const name = error instanceof DOMException ? error.name : '';
   if (name === 'NotAllowedError' || name === 'SecurityError') return fail('PERMISSION_DENIED');
-  if (name === 'NotFoundError' || name === 'OverconstrainedError' || name === 'NotReadableError') return fail('NO_CAMERA');
+  // NotReadableError: the camera exists but another app (Zoom, Meet...) holds it.
+  if (name === 'NotReadableError') return fail('CAMERA_BUSY');
+  if (name === 'NotFoundError' || name === 'OverconstrainedError') return fail('NO_CAMERA');
   return fail('UNSUPPORTED');
 }
 

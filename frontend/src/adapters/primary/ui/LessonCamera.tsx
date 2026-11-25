@@ -6,6 +6,7 @@ import { drawGhostHand, GhostHandCanvas } from './GhostHandCanvas';
 import { MotionFallbackControls } from './MotionFallbackControls';
 import { guideLegend } from './ghostHandGeometry';
 import { PrivacyNotice } from './PrivacyNotice';
+import { cameraAdvice } from './CameraHelp';
 
 /** What the camera checks now: an intro's optional "Try it", or a scored "sign it" step. */
 export interface CameraTarget {
@@ -35,7 +36,6 @@ export interface LessonCameraProps {
 
 export const TRY_DONE = 'Matched — practice only, not scored (prototype target)';
 const SELF_CHECK_DONE = 'Self-check — self-reported, not scored';
-const CAMERA_FAILED = 'The camera could not start. Allow camera access for this site and try again.';
 const CAMERA_PAUSED = 'Camera paused. Select Enable camera to continue.';
 /** The mascot waits this long before teasing a handshape that does not match: the learner may still be forming it. */
 const MISMATCH_DELAY_MS = 3000;
@@ -221,9 +221,9 @@ export function LessonCamera(props: LessonCameraProps) {
           </p>
           {!running && (
             <>
-              {snapshot.camera === 'FAILED' && <p>{CAMERA_FAILED}</p>}
+              {snapshot.camera === 'FAILED' && <p>{cameraAdvice(snapshot.cameraFailure)}</p>}
               {snapshot.camera === 'STOPPED' && <p>{CAMERA_PAUSED}</p>}
-              <PrivacyNotice onShow={practice.prepareCamera} />
+              <PrivacyNotice onShow={practice.prepareCamera} cameraFailed={snapshot.camera === 'FAILED'} />
               <button type="button" onClick={enableCamera} disabled={starting}>
                 {starting ? 'Starting camera…' : snapshot.camera === 'FAILED' ? 'Try camera again' : 'Enable camera'}
               </button>

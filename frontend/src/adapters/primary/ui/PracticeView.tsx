@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { FslSignItem, HandednessMode } from '../../../domain/content/catalog.types';
 import type { PracticeSessionPort, PracticeSnapshot, SelfRating } from '../../../ports/inbound/practiceSessionPort';
-import type { TrackerStartFailure } from '../../../ports/outbound/handTrackerPort';
 import { drawGhostHand, GhostHandCanvas } from './GhostHandCanvas';
 import { guideLegend } from './ghostHandGeometry';
 import { MotionFallbackControls } from './MotionFallbackControls';
 import { PoseRecorder, type DevRecorder } from './PoseRecorder';
 import { PrivacyNotice } from './PrivacyNotice';
+import { cameraAdvice } from './CameraHelp';
 import { SignCard } from './SignReference';
 
 export interface PracticeViewProps {
@@ -41,19 +41,11 @@ function statusText(snapshot: PracticeSnapshot | undefined, sign: FslSignItem): 
     // The result stays latched, but the learner still needs to know the camera stopped.
     return snapshot.camera === 'STOPPED' ? `${match}. ${CAMERA_PAUSED}` : match;
   }
-  if (snapshot.camera === 'FAILED') return CAMERA_ADVICE[snapshot.cameraFailure ?? 'UNSUPPORTED'];
+  if (snapshot.camera === 'FAILED') return cameraAdvice(snapshot.cameraFailure, 'use Camera-Free Self-Check Mode');
   if (snapshot.camera === 'STOPPED') return CAMERA_PAUSED;
   if (snapshot.handMismatch) return 'Use the selected hand or change the practice hand';
   return FALLBACK_NOTICE[snapshot.fallbackReason];
 }
-
-const CAMERA_ADVICE: Record<TrackerStartFailure, string> = {
-  PERMISSION_DENIED: 'Camera permission was denied. Allow camera access for this site and try again, or use Camera-Free Self-Check Mode.',
-  NO_CAMERA: 'No camera was found. Connect a camera and try again, or use Camera-Free Self-Check Mode.',
-  UNSUPPORTED: 'This browser cannot use a camera here. Try another browser, or use Camera-Free Self-Check Mode.',
-  PLAYBACK_FAILED: 'The camera video could not start playing. Try again, or use Camera-Free Self-Check Mode.',
-  MODEL_FAILED: 'Hand tracking could not run on this device. Try again, or use Camera-Free Self-Check Mode.',
-};
 
 /** Non-blocking watchdog notice; never claims a scored result. */
 const slowNotice = (s: PracticeSnapshot) =>
@@ -187,7 +179,7 @@ export default function PracticeView({ practice, sign, cameraVideo, devRecorder,
 
       {snapshot && !selfCheck && (
         <>
-          <PrivacyNotice onShow={practice.prepareCamera} />
+          <PrivacyNotice onShow={practice.prepareCamera} cameraFailed={snapshot.camera === 'FAILED'} />
           {!running && (
             <button type="button" onClick={enableCamera} disabled={starting}>
               {starting ? 'Starting camera…' : snapshot.camera === 'FAILED' ? 'Try camera again' : 'Enable camera'}

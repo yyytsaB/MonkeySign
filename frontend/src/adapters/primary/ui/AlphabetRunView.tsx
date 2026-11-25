@@ -4,6 +4,7 @@ import type { CatalogQueryPort } from '../../../ports/inbound/catalogQueryPort';
 import type { PracticeSessionPort, PracticeSnapshot } from '../../../ports/inbound/practiceSessionPort';
 import { drawGhostHand, GhostHandCanvas } from './GhostHandCanvas';
 import { PrivacyNotice } from './PrivacyNotice';
+import { cameraAdvice } from './CameraHelp';
 
 export interface AlphabetRunViewProps {
   catalog: CatalogQueryPort;
@@ -32,7 +33,6 @@ const sameShown = (a: PracticeSnapshot, b: PracticeSnapshot) =>
 const GET_READY_MS = 1500;
 
 const PROTOTYPE_BADGE = 'Prototype reference — pending FSL educator review';
-const CAMERA_FAILED = 'The camera could not start. Allow camera access, then select Try camera again.';
 const CAMERA_PAUSED = 'Camera paused. Select Enable camera to continue.';
 
 const photoOf = (sign: FslSignItem) => sign.referenceMedia.find((m) => m.type === 'ILLUSTRATION')?.src;
@@ -144,7 +144,7 @@ export default function AlphabetRunView({ catalog, practice, cameraVideo }: Alph
   const status = finished
     ? `All ${letters.length} letters signed in order`
     : snapshot?.camera === 'FAILED'
-      ? CAMERA_FAILED
+      ? cameraAdvice(snapshot.cameraFailure)
       : snapshot?.camera === 'STOPPED'
         ? CAMERA_PAUSED
         : gettingReady
@@ -170,7 +170,7 @@ export default function AlphabetRunView({ catalog, practice, cameraVideo }: Alph
               it in; the next letter unlocks only after that, with a short pause to get ready. The letter targets are
               unreviewed prototypes.
             </p>
-            <PrivacyNotice heading="h2" onShow={practice.prepareCamera} />
+            <PrivacyNotice heading="h2" onShow={practice.prepareCamera} cameraFailed={snapshot?.camera === 'FAILED'} />
             <p>
               <a href="/?module=alphabet-a-m">Practise the alphabet without a camera</a>
             </p>

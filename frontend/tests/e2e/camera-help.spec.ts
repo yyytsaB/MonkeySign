@@ -1,0 +1,81 @@
+import { expect, test, type Page } from '@playwright/test';
+import { stubCamera } from './support/cameraStubs';
+import { tabTo } from './support/keyboard';
+
+// Every camera screen says why the camera failed and opens Camera help under its privacy notice.
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+const helpToggle = (page: Page) => page.getByRole('button', { name: 'Camera help', exact: true });
+const BUSY = 'Another app is using the camera (Zoom, Meet, Messenger…). Close it and try again';
+const BUSY_STEP = 'Close Zoom, Google Meet, Messenger or any other app or browser tab that uses the camera, then try again.';
+
+async function seedAlphabetCleared(page: Page) {
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem('seeded')) return;
+    sessionStorage.setItem('seeded', '1');
+    localStorage.setItem(
+      'handson.progress',
+      JSON.stringify({ v: 1, lessons: {}, cleared: ['alphabet-a-m', 'alphabet-n-z'], signs: {}, streak: { current: 0, best: 0, last: null }, speedrunBest: { timed: 0, relaxed: 0 } }),
+    );
+  });
+}
+
+test.describe('camera help', () => {
+  test('Practice: before any failure Camera help is there but closed; a busy camera says so and opens it', async ({ page }) => {
+    await stubCamera(page, { gum: 'busy' });
+    await page.goto('/?module=alphabet-a-m&practice=alphabet-a');
+    await expect(helpToggle(page)).toBeVisible();
+    await expect(page.getByText(BUSY_STEP)).toBeHidden();
+    await button(page, 'Enable camera').click();
+    await expect(page.getByRole('status')).toHaveText(`${BUSY}, or use Camera-Free Self-Check Mode.`);
+    await expect(helpToggle(page)).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.getByText(BUSY_STEP)).toBeVisible();
+    await expect(button(page, 'Try camera again')).toBeVisible();
+  });
+
+  test('a lesson camera step and the lesson camera choice name the reason too', async ({ page }) => {
+    await stubCamera(page, { gum: 'busy' });
+    await page.goto('/?module=alphabet-a-m');
+    await button(page, 'Start Lesson 1').click();
+    await button(page, 'Use the camera').click();
+    const choice = page.getByRole('region', { name: 'Camera for this lesson' });
+    await expect(choice).toContainText(`${BUSY}, or carry on without it.`);
+    await expect(choice.getByText(BUSY_STEP)).toBeVisible();
+
+    await page.goto('/?module=alphabet-a-m'); // a fresh visit: the failed choice made that lesson camera-free
+    await button(page, 'Start Lesson 1').click();
+    await button(page, 'Try it').click();
+    await button(page, 'Enable camera').click();
+    await expect(page.getByText(`${BUSY}.`, { exact: true })).toBeVisible();
+    await expect(page.getByText(BUSY_STEP)).toBeVisible();
+  });
+
+  test('the Alphabet Finale and the team alphabet run name the reason too', async ({ page }) => {
+    await stubCamera(page, { gum: 'deny' });
+    await seedAlphabetCleared(page);
+    await page.goto('/');
+    await button(page, 'Open Alphabet Finale').click();
+    await button(page, 'Enable camera').click();
+    await expect(page.getByRole('status')).toHaveText('Camera permission was denied. Allow camera access for this site and try again.');
+    await expect(page.getByText('In Chrome or Edge, select the icon at the left of the address bar', { exact: false })).toBeVisible();
+
+    await page.goto('/?alphabetRun=1');
+    await button(page, 'Enable camera').click();
+    await expect(page.getByRole('status')).toHaveText('Camera permission was denied. Allow camera access for this site and try again.');
+    await expect(helpToggle(page)).toHaveAttribute('aria-expanded', 'true');
+  });
+});
+
+for (const theme of ['standard', 'high-contrast'] as const) {
+  test(`Camera help opens and closes by keyboard (${theme})`, async ({ page }) => {
+    await page.addInitScript((t) => localStorage.setItem('handson.theme', t), theme);
+    await page.goto('/?module=alphabet-a-m&practice=alphabet-a');
+    await tabTo(page, helpToggle(page));
+    await page.keyboard.press('Enter');
+    await expect(helpToggle(page)).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.getByText(BUSY_STEP)).toBeVisible();
+    await page.keyboard.press('Enter');
+    await expect(page.getByText(BUSY_STEP)).toBeHidden();
+    await expect(helpToggle(page)).toBeFocused();
+    expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe(theme);
+  });
+}

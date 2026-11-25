@@ -4,6 +4,7 @@ import type { AlphabetFinalePort, FinaleRun } from '../../../ports/inbound/alpha
 import type { PracticeSessionPort, PracticeSnapshot } from '../../../ports/inbound/practiceSessionPort';
 import { drawGhostHand, GhostHandCanvas } from './GhostHandCanvas';
 import { PrivacyNotice } from './PrivacyNotice';
+import { cameraAdvice } from './CameraHelp';
 
 export interface AlphabetFinaleViewProps {
   finale: AlphabetFinalePort;
@@ -18,7 +19,6 @@ export interface AlphabetFinaleViewProps {
 const GET_READY_MS = 1500;
 const PROTOTYPE_BADGE = 'Prototype reference — pending FSL educator review';
 const RESULT_LABEL = 'prototype run, not a verified FSL result';
-const CAMERA_FAILED = 'The camera could not start. Allow camera access, then select Try camera again.';
 const CAMERA_STARTING = 'Starting the camera and hand tracker… this can take a few seconds.';
 const CAMERA_PAUSED = 'Camera paused. Select Enable camera to continue.';
 
@@ -133,7 +133,7 @@ export default function AlphabetFinaleView({ finale, practice, cameraVideo, onBa
     : starting
       ? CAMERA_STARTING
       : snapshot?.camera === 'FAILED'
-        ? CAMERA_FAILED
+        ? cameraAdvice(snapshot.cameraFailure)
         : snapshot?.camera === 'STOPPED'
           ? CAMERA_PAUSED
           : letter && gettingReady
@@ -162,7 +162,7 @@ export default function AlphabetFinaleView({ finale, practice, cameraVideo, onBa
             with your right hand. Hold each letter still for 2 seconds; a short pause follows so you can get ready for
             the next. Skip any letter that will not match. The letter targets are unreviewed prototypes.
           </p>
-          <PrivacyNotice heading="h3" onShow={practice.prepareCamera} />
+          <PrivacyNotice heading="h3" onShow={practice.prepareCamera} cameraFailed={snapshot?.camera === 'FAILED'} />
           <p>
             <a href="/?module=alphabet-a-m">Practise the alphabet without a camera</a>
           </p>
