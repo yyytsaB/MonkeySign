@@ -1,4 +1,11 @@
+import type { BackupError } from '../../domain/progress/backup';
+import type { LocalDate } from '../../domain/progress/progress';
 import type { ProgressSummary } from '../../domain/progress/review';
+
+/** What restoring a backup file would bring back, next to this device's progress now; or why the file cannot. */
+export type RestorePreview =
+  | { ok: true; savedOn: LocalDate; backup: ProgressSummary; device: ProgressSummary }
+  | { ok: false; error: BackupError };
 
 /** Driving port: what the UI shows about this device's saved progress, and the Clear Device Progress button. */
 export interface ProgressPort {
@@ -11,4 +18,10 @@ export interface ProgressPort {
   isSaved(): boolean;
   /** Deletes this device's saved progress (theme and Classroom Mode stay). */
   clearProgress(): void;
+  /** Download my progress: a dated file of this device's record (nothing personal). */
+  backup(): { fileName: string; text: string };
+  /** Reads a backup file's text without changing anything. */
+  previewRestore(text: string): RestorePreview;
+  /** Replaces this device's progress with the backup's and saves it; a bad file changes nothing. */
+  restore(text: string): { ok: true } | { ok: false; error: BackupError };
 }

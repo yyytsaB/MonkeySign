@@ -180,13 +180,15 @@ const isCount = (x: unknown): x is number => Number.isInteger(x) && (x as number
 const entries = (x: Record<string, unknown>, max: number) => Object.entries(x).filter(([id]) => ID.test(id)).slice(0, max);
 
 /** A stored record (versioned). Anything unreadable gives a fresh state; unknown fields and bad entries are dropped. */
-export function parseProgress(raw: unknown): ProgressState {
-  const fresh = emptyProgress();
-  if (!isObject(raw) || raw.v !== 1) return fresh;
-  const { lessons, cleared, signs, streak, speedrunBest } = raw;
-  if (![lessons, signs, streak, speedrunBest].every(isObject) || !Array.isArray(cleared)) return fresh;
+export const parseProgress = (raw: unknown): ProgressState => readProgress(raw) ?? emptyProgress();
 
-  const out = fresh;
+/** Like parseProgress, but null when `raw` is not a record at all (a backup file must not restore as empty). */
+export function readProgress(raw: unknown): ProgressState | null {
+  if (!isObject(raw) || raw.v !== 1) return null;
+  const { lessons, cleared, signs, streak, speedrunBest } = raw;
+  if (![lessons, signs, streak, speedrunBest].every(isObject) || !Array.isArray(cleared)) return null;
+
+  const out = emptyProgress();
   for (const [slug, numbers] of entries(lessons as Record<string, unknown>, MAX_MODULES)) {
     if (!Array.isArray(numbers)) continue;
     const valid = [...new Set(numbers.filter((n): n is number => Number.isInteger(n) && n >= 1 && n <= MAX_LESSONS))].sort((a, b) => a - b);
