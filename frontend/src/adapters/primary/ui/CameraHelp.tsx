@@ -36,8 +36,9 @@ export function CameraHelp({ open = false }: { open?: boolean }) {
           to Allow, then reload the page. On a school computer the camera may be turned off: ask your teacher.
         </li>
         <li>
-          <strong>Camera busy:</strong> Close Zoom, Google Meet, Messenger or any other app or browser tab that uses
-          the camera, then try again.
+          {/* Tabs of the same browser share one camera; another app or browser can hold it (user test, Nov 26). */}
+          <strong>Camera busy:</strong> Close Zoom, Google Meet, Messenger, the Windows Camera app or another browser
+          that uses the camera, then try again.
         </li>
         <li>
           <strong>No camera found:</strong> Connect or switch on the camera (some laptops have a switch or a key with a
