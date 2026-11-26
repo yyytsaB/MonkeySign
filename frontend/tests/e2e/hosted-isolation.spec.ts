@@ -292,6 +292,23 @@ test.describe('hosted visibility: isolation from development tools', () => {
     expect(uploads).toEqual([]);
   });
 
+  test('Sign Dictionary: none in a reviewed-only build; elsewhere searching stores and uploads nothing', async ({ page }, testInfo) => {
+    productionOnly(testInfo);
+    const { uploads, effects } = await watch(page);
+    await page.goto('/');
+    if (reviewedOnly(testInfo)) {
+      await expect(page.getByText('Reviewed teaching references are not available yet', { exact: true })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Sign Dictionary', exact: true })).toHaveCount(0);
+      return;
+    }
+    await page.getByRole('button', { name: 'Sign Dictionary', exact: true }).click();
+    await page.getByRole('searchbox', { name: 'Search signs' }).fill('salamat');
+    await expect(page.locator('#dictionary-count')).toHaveText('1 sign');
+    await expect(page.getByText(PROTOTYPE_BADGE, { exact: true })).toBeVisible();
+    expect(await effects()).toEqual({ camera: 0, storage: [] });
+    expect(uploads).toEqual([]);
+  });
+
   test('Alphabet Finale: none in a reviewed-only build; elsewhere notice first, real camera on click only, nothing stored or uploaded', async ({
     page,
   }, testInfo) => {
