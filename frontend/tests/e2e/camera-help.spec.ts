@@ -6,7 +6,7 @@ import { tabTo } from './support/keyboard';
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const helpToggle = (page: Page) => page.getByRole('button', { name: 'Camera help', exact: true });
 const BUSY = 'Another app is using the camera (Zoom, Meet, Messenger…). Close it and try again';
-const BUSY_STEP = 'Close Zoom, Google Meet, Messenger or any other app or browser tab that uses the camera, then try again.';
+const BUSY_STEP = 'Close Zoom, Google Meet, Messenger, the Windows Camera app or another browser that uses the camera, then try again.';
 
 async function seedAlphabetCleared(page: Page) {
   await page.addInitScript(() => {

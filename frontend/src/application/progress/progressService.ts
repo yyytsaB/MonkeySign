@@ -11,6 +11,7 @@ import {
   type LocalDate,
   type ProgressState,
 } from '../../domain/progress/progress';
+import { backupFileName, readBackup, toBackup } from '../../domain/progress/backup';
 import { getDailyReviewQueue, getProgressSummary } from '../../domain/progress/review';
 import { BARYA, buyItem, earnBarya, finaleBarya, recordReviewReward, shelvesOpen, speedrunBarya, STORE_ITEMS, useItem } from '../../domain/progress/store';
 import type { CatalogQueryPort } from '../../ports/inbound/catalogQueryPort';
@@ -102,6 +103,27 @@ export function createProgressService(catalog: CatalogQueryPort, storage: Progre
     clearProgress() {
       storage.clear();
       state = emptyProgress();
+    },
+    backup() {
+      const day = today();
+      return { fileName: backupFileName(day), text: JSON.stringify(toBackup(state, day)) };
+    },
+    previewRestore(text) {
+      const read = readBackup(text);
+      if (!read.ok) return read;
+      const ids = signIds();
+      return {
+        ok: true,
+        savedOn: read.savedOn,
+        backup: getProgressSummary(read.progress, ids, today()),
+        device: getProgressSummary(state, ids, today()),
+      };
+    },
+    restore(text) {
+      const read = readBackup(text);
+      if (!read.ok) return read;
+      change(read.progress);
+      return { ok: true };
     },
   };
 }

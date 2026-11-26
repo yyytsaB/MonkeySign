@@ -62,6 +62,51 @@ describe('ProgressService', () => {
     expect(progress.state()).toEqual(emptyProgress());
   });
 
+  describe('backup and restore', () => {
+    const backed = { ...emptyProgress(), lessons: { 'alphabet-a-m': [1] }, barya: 40, streak: { current: 3, best: 3, last: '2026-11-22' } };
+    const fileFor = (progress: ProgressState, savedOn = '2026-11-20') =>
+      JSON.stringify({ app: 'handson', kind: 'progress-backup', v: 1, savedOn, progress });
+
+    it('backup() gives a dated file of this device record, which restore() accepts', () => {
+      const { progress } = setup(backed);
+      const file = progress.backup();
+      expect(file.fileName).toBe('handson-progress-2026-11-23.json');
+      expect(JSON.parse(file.text)).toEqual({ app: 'handson', kind: 'progress-backup', v: 1, savedOn: '2026-11-23', progress: backed });
+    });
+
+    it('previewRestore() compares the backup with this device and changes nothing', () => {
+      const { box, progress } = setup();
+      progress.lessonDone('alphabet-a-m', 2); // this device: streak 1, 15 Barya (lesson + new day)
+      const writes = box.writes;
+      expect(progress.previewRestore(fileFor(backed))).toMatchObject({
+        ok: true,
+        savedOn: '2026-11-20',
+        backup: { streak: 3, barya: 40, mastered: 0 },
+        device: { streak: 1, barya: 15 },
+      });
+      expect(progress.previewRestore('not json')).toEqual({ ok: false, error: 'NOT_JSON' });
+      expect(box.writes).toBe(writes);
+      expect(progress.completedLessons('alphabet-a-m')).toEqual([2]);
+    });
+
+    it('restore() replaces this device record with the backup and saves it', () => {
+      const { box, progress } = setup();
+      progress.lessonDone('alphabet-a-m', 2);
+      expect(progress.restore(fileFor(backed))).toEqual({ ok: true });
+      expect(progress.state()).toEqual(backed);
+      expect(box.stored).toEqual(backed);
+      expect(progress.getSummary()).toMatchObject({ streak: 3, barya: 40 });
+    });
+
+    it('a bad file restores nothing', () => {
+      const { box, progress } = setup(backed);
+      const writes = box.writes;
+      expect(progress.restore(fileFor({ v: 1 } as unknown as ProgressState))).toEqual({ ok: false, error: 'NOT_A_BACKUP' });
+      expect(progress.state()).toEqual(backed);
+      expect(box.writes).toBe(writes);
+    });
+  });
+
   it('summarises over the catalog signs, with the streak from the injected day', () => {
     const { clock, progress } = setup();
     progress.signAnswered('alphabet-a', 'CAMERA', true);
