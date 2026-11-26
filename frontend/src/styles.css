@@ -62,7 +62,8 @@ button {
   padding: 0 16px;
 }
 
-select {
+select,
+input[type='search'] {
   min-height: 44px;
 }
 

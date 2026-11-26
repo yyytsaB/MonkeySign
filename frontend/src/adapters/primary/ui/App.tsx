@@ -18,6 +18,7 @@ import type { ToneStoragePort } from '../../../ports/outbound/toneStoragePort';
 import type { DevRecorder } from './PoseRecorder';
 import { SignCard } from './SignReference';
 import { ProgressBackup } from './ProgressBackup';
+import type { DictionarySearch } from './SignDictionaryView';
 
 // Practice code loads only when a learner opens practice; the MediaPipe SDK only on Enable camera.
 const PracticeView = lazy(() => import('./PracticeView'));
@@ -27,6 +28,7 @@ const StoreView = lazy(() => import('./StoreView'));
 const SpeedrunView = lazy(() => import('./SpeedrunView'));
 const BossFightView = lazy(() => import('./BossFightView'));
 const AlphabetFinaleView = lazy(() => import('./AlphabetFinaleView'));
+const SignDictionaryView = lazy(() => import('./SignDictionaryView'));
 
 export interface AppProps {
   catalog: CatalogQueryPort;
@@ -76,6 +78,10 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
   const [reviewOpen, setReviewOpen] = useState(false);
   const [storeOpen, setStoreOpen] = useState(false);
   const [finaleOpen, setFinaleOpen] = useState(false);
+  const [dictionaryOpen, setDictionaryOpen] = useState(false);
+  // The search survives a sign's practice; `dictionaryReturn` is the sign whose Practice button left the dictionary.
+  const [dictionarySearch, setDictionarySearch] = useState<DictionarySearch>({ query: '', moduleSlug: '' });
+  const [dictionaryReturn, setDictionaryReturn] = useState<string | null>(null);
   // "Continue without the camera" in a lesson holds for this visit only (kept in memory, never stored).
   const [lessonCameraOff, setLessonCameraOff] = useState(false);
   // Bumped after Clear Device Progress so the home page re-reads the (now empty) progress.
@@ -95,6 +101,9 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
   // The Daily Review was open: return focus to Start Daily Review.
   const reviewOpener = useRef(false);
   const storeButton = useRef<HTMLButtonElement | null>(null);
+  // The Sign Dictionary was open: return focus to its button on the home page.
+  const dictionaryButton = useRef<HTMLButtonElement | null>(null);
+  const dictionaryOpener = useRef(false);
   // The Alphabet Finale opens from an alphabet module page or the Games panel: focus returns to the button used.
   const finaleModuleButton = useRef<HTMLButtonElement | null>(null);
   const finaleGamesButton = useRef<HTMLButtonElement | null>(null);
@@ -159,6 +168,19 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
     setFinaleOpen(true);
   };
   const closeFinale = () => setFinaleOpen(false);
+  const openDictionary = () => {
+    dictionaryOpener.current = true;
+    setDictionaryReturn(null);
+    setDictionaryOpen(true);
+  };
+  const closeDictionary = () => setDictionaryOpen(false);
+  /** A result's Practice: the sign's own practice page; leaving it comes back to the dictionary (see the focus effect). */
+  const practiseFromDictionary = (moduleSlug: string, signId: string) => {
+    setDictionaryReturn(signId);
+    setDictionaryOpen(false);
+    setSelectedSlug(moduleSlug);
+    setPracticeId(signId);
+  };
   const finaleAvailability = finale.availability();
   const finaleRecord = finale.record();
   const quizSource = useMemo<QuizSource | null>(
@@ -207,10 +229,11 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
 
   // Focus follows the view; Escape closes only the innermost open view.
   useEffect(() => {
-    if (speedrunOpen || reviewOpen || storeOpen || finaleOpen) {
+    if (speedrunOpen || reviewOpen || storeOpen || finaleOpen || dictionaryOpen) {
       const onKey = (event: KeyboardEvent) => {
         if (event.key !== 'Escape') return;
         setFinaleOpen(false);
+        setDictionaryOpen(false);
         setSpeedrunOpen(false);
         setReviewOpen(false);
         setStoreOpen(false);
@@ -229,6 +252,12 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
       const onKey = (event: KeyboardEvent) => event.key === 'Escape' && close();
       document.addEventListener('keydown', onKey);
       return () => document.removeEventListener('keydown', onKey);
+    }
+    // Practice opened from the Sign Dictionary goes back to it (same search; focus on that sign's Practice button).
+    if (selectedSlug && dictionaryReturn) {
+      setSelectedSlug(null);
+      setDictionaryOpen(true);
+      return;
     }
     if (selectedSlug) {
       const opener = practiceOpener.current;
@@ -257,7 +286,11 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
       document.addEventListener('keydown', onKey);
       return () => document.removeEventListener('keydown', onKey);
     }
-    if (finaleOpener.current === 'GAMES') {
+    if (dictionaryOpener.current) {
+      dictionaryOpener.current = false;
+      setDictionaryReturn(null);
+      dictionaryButton.current?.focus();
+    } else if (finaleOpener.current === 'GAMES') {
       finaleOpener.current = null;
       finaleGamesButton.current?.focus();
     } else if (speedrunOpener.current) {
@@ -270,11 +303,24 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
       storeOpener.current = false;
       storeButton.current?.focus();
     } else if (returnFocusTo.current) openButtons.current[returnFocusTo.current]?.focus();
-  }, [selectedSlug, practiceId, lessonNumber, quizOpen, speedrunOpen, bossOpen, reviewOpen, storeOpen, finaleOpen]);
+  }, [selectedSlug, practiceId, lessonNumber, quizOpen, speedrunOpen, bossOpen, reviewOpen, storeOpen, finaleOpen, dictionaryOpen, dictionaryReturn]);
 
-  const wide = !(finaleOpen || storeOpen || reviewOpen || speedrunOpen || practiceId || lessonNumber || bossOpen || quizOpen);
+  const wide = !(dictionaryOpen || finaleOpen || storeOpen || reviewOpen || speedrunOpen || practiceId || lessonNumber || bossOpen || quizOpen);
   let view;
-  if (finaleOpen) {
+  if (dictionaryOpen) {
+    view = (
+      <Suspense fallback={<p>Loading the Sign Dictionary…</p>}>
+        <SignDictionaryView
+          catalog={catalog}
+          search={dictionarySearch}
+          onSearchChange={setDictionarySearch}
+          onPractice={practiseFromDictionary}
+          returnTo={dictionaryReturn}
+          onBack={closeDictionary}
+        />
+      </Suspense>
+    );
+  } else if (finaleOpen) {
     view = (
       <Suspense fallback={<p>Loading Alphabet Finale…</p>}>
         <AlphabetFinaleView finale={finale} practice={finalePractice} cameraVideo={cameraVideo} onBack={closeFinale} />
@@ -410,6 +456,12 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
       />
       <section aria-labelledby="modules-heading" className="panel dashboard-modules">
         <h2 id="modules-heading">Modules</h2>
+        <p>
+          <button type="button" ref={dictionaryButton} onClick={openDictionary}>
+            Sign Dictionary
+          </button>{' '}
+          Look up any sign by its Filipino or English word.
+        </p>
         <ul className="card-grid">
           {modules.map((m) => {
             const path = lessons.listLessons(m.slug).filter((l) => !l.bonus);
