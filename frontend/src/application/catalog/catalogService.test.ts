@@ -82,6 +82,13 @@ describe('CatalogService reviewed-only gate', () => {
     expect(service.getModuleBySlug('first')).toBeUndefined();
     expect(service.getModuleBySlug('second')?.signs.map((s) => s.id)).toEqual(['two']);
   });
+
+  it('searches only the signs it shows (Sign Dictionary)', () => {
+    expect(createCatalogService(reviewedRepository()).searchSigns('').map((m) => m.sign.id)).toEqual(['one', 'two']);
+    const reviewed = createCatalogService(reviewedRepository(), { reviewedOnly: true });
+    expect(reviewed.searchSigns('')).toEqual([{ moduleSlug: 'second', sign: reviewed.getModuleBySlug('second')?.signs[0] }]);
+    expect(reviewed.searchSigns('one')).toEqual([]);
+  });
 });
 
 describe('CatalogService loading cost', () => {
