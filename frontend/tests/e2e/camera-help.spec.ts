@@ -1,6 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { stubCamera } from './support/cameraStubs';
 import { tabTo } from './support/keyboard';
+import { answer, finishLesson, prompt } from './support/lessonSteps';
+import { seedMathRandom } from './support/seededRandom';
 
 // Every camera screen says why the camera failed and opens Camera help under its privacy notice.
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
@@ -62,6 +64,29 @@ test.describe('camera help', () => {
     await button(page, 'Enable camera').click();
     await expect(page.getByRole('status')).toHaveText('Camera permission was denied. Allow camera access for this site and try again.');
     await expect(helpToggle(page)).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  test('the Fingerspell Speedrun and a Boss Fight "sign it" prompt name the reason too', async ({ page }) => {
+    await stubCamera(page, { gum: 'busy' });
+    await seedMathRandom(page, 1);
+    await page.clock.install({ time: new Date('2026-11-23T08:00:00') }); // the timers stand still
+    await page.goto('/');
+    await button(page, 'Open Fingerspell Speedrun').click();
+    await button(page, 'Start Speedrun').click();
+    await button(page, 'Spell with the camera').click();
+    await button(page, 'Enable camera').click();
+    await expect(page.getByText(`${BUSY}.`, { exact: true })).toBeVisible();
+    await expect(page.getByText(BUSY_STEP)).toBeVisible();
+
+    await page.goto('/?module=everyday-greetings');
+    await finishLesson(page, 1);
+    await button(page, 'Start Boss Fight').click();
+    await button(page, 'Start Boss Fight').click();
+    for (let i = 0; i < 10 && !/^Sign “/.test((await prompt(page).textContent()) ?? ''); i++) await answer(page, true);
+    await expect(prompt(page)).toHaveText(/^Sign “/);
+    await button(page, 'Enable camera').click();
+    await expect(page.getByText(`${BUSY}.`, { exact: true })).toBeVisible();
+    await expect(page.getByText(BUSY_STEP)).toBeVisible();
   });
 });
 

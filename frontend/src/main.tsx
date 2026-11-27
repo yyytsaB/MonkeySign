@@ -14,6 +14,7 @@ import { createFixtureHandTracker } from './adapters/secondary/mediapipe/fixture
 import { createMediaPipeHandTracker } from './adapters/secondary/mediapipe/mediaPipeHandTrackerAdapter';
 import { warmHandLandmarker } from './adapters/secondary/mediapipe/handLandmarkerLoader';
 import { registerOfflineWorker } from './adapters/secondary/offline/registerOfflineWorker';
+import { servedFromCache } from './adapters/secondary/offline/offlineMark';
 import { createMediaPipeStillFrameDetector } from './adapters/secondary/mediapipe/mediaPipeStillFrameDetector';
 import { createJsonCatalogRepository } from './adapters/secondary/content/jsonCatalogRepositoryAdapter';
 import { createJsonLessonContentRepository } from './adapters/secondary/content/jsonLessonContentAdapter';
@@ -129,6 +130,7 @@ if (root) {
           toneStorage={createLocalStorageToneAdapter()}
           initialModuleSlug={initialModuleSlug}
           initialPracticeId={initialPracticeId}
+          startedOffline={servedFromCache()}
         />
       )}
       </ErrorBoundary>

@@ -12,6 +12,9 @@ const REASON: Record<TrackerStartFailure, string> = {
 };
 
 /** The failure line; `otherwise` names the screen's own way on without the camera ("carry on without it"). */
+/** A camera stopped by leaving the page (hidden tab, ended track): it never restarts by itself. */
+export const CAMERA_PAUSED = 'Camera paused. Select Enable camera to continue.';
+
 export const cameraAdvice = (reason: TrackerStartFailure | null, otherwise?: string) =>
   `${REASON[reason ?? 'UNSUPPORTED']}${otherwise ? `, or ${otherwise}` : ''}.`;
 

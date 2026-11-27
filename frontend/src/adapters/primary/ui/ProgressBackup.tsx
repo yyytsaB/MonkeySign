@@ -5,9 +5,10 @@ import type { ProgressPort } from '../../../ports/inbound/progressPort';
 
 /** Big enough for any real backup in any encoding; a bigger file is cut here so it is refused as too big, unread. */
 const READ_LIMIT_BYTES = 300_000;
+const NOT_A_BACKUP = 'This file is not a HandsOn progress backup, or it is damaged. Nothing was changed.';
 const REFUSED: Record<BackupError, string> = {
-  NOT_JSON: 'This file is not a HandsOn progress backup, or it is damaged. Nothing was changed.',
-  NOT_A_BACKUP: 'This file is not a HandsOn progress backup, or it is damaged. Nothing was changed.',
+  NOT_JSON: NOT_A_BACKUP,
+  NOT_A_BACKUP,
   TOO_BIG: 'This file is too big to be a HandsOn progress backup. Nothing was changed.',
 };
 const days = (n: number) => `${n} day${n === 1 ? '' : 's'}`;

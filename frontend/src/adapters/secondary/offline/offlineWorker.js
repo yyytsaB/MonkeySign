@@ -3,6 +3,7 @@
 // filling in BUILD and FILES; main.tsx registers it. It only ever keeps the site's own public files: nothing personal.
 const BUILD = 'HANDSON_BUILD';
 const FILES = ['HANDSON_FILES']; // the app shell (page, JS, CSS) and the reference media
+const MARK = 'HANDSON_OFFLINE_MARK'; // offlineMark.ts: tells the app a page came from the cache
 const CACHE = `handson-${BUILD}`; // one cache per build, so a new build never mixes with an old one
 
 // Install: download this build's files. No skipWaiting: a new build waits until every tab of the old one is closed,
@@ -32,7 +33,7 @@ self.addEventListener('fetch', (event) => {
         caches
           .match('/', { cacheName: CACHE, ignoreVary: true })
           .then((page) => page.text())
-          .then((html) => new Response(html.replace('<head>', '<head><meta name="handson-offline">'), { headers: { 'Content-Type': 'text/html' } })),
+          .then((html) => new Response(html.replace('<head>', `<head><meta name="${MARK}">`), { headers: { 'Content-Type': 'text/html' } })),
       ),
     );
     return;
