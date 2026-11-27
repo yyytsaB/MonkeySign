@@ -18,6 +18,7 @@ import type { ToneStoragePort } from '../../../ports/outbound/toneStoragePort';
 import type { DevRecorder } from './PoseRecorder';
 import { SignCard } from './SignReference';
 import { ProgressBackup } from './ProgressBackup';
+import { useOfflineStatus } from './useOfflineStatus';
 import type { DictionarySearch } from './SignDictionaryView';
 
 // Practice code loads only when a learner opens practice; the MediaPipe SDK only on Enable camera.
@@ -65,6 +66,7 @@ const NO_REVIEWED = 'Reviewed teaching references are not available yet';
 
 export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss, progress, review, store, finale, finalePractice, cameraVideo, devRecorder, themeStorage, toneStorage, initialModuleSlug, initialPracticeId }: AppProps) {
   const [theme, setTheme] = useState<Theme>(() => themeStorage.readTheme());
+  const offline = useOfflineStatus();
   const [tone, setTone] = useState<MascotTone>(() => toneStorage.readTone());
   const modules = useMemo(() => catalog.loadFslCatalog().modules, [catalog]);
   const [selectedSlug, setSelectedSlug] = useState(() =>
@@ -453,6 +455,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
         }}
         backup={progress}
         onRestored={() => setProgressVersion((v) => v + 1)}
+        offlineReady={offline.ready}
       />
       <section aria-labelledby="modules-heading" className="panel dashboard-modules">
         <h2 id="modules-heading">Modules</h2>
@@ -528,6 +531,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
           </button>
         </div>
       </header>
+      {offline.ready && !offline.online && <p className="offline-line">You are offline. Lessons and saved progress still work.</p>}
       <main className={wide ? 'wide' : 'activity'}>{view}</main>
     </>
   );
@@ -554,9 +558,11 @@ interface ProgressSummaryProps {
   /** Download my progress / Restore progress. */
   backup: ProgressPort;
   onRestored: () => void;
+  /** The site now opens on this device without internet. */
+  offlineReady: boolean;
 }
 
-function ProgressSummaryView({ summary, saved, awayLine, reviewAvailable, onStartReview, reviewButtonRef, onOpenStore, storeButtonRef, onClear, backup, onRestored }: ProgressSummaryProps) {
+function ProgressSummaryView({ summary, saved, awayLine, reviewAvailable, onStartReview, reviewButtonRef, onOpenStore, storeButtonRef, onClear, backup, onRestored, offlineReady }: ProgressSummaryProps) {
   const [confirming, setConfirming] = useState(false);
   const [cleared, setCleared] = useState(false);
   const clearButton = useRef<HTMLButtonElement>(null);
@@ -607,6 +613,7 @@ function ProgressSummaryView({ summary, saved, awayLine, reviewAvailable, onStar
           ? 'Progress is saved in this browser on this device only. Nothing about you is collected. Download it to move it to another device.'
           : "This browser can't save progress: it lasts until you close this page."}
       </p>
+      {offlineReady && <p>This site now works offline on this device.</p>}
       <ProgressBackup progress={backup} onRestored={onRestored} />
       {confirming ? (
         <div role="group" aria-labelledby="clear-warning">
