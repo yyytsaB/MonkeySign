@@ -61,7 +61,7 @@ test.describe('progress backup', () => {
     await expect(page.getByText('Download it to move it to another device.', { exact: false })).toBeVisible();
     const file = await download(page);
     expect(file.name).toBe(`handson-progress-${TODAY}.json`);
-    expect(JSON.parse(file.text)).toEqual({ app: 'handson', kind: 'progress-backup', v: 1, savedOn: TODAY, progress: RECORD });
+    expect(JSON.parse(file.text)).toEqual({ app: 'handson', kind: 'progress-backup', v: 1, savedOn: TODAY, progress: { ...RECORD, nickname: null } });
 
     await clearAll(page);
     await choose(page, file);
@@ -76,7 +76,7 @@ test.describe('progress backup', () => {
     await expect(button(page, 'Restore progress')).toBeFocused();
     await expect(page.getByText('Streak: 3 days · Best: 4')).toBeVisible();
     await expect(page.getByText('Signs mastered: 2 of 36', { exact: false })).toBeVisible();
-    expect(await stored(page)).toEqual(RECORD);
+    expect(await stored(page)).toEqual({ ...RECORD, nickname: null });
   });
 
   test('Cancel and Escape restore nothing and return focus to Restore progress', async ({ page }) => {

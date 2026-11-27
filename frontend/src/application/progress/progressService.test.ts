@@ -62,6 +62,37 @@ describe('ProgressService', () => {
     expect(progress.state()).toEqual(emptyProgress());
   });
 
+  describe('nickname', () => {
+    it('is none at first; a valid one is saved in the record, shown with a capital first letter, and can be removed', () => {
+      const { box, progress } = setup();
+      expect(progress.getNickname()).toBeNull();
+      expect(progress.setNickname('anna')).toBe(false);
+      expect(progress.setNickname('A')).toBe(false);
+      expect(box.writes).toBe(0);
+      expect(progress.setNickname('ANNA')).toBe(true);
+      expect(progress.getNickname()).toBe('Anna');
+      expect(box.stored).toMatchObject({ nickname: 'ANNA' });
+      progress.removeNickname();
+      expect(progress.getNickname()).toBeNull();
+      expect(box.stored).toMatchObject({ nickname: null });
+    });
+
+    it('goes with Clear Device Progress, travels in a backup, and is replaced by a restore', () => {
+      const { progress } = setup();
+      progress.setNickname('ANNA');
+      expect(JSON.parse(progress.backup().text).progress.nickname).toBe('ANNA');
+      const withoutOne = progress.backup().text.replace('"ANNA"', 'null');
+      progress.setNickname('ELLA');
+      expect(progress.restore(progress.backup().text.replace('"ELLA"', '"JESSA"'))).toEqual({ ok: true });
+      expect(progress.getNickname()).toBe('Jessa');
+      progress.restore(withoutOne);
+      expect(progress.getNickname()).toBeNull();
+      progress.setNickname('ANNA');
+      progress.clearProgress();
+      expect(progress.getNickname()).toBeNull();
+    });
+  });
+
   describe('backup and restore', () => {
     const backed = { ...emptyProgress(), lessons: { 'alphabet-a-m': [1] }, barya: 40, streak: { current: 3, best: 3, last: '2026-11-22' } };
     const fileFor = (progress: ProgressState, savedOn = '2026-11-20') =>

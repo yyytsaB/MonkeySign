@@ -79,6 +79,25 @@ describe('LessonQuizPort — lesson path', () => {
     expect(lessons().listLessons('missing')).toEqual([]);
   });
 
+  it('alphabetLessonsDone(): every lesson of every alphabet module, bonus rounds not needed', () => {
+    const { recorder } = spyRecorder();
+    const port = lessons(undefined, undefined, recorder);
+    const numbers = port.listLessons('letters').filter((l) => !l.bonus).map((l) => l.number);
+    expect(port.listLessons('letters').some((l) => l.bonus)).toBe(true);
+    expect(port.alphabetLessonsDone()).toBe(false);
+    for (const n of numbers.slice(0, -1)) recorder.lessonDone('letters', n);
+    recorder.lessonDone('phrases', 1); // other modules do not count
+    expect(port.alphabetLessonsDone()).toBe(false);
+    recorder.lessonDone('letters', numbers[numbers.length - 1]);
+    expect(port.alphabetLessonsDone()).toBe(true);
+  });
+
+  it('alphabetLessonsDone() is false without an alphabet module (a reviewed-only build)', () => {
+    const catalog = createCatalogService({ readRawCatalog: () => ({ schemaVersion: 1, modules: [module('phrases', 7)] }) });
+    const port = createLessonQuizService(catalog, () => 0.5, { readRawLessonContent: () => BONUS }, spyRecorder({ phrases: [1, 2] }).recorder);
+    expect(port.alphabetLessonsDone()).toBe(false);
+  });
+
   // The synthetic signs share one placeholder video, so their only exercise is matching their words.
   const matchAll = (port: ReturnType<typeof lessons>) => {
     const step = port.continueLesson().step;

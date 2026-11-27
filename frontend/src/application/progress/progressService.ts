@@ -12,6 +12,7 @@ import {
   type ProgressState,
 } from '../../domain/progress/progress';
 import { backupFileName, readBackup, toBackup } from '../../domain/progress/backup';
+import { displayNickname, isNickname } from '../../domain/progress/nickname';
 import { getDailyReviewQueue, getProgressSummary } from '../../domain/progress/review';
 import { BARYA, buyItem, earnBarya, finaleBarya, recordReviewReward, shelvesOpen, speedrunBarya, STORE_ITEMS, useItem } from '../../domain/progress/store';
 import type { CatalogQueryPort } from '../../ports/inbound/catalogQueryPort';
@@ -124,6 +125,15 @@ export function createProgressService(catalog: CatalogQueryPort, storage: Progre
       if (!read.ok) return read;
       change(read.progress);
       return { ok: true };
+    },
+    getNickname: () => (state.nickname ? displayNickname(state.nickname) : null),
+    setNickname(letters) {
+      if (!isNickname(letters)) return false;
+      change({ ...state, nickname: letters });
+      return true;
+    },
+    removeNickname() {
+      if (state.nickname !== null) change({ ...state, nickname: null });
     },
   };
 }

@@ -229,6 +229,10 @@ export function createLessonQuizService(
       if (path.bonus) entries.push({ number: path.bonus.number, signCount: path.bonus.size, bonus: true });
       return entries.map((l) => ({ ...l, available: isLessonAvailable(l.number, done), completed: done.has(l.number) }));
     },
+    alphabetLessonsDone() {
+      const alphabet = catalog.loadFslCatalog().modules.filter((m) => m.signs.some((s) => s.category === 'ALPHABET'));
+      return alphabet.length > 0 && alphabet.every((m) => (pathOf(m.slug)?.lessons ?? []).every((l) => completedIn(m.slug).has(l.number)));
+    },
     startLesson(moduleSlug, lessonNumber) {
       const path = pathOf(moduleSlug);
       const lesson = path?.lessons.find((l) => l.number === lessonNumber);

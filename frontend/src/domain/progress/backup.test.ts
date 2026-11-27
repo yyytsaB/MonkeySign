@@ -14,6 +14,7 @@ const rich: ProgressState = {
   items: { BROWNOUT_PASS: 1, KAPE: 0, PANDESAL: 2, PAMATO: 0 },
   daily: { day: '2026-11-20', barya: 30, reviewed: true },
   alphabetRun: { done: true, bestMs: 95_000 },
+  nickname: 'ANNA',
 };
 const text = (x: unknown) => JSON.stringify(x);
 
