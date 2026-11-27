@@ -58,6 +58,22 @@ test.describe('hosted visibility: works offline', () => {
     expect(uploads).toEqual([]);
   });
 
+  test('the offline line shows when the page came from the cache, even if the browser still says it is online', async ({ page, context }, testInfo) => {
+    hostedOnly(testInfo);
+    // Chrome on Windows says "online" while any network adapter is up (VPN, WSL, Ethernet), with or without internet.
+    await page.addInitScript(() => Object.defineProperty(Navigator.prototype, 'onLine', { get: () => true }));
+    await visitOnline(page);
+
+    await context.setOffline(true);
+    await page.reload();
+    await expect(page.getByText(OFFLINE, { exact: true })).toBeVisible();
+
+    await context.setOffline(false);
+    await page.reload();
+    await expect(page.getByText(READY, { exact: true })).toBeVisible();
+    await expect(page.getByText(OFFLINE, { exact: true })).toHaveCount(0);
+  });
+
   test('the hand tracker, downloaded once with internet, starts the camera offline', async ({ page, context }, testInfo) => {
     hostedOnly(testInfo);
     // A fake camera (a plain bright canvas): the real tracker runs on it and finds no hand.
