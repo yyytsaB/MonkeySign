@@ -60,13 +60,15 @@ export interface AppProps {
   toneStorage: ToneStoragePort;
   initialModuleSlug?: string;
   initialPracticeId?: string;
+  /** This page came from the offline cache: there was no internet when it loaded. */
+  startedOffline?: boolean;
 }
 
 const NO_REVIEWED = 'Reviewed teaching references are not available yet';
 
-export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss, progress, review, store, finale, finalePractice, cameraVideo, devRecorder, themeStorage, toneStorage, initialModuleSlug, initialPracticeId }: AppProps) {
+export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss, progress, review, store, finale, finalePractice, cameraVideo, devRecorder, themeStorage, toneStorage, initialModuleSlug, initialPracticeId, startedOffline = false }: AppProps) {
   const [theme, setTheme] = useState<Theme>(() => themeStorage.readTheme());
-  const offline = useOfflineStatus();
+  const offline = useOfflineStatus(startedOffline);
   const [tone, setTone] = useState<MascotTone>(() => toneStorage.readTone());
   const modules = useMemo(() => catalog.loadFslCatalog().modules, [catalog]);
   const [selectedSlug, setSelectedSlug] = useState(() =>

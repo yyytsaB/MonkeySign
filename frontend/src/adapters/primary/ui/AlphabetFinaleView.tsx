@@ -4,7 +4,7 @@ import type { AlphabetFinalePort, FinaleRun } from '../../../ports/inbound/alpha
 import type { PracticeSessionPort, PracticeSnapshot } from '../../../ports/inbound/practiceSessionPort';
 import { drawGhostHand, GhostHandCanvas } from './GhostHandCanvas';
 import { PrivacyNotice } from './PrivacyNotice';
-import { cameraAdvice } from './CameraHelp';
+import { CAMERA_PAUSED, cameraAdvice } from './CameraHelp';
 
 export interface AlphabetFinaleViewProps {
   finale: AlphabetFinalePort;
@@ -20,7 +20,6 @@ const GET_READY_MS = 1500;
 const PROTOTYPE_BADGE = 'Prototype reference — pending FSL educator review';
 const RESULT_LABEL = 'prototype run, not a verified FSL result';
 const CAMERA_STARTING = 'Starting the camera and hand tracker… this can take a few seconds.';
-const CAMERA_PAUSED = 'Camera paused. Select Enable camera to continue.';
 
 const photoOf = (sign: FslSignItem) => sign.referenceMedia.find((m) => m.type === 'ILLUSTRATION')?.src;
 const glosses = (signs: readonly FslSignItem[]) => signs.map((s) => s.fslGloss).join(' ');

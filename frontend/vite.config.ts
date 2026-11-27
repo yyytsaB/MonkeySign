@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 import { dirname, join, relative, sep } from 'node:path';
 import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
+import { OFFLINE_MARK } from './src/adapters/secondary/offline/offlineMark.js';
 
 // MediaPipe WASM comes from the pinned npm package (never a CDN, never committed).
 const WASM_FILES = ['vision_wasm_internal.js', 'vision_wasm_internal.wasm'];
@@ -61,7 +62,9 @@ function offlineWorker(): Plugin {
       for (const name of media) id.update(name).update(readFileSync(join(publicDir, name)));
       const source = readFileSync(OFFLINE_WORKER, 'utf8')
         .replace("'HANDSON_BUILD'", JSON.stringify(id.digest('hex').slice(0, 12)))
-        .replace("['HANDSON_FILES']", JSON.stringify(files));
+        .replace("['HANDSON_FILES']", JSON.stringify(files))
+        .replace("'HANDSON_OFFLINE_MARK'", JSON.stringify(OFFLINE_MARK));
+      if (source.includes('HANDSON_')) throw new Error('handson-offline: a placeholder in the offline worker was not filled in');
       this.emitFile({ type: 'asset', fileName: 'sw.js', source });
     },
   };

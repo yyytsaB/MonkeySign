@@ -6,7 +6,7 @@ import { drawGhostHand, GhostHandCanvas } from './GhostHandCanvas';
 import { MotionFallbackControls } from './MotionFallbackControls';
 import { guideLegend } from './ghostHandGeometry';
 import { PrivacyNotice } from './PrivacyNotice';
-import { cameraAdvice } from './CameraHelp';
+import { CAMERA_PAUSED, cameraAdvice } from './CameraHelp';
 
 /** What the camera checks now: an intro's optional "Try it", or a scored "sign it" step. */
 export interface CameraTarget {
@@ -36,7 +36,6 @@ export interface LessonCameraProps {
 
 export const TRY_DONE = 'Matched — practice only, not scored (prototype target)';
 const SELF_CHECK_DONE = 'Self-check — self-reported, not scored';
-const CAMERA_PAUSED = 'Camera paused. Select Enable camera to continue.';
 /** The mascot waits this long before teasing a handshape that does not match: the learner may still be forming it. */
 const MISMATCH_DELAY_MS = 3000;
 

@@ -6,7 +6,7 @@ import { guideLegend } from './ghostHandGeometry';
 import { MotionFallbackControls } from './MotionFallbackControls';
 import { PoseRecorder, type DevRecorder } from './PoseRecorder';
 import { PrivacyNotice } from './PrivacyNotice';
-import { cameraAdvice } from './CameraHelp';
+import { CAMERA_PAUSED, cameraAdvice } from './CameraHelp';
 import { SignCard } from './SignReference';
 
 export interface PracticeViewProps {
@@ -24,7 +24,6 @@ const NON_MANUAL_NOTE =
   'This sign relies on facial expressions and other non-manual grammar, which are not automatically scored. Compare yourself with the captioned reference instead.';
 const SELF_CHECK_DONE = 'Self-check attempt complete — self-reported';
 const PROTOTYPE_MATCH = 'Prototype match complete — not a verified FSL result';
-const CAMERA_PAUSED = 'Camera paused. Select Enable camera to continue.';
 const EXPERIMENTAL_MATCH = 'Experimental pose match complete';
 const FALLBACK_NOTICE: Record<PracticeSnapshot['fallbackReason'], string> = {
   NONE: '',

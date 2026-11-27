@@ -4,7 +4,7 @@ import type { CatalogQueryPort } from '../../../ports/inbound/catalogQueryPort';
 import type { PracticeSessionPort, PracticeSnapshot } from '../../../ports/inbound/practiceSessionPort';
 import { drawGhostHand, GhostHandCanvas } from './GhostHandCanvas';
 import { PrivacyNotice } from './PrivacyNotice';
-import { cameraAdvice } from './CameraHelp';
+import { CAMERA_PAUSED, cameraAdvice } from './CameraHelp';
 
 export interface AlphabetRunViewProps {
   catalog: CatalogQueryPort;
@@ -33,7 +33,6 @@ const sameShown = (a: PracticeSnapshot, b: PracticeSnapshot) =>
 const GET_READY_MS = 1500;
 
 const PROTOTYPE_BADGE = 'Prototype reference — pending FSL educator review';
-const CAMERA_PAUSED = 'Camera paused. Select Enable camera to continue.';
 
 const photoOf = (sign: FslSignItem) => sign.referenceMedia.find((m) => m.type === 'ILLUSTRATION')?.src;
 const handName = (hand: HandednessMode | null) => (hand === 'LEFT' ? 'Left hand' : hand === 'RIGHT' ? 'Right hand' : 'none');
