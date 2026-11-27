@@ -13,6 +13,7 @@ import { DevCrash } from './adapters/primary/ui/DevCrash';
 import { createFixtureHandTracker } from './adapters/secondary/mediapipe/fixtureHandTrackerAdapter';
 import { createMediaPipeHandTracker } from './adapters/secondary/mediapipe/mediaPipeHandTrackerAdapter';
 import { warmHandLandmarker } from './adapters/secondary/mediapipe/handLandmarkerLoader';
+import { registerOfflineWorker } from './adapters/secondary/offline/registerOfflineWorker';
 import { createMediaPipeStillFrameDetector } from './adapters/secondary/mediapipe/mediaPipeStillFrameDetector';
 import { createJsonCatalogRepository } from './adapters/secondary/content/jsonCatalogRepositoryAdapter';
 import { createJsonLessonContentRepository } from './adapters/secondary/content/jsonLessonContentAdapter';
@@ -90,6 +91,9 @@ const EvaluationView = lazy(() => import('./adapters/primary/ui/EvaluationView')
 const evaluationPage = params.get('evaluation') === '1' && import.meta.env.VITE_REVIEWED_ONLY !== 'true';
 if (evaluationPage) document.documentElement.dataset.theme = themeStorage.readTheme();
 const evaluation = createEvaluationService(catalog, createJsonEvaluationContentRepository(), () => toLocalDate(new Date()));
+
+// Offline use: production builds only (the DEV server has no /sw.js and must always serve fresh files).
+if (import.meta.env.PROD) registerOfflineWorker();
 
 const root = document.getElementById('root');
 if (root) {
