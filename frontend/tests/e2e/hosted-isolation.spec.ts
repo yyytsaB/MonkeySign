@@ -343,6 +343,49 @@ test.describe('hosted visibility: isolation from development tools', () => {
     expect(uploads).toEqual([]);
   });
 
+  test('nickname: none in a reviewed-only build; elsewhere kept only in the progress record, never uploaded or in the URL or title', async ({
+    page,
+  }, testInfo) => {
+    productionOnly(testInfo);
+    // Every alphabet lesson done (seeded before the watch starts, so the seed itself is not counted as a write).
+    await page.addInitScript(() => {
+      if (sessionStorage.getItem('seeded')) return;
+      sessionStorage.setItem('seeded', '1');
+      localStorage.setItem(
+        'handson.progress',
+        JSON.stringify({ v: 1, lessons: { 'alphabet-a-m': [1, 2, 3], 'alphabet-n-z': [1, 2, 3] }, cleared: [], signs: {}, streak: { current: 0, best: 0, last: null }, speedrunBest: { timed: 0, relaxed: 0 } }),
+      );
+    });
+    const { uploads, effects } = await watch(page);
+    await page.goto('/');
+    if (reviewedOnly(testInfo)) {
+      await expect(page.getByText('Reviewed teaching references are not available yet', { exact: true })).toBeVisible();
+      await expect(page.getByText(/Nickname/)).toHaveCount(0);
+      await expect(page.getByRole('button', { name: 'Choose a nickname', exact: true })).toHaveCount(0);
+      expect(await effects()).toEqual({ camera: 0, storage: [] });
+      return;
+    }
+    const button = (name: string) => page.getByRole('button', { name, exact: true });
+    await button('Choose a nickname').click();
+    // The camera path: asked only on the click after the notice; the DEV test hook is ignored (no letter is added).
+    await button('Sign the letters with the camera').click();
+    await expect(page.getByRole('heading', { name: 'Minor & Guardian Privacy Notice' })).toBeVisible();
+    expect(await effects()).toEqual({ camera: 0, storage: [] });
+    await button('Use the camera').click();
+    await expect(page.getByText('Camera permission was denied. Allow camera access for this site and try again, or pick the letters instead.')).toBeVisible();
+    for (const letter of 'JOY') await button(letter).click();
+    await expect(page.getByText('Your nickname so far: J · O · Y')).toBeVisible();
+    expect(await effects()).toEqual({ camera: 1, storage: [] }); // spelling writes nothing until it is saved
+    await button('Done').click();
+    await button('Yes, save it').click();
+    await expect(page.getByText('Kumusta, Joy!')).toBeVisible();
+    expect(await effects()).toEqual({ camera: 1, storage: ['handson.progress'] });
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('handson.progress') ?? '{}').nickname)).toBe('JOY');
+    expect(page.url()).not.toMatch(/joy/i);
+    expect(await page.title()).not.toMatch(/joy/i);
+    expect(uploads).toEqual([]);
+  });
+
   test('evaluation page: hosted but never linked, writes and uploads nothing; ignored in a reviewed-only build', async ({ page }, testInfo) => {
     productionOnly(testInfo);
     const { uploads, effects } = await watch(page);
