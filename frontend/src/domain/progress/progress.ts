@@ -1,7 +1,9 @@
 /**
- * Saved progress on this device (no PII): lesson unlocks, module clears, per-sign mastery with its next review day,
- * the daily streak, Speedrun bests and the Alphabet Finale. Pure rules; "today" is always passed in as the device's local date.
+ * Saved progress on this device: lesson unlocks, module clears, per-sign mastery with its next review day, the daily
+ * streak, Speedrun bests, the Alphabet Finale and the optional signed nickname (the one personal field, spec 008). Pure rules; "today" is always passed in as the device's local date.
  */
+
+import { isNickname } from './nickname';
 
 /** A device-local calendar date, 'YYYY-MM-DD'. */
 export type LocalDate = string;
@@ -41,6 +43,8 @@ export interface ProgressState {
   daily: { day: LocalDate | null; barya: number; reviewed: boolean };
   /** Alphabet Finale cleared once (its bonus is paid once), and the fastest no-cue-card, no-skip run in ms (0 = none). */
   alphabetRun: { done: boolean; bestMs: number };
+  /** The optional fingerspelled nickname, as signed ("ANNA"); null when none (see nickname.ts). */
+  nickname: string | null;
 }
 
 /** Days until the next review, by mastery level 0–5. */
@@ -64,6 +68,7 @@ export const emptyProgress = (): ProgressState => ({
   items: { BROWNOUT_PASS: 0, KAPE: 0, PANDESAL: 0, PAMATO: 0 },
   daily: { day: null, barya: 0, reviewed: false },
   alphabetRun: { done: false, bestMs: 0 },
+  nickname: null,
 });
 
 /** Today's earning record (a new day starts from 0). */
@@ -222,5 +227,7 @@ export function readProgress(raw: unknown): ProgressState | null {
     done: run.done === true,
     bestMs: Number.isInteger(bestMs) && (bestMs as number) > 0 && (bestMs as number) <= MAX_RUN_MS ? (bestMs as number) : 0,
   };
+  // Optional, and only ever 2–12 of A–Z: anything else (hand-edited storage, a damaged backup) is dropped.
+  out.nickname = isNickname(raw.nickname) ? raw.nickname : null;
   return out;
 }

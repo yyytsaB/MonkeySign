@@ -18,10 +18,15 @@ export interface ProgressPort {
   isSaved(): boolean;
   /** Deletes this device's saved progress (theme and Classroom Mode stay). */
   clearProgress(): void;
-  /** Download my progress: a dated file of this device's record (nothing personal). */
+  /** Download my progress: a dated file of this device's record (the nickname, if any, is its only personal field). */
   backup(): { fileName: string; text: string };
   /** Reads a backup file's text without changing anything. */
   previewRestore(text: string): RestorePreview;
   /** Replaces this device's progress with the backup's and saves it; a bad file changes nothing. */
   restore(text: string): { ok: true } | { ok: false; error: BackupError };
+  /** The learner's signed nickname for display ("Anna"), or null when none. */
+  getNickname(): string | null;
+  /** Saves the signed letters ("ANNA"); false, and nothing saved, unless they are 2–12 of A–Z. */
+  setNickname(letters: string): boolean;
+  removeNickname(): void;
 }

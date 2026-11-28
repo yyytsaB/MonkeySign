@@ -30,6 +30,7 @@ const SpeedrunView = lazy(() => import('./SpeedrunView'));
 const BossFightView = lazy(() => import('./BossFightView'));
 const AlphabetFinaleView = lazy(() => import('./AlphabetFinaleView'));
 const SignDictionaryView = lazy(() => import('./SignDictionaryView'));
+const NicknameView = lazy(() => import('./NicknameView'));
 
 export interface AppProps {
   catalog: CatalogQueryPort;
@@ -83,6 +84,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
   const [storeOpen, setStoreOpen] = useState(false);
   const [finaleOpen, setFinaleOpen] = useState(false);
   const [dictionaryOpen, setDictionaryOpen] = useState(false);
+  const [nicknameOpen, setNicknameOpen] = useState(false);
   // The search survives a sign's practice; `dictionaryReturn` is the sign whose Practice button left the dictionary.
   const [dictionarySearch, setDictionarySearch] = useState<DictionarySearch>({ query: '', moduleSlug: '' });
   const [dictionaryReturn, setDictionaryReturn] = useState<string | null>(null);
@@ -92,6 +94,8 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
   const [, setProgressVersion] = useState(0);
   const speedrunAvailable = useMemo(() => speedrun.isSpeedrunAvailable(), [speedrun]);
   const selected = modules.find((m) => m.slug === selectedSlug);
+  // The nickname is spelled in FSL letters, so it exists only where the alphabet does (not in reviewed-only builds).
+  const alphabetLetters = useMemo(() => modules.flatMap((m) => m.signs.filter((s) => s.category === 'ALPHABET')), [modules]);
   const practiceSign = selected?.signs.find((s) => s.id === practiceId);
 
   const detailHeading = useRef<HTMLHeadingElement>(null);
@@ -108,6 +112,9 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
   // The Sign Dictionary was open: return focus to its button on the home page.
   const dictionaryButton = useRef<HTMLButtonElement | null>(null);
   const dictionaryOpener = useRef(false);
+  // The nickname screen was open: return focus to the Nickname line's button.
+  const nicknameButton = useRef<HTMLButtonElement | null>(null);
+  const nicknameOpener = useRef(false);
   // The Alphabet Finale opens from an alphabet module page or the Games panel: focus returns to the button used.
   const finaleModuleButton = useRef<HTMLButtonElement | null>(null);
   const finaleGamesButton = useRef<HTMLButtonElement | null>(null);
@@ -178,6 +185,22 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
     setDictionaryOpen(true);
   };
   const closeDictionary = () => setDictionaryOpen(false);
+  const openNickname = () => {
+    nicknameOpener.current = true;
+    setNicknameOpen(true);
+  };
+  /** From the summary of the lesson that finished the alphabet: the screen opens over the home page. */
+  const chooseNicknameFromLesson = () => {
+    lessonOpener.current = null;
+    setLessonNumber(null);
+    setSelectedSlug(null);
+    openNickname();
+  };
+  const closeNickname = () => setNicknameOpen(false);
+  const saveNickname = (letters: string) => {
+    progress.setNickname(letters);
+    setNicknameOpen(false);
+  };
   /** A result's Practice: the sign's own practice page; leaving it comes back to the dictionary (see the focus effect). */
   const practiseFromDictionary = (moduleSlug: string, signId: string) => {
     setDictionaryReturn(signId);
@@ -233,9 +256,10 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
 
   // Focus follows the view; Escape closes only the innermost open view.
   useEffect(() => {
-    if (speedrunOpen || reviewOpen || storeOpen || finaleOpen || dictionaryOpen) {
+    if (speedrunOpen || reviewOpen || storeOpen || finaleOpen || dictionaryOpen || nicknameOpen) {
       const onKey = (event: KeyboardEvent) => {
         if (event.key !== 'Escape') return;
+        setNicknameOpen(false);
         setFinaleOpen(false);
         setDictionaryOpen(false);
         setSpeedrunOpen(false);
@@ -290,7 +314,10 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
       document.addEventListener('keydown', onKey);
       return () => document.removeEventListener('keydown', onKey);
     }
-    if (dictionaryOpener.current) {
+    if (nicknameOpener.current) {
+      nicknameOpener.current = false;
+      nicknameButton.current?.focus();
+    } else if (dictionaryOpener.current) {
       dictionaryOpener.current = false;
       setDictionaryReturn(null);
       dictionaryButton.current?.focus();
@@ -307,11 +334,17 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
       storeOpener.current = false;
       storeButton.current?.focus();
     } else if (returnFocusTo.current) openButtons.current[returnFocusTo.current]?.focus();
-  }, [selectedSlug, practiceId, lessonNumber, quizOpen, speedrunOpen, bossOpen, reviewOpen, storeOpen, finaleOpen, dictionaryOpen, dictionaryReturn]);
+  }, [selectedSlug, practiceId, lessonNumber, quizOpen, speedrunOpen, bossOpen, reviewOpen, storeOpen, finaleOpen, dictionaryOpen, dictionaryReturn, nicknameOpen]);
 
-  const wide = !(dictionaryOpen || finaleOpen || storeOpen || reviewOpen || speedrunOpen || practiceId || lessonNumber || bossOpen || quizOpen);
+  const wide = !(nicknameOpen || dictionaryOpen || finaleOpen || storeOpen || reviewOpen || speedrunOpen || practiceId || lessonNumber || bossOpen || quizOpen);
   let view;
-  if (dictionaryOpen) {
+  if (nicknameOpen) {
+    view = (
+      <Suspense fallback={<p>Loading the nickname screen…</p>}>
+        <NicknameView letters={alphabetLetters} practice={lessonPractice} cameraVideo={cameraVideo} onSave={saveNickname} onBack={closeNickname} />
+      </Suspense>
+    );
+  } else if (dictionaryOpen) {
     view = (
       <Suspense fallback={<p>Loading the Sign Dictionary…</p>}>
         <SignDictionaryView
@@ -385,6 +418,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
           cameraOff={lessonCameraOff}
           onCameraOffChange={setLessonCameraOff}
           onBack={closeLesson}
+          onChooseNickname={alphabetLetters.length > 0 ? chooseNicknameFromLesson : undefined}
         />
       </Suspense>
     );
@@ -458,6 +492,21 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
         backup={progress}
         onRestored={() => setProgressVersion((v) => v + 1)}
         offlineReady={offline.ready}
+        nickname={
+          alphabetLetters.length > 0
+            ? {
+                name: progress.getNickname(),
+                unlocked: lessons.alphabetLessonsDone(),
+                tone,
+                onChoose: openNickname,
+                buttonRef: nicknameButton,
+                onRemove: () => {
+                  progress.removeNickname();
+                  setProgressVersion((v) => v + 1);
+                },
+              }
+            : undefined
+        }
       />
       <section aria-labelledby="modules-heading" className="panel dashboard-modules">
         <h2 id="modules-heading">Modules</h2>
@@ -562,9 +611,23 @@ interface ProgressSummaryProps {
   onRestored: () => void;
   /** The site now opens on this device without internet. */
   offlineReady: boolean;
+  /** The optional nickname line (absent where there is no alphabet to spell it with). */
+  nickname?: NicknameLine;
 }
 
-function ProgressSummaryView({ summary, saved, awayLine, reviewAvailable, onStartReview, reviewButtonRef, onOpenStore, storeButtonRef, onClear, backup, onRestored, offlineReady }: ProgressSummaryProps) {
+interface NicknameLine {
+  /** Display form ("Anna"), or null when none is set. */
+  name: string | null;
+  /** Every alphabet lesson is done. */
+  unlocked: boolean;
+  tone: MascotTone;
+  onChoose: () => void;
+  /** Choose a nickname / Change: focus returns here from the screen. */
+  buttonRef: React.RefObject<HTMLButtonElement | null>;
+  onRemove: () => void;
+}
+
+function ProgressSummaryView({ summary, saved, awayLine, reviewAvailable, onStartReview, reviewButtonRef, onOpenStore, storeButtonRef, onClear, backup, onRestored, offlineReady, nickname }: ProgressSummaryProps) {
   const [confirming, setConfirming] = useState(false);
   const [cleared, setCleared] = useState(false);
   const clearButton = useRef<HTMLButtonElement>(null);
@@ -591,6 +654,7 @@ function ProgressSummaryView({ summary, saved, awayLine, reviewAvailable, onStar
   return (
     <section aria-labelledby="progress-heading" className="panel dashboard-progress">
       <h2 id="progress-heading">Your progress</h2>
+      {nickname?.name && <p>{nickname.tone === 'CLASSROOM' ? `Welcome back, ${nickname.name}.` : `Kumusta, ${nickname.name}!`}</p>}
       {summary.bored && <p>Mascot: {awayLine}</p>}
       <div className="stat-grid">
       <p className="stat">
@@ -615,11 +679,12 @@ function ProgressSummaryView({ summary, saved, awayLine, reviewAvailable, onStar
           ? 'Progress is saved in this browser on this device only. Nothing about you is collected. Download it to move it to another device.'
           : "This browser can't save progress: it lasts until you close this page."}
       </p>
+      {nickname && <NicknameLineView line={nickname} />}
       {offlineReady && <p>This site now works offline on this device.</p>}
       <ProgressBackup progress={backup} onRestored={onRestored} />
       {confirming ? (
         <div role="group" aria-labelledby="clear-warning">
-          <p id="clear-warning">This deletes this device's HandsOn progress. Theme and Classroom Mode stay.</p>
+          <p id="clear-warning">This deletes this device's HandsOn progress, including your nickname. Theme and Classroom Mode stay.</p>
           <button type="button" onClick={() => done(true)}>
             Yes, clear it
           </button>{' '}
@@ -636,6 +701,64 @@ function ProgressSummaryView({ summary, saved, awayLine, reviewAvailable, onStar
         </p>
       )}
     </section>
+  );
+}
+
+/** "Nickname: none — Choose a nickname", or "Nickname: Anna — Change · Remove" (Remove asks first). */
+function NicknameLineView({ line }: { line: NicknameLine }) {
+  const [removing, setRemoving] = useState(false);
+  const removeButton = useRef<HTMLButtonElement>(null);
+  const cancelButton = useRef<HTMLButtonElement>(null);
+  // Focus: Cancel when the question opens; back to Remove on Cancel, or to Choose a nickname once removed.
+  const asked = useRef(false);
+  useEffect(() => {
+    if (removing) cancelButton.current?.focus();
+    else if (asked.current) (removeButton.current ?? line.buttonRef.current)?.focus();
+    asked.current = removing;
+  }, [removing, line.buttonRef]);
+  // Escape answers the question like Cancel, and only while it is open.
+  useEffect(() => {
+    if (!removing) return;
+    const onKey = (event: KeyboardEvent) => event.key === 'Escape' && setRemoving(false);
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [removing]);
+  if (!line.unlocked) return <p>Nickname: finish the alphabet lessons (A–M and N–Z) to sign your nickname.</p>;
+  if (removing)
+    return (
+      <div role="group" aria-labelledby="nickname-remove-question">
+        <p id="nickname-remove-question">Remove your nickname from this device?</p>
+        <button
+          type="button"
+          onClick={() => {
+            line.onRemove();
+            setRemoving(false);
+          }}
+        >
+          Yes, remove it
+        </button>{' '}
+        <button type="button" ref={cancelButton} onClick={() => setRemoving(false)}>
+          Cancel
+        </button>
+      </div>
+    );
+  return line.name ? (
+    <p>
+      Nickname: {line.name} —{' '}
+      <button type="button" ref={line.buttonRef} onClick={line.onChoose}>
+        Change
+      </button>{' '}
+      <button type="button" ref={removeButton} onClick={() => setRemoving(true)}>
+        Remove
+      </button>
+    </p>
+  ) : (
+    <p>
+      Nickname: none —{' '}
+      <button type="button" ref={line.buttonRef} onClick={line.onChoose}>
+        Choose a nickname
+      </button>
+    </p>
   );
 }
 

@@ -23,6 +23,8 @@ export interface LessonViewProps {
   cameraOff: boolean;
   onCameraOffChange: (off: boolean) => void;
   onBack: () => void;
+  /** Offered once, on the summary of the lesson that finishes the alphabet (absent where there is no alphabet). */
+  onChooseNickname?: () => void;
 }
 
 
@@ -67,7 +69,7 @@ const answerEvent = (run: LessonRun): MascotEvent | null =>
  * memory by camera (or a picture card pick without one), then a scored summary.
  */
 export default function LessonView(props: LessonViewProps) {
-  const { lessons, practice, cameraVideo, module, lessonNumber, tone, cameraOff, onCameraOffChange, onBack } = props;
+  const { lessons, practice, cameraVideo, module, lessonNumber, tone, cameraOff, onCameraOffChange, onBack, onChooseNickname } = props;
   const heading = useRef<HTMLHeadingElement>(null);
   const backButton = useRef<HTMLButtonElement>(null);
   const prompt = useRef<HTMLHeadingElement>(null);
@@ -100,6 +102,10 @@ export default function LessonView(props: LessonViewProps) {
   useEffect(() => {
     if (run?.finished) backButton.current?.focus();
   }, [run?.finished]);
+  // The nickname unlocks when this lesson finishes the alphabet: say so on its summary, once (nothing is stored).
+  const [alphabetWasDone] = useState(() => lessons.alphabetLessonsDone());
+  const [offerDismissed, setOfferDismissed] = useState(false);
+  const offerNickname = Boolean(run?.finished && onChooseNickname && !alphabetWasDone && !offerDismissed && lessons.alphabetLessonsDone());
   // Back keeps focus on itself (press again to go further), or on Continue once the first step is reached.
   const stepBackButton = useRef<HTMLButtonElement>(null);
   const wentBack = useRef(false);
@@ -255,6 +261,26 @@ export default function LessonView(props: LessonViewProps) {
           alreadyOpen={camera.started}
           onRunningChange={camera.onRunningChange}
         />
+      )}
+      {offerNickname && (
+        <div role="group" aria-labelledby="nickname-offer">
+          <p id="nickname-offer">
+            <strong>New: sign your nickname!</strong> You finished the alphabet lessons, so you can fingerspell a nickname for
+            HandsOn to greet you by. It stays on this device.
+          </p>
+          <button type="button" onClick={onChooseNickname}>
+            Choose a nickname
+          </button>{' '}
+          <button
+            type="button"
+            onClick={() => {
+              setOfferDismissed(true);
+              backButton.current?.focus();
+            }}
+          >
+            Not now
+          </button>
+        </div>
       )}
       {run && (
         // Duolingo-style bottom bar: the one announced message (feedback or the summary) beside Continue.

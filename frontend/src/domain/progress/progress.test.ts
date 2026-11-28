@@ -140,6 +140,7 @@ describe('parseProgress', () => {
     items: { BROWNOUT_PASS: 1, KAPE: 0, PANDESAL: 2, PAMATO: 0 },
     daily: { day: '2026-11-22', barya: 12, reviewed: true },
     alphabetRun: { done: true, bestMs: 81_500 },
+    nickname: 'ANNA',
   };
 
   it('round-trips a valid record', () => {
@@ -148,6 +149,14 @@ describe('parseProgress', () => {
 
   it.each([null, undefined, 'garbage', 42, [], { v: 2 }, { ...valid, v: '1' }, { ...valid, streak: 'x' }])('starts fresh for %j', (raw) => {
     expect(parseProgress(raw)).toEqual(emptyProgress());
+  });
+
+  it('keeps a valid nickname and drops anything else (hand-edited storage, damaged backups)', () => {
+    const older: Partial<typeof valid> = { ...valid };
+    delete older.nickname;
+    expect(parseProgress(older).nickname).toBeNull();
+    expect(emptyProgress().nickname).toBeNull();
+    for (const bad of ['anna', 'A', 'ABCDEFGHIJKLM', 'AN NA', 7, null, { n: 'ANNA' }]) expect(parseProgress({ ...valid, nickname: bad }).nickname).toBeNull();
   });
 
   it('reads a record saved before the Alphabet Finale existed', () => {
@@ -183,6 +192,7 @@ describe('parseProgress', () => {
       items: valid.items,
       daily: valid.daily,
       alphabetRun: valid.alphabetRun,
+      nickname: valid.nickname, // a valid nickname stays; the unknown `name` field does not
       lessons: { 'alphabet-a-m': [1] },
       cleared: ['alphabet-a-m'],
       streak: { current: 0, best: 5, last: null },

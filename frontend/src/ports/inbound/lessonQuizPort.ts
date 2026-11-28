@@ -96,6 +96,8 @@ export interface QuizRun {
 export interface LessonQuizPort {
   /** Empty for an unknown or filtered-out module. */
   listLessons(moduleSlug: string): LessonSummary[];
+  /** Every lesson of every alphabet module is done (bonus rounds not needed); false when there is no alphabet module. */
+  alphabetLessonsDone(): boolean;
   /** Undefined for an unknown or still-locked lesson. */
   startLesson(moduleSlug: string, lessonNumber: number): LessonRun | undefined;
   /** Answers the current multiple-choice step by sign id; only the first answer counts. Throws NOT_A_CHOICE elsewhere. */
