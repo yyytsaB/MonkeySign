@@ -341,7 +341,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
   if (nicknameOpen) {
     view = (
       <Suspense fallback={<p>Loading the nickname screen…</p>}>
-        <NicknameView letters={alphabetLetters} onSave={saveNickname} onBack={closeNickname} />
+        <NicknameView letters={alphabetLetters} practice={lessonPractice} cameraVideo={cameraVideo} onSave={saveNickname} onBack={closeNickname} />
       </Suspense>
     );
   } else if (dictionaryOpen) {

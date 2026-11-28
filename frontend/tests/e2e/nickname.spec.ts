@@ -1,7 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 import { tabTo } from './support/keyboard';
 import { lowContrast, smallTargets } from './support/a11yMeasure';
-import { cont, prompt, solve, start, status } from './support/lessonSteps';
+import { cont, prompt, signs, solve, start, status } from './support/lessonSteps';
+import { detected, stub, stubCamera } from './support/cameraStubs';
+import { injectLandmarks, type Frame } from './support/practiceFixtures';
 
 // Optional nickname (device only): unlocked by finishing the alphabet lessons, spelled with letter tiles, confirmed,
 // then used to greet the learner. It lives inside handson.progress, so Clear Device Progress removes it.
@@ -190,3 +192,77 @@ for (const { theme, normal, large } of [
     await expect(button(page, 'Change')).toBeFocused();
   });
 }
+
+// Signing each letter: pick it, then sign it; the camera checks that one known letter (look-alikes stay lenient).
+const targetOf = (letter: string) =>
+  (signs.find((s) => s.englishMeaning === `Letter ${letter}`) as unknown as { targetPose: { frame: Frame } }).targetPose.frame;
+let clock = 0;
+/** 16 READY observations 80 ms apart: the lessons' 1.2 s hold. */
+const holdLive = (page: Page, frame: Frame, count = 16) =>
+  page.evaluate(
+    (records) => (window as unknown as { __HANDSON_TEST_LANDMARKS__: unknown[] }).__HANDSON_TEST_LANDMARKS__.push(...records),
+    Array.from({ length: count }, () => ({ timestampMs: (clock += 80), inferenceMs: 20, frame, handedness: 'RIGHT', luminance: { meanLuminance: 0.6 } })),
+  );
+const BUSY = 'Another app is using the camera (Zoom, Meet, Messenger…). Close it and try again';
+
+async function startCamera(page: Page) {
+  await button(page, 'Choose a nickname').click();
+  await button(page, 'Sign the letters with the camera').click();
+  await expect(page.getByRole('heading', { name: 'Minor & Guardian Privacy Notice' })).toBeVisible();
+  await button(page, 'Use the camera').click();
+  await expect(page.getByRole('heading', { name: 'Pick the next letter, then sign it' })).toBeFocused();
+}
+
+test.describe('nickname by camera', () => {
+  test('pick a letter, sign it: added; double letters are two checks; a wrong sign adds nothing', async ({ page }) => {
+    await injectLandmarks(page, []);
+    await openHome(page, { lessons: ALL_DONE });
+    await startCamera(page);
+    await button(page, 'A').click();
+    await expect(page.getByText('Now sign A to the camera.')).toBeVisible();
+    await holdLive(page, targetOf('A'));
+    await expect(word(page)).toHaveText('Your nickname so far: A');
+    for (const letter of 'NN') {
+      await button(page, letter).click();
+      await holdLive(page, targetOf(letter));
+      await expect(page.getByText('Now sign N to the camera.')).toHaveCount(0);
+    }
+    await expect(word(page)).toHaveText('Your nickname so far: A · N · N');
+    await button(page, 'L').click();
+    await holdLive(page, targetOf('B'), 30); // a flat B is not an L
+    await page.waitForTimeout(500);
+    await expect(word(page)).toHaveText('Your nickname so far: A · N · N');
+    await expect(page.getByText('Now sign L to the camera.')).toBeVisible();
+    // Pick the letters instead: tiles add directly again.
+    await button(page, 'Pick the letters instead').click();
+    await button(page, 'A').click();
+    await expect(word(page)).toHaveText('Your nickname so far: A · N · N · A');
+  });
+
+  test('the camera starts only on the click after the notice, and leaving the screen stops it', async ({ page }) => {
+    await stubCamera(page, { results: detected('Right', 40) }); // Letter A, held still
+    await openHome(page, { lessons: ALL_DONE });
+    await button(page, 'Choose a nickname').click();
+    await button(page, 'Sign the letters with the camera').click();
+    expect((await stub(page)).gumCalls).toHaveLength(0);
+    await button(page, 'Use the camera').click();
+    await button(page, 'A').click();
+    await expect(word(page)).toHaveText('Your nickname so far: A');
+    expect((await stub(page)).liveTracks).toBe(1);
+    await page.keyboard.press('Escape');
+    await expect(button(page, 'Choose a nickname')).toBeFocused();
+    expect((await stub(page)).liveTracks).toBe(0);
+  });
+
+  test('a camera that cannot start says why, opens Camera help, and the tiles still spell', async ({ page }) => {
+    await stubCamera(page, { gum: 'busy' });
+    await openHome(page, { lessons: ALL_DONE });
+    await button(page, 'Choose a nickname').click();
+    await button(page, 'Sign the letters with the camera').click();
+    await button(page, 'Use the camera').click();
+    await expect(page.getByText(`${BUSY}, or pick the letters instead.`)).toBeVisible();
+    await expect(button(page, 'Camera help')).toHaveAttribute('aria-expanded', 'true');
+    await spell(page, 'JO');
+    await expect(word(page)).toHaveText('Your nickname so far: J · O');
+  });
+});
