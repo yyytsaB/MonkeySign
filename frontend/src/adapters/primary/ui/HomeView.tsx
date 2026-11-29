@@ -9,9 +9,9 @@ import { WeeklyActivity } from './AppNav';
 import { Mascot } from './Mascot';
 import type { MascotTone } from '../../../domain/lesson/mascotLines';
 
-/** Mon's greeting at the top of the home page, in the learner's tone (decorative mascot; the words are plain text). */
+/** Mod's greeting at the top of the home page, in the learner's tone (decorative mascot; the words are plain text). */
 export function WelcomeBanner({ nickname, tone, line }: { nickname: string | null; tone: MascotTone; line: string }) {
-  const greeting = !nickname ? 'Welcome to HandsOn!' : tone === 'CLASSROOM' ? `Welcome back, ${nickname}.` : `Kumusta, ${nickname}!`;
+  const greeting = !nickname ? 'Welcome to MonkeySign!' : tone === 'CLASSROOM' ? `Welcome back, ${nickname}.` : `Kumusta, ${nickname}!`;
   return (
     <div className="welcome-banner">
       <Mascot pose="wave" size={76} />
@@ -65,13 +65,13 @@ interface LearningPathProps {
   onStartLesson: (slug: string, lessonNumber: number) => void;
   onOpenDictionary: () => void;
   dictionaryButtonRef: React.RefObject<HTMLButtonElement | null>;
-  /** Mon's cheers along the path follow the learner's tone. */
+  /** Mod's cheers along the path follow the learner's tone. */
   tone: MascotTone;
   /** The Alphabet Finale, a trophy stop after the last alphabet unit (absent in builds without it). */
   finale?: { open: boolean; done: boolean; onStart: () => void; buttonRef: React.RefObject<HTMLButtonElement | null> };
 }
 
-/** Mon's short cheers beside the path (decoration: nothing here is information). */
+/** Mod's short cheers beside the path (decoration: nothing here is information). */
 const CHEERS: Record<MascotTone, readonly string[]> = {
   PINOY: ['Galing!', 'Tara na!', "Kaya mo 'yan!"],
   CLASSROOM: ['Well done!', "Let's go!", 'You can do it!'],
@@ -286,7 +286,7 @@ export function LearningPath({ modules, lessonsOf, isCleared, onOpenModule, open
                         {l.bonus ? `Spell ${l.signCount} slang words.` : `Learn and practice ${l.signCount} signs in ${m.titleEnglish}.`}{' '}
                         <em>{l.completed ? 'Done' : l.available ? 'Ready to start' : `Locked — finish Lesson ${l.number - 1} first`}</em>
                       </span>
-                      {/* Mon cheers beside the 2nd node, then every 5th, alternating sides of the trail. */}
+                      {/* Mod cheers beside the 2nd node, then every 5th, alternating sides of the trail. */}
                       {nodeCount % 5 === 2 && (
                         <span className={`path-mascot${nodeCount % 10 === 7 ? ' is-right' : ''}`} aria-hidden="true">
                           <span className="mon-bubble">{CHEERS[tone][Math.floor(nodeCount / 5) % CHEERS[tone].length]}</span>

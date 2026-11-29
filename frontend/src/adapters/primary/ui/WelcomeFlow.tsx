@@ -53,7 +53,7 @@ export function WelcomeFlow({ initial, onDone, replay = false }: WelcomeFlowProp
           <h2 id="welcome-heading" ref={heading} tabIndex={-1}>
             Looking for a SIGN to learn FSL?
           </h2>
-          <p>Practice Filipino Sign Language at your own pace with Mon, guided camera checks, and bite-sized lessons saved right on this device.</p>
+          <p>Practice Filipino Sign Language at your own pace with Mod, guided camera checks, and bite-sized lessons saved right on this device.</p>
           <div className="welcome-actions">
             <button type="button" className="primary" onClick={() => setStep('MOTIVATION')}>
               Get started
@@ -116,7 +116,7 @@ export function WelcomeFlow({ initial, onDone, replay = false }: WelcomeFlowProp
           </button>
         ))}
       </div>
-      <p className="hint">Mon learns your nickname later: once you finish the alphabet lessons, you can fingerspell it.</p>
+      <p className="hint">Mod learns your nickname later: once you finish the alphabet lessons, you can fingerspell it.</p>
       <div className="welcome-actions">
         <button type="button" className="primary success" onClick={() => onDone({ motivation, experience })}>
           Start learning FSL

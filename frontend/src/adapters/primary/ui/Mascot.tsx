@@ -1,11 +1,11 @@
-/** Mon's poses, as named in the design (one image each in public/media/mascot/). */
+/** Mod's poses, as named in the design (one image each in public/media/mascot/). */
 export type MascotPose = 'wave' | 'sign' | 'cheer' | 'think' | 'thumbs-up' | 'worried' | 'fierce' | 'avatar' | 'hanging' | 'peek';
 
 /** The grumpy turtle boss's poses (one image each in public/media/boss/). */
 export type BossPose = 'wave' | 'sign' | 'cheer' | 'think' | 'thumbs-up' | 'worried' | 'fierce' | 'avatar';
 
 /**
- * Mon, the salakot-wearing monkey. Decorative only: every mascot message is also written as text. The images are
+ * Mod, the salakot-wearing monkey. Decorative only: every mascot message is also written as text. The images are
  * interim cut-outs from the team's sprite sheet (about 260 px each); final exports replace the files, same names.
  */
 export function Mascot({ pose = 'wave', size = 96 }: { pose?: MascotPose; size?: number }) {
@@ -41,7 +41,7 @@ export function BossMascot({ pose = 'fierce', size = 112, className }: { pose?: 
   );
 }
 
-/** While a screen's code downloads: Mon hangs about (gently swinging, still under reduced motion) above the words. */
+/** While a screen's code downloads: Mod hangs about (gently swinging, still under reduced motion) above the words. */
 export function Loading({ label }: { label: string }) {
   return (
     <div className="loading">

@@ -21,7 +21,7 @@ const text = (x: unknown) => JSON.stringify(x);
 describe('progress backup file', () => {
   it('wraps the record with what it is and the day it was saved', () => {
     expect(toBackup(rich, '2026-11-20')).toEqual({ app: 'handson', kind: 'progress-backup', v: 1, savedOn: '2026-11-20', progress: rich });
-    expect(backupFileName('2026-11-20')).toBe('handson-progress-2026-11-20.json');
+    expect(backupFileName('2026-11-20')).toBe('monkeysign-progress-2026-11-20.json');
   });
 
   it('reads back every allow-listed field', () => {
@@ -38,7 +38,7 @@ describe('progress backup file', () => {
     expect(readBackup('hello')).toEqual({ ok: false, error: 'NOT_JSON' });
   });
 
-  it('refuses JSON that is not a HandsOn progress backup, or a damaged one', () => {
+  it('refuses JSON that is not a MonkeySign progress backup, or a damaged one', () => {
     const good = toBackup(rich, '2026-11-20');
     for (const bad of [
       [],

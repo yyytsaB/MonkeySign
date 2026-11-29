@@ -59,7 +59,7 @@ describe('authored FSL seed inventory', () => {
       const team = TEAM_CAPTURED.includes(sign.fslGloss);
       expect(sign.creditSource).toEqual({
         title: team
-          ? expect.stringContaining('HandsOn team capture (comfortable orientation)')
+          ? expect.stringContaining('MonkeySign team capture (comfortable orientation)')
           : expect.stringContaining(`FSL Alphabet dataset (CC0) / ${sign.fslGloss} /`),
         verificationStatus: 'PROTOTYPE_SEED',
         url: team ? null : expect.stringContaining(KAGGLE),

@@ -110,7 +110,7 @@ describe('ProgressService', () => {
     it('backup() gives a dated file of this device record, which restore() accepts', () => {
       const { progress } = setup(backed);
       const file = progress.backup();
-      expect(file.fileName).toBe('handson-progress-2026-11-23.json');
+      expect(file.fileName).toBe('monkeysign-progress-2026-11-23.json');
       expect(JSON.parse(file.text)).toEqual({ app: 'handson', kind: 'progress-backup', v: 1, savedOn: '2026-11-23', progress: backed });
     });
 

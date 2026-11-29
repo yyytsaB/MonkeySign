@@ -1,4 +1,4 @@
-/* HandsOn visual design (M4c, first layer, from the team's high-fidelity prototype, Nov 2026): the Warm Filipiniana
+/* MonkeySign visual design (M4c, first layer, from the team's high-fidelity prototype, Nov 2026): the Warm Filipiniana
    palette, Outfit headings and Inter body text, tactile 3D buttons, a sidebar (tab bar on phones), a winding
    lesson path and a muted dark High contrast theme. Every colour is a token below; the mascot is a placeholder
    until its art arrives (Mascot.tsx). Text contrast: at least 4.5:1 in Standard and 7:1 in High contrast. */
@@ -789,7 +789,7 @@ progress::-moz-progress-bar {
   color: var(--text);
 }
 
-/* A step's main action stays reachable below tall content (Duolingo-style bottom bar with Mon). */
+/* A step's main action stays reachable below tall content (Duolingo-style bottom bar with Mod). */
 .step-actions {
   position: sticky;
   bottom: 0;
@@ -859,7 +859,7 @@ progress::-moz-progress-bar {
   color: var(--on-danger);
 }
 
-/* Mon stands on the bar, his line in a speech bubble beside him (it stays mounted to be announced). */
+/* Mod stands on the bar, his line in a speech bubble beside him (it stays mounted to be announced). */
 .step-mon {
   display: flex;
   align-items: flex-end;
@@ -1320,7 +1320,7 @@ main .unit-list > .unit {
   position: relative;
 }
 
-/* Mon hangs from the first unit banner's lower edge (decoration). */
+/* Mod hangs from the first unit banner's lower edge (decoration). */
 .banner-hanger {
   position: absolute;
   right: 28px;
@@ -1560,7 +1560,7 @@ main .path > .path-node {
   right: calc(100% + 14px);
 }
 
-/* ...and Mon cheers from the right of the trail, as in the design. */
+/* ...and Mod cheers from the right of the trail, as in the design. */
 .path-mascot {
   position: absolute;
   top: -8px;
@@ -1669,7 +1669,7 @@ main .path > .path-node {
   font-size: 0.8125rem;
 }
 
-/* Mon's speech: a bubble, its tail pointing back at him. */
+/* Mod's speech: a bubble, its tail pointing back at him. */
 .mon-bubble {
   position: relative;
   justify-self: start;
@@ -2077,7 +2077,7 @@ button.stop-node {
   border-top: 1px solid var(--border);
 }
 
-/* Mon beside the trail (decoration). */
+/* Mod beside the trail (decoration). */
 .stop-mon {
   position: absolute;
   top: -16px;
@@ -2099,7 +2099,7 @@ button.stop-node {
   white-space: nowrap;
 }
 
-/* Narrow screens: one straight column; cards and bubbles sit under their node; Mon stays home. */
+/* Narrow screens: one straight column; cards and bubbles sit under their node; Mod stays home. */
 @media (max-width: 760px) {
   main .lesson-path > .path-stop {
     width: 100%;
@@ -2378,7 +2378,7 @@ button.icon-button {
   margin: 0 0 8px;
 }
 
-/* The camera offer: a dialog over the lesson, the privacy notice in full; Mon covers his eyes. */
+/* The camera offer: a dialog over the lesson, the privacy notice in full; Mod covers his eyes. */
 .camera-dialog {
   width: min(600px, calc(100vw - 32px));
   max-height: calc(100vh - 32px);
@@ -2700,7 +2700,7 @@ article.sign-intro {
   font-weight: 600;
 }
 
-/* The finished lesson: Mon cheers above the result bar. */
+/* The finished lesson: Mod cheers above the result bar. */
 .lesson-done {
   display: grid;
   justify-items: center;
@@ -2720,7 +2720,7 @@ article.sign-intro {
   font: 700 var(--fs-lg) var(--font-head);
 }
 
-/* Loading a screen: Mon hangs about, swinging a little from his raised hand. */
+/* Loading a screen: Mod hangs about, swinging a little from his raised hand. */
 .loading {
   display: grid;
   justify-items: center;
@@ -3149,7 +3149,7 @@ button.node.finale-node {
   text-align: center;
 }
 
-/* Boss Fight start (the design, Nov 29): Mon fierce, three rule cards, options as cards, one Start. */
+/* Boss Fight start (the design, Nov 29): Mod fierce, three rule cards, options as cards, one Start. */
 .boss-intro {
   display: flex;
   align-items: center;
@@ -3629,7 +3629,7 @@ h4 {
   gap: var(--sp-6);
 }
 
-/* Mon's short cheers: a small pill. */
+/* Mod's short cheers: a small pill. */
 .mon-bubble {
   padding: 5px 11px;
   border-width: 1px;
@@ -3793,8 +3793,8 @@ h4 {
   font-size: 12px;
 }
 
-/* The bottom bar: full width, 20 px tall padding; the message as a heading and a detail line; Mon 120 px on the left. */
-/* The background and top line reach the window's edges through a border image, which (unlike a clip) lets Mon and
+/* The bottom bar: full width, 20 px tall padding; the message as a heading and a detail line; Mod 120 px on the left. */
+/* The background and top line reach the window's edges through a border image, which (unlike a clip) lets Mod and
    the speech bubble stand above the bar. */
 .lesson-screen .step-actions {
   --bar-bg: var(--surface);
@@ -3873,7 +3873,7 @@ h4 {
   height: 44px;
 }
 
-/* Mon stands on the bar's left edge; the bubble floats beside his head (it takes no room from the message). */
+/* Mod stands on the bar's left edge; the bubble floats beside his head (it takes no room from the message). */
 .step-mon {
   position: relative;
   margin: -64px 30px -26px 0;
@@ -4329,7 +4329,7 @@ article.sign-tile {
   font: 700 var(--fs-sm) var(--font-head);
 }
 
-/* One 716 px column, centred in the screen: Mon beside the title, three rule chips, the options, then Start. */
+/* One 716 px column, centred in the screen: Mod beside the title, three rule chips, the options, then Start. */
 .boss-setup {
   display: grid;
   gap: 22px;
@@ -5060,7 +5060,7 @@ article.sign-intro.is-compact {
 .lesson-screen > .lesson-camera:not([hidden]):not(:has(~ .signit-actions)),
 .lesson-screen > .signit-actions {
   margin-bottom: auto;
-  padding-bottom: 56px; /* room for Mon's speech bubble over the bar */
+  padding-bottom: 56px; /* room for Mod's speech bubble over the bar */
 }
 
 @media (max-width: 760px) {

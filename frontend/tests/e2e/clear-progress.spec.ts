@@ -21,7 +21,7 @@ test.describe('Clear Device Progress', () => {
     await withProgress(page);
     await toSettings(page);
     await button(page, 'Clear Device Progress').click();
-    await expect(page.getByText("This deletes this device's HandsOn progress, including your nickname. Theme and Classroom Mode stay.")).toBeVisible();
+    await expect(page.getByText("This deletes this device's MonkeySign progress, including your nickname. Theme and Classroom Mode stay.")).toBeVisible();
     await expect(button(page, 'Cancel')).toBeFocused();
     await button(page, 'Cancel').click();
     await expect(button(page, 'Clear Device Progress')).toBeFocused();
@@ -35,7 +35,7 @@ test.describe('Clear Device Progress', () => {
     await button(page, 'Clear Device Progress').click();
     await expect(button(page, 'Cancel')).toBeFocused();
     await page.keyboard.press('Escape');
-    await expect(page.getByText("This deletes this device's HandsOn progress, including your nickname. Theme and Classroom Mode stay.")).toHaveCount(0);
+    await expect(page.getByText("This deletes this device's MonkeySign progress, including your nickname. Theme and Classroom Mode stay.")).toHaveCount(0);
     await expect(button(page, 'Clear Device Progress')).toBeFocused();
     await expect(page.getByText('Progress cleared on this device')).toHaveCount(0);
     expect(await page.evaluate(() => localStorage.getItem('handson.progress'))).toBe(before);
@@ -46,7 +46,7 @@ test.describe('Clear Device Progress', () => {
     const before = await page.evaluate(() => localStorage.getItem('handson.progress'));
     await page.keyboard.press('Escape');
     await expect(page.getByRole('heading', { level: 2, name: 'Your progress' })).toBeVisible();
-    await expect(page.getByText("This deletes this device's HandsOn progress.", { exact: false })).toHaveCount(0);
+    await expect(page.getByText("This deletes this device's MonkeySign progress.", { exact: false })).toHaveCount(0);
     await expect(page.getByText('Progress cleared on this device')).toHaveCount(0);
     expect(await page.evaluate(() => localStorage.getItem('handson.progress'))).toBe(before);
   });

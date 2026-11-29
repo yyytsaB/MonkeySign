@@ -37,7 +37,7 @@ export function createEvaluationService(
         ...(session.sus ? susRows(session.participant, session.sus) : []),
       ];
       if (rows.length === 0) throw new Error('NOTHING_TO_EXPORT');
-      return { filename: `handson-evaluation-${session.participant}-${today()}.csv`, text: buildEvaluationCsv(rows) };
+      return { filename: `monkeysign-evaluation-${session.participant}-${today()}.csv`, text: buildEvaluationCsv(rows) };
     },
   };
 }
