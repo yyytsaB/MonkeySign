@@ -3,7 +3,7 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { seedMathRandom } from './seededRandom';
 import { skipIntros, start } from './lessonSteps';
-import { answerCameraOfferMyself, cameraOffer } from './fixtures';
+import { answerCameraOfferMyself, cameraOffer, answerBossOfferWithout } from './fixtures';
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 
@@ -118,6 +118,7 @@ export const SCREENS: Screen[] = [
       await p.goto('/?module=everyday-greetings');
       await button(p, 'Start Boss Fight').click();
       await button(p, 'Start Boss Fight').click();
+      await answerBossOfferWithout(p);
       await expect(p.locator('#exercise-prompt')).toBeVisible();
     },
     primary: (p) => button(p, 'Back to lessons'),

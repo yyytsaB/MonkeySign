@@ -1,3 +1,5 @@
+import { Mascot } from './Mascot';
+import { ActivityTopBar } from './ActivityTopBar';
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import type { StoreItemId } from '../../../domain/progress/progress';
 import { STORE_ITEMS } from '../../../domain/progress/store';
@@ -7,6 +9,9 @@ import type { BossFightPort, BossRun } from '../../../ports/inbound/bossFightPor
 import type { PracticeSessionPort } from '../../../ports/inbound/practiceSessionPort';
 import { ChoiceExercise, pictureOf } from './ChoiceExercise';
 import { LessonCamera, type CameraTarget } from './LessonCamera';
+import { CameraConsentDialog, useCameraChoice } from './CameraChoice';
+import { CameraHelp } from './CameraHelp';
+import { isCameraScorable } from '../../../domain/lesson/lessonSteps';
 
 export interface BossFightViewProps {
   boss: BossFightPort;
@@ -72,12 +77,28 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
     setRun(boss.startBossFight(module.slug, { relaxed, boosters: chosen }) ?? null);
     setChosen([]);
   };
+  // The camera choice comes before the fight: in a dialog from Start Boss Fight (user decision, Nov 29).
+  const [cameraOff, setCameraOff] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const choice = useCameraChoice(practice, module.signs.find(isCameraScorable), setCameraOff, () => prompt.current?.focus());
+  const decided = choice.started || cameraOff;
+  const begin = () => (decided ? start() : setAsking(true));
+  const fightWithCamera = async () => {
+    await choice.start();
+    setAsking(false);
+    start();
+  };
+  const fightWithout = () => {
+    setCameraOff(true);
+    setAsking(false);
+    start();
+  };
   const askedId = run?.sign?.id;
   // Signing the scenario's answer sign is the right answer. Stable while the prompt lasts.
   const matched = useCallback(() => {
     if (askedId) setRun(boss.answerBoss(askedId));
   }, [boss, askedId]);
-  const signItByCamera = run?.prompt?.kind === 'SIGN_IT' && cardPickAt !== answered;
+  const signItByCamera = run?.prompt?.kind === 'SIGN_IT' && cardPickAt !== answered && !cameraOff;
   const signing = signItByCamera || (run?.prompt?.kind === 'SITUATION' && Boolean(run.cameraAnswer) && signingAt === answered);
   // The prompt timer waits while a camera answer cannot see a ready hand (set again for every prompt).
   const [cameraReady, setCameraReady] = useState(false);
@@ -89,29 +110,44 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
   const cameraTarget: CameraTarget | null = signing && run?.sign ? { sign: run.sign, purpose: 'SIGN_IT' } : null;
 
   return (
-    <section aria-labelledby="boss-heading">
-      <h2 id="boss-heading" ref={heading} tabIndex={-1}>
-        Boss Fight — {module.titleEnglish}
-      </h2>
-      <button type="button" onClick={onBack}>
-        Back to lessons
-      </button>
+    <section aria-labelledby="boss-heading" className="lesson-screen">
+      <ActivityTopBar large
+        headingId="boss-heading"
+        headingRef={heading}
+        title={`Boss Fight — ${module.titleEnglish}`}
+        leaveLabel="Back to lessons"
+        onLeave={onBack}
+        progress={fighting && run.prompt ? <progress className="boss-hp" aria-label="Boss HP" value={run.hp} max={run.maxHp} /> : undefined}
+      />
       {!fighting && (
         <>
-          <p>
-            The boss has 100 HP; each right answer deals 10. You have 3 lives: a wrong answer, or no answer in time (10
-            seconds, or 20 to sign to the camera), costs one. Prototype prompts, pending FSL educator review.
-          </p>
-          <label>
+          {/* The design (Nov 29): Mon ready to fight, the rules as three cards, the options, then Start. */}
+          <div className="boss-intro">
+            <Mascot pose="fierce" size={96} />
+            <p>Defeat the boss by signing or picking the right answer before time runs out.</p>
+          </div>
+          <ul className="boss-rules">
+            <li>
+              <strong>100 HP</strong> Each right answer deals 10.
+            </li>
+            <li>
+              <strong>3 lives</strong> A wrong answer, or no answer in time, costs one.
+            </li>
+            <li>
+              <strong>10 s / 20 s</strong> Per prompt, or 20 seconds to sign to the camera.
+            </li>
+          </ul>
+          <p className="prototype-badge boss-badge">Prototype prompts, pending FSL educator review.</p>
+          <label className="option-card">
             <input type="checkbox" checked={relaxed} onChange={(e) => setRelaxed(e.target.checked)} /> Relaxed timing (no timer)
           </label>
           {boss.ownedBoosters().length > 0 && (
-            <fieldset>
+            <fieldset className="booster-cards">
               <legend>Boosters from the Sari-Sari Store (each is used up once)</legend>
               {boss.ownedBoosters().map((b) => {
                 const noTimer = b.id === 'KAPE' && relaxed;
                 return (
-                  <label key={b.id}>
+                  <label key={b.id} className="option-card">
                     <input
                       type="checkbox"
                       disabled={noTimer}
@@ -125,7 +161,7 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
             </fieldset>
           )}
           <p>
-            <button type="button" onClick={start}>
+            <button type="button" className="primary boss-start" onClick={begin}>
               {run ? 'Retry Boss Fight' : 'Start Boss Fight'}
             </button>
           </p>
@@ -133,8 +169,7 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
       )}
       {fighting && run.prompt && (
         <>
-          <progress aria-label="Boss HP" value={run.hp} max={run.maxHp} />
-          <p>
+          <p className="boss-stats">
             Boss HP: {run.hp} of {run.maxHp} · Lives: {run.lives} of {run.maxLives}
           </p>
           {run.boosters.length > 0 && <p>Boosters: {run.boosters.map(boosterName).join(', ')}</p>}
@@ -186,7 +221,7 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
                   promptRef={prompt}
                   onAnswer={(id) => setRun(boss.answerBoss(id))}
                 />
-                {run.prompt.kind === 'SITUATION' && run.cameraAnswer && !signing && (
+                {run.prompt.kind === 'SITUATION' && run.cameraAnswer && !signing && !cameraOff && (
                   <button type="button" onClick={() => setSigningAt(answered)}>
                     Or sign it to the camera
                   </button>
@@ -201,7 +236,8 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
           )}
         </>
       )}
-      {fighting && (
+      {/* Mounted for the whole Boss screen: the camera chosen before the fight must not be closed by a remount. */}
+      {(
         <LessonCamera
           practice={practice}
           cameraVideo={cameraVideo}
@@ -209,6 +245,27 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
           reference={null}
           onMatched={matched}
           onReadyChange={readyChanged}
+          alreadyOpen={choice.started}
+          onRunningChange={choice.onRunningChange}
+        />
+      )}
+      {choice.note && (
+        <div className="callout callout-warn">
+          <p>{choice.note}</p>
+          <CameraHelp open />
+        </div>
+      )}
+      {asking && (
+        <CameraConsentDialog
+          title="Use the camera in this Boss Fight?"
+          lead="With the camera you sign each prompt (20 s to sign). Without it, prompts are picture picks. The fight starts after you choose."
+          confirmLabel="Use the camera"
+          declineLabel="Continue without the camera"
+          starting={choice.starting}
+          onConfirm={fightWithCamera}
+          onDecline={fightWithout}
+          later={{ label: 'Cancel', onClick: () => setAsking(false) }}
+          onShow={choice.prepare}
         />
       )}
       {run && !fighting && (

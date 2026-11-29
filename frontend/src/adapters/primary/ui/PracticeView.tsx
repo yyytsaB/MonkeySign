@@ -1,3 +1,5 @@
+import { Mascot } from './Mascot';
+import { ActivityTopBar } from './ActivityTopBar';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { FslSignItem, HandednessMode } from '../../../domain/content/catalog.types';
 import type { PracticeSessionPort, PracticeSnapshot, SelfRating } from '../../../ports/inbound/practiceSessionPort';
@@ -5,7 +7,8 @@ import { drawGhostHand, GhostHandCanvas } from './GhostHandCanvas';
 import { guideLegend } from './ghostHandGeometry';
 import { MotionFallbackControls } from './MotionFallbackControls';
 import { PoseRecorder, type DevRecorder } from './PoseRecorder';
-import { PrivacyNotice } from './PrivacyNotice';
+import { CameraConsentDialog } from './CameraChoice';
+import { CameraHelp } from './CameraHelp';
 import { CAMERA_PAUSED, cameraAdvice } from './CameraHelp';
 import { SignCard } from './SignReference';
 
@@ -138,7 +141,17 @@ export default function PracticeView({ practice, sign, cameraVideo, devRecorder,
   const switchToSelfCheck = () => act(practice.switchToSelfCheck(), selfCheckHeading);
   const rate = (rating: SelfRating) => act(practice.rateSelfCheck(rating), retryButton);
   const retry = () => act(practice.retry(), snapshot?.mode === 'SELF_CHECK' ? selfCheckHeading : modeHeading);
+  // The privacy notice is read once, in the consent dialog, before the first permission request.
+  const [consented, setConsented] = useState(false);
+  const [asking, setAsking] = useState(false);
+  // The hand tracker downloads while the learner looks at the page (S1: ready by the time the camera starts).
+  const cameraSign = Boolean(snapshot && snapshot.mode !== 'SELF_CHECK' && snapshot.cameraEligible !== false);
+  useEffect(() => {
+    if (cameraSign) practice.prepareCamera(); // never for a self-check sign: no camera is offered there
+  }, [practice, cameraSign]);
   const enableCamera = async () => {
+    setAsking(false);
+    setConsented(true);
     setStarting(true); // one start at a time: the button waits for this one to finish
     try {
       const next = await practice.enableCamera();
@@ -152,29 +165,17 @@ export default function PracticeView({ practice, sign, cameraVideo, devRecorder,
 
   if (!sign) {
     return (
-      <section aria-labelledby="practice-heading">
-        <h2 id="practice-heading" ref={heading} tabIndex={-1}>
-          Practice unavailable
-        </h2>
+      <section aria-labelledby="practice-heading" className="lesson-screen">
+        <ActivityTopBar large headingId="practice-heading" headingRef={heading} title="Practice unavailable" leaveLabel="Back to references" onLeave={onBack} />
         <p>This sign is not available for practice.</p>
-        <button type="button" onClick={onBack}>
-          Back to references
-        </button>
       </section>
     );
   }
 
   const selfCheck = snapshot?.mode === 'SELF_CHECK';
   return (
-    <section aria-labelledby="practice-heading" className="practice-page">
-      <div className="section-head">
-        <h2 id="practice-heading" ref={heading} tabIndex={-1}>
-          Practice {sign.englishMeaning}
-        </h2>
-        <button type="button" onClick={onBack}>
-          Back to references
-        </button>
-      </div>
+    <section aria-labelledby="practice-heading" className="practice-page lesson-screen">
+      <ActivityTopBar large headingId="practice-heading" headingRef={heading} title={`Practice ${sign.englishMeaning}`} leaveLabel="Back to references" onLeave={onBack} />
       {/* Near the top so results, advice and "Camera paused" stay visible on small or zoomed screens. */}
       <p role="status">{statusText(snapshot, sign)}</p>
 
@@ -183,10 +184,10 @@ export default function PracticeView({ practice, sign, cameraVideo, devRecorder,
       <div className="panel practice-main">
       {snapshot && !selfCheck && (
         <>
-          <PrivacyNotice onShow={practice.prepareCamera} cameraFailed={snapshot.camera === 'FAILED'} />
+          <p className="practice-lead">The camera checks your sign in this browser. Nothing is recorded or saved.</p>
           <div className="stacked-actions">
             {!running && (
-              <button type="button" className="primary" onClick={enableCamera} disabled={starting}>
+              <button type="button" className="primary" onClick={() => (consented ? enableCamera() : setAsking(true))} disabled={starting}>
                 {starting ? 'Starting camera…' : snapshot.camera === 'FAILED' ? 'Try camera again' : 'Enable camera'}
               </button>
             )}
@@ -197,6 +198,19 @@ export default function PracticeView({ practice, sign, cameraVideo, devRecorder,
               Practice with left hand
             </button>
           </div>
+          <CameraHelp open={snapshot.camera === 'FAILED'} />
+          {asking && (
+            <CameraConsentDialog
+              title="Turn on the camera?"
+              lead="It checks your signing here. Nothing is recorded or saved."
+              confirmLabel="Use the camera"
+              declineLabel="Not now"
+              starting={starting}
+              onConfirm={enableCamera}
+              onDecline={() => setAsking(false)}
+              onShow={practice.prepareCamera}
+            />
+          )}
           <p>Selected practice hand: {handName(snapshot.practiceHand)}</p>
           {running && (
             <>
@@ -222,6 +236,13 @@ export default function PracticeView({ practice, sign, cameraVideo, devRecorder,
             {/* Present before Enable so the camera adapter has its element; shown only while running. */}
             <video ref={cameraVideo} className="mirrored-preview" hidden={!running} autoPlay muted playsInline />
             <GhostHandCanvas ref={canvas} />
+            {/* Before the camera runs: Mon covers his eyes over the empty guide (decoration; the button says it). */}
+            {!running && (
+              <span className="camera-placeholder" aria-hidden="true">
+                <Mascot pose="peek" size={72} />
+                <span>Your camera shows here once you turn it on.</span>
+              </span>
+            )}
           </div>
         </>
       )}

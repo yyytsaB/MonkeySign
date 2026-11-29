@@ -1,4 +1,4 @@
-import { expect, test, type Page } from './support/fixtures';
+import { expect, test, type Page, enableCamera } from './support/fixtures';
 import { readFileSync } from 'node:fs';
 import { tabTo } from './support/keyboard';
 import { releaseStub, stub, stubCamera } from './support/cameraStubs';
@@ -53,23 +53,35 @@ async function openOn(page: Page, path: string, cleared: string[] = ['alphabet-a
 }
 
 test.describe('Alphabet Finale', () => {
-  test('is locked on the alphabet module pages until both alphabet Boss Fights are won, and absent from Games', async ({ page }) => {
-    await openOn(page, '/?module=alphabet-n-z', ['alphabet-a-m']);
+  test('is a locked stop on the home path, after the alphabet units, until both alphabet Boss Fights are won; absent from Games', async ({ page }) => {
+    await openOn(page, '/', ['alphabet-a-m']);
     await expect(button(page, 'Start Alphabet Finale')).toBeDisabled();
     await expect(page.getByText('Locked — beat both alphabet Boss Fights to unlock')).toBeVisible();
-    await page.goto('/?module=everyday-greetings');
-    await expect(button(page, 'Start Boss Fight')).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Alphabet Finale' })).toHaveCount(0); // not on other modules
+    // Between Unit 2 (N–Z) and Unit 3 (user decision, Nov 29): after N–Z's lessons, before Everyday Greetings.
+    const order = await page.evaluate(() => {
+      const at = (el: Element | null) => (el ? el.getBoundingClientRect().top + window.scrollY : NaN);
+      const finale = at(document.querySelector('[aria-label="Start Alphabet Finale"]'));
+      const unit = (name: string) => at([...document.querySelectorAll('h3')].find((h) => h.textContent === name) ?? null);
+      return { nz: unit('FSL Alphabet: N–Z'), finale, greetings: unit('Everyday Greetings') };
+    });
+    expect(order.finale).toBeGreaterThan(order.nz);
+    expect(order.finale).toBeLessThan(order.greetings);
+    for (const slug of ['alphabet-a-m', 'alphabet-n-z', 'everyday-greetings']) {
+      await page.goto(`/?module=${slug}`);
+      await expect(button(page, 'Start Boss Fight')).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Alphabet Finale' })).toHaveCount(0); // not on module pages
+    }
     await page.goto('/');
     await expect(button(page, 'Open Fingerspell Speedrun')).toBeVisible();
     await expect(button(page, 'Open Alphabet Finale')).toHaveCount(0);
   });
 
-  test('opens from the module page with the privacy notice first; Escape returns to its button', async ({ page }) => {
-    await openOn(page, '/?module=alphabet-a-m');
+  test('opens from its stop on the home path, the privacy notice with the camera; Escape returns to its button', async ({ page }) => {
+    await openOn(page, '/');
     await button(page, 'Start Alphabet Finale').click();
     await expect(page.getByRole('heading', { name: 'Alphabet Finale', level: 2 })).toBeFocused();
-    await expect(page.getByRole('heading', { name: 'Minor & Guardian Privacy Notice' })).toBeVisible();
+    // The privacy notice opens with the camera: a dialog on Enable camera, before any permission request.
+    await expect(page.getByRole('heading', { name: 'Minor & Guardian Privacy Notice' })).toHaveCount(0);
     await expect(page.getByText('Prototype reference — pending FSL educator review', { exact: true })).toBeVisible();
     await expect(button(page, 'Enable camera')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Practise the alphabet without a camera', exact: true })).toBeVisible();
@@ -82,7 +94,7 @@ test.describe('Alphabet Finale', () => {
     await injectLandmarks(page, hold('A'));
     await openOn(page, '/');
     await button(page, 'Open Alphabet Finale').click();
-    await button(page, 'Enable camera').click();
+    await enableCamera(page);
     await expect(position(page, 1, 'A')).toBeVisible();
     await expect(reference(page, 'A')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Minor & Guardian Privacy Notice' })).toHaveCount(0);
@@ -100,7 +112,7 @@ test.describe('Alphabet Finale', () => {
     await stubCamera(page, { holdGum: true, holdModel: true }); // a slow permission answer and model download
     await openOn(page, '/');
     await button(page, 'Open Alphabet Finale').click();
-    await button(page, 'Enable camera').click();
+    await enableCamera(page);
     await expect(button(page, 'Starting camera…')).toBeDisabled();
     await expect(page.getByRole('status')).toHaveText('Starting the camera and hand tracker… this can take a few seconds.');
     await releaseStub(page);
@@ -114,7 +126,7 @@ test.describe('Alphabet Finale', () => {
     await openOn(page, '/');
     await button(page, 'Open Alphabet Finale').click();
     await page.getByLabel('No cue cards').check();
-    await button(page, 'Enable camera').click();
+    await enableCamera(page);
     await expect(position(page, 1, 'A')).toBeVisible();
     await expect(page.getByText('No cue cards: the solid line is your hand. Sign the letter from memory.')).toBeVisible();
     await expect(reference(page, 'A')).toHaveCount(0);
@@ -126,7 +138,7 @@ test.describe('Alphabet Finale', () => {
     await openOn(page, '/');
     await button(page, 'Open Alphabet Finale').click();
     await page.getByLabel('No cue cards').check();
-    await button(page, 'Enable camera').click();
+    await enableCamera(page);
 
     await expect(page.getByRole('heading', { name: 'Finale result' })).toBeFocused({ timeout: 130_000 });
     await expect(page.getByRole('status')).toHaveText(/^26 of 26 letters signed, 0 skipped, in \d+:\d\d — no cue cards$/);
@@ -141,8 +153,8 @@ test.describe('Alphabet Finale', () => {
     await page.keyboard.press('Escape');
     await expect(button(page, 'Open Alphabet Finale')).toBeFocused();
     await expect(page.getByText(/Alphabet complete\. Best time with no cue cards: \d+:\d\d\./)).toBeVisible();
-    await page.goto('/?module=alphabet-n-z');
-    await expect(page.getByText('Completed — alphabet complete')).toBeVisible();
+    await page.goto('/');
+    await expect(page.getByText('Completed — alphabet complete')).toBeVisible(); // its stop on the home path
   });
 });
 

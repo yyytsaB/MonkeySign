@@ -17,6 +17,34 @@ async function open(page: Page) {
 }
 
 test.describe('Sign Dictionary', () => {
+  test('a fully mastered sign shows a Mastered tick on its cards; the long note waits behind About this reference', async ({ page }) => {
+    const sign = (m: number) => ({ m, seen: '2026-11-20', due: '2026-12-20' });
+    await page.addInitScript((r) => localStorage.setItem('handson.progress', JSON.stringify(r)), {
+      v: 1, lessons: {}, cleared: [], signs: { 'alphabet-a': sign(5), 'alphabet-b': sign(4) },
+      streak: { current: 0, best: 0, last: null }, speedrunBest: { timed: 0, relaxed: 0 },
+    });
+    await page.goto('/?module=alphabet-a-m');
+    const card = (name: string) => page.getByRole('article', { name, exact: true });
+    await expect(card('A').getByText('Mastered', { exact: true })).toBeVisible();
+    await expect(card('B').getByText('Mastered', { exact: true })).toHaveCount(0); // 4 of 5: not yet
+    await expect(page.getByText('1 of 13 mastered', { exact: false })).toBeVisible();
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Sign Dictionary', exact: true }).click();
+    await page.getByRole('searchbox', { name: 'Search signs' }).fill('letter a');
+    await expect(card('A').getByText('Mastered', { exact: true })).toBeVisible();
+    await expect(card('A').getByText(/hand landmarks captured/)).toBeHidden(); // the long note, closed
+    await card('A').getByText('About this reference', { exact: true }).click();
+    await expect(card('A').getByText(/hand landmarks captured/)).toBeVisible();
+    await expect(card('A').getByRole('link', { name: /FSL Alphabet dataset/ })).toBeVisible(); // the source stays visible
+  });
+
+  test('the whole Sign Dictionary row on the home page opens it, not only its words (user audit, Nov 29)', async ({ page }) => {
+    await page.goto('/');
+    const row = (await page.locator('.dictionary-row').boundingBox())!;
+    await page.mouse.click(row.x + row.width - 16, row.y + row.height / 2); // the chevron end of the row
+    await expect(page.getByRole('heading', { level: 2, name: 'Sign Dictionary' })).toBeVisible();
+  });
+
   test('lists every sign, then narrows by word and by module', async ({ page }) => {
     await open(page);
     await expect(count(page)).toHaveText('36 signs');

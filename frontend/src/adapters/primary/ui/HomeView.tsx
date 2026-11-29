@@ -1,4 +1,4 @@
-import { ArrowDown, BookOpen, Check, ChevronRight, Clock, Lock, Play, Search, Star, Trophy, Zap } from 'lucide-react';
+import { ArrowDown, Award, BookOpen, Check, ChevronRight, Clock, Lock, Play, Search, Star, Trophy, Zap } from 'lucide-react';
 import type { LessonModule } from '../../../domain/content/catalog.types';
 import type { LessonSummary } from '../../../ports/inbound/lessonQuizPort';
 import type { ProgressSummary } from '../../../domain/progress/review';
@@ -21,6 +21,39 @@ export function WelcomeBanner({ nickname, tone, line }: { nickname: string | nul
   );
 }
 
+/** The Alphabet Finale between the alphabet units and the rest (user decision, Nov 29): every letter, A to Z. */
+function FinaleStop({ finale }: { finale: NonNullable<LearningPathProps['finale']> }) {
+  const state = finale.done ? 'done' : finale.open ? 'open' : 'locked';
+  return (
+    <div className={`finale-stop is-${state}`}>
+      <p className="unit-divider" aria-hidden="true">
+        <span>Alphabet milestone</span>
+      </p>
+      <div className="finale-row">
+        <button type="button" className="node finale-node" ref={finale.buttonRef} aria-label="Start Alphabet Finale" disabled={!finale.open} onClick={finale.onStart}>
+          {finale.done ? <Check aria-hidden="true" size={30} strokeWidth={3} /> : finale.open ? <Trophy aria-hidden="true" size={30} /> : <Lock aria-hidden="true" size={26} />}
+        </button>
+        <div>
+          <h3>Alphabet Finale</h3>
+          <p>
+            {finale.done
+              ? 'Completed — alphabet complete'
+              : finale.open
+                ? 'Sign all 26 letters in a row with the camera.'
+                : 'Locked — beat both alphabet Boss Fights to unlock'}
+          </p>
+          <p className={`stop-badge${finale.done ? ' is-earned' : ''}`}>
+            <span className="badge-art" aria-hidden="true">
+              <Award size={16} />
+            </span>
+            {finale.done ? 'Alphabet badge earned' : 'Earn the Alphabet badge'}
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 interface LearningPathProps {
   modules: readonly LessonModule[];
   lessonsOf: (slug: string) => readonly LessonSummary[];
@@ -32,6 +65,8 @@ interface LearningPathProps {
   dictionaryButtonRef: React.RefObject<HTMLButtonElement | null>;
   /** Mon's cheers along the path follow the learner's tone. */
   tone: MascotTone;
+  /** The Alphabet Finale, a trophy stop after the last alphabet unit (absent in builds without it). */
+  finale?: { open: boolean; done: boolean; onStart: () => void; buttonRef: React.RefObject<HTMLButtonElement | null> };
 }
 
 /** Mon's short cheers beside the path (decoration: nothing here is information). */
@@ -46,7 +81,8 @@ const nodeId = (slug: string, n: number) => `path-${slug}-${n}`;
  * The home learning path: one unit per module (banner with its lessons-done count and Open button), then its
  * lessons as round nodes on a winding trail. The first open lesson not yet done carries the START cue.
  */
-export function LearningPath({ modules, lessonsOf, isCleared, onOpenModule, openButtonRef, onStartLesson, onOpenDictionary, dictionaryButtonRef, tone }: LearningPathProps) {
+export function LearningPath({ modules, lessonsOf, isCleared, onOpenModule, openButtonRef, onStartLesson, onOpenDictionary, dictionaryButtonRef, tone, finale }: LearningPathProps) {
+  const lastAlphabet = modules.reduce((last, m, i) => (m.signs.some((s) => s.category === 'ALPHABET') ? i : last), -1);
   const units = modules.map((m) => ({ module: m, lessons: lessonsOf(m.slug) }));
   const current = units
     .flatMap(({ module, lessons }) => lessons.filter((l) => l.available && !l.completed).map((l) => ({ slug: module.slug, number: l.number })))
@@ -156,6 +192,7 @@ export function LearningPath({ modules, lessonsOf, isCleared, onOpenModule, open
                   );
                 })}
               </ol>
+              {finale && unitIndex === lastAlphabet && <FinaleStop finale={finale} />}
             </li>
           );
         })}

@@ -1,10 +1,12 @@
+import { ActivityTopBar } from './ActivityTopBar';
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import type { FslSignItem } from '../../../domain/content/catalog.types';
 import { displayNickname, NICKNAME_MAX, NICKNAME_MIN } from '../../../domain/progress/nickname';
 import type { PracticeSessionPort } from '../../../ports/inbound/practiceSessionPort';
 import { CameraHelp, cameraAdvice } from './CameraHelp';
 import { LessonCamera } from './LessonCamera';
-import { PrivacyNotice } from './PrivacyNotice';
+import { LetterSlots } from './LetterSlots';
+import { CameraConsentDialog } from './CameraChoice';
 
 export interface NicknameViewProps {
   /** The alphabet's letter signs, A to Z. */
@@ -72,13 +74,8 @@ export default function NicknameView({ letters, practice, cameraVideo, onSave, o
   const signing = camera === 'ON';
   const pickedPhoto = picked && photoOf(picked);
   return (
-    <section aria-labelledby="nickname-heading">
-      <h2 id="nickname-heading" ref={heading} tabIndex={-1}>
-        Choose a nickname
-      </h2>
-      <button type="button" onClick={onBack}>
-        Back
-      </button>
+    <section aria-labelledby="nickname-heading" className="lesson-screen nickname-screen">
+      <ActivityTopBar large headingId="nickname-heading" headingRef={heading} title="Choose a nickname" leaveLabel="Back" onLeave={onBack} />
       {confirming ? (
         <div role="group" aria-labelledby="nickname-question">
           <p id="nickname-question" ref={question} tabIndex={-1}>
@@ -106,7 +103,10 @@ export default function NicknameView({ letters, practice, cameraVideo, onSave, o
             Fingerspell a nickname for HandsOn to greet you by, one letter at a time ({NICKNAME_MIN} to {NICKNAME_MAX}{' '}
             letters). It is saved only on this device, never sent anywhere.
           </p>
-          <p role="status">Your nickname so far: {word ? word.split('').join(' · ') : 'nothing yet'}</p>
+          <LetterSlots word={word} done={word.length} total={Math.min(NICKNAME_MAX, word.length + 1)} />
+          <p role="status" className="visually-hidden">
+            Your nickname so far: {word ? word.split('').join(' · ') : 'nothing yet'}
+          </p>
           {full && <p>{NICKNAME_MAX} letters is the most.</p>}
           {camera === 'OFF' && (
             <>
@@ -124,19 +124,16 @@ export default function NicknameView({ letters, practice, cameraVideo, onSave, o
             </>
           )}
           {(camera === 'ASK' || camera === 'STARTING') && (
-            <section aria-label="Camera for your nickname" className="panel">
-              <p>
-                <strong>Sign each letter to the camera?</strong> Pick a letter, then sign it: it is added when the camera
-                matches it. Prototype letters, pending FSL educator review.
-              </p>
-              <PrivacyNotice onShow={practice.prepareCamera} />
-              <button type="button" onClick={startCamera} disabled={camera === 'STARTING'}>
-                {camera === 'STARTING' ? 'Starting camera…' : 'Use the camera'}
-              </button>{' '}
-              <button type="button" onClick={useTiles}>
-                Pick the letters instead
-              </button>
-            </section>
+            <CameraConsentDialog
+              title="Sign the letters with the camera?"
+              lead="Pick a letter, then sign it: it is added when the camera matches it. Prototype letters, pending FSL educator review."
+              confirmLabel="Use the camera"
+              declineLabel="Pick the letters instead"
+              starting={camera === 'STARTING'}
+              onConfirm={startCamera}
+              onDecline={useTiles}
+              onShow={practice.prepareCamera}
+            />
           )}
           {signing && (
             <>

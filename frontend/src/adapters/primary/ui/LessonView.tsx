@@ -10,6 +10,7 @@ import { ChoiceExercise, pictureOf } from './ChoiceExercise';
 import { LessonCamera, type CameraTarget } from './LessonCamera';
 import { CameraChoicePanel, useCameraChoice } from './CameraChoice';
 import { SignCard } from './SignReference';
+import { LetterSlots } from './LetterSlots';
 
 export interface LessonViewProps {
   lessons: LessonQuizPort;
@@ -145,6 +146,9 @@ export default function LessonView(props: LessonViewProps) {
   const matched = useCallback(() => setRun(lessons.recordCameraMatch()), [lessons]);
   const say = useCallback((event: MascotEvent) => lessons.mascotLine(event, tone), [lessons, tone]);
   const reaction = run ? answerEvent(run) : null;
+  // Mon's line from a running camera check (one voice: it shows in his bubble on the bottom bar).
+  const [cameraLine, setCameraLine] = useState<string | null>(null);
+  const monLine = reaction ? say(reaction) : cameraLine;
   const picture = run?.sign?.referenceMedia.find((m) => m.type === 'ILLUSTRATION');
   // Asked until answered (hidden while a camera check shows its own notice); "off" stays as a way back.
   const showChoice = Boolean(warmSign && run && !run.finished && !camera.on && (cameraOff || !cameraTarget));
@@ -206,10 +210,11 @@ export default function LessonView(props: LessonViewProps) {
               cameraOff={cameraOff}
               onPick={(id) => setRun(lessons.spellLetter(id))}
               onUseCamera={() => setSpellByCamera(true)}
+              onUseTiles={() => setSpellByCamera(false)}
             />
           ) : !run.sign ? null : step.kind === 'INTRO' ? (
             <>
-              <SignCard sign={run.sign} variant="intro" />
+              <SignCard sign={run.sign} variant={cameraTarget?.purpose === 'TRY' && picture ? 'compact' : 'intro'} />
               {tryingIndex !== run.stepIndex && !cameraOff && (
                 <button type="button" onClick={() => setTryingIndex(run.stepIndex)}>
                   Try it
@@ -282,6 +287,7 @@ export default function LessonView(props: LessonViewProps) {
           }
           onMatched={matched}
           mascotLine={say}
+          onMascotLine={setCameraLine}
           alreadyOpen={camera.started}
           onRunningChange={camera.onRunningChange}
         />
@@ -311,13 +317,13 @@ export default function LessonView(props: LessonViewProps) {
         // Green after a right answer, red after a wrong one; the icon and the words say it too (never colour alone).
         <div className={`step-actions${run.answer && !run.finished ? (run.answer.correct ? ' is-correct' : ' is-wrong') : ''}`}>
           <div className="step-mon">
-            <Mascot pose={run.finished ? 'cheer' : run.answer ? (run.answer.correct ? 'thumbs-up' : 'worried') : 'sign'} size={88} />
+            <Mascot pose={run.finished ? 'cheer' : run.answer ? (run.answer.correct ? 'thumbs-up' : 'worried') : cameraLine ? 'think' : 'sign'} size={88} />
             {/* Mon's speech bubble: alongside, never instead of, the written feedback; always mounted so it is announced. */}
             <p className="mascot-line mon-bubble" aria-live="polite">
-              {reaction ? (
+              {monLine ? (
                 <>
                   <span className="visually-hidden">Mascot: </span>
-                  {say(reaction)}
+                  {monLine}
                 </>
               ) : (
                 ''
@@ -428,24 +434,35 @@ interface SpellWordProps {
   cameraOff: boolean;
   onPick: (letterId: string) => void;
   onUseCamera: () => void;
+  /** Back to the tiles from the camera. */
+  onUseTiles: () => void;
 }
 
 /** Fingerspell a word: pick its letters' picture tiles in order, or sign them one by one to the camera. */
-function SpellWord({ run, step, promptRef, byCamera, cameraOff, onPick, onUseCamera }: SpellWordProps) {
+function SpellWord({ run, step, promptRef, byCamera, cameraOff, onPick, onUseCamera, onUseTiles }: SpellWordProps) {
   const spelled = step.word.slice(0, run.spell?.spelledCount ?? 0);
   return (
     <div role="group" aria-labelledby="exercise-prompt">
       <h3 id="exercise-prompt" ref={promptRef} tabIndex={-1}>
         Fingerspell “{step.word}”
       </h3>
+      <LetterSlots word={step.word} done={spelled.length} />
       <p>
-        Spelled so far: {spelled || 'nothing yet'} ({spelled.length} of {step.word.length} letters)
+        <span className="visually-hidden">
+          Spelled so far: {spelled || 'nothing yet'} ({spelled.length} of {step.word.length} letters)
+        </span>
       </p>
       {!run.answer && !byCamera && !cameraOff && (
         <button type="button" onClick={onUseCamera}>
           Spell with the camera
         </button>
       )}
+      {byCamera && !run.answer && (
+        <button type="button" className="link-button" onClick={onUseTiles}>
+          Use the tiles instead
+        </button>
+      )}
+      {!byCamera && (
       <div className="choices" role="group" aria-label="Letter tiles">
         {run.options.map((option, i) => {
           const picture = pictureOf(option);
@@ -457,6 +474,7 @@ function SpellWord({ run, step, promptRef, byCamera, cameraOff, onPick, onUseCam
           );
         })}
       </div>
+      )}
     </div>
   );
 }

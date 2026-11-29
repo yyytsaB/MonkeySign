@@ -1,5 +1,5 @@
 import { readFileSync, writeFileSync } from 'node:fs';
-import { expect, test, type Page, type TestInfo } from './support/fixtures';
+import { expect, test, type Page, type TestInfo, enableCamera } from './support/fixtures';
 import { cont, start } from './support/lessonSteps';
 
 // Offline use (production builds only, see playwright.production.config.ts): after one visit with internet the site,
@@ -97,8 +97,8 @@ test.describe('hosted visibility: works offline', () => {
     await visitOnline(page);
     const practice = '/?module=alphabet-a-m&practice=alphabet-a';
     await page.goto(practice);
-    await expect(page.getByRole('heading', { name: 'Minor & Guardian Privacy Notice' })).toBeVisible();
-    // The notice downloads the tracker (S1) through the worker, which keeps it.
+    await expect(page.getByRole('button', { name: 'Enable camera', exact: true })).toBeVisible(); // the page warms the tracker
+    // The page downloads the tracker (S1) through the worker, which keeps it.
     await expect.poll(async () => (await page.evaluate(() => caches.keys().then(async (keys) => {
       const all = await Promise.all(keys.map(async (k) => (await (await caches.open(k)).keys()).map((r) => new URL(r.url).pathname)));
       return all.flat().filter((p) => p.startsWith('/mediapipe/')).sort();
@@ -106,7 +106,7 @@ test.describe('hosted visibility: works offline', () => {
 
     await context.setOffline(true);
     await page.reload();
-    await button(page, 'Enable camera').click();
+    await enableCamera(page);
     await expect(page.getByText(/^Phase:/)).toBeVisible({ timeout: 30_000 });
     await expect(page.getByRole('status').filter({ hasText: /could not|failed/i })).toHaveCount(0);
   });

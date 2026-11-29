@@ -94,7 +94,20 @@ export interface CameraChoicePanelProps {
  * request; Mon covers his eyes (nothing is recorded). Answered or put off, a small pill keeps the way back.
  */
 export function CameraChoicePanel({ activity, off, asking, starting, note, onStart, onContinueWithout, onDecideLater, onShow }: CameraChoicePanelProps) {
-  if (asking && !off) return <CameraDialog activity={activity} starting={starting} onStart={onStart} onContinueWithout={onContinueWithout} onDecideLater={onDecideLater} onShow={onShow} />;
+  if (asking && !off)
+    return (
+      <CameraConsentDialog
+        title={`Use the camera in this ${activity}?`}
+        lead="It checks your signing as you go. Without it, signing steps become picture picks; you can turn it on later."
+        confirmLabel="Use the camera"
+        declineLabel="Continue without the camera"
+        starting={starting}
+        onConfirm={onStart}
+        onDecline={onContinueWithout}
+        later={{ label: 'Decide later', onClick: onDecideLater }}
+        onShow={onShow}
+      />
+    );
   return (
     <section aria-label={`Camera for this ${activity}`} className="camera-pill">
       <p className="camera-pill-row">
@@ -115,12 +128,31 @@ export function CameraChoicePanel({ activity, off, asking, starting, note, onSta
   );
 }
 
-function CameraDialog({ activity, starting, onStart, onContinueWithout, onDecideLater, onShow }: Omit<CameraChoicePanelProps, 'off' | 'asking' | 'note'>) {
+export interface CameraConsentDialogProps {
+  title: string;
+  /** One line under the title: what the camera does here. */
+  lead: string;
+  confirmLabel: string;
+  declineLabel: string;
+  starting?: boolean;
+  onConfirm: () => void;
+  onDecline: () => void;
+  /** A quiet third way out ("Decide later"); Escape takes it, or else the decline. */
+  later?: { label: string; onClick: () => void };
+  /** Gets the hand tracker ready while the notice is read. */
+  onShow?: () => void;
+}
+
+/**
+ * The one camera consent (the design, Nov 29; user decision: everywhere the camera is chosen): a modal dialog with the
+ * full bilingual privacy notice before any permission request; Mon covers his eyes (nothing is recorded).
+ */
+export function CameraConsentDialog({ title, lead, confirmLabel, declineLabel, starting = false, onConfirm, onDecline, later, onShow }: CameraConsentDialogProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   useEffect(() => {
     const d = dialog.current;
-    if (d && !d.open) d.showModal(); // modal: focus moves in (Use the camera), the lesson behind waits
+    if (d && !d.open) d.showModal(); // modal: focus moves in (the confirm button), the page behind waits
     return () => {
       if (d?.open) d.close();
     };
@@ -130,10 +162,10 @@ function CameraDialog({ activity, starting, onStart, onContinueWithout, onDecide
       ref={dialog}
       className="camera-dialog"
       aria-labelledby={titleId}
-      // Escape puts the choice off; it must not also close the lesson behind.
+      // Escape answers the dialog only; it must not also close the screen behind.
       onCancel={(event) => {
         event.preventDefault();
-        onDecideLater();
+        (later?.onClick ?? onDecline)();
       }}
       onKeyDown={(event) => {
         if (event.key === 'Escape') event.stopPropagation();
@@ -142,27 +174,29 @@ function CameraDialog({ activity, starting, onStart, onContinueWithout, onDecide
       <div className="dialog-head">
         <Mascot pose="peek" size={84} />
         <div>
-          <h2 id={titleId}>Use the camera in this {activity}?</h2>
-          <p>It checks your signing as you go. Without it, signing steps become picture picks; you can turn it on later.</p>
+          <h2 id={titleId}>{title}</h2>
+          <p>{lead}</p>
         </div>
       </div>
       <div className="dialog-notice">
         <PrivacyNotice onShow={onShow} help={false} />
       </div>
       <div className="dialog-actions">
-        <button type="button" className="primary" onClick={onStart} disabled={starting} autoFocus>
-          {starting ? 'Starting camera…' : 'Use the camera'}
+        <button type="button" className="primary" onClick={onConfirm} disabled={starting} autoFocus>
+          {starting ? 'Starting camera…' : confirmLabel}
         </button>
-        <button type="button" onClick={onContinueWithout}>
-          Continue without the camera
+        <button type="button" onClick={onDecline}>
+          {declineLabel}
         </button>
       </div>
-      {/* Help and "later" sit apart from the two answers (proximity: they are not a third answer). */}
+      {/* Help (and "later") sit apart from the two answers (proximity: they are not a third answer). */}
       <div className="dialog-foot">
         <CameraHelp />
-        <button type="button" className="link-button" onClick={onDecideLater}>
-          Decide later
-        </button>
+        {later && (
+          <button type="button" className="link-button" onClick={later.onClick}>
+            {later.label}
+          </button>
+        )}
       </div>
     </dialog>
   );

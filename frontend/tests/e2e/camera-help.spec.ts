@@ -1,7 +1,7 @@
-import { answerCameraOfferMyself, expect, test, type Page } from './support/fixtures';
+import { answerCameraOfferMyself, expect, test, type Page, enableCamera, useCameraInBossFights } from './support/fixtures';
 import { stubCamera } from './support/cameraStubs';
 import { tabTo } from './support/keyboard';
-import { answer, finishLesson, prompt } from './support/lessonSteps';
+import { finishLesson, prompt } from './support/lessonSteps';
 import { seedMathRandom } from './support/seededRandom';
 
 // Every camera screen says why the camera failed and opens Camera help under its privacy notice.
@@ -27,7 +27,7 @@ test.describe('camera help', () => {
     await page.goto('/?module=alphabet-a-m&practice=alphabet-a');
     await expect(helpToggle(page)).toBeVisible();
     await expect(page.getByText(BUSY_STEP)).toBeHidden();
-    await button(page, 'Enable camera').click();
+    await enableCamera(page);
     await expect(page.getByRole('status')).toHaveText(`${BUSY}, or use Camera-Free Self-Check Mode.`);
     await expect(helpToggle(page)).toHaveAttribute('aria-expanded', 'true');
     await expect(page.getByText(BUSY_STEP)).toBeVisible();
@@ -48,7 +48,7 @@ test.describe('camera help', () => {
     await button(page, 'Start Lesson 1').click();
     await button(page, 'Decide later').click(); // then a step's own camera check names the reason too
     await button(page, 'Try it').click();
-    await button(page, 'Enable camera').click();
+    await enableCamera(page);
     await expect(page.getByText(`${BUSY}.`, { exact: true })).toBeVisible();
     await expect(page.getByText(BUSY_STEP)).toBeVisible();
   });
@@ -58,12 +58,12 @@ test.describe('camera help', () => {
     await seedAlphabetCleared(page);
     await page.goto('/');
     await button(page, 'Open Alphabet Finale').click();
-    await button(page, 'Enable camera').click();
+    await enableCamera(page);
     await expect(page.getByRole('status')).toHaveText('Camera permission was denied. Allow camera access for this site and try again.');
     await expect(page.getByText('In Chrome or Edge, select the icon at the left of the address bar', { exact: false })).toBeVisible();
 
     await page.goto('/?alphabetRun=1');
-    await button(page, 'Enable camera').click();
+    await enableCamera(page);
     await expect(page.getByRole('status')).toHaveText('Camera permission was denied. Allow camera access for this site and try again.');
     await expect(helpToggle(page)).toHaveAttribute('aria-expanded', 'true');
   });
@@ -76,19 +76,19 @@ test.describe('camera help', () => {
     await button(page, 'Open Fingerspell Speedrun').click();
     await button(page, 'Start Speedrun').click();
     await button(page, 'Spell with the camera').click();
-    await button(page, 'Enable camera').click();
+    await enableCamera(page);
     await expect(page.getByText(`${BUSY}.`, { exact: true })).toBeVisible();
     await expect(page.getByText(BUSY_STEP)).toBeVisible();
 
+    // The Boss Fight asks for the camera before the fight: a busy camera says why, and the fight goes on by card.
+    await useCameraInBossFights(page);
     await page.goto('/?module=everyday-greetings');
     await finishLesson(page, 1);
     await button(page, 'Start Boss Fight').click();
     await button(page, 'Start Boss Fight').click();
-    for (let i = 0; i < 10 && !/^Sign “/.test((await prompt(page).textContent()) ?? ''); i++) await answer(page, true);
-    await expect(prompt(page)).toHaveText(/^Sign “/);
-    await button(page, 'Enable camera').click();
-    await expect(page.getByText(`${BUSY}.`, { exact: true })).toBeVisible();
+    await expect(page.getByText(`${BUSY}, or carry on without it.`, { exact: true })).toBeVisible();
     await expect(page.getByText(BUSY_STEP)).toBeVisible();
+    await expect(prompt(page)).not.toHaveText(/^Sign “/);
   });
 });
 

@@ -56,28 +56,30 @@ export function AppNav({
 }) {
   return (
     <nav aria-label="Main" className="app-nav">
-      <p className="nav-brand" aria-hidden="true">
-        HandsOn
-      </p>
-      <ul>
-        {ITEMS.map(({ id, label, icon: Icon }) => (
-          <li key={id}>
-            <button type="button" aria-current={current === id ? 'page' : undefined} onClick={() => onNavigate(id)}>
-              <Icon aria-hidden="true" size={20} />
-              <span>{label}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
-      <div className="nav-foot">
-        <WeeklyActivity week={week} />
-        <p className="nav-learner">
-          <Mascot pose="avatar" size={38} />
-          <span>
-            <strong>{learner ?? 'Learner'}</strong>
-            <span>On this device</span>
-          </span>
+      <div className="nav-inner">
+        <p className="nav-brand" aria-hidden="true">
+          HandsOn
         </p>
+        <ul>
+          {ITEMS.map(({ id, label, icon: Icon }) => (
+            <li key={id}>
+              <button type="button" aria-current={current === id ? 'page' : undefined} onClick={() => onNavigate(id)}>
+                <Icon aria-hidden="true" size={20} />
+                <span>{label}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        <div className="nav-foot">
+          <WeeklyActivity week={week} />
+          <p className="nav-learner">
+            <Mascot pose="avatar" size={38} />
+            <span>
+              <strong>{learner ?? 'Learner'}</strong>
+              <span>On this device</span>
+            </span>
+          </p>
+        </div>
       </div>
     </nav>
   );

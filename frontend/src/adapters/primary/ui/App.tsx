@@ -138,10 +138,10 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
   const navFocus = useRef(false);
   const mainRef = useRef<HTMLElement>(null);
   const pageHeading = useRef<HTMLHeadingElement>(null);
-  // The Alphabet Finale opens from an alphabet module page or the Games panel: focus returns to the button used.
-  const finaleModuleButton = useRef<HTMLButtonElement | null>(null);
+  // The Alphabet Finale opens from its stop on the home path or the Games panel: focus returns to the button used.
+  const finalePathButton = useRef<HTMLButtonElement | null>(null);
   const finaleGamesButton = useRef<HTMLButtonElement | null>(null);
-  const finaleOpener = useRef<'MODULE' | 'GAMES' | null>(null);
+  const finaleOpener = useRef<'PATH' | 'GAMES' | null>(null);
   // The store was open: return focus to Open Sari-Sari Store.
   const storeOpener = useRef(false);
   // The Boss Fight was open: return focus to Start Boss Fight.
@@ -199,7 +199,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
     setStoreOpen(true);
   };
   const closeStore = () => setStoreOpen(false);
-  const openFinale = (from: 'MODULE' | 'GAMES') => {
+  const openFinale = (from: 'PATH' | 'GAMES') => {
     finaleOpener.current = from;
     setFinaleOpen(true);
   };
@@ -369,8 +369,6 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
       const lesson = lessonOpener.current;
       const fromQuiz = quizOpener.current;
       const fromBoss = bossOpener.current;
-      const fromFinale = finaleOpener.current === 'MODULE';
-      if (fromFinale) finaleOpener.current = null;
       bossOpener.current = false;
       practiceOpener.current = null;
       lessonOpener.current = null;
@@ -383,9 +381,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
             ? quizButton.current
             : fromBoss
               ? bossButton.current
-              : fromFinale
-                ? finaleModuleButton.current
-                : detailHeading.current;
+              : detailHeading.current;
       target?.focus();
       const onKey = (event: KeyboardEvent) => event.key === 'Escape' && setSelectedSlug(null);
       document.addEventListener('keydown', onKey);
@@ -398,9 +394,10 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
       dictionaryOpener.current = false;
       setDictionaryReturn(null);
       dictionaryButton.current?.focus();
-    } else if (finaleOpener.current === 'GAMES') {
+    } else if (finaleOpener.current) {
+      const from = finaleOpener.current;
       finaleOpener.current = null;
-      finaleGamesButton.current?.focus();
+      (from === 'GAMES' ? finaleGamesButton : finalePathButton).current?.focus();
     } else if (speedrunOpener.current) {
       speedrunOpener.current = false;
       speedrunButton.current?.focus();
@@ -462,6 +459,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
           onPractice={practiseFromDictionary}
           returnTo={dictionaryReturn}
           onBack={closeDictionary}
+          isMastered={(id) => progress.isSignMastered(id)}
         />
       </Suspense>
     );
@@ -568,11 +566,6 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
         cleared={progress.isModuleCleared(selected.slug)}
         onStartBoss={openBoss}
         bossButtonRef={bossButton}
-        finale={
-          selected.signs.some((s) => s.category === 'ALPHABET') && finaleAvailability !== 'HIDDEN'
-            ? { availability: finaleAvailability, done: finaleRecord.done, onStart: () => openFinale('MODULE'), buttonRef: finaleModuleButton }
-            : undefined
-        }
         onStartLesson={openLesson}
         lessonButtonRef={(n, el) => void (lessonButtons.current[n] = el)}
         headingRef={detailHeading}
@@ -581,6 +574,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
         onBack={backToModules}
         onPractice={openPractice}
         practiceButtonRef={(id, el) => void (practiceButtons.current[id] = el)}
+        isMastered={(id) => progress.isSignMastered(id)}
       />
     );
   } else if (modules.length === 0) {
@@ -651,6 +645,11 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
           onOpenDictionary={openDictionary}
           dictionaryButtonRef={dictionaryButton}
           tone={tone}
+          finale={
+            finaleAvailability === 'HIDDEN'
+              ? undefined
+              : { open: finaleAvailability === 'OPEN', done: finaleRecord.done, onStart: () => openFinale('PATH'), buttonRef: finalePathButton }
+          }
         />
         {(speedrunAvailable || finaleAvailability === 'OPEN') && (
           <GamesPanel
