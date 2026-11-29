@@ -97,8 +97,8 @@ test.describe('hosted visibility: works offline', () => {
     await visitOnline(page);
     const practice = '/?module=alphabet-a-m&practice=alphabet-a';
     await page.goto(practice);
-    await expect(page.getByRole('heading', { name: 'Minor & Guardian Privacy Notice' })).toBeVisible();
-    // The notice downloads the tracker (S1) through the worker, which keeps it.
+    await expect(page.getByRole('button', { name: 'Enable camera', exact: true })).toBeVisible(); // the page warms the tracker
+    // The page downloads the tracker (S1) through the worker, which keeps it.
     await expect.poll(async () => (await page.evaluate(() => caches.keys().then(async (keys) => {
       const all = await Promise.all(keys.map(async (k) => (await (await caches.open(k)).keys()).map((r) => new URL(r.url).pathname)));
       return all.flat().filter((p) => p.startsWith('/mediapipe/')).sort();

@@ -1,4 +1,4 @@
-import { expect, test, type Page, type TestInfo } from './support/fixtures';
+import { answerBossOfferWithout, enableCamera, expect, test, type Page, type TestInfo } from './support/fixtures';
 import { answer, cont, LESSON_DONE, prompt, solve, start, status, tileFor } from './support/lessonSteps';
 import { framed, letterA, observations } from './support/practiceFixtures';
 
@@ -58,29 +58,29 @@ test.describe('hosted visibility: isolation from development tools', () => {
     }
     await expect(page.getByRole('heading', { level: 2, name: 'Practice Letter A' })).toBeFocused();
     await expect(page.getByText(PROTOTYPE_BADGE, { exact: true })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Minor & Guardian Privacy Notice' })).toBeVisible();
-    await page.getByRole('button', { name: 'Enable camera', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Minor & Guardian Privacy Notice' })).toHaveCount(0); // opens with the camera
+    await enableCamera(page); // the consent dialog (with the notice), then the real permission request
     await expect(page.getByRole('status')).toHaveText(DENIED);
     await expect(page.getByText(PROTOTYPE_MATCH)).toHaveCount(0);
     expect(await effects()).toEqual({ camera: 1, storage: [] });
     expect(uploads).toEqual([]);
   });
 
-  test('the privacy notice downloads the hand tracker before Enable, but never with Data Saver on', async ({ page }, testInfo) => {
+  test('a camera practice page downloads the hand tracker before Enable, but never with Data Saver on', async ({ page }, testInfo) => {
     productionOnly(testInfo);
     test.skip(reviewedOnly(testInfo), 'no camera signs in a reviewed-only build');
     const models: string[] = [];
     page.on('request', (r) => r.url().endsWith('/mediapipe/hand_landmarker.task') && models.push(r.url()));
     const { uploads, effects } = await watch(page);
     await page.goto(PRACTICE_A);
-    await expect(page.getByRole('heading', { name: 'Minor & Guardian Privacy Notice' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Enable camera', exact: true })).toBeVisible();
     await expect.poll(() => models.length).toBe(1);
     expect(await effects()).toEqual({ camera: 0, storage: [] });
 
     models.length = 0;
     await page.addInitScript(() => Object.defineProperty(navigator, 'connection', { value: { saveData: true } }));
     await page.reload();
-    await expect(page.getByRole('heading', { name: 'Minor & Guardian Privacy Notice' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Enable camera', exact: true })).toBeVisible();
     await page.waitForTimeout(1000); // time for a warm-up that must not happen
     expect(models).toEqual([]);
     expect(uploads).toEqual([]);
@@ -223,6 +223,7 @@ test.describe('hosted visibility: isolation from development tools', () => {
     await page.getByRole('button', { name: 'Start Boss Fight', exact: true }).click();
     await expect(page.getByText(/Prototype prompts, pending FSL educator review/)).toBeVisible();
     await page.getByRole('button', { name: 'Start Boss Fight', exact: true }).click();
+    await answerBossOfferWithout(page); // the camera offer before the fight: without, so it is never asked for
     if (/^Sign “/.test((await prompt(page).textContent()) ?? '')) {
       await page.getByRole('button', { name: 'No camera? Pick instead', exact: true }).click();
     }
@@ -334,11 +335,10 @@ test.describe('hosted visibility: isolation from development tools', () => {
       return;
     }
     await page.getByRole('button', { name: 'Open Alphabet Finale', exact: true }).click();
-    await expect(page.getByRole('heading', { name: 'Minor & Guardian Privacy Notice' })).toBeVisible();
     await expect(page.getByText(PROTOTYPE_BADGE, { exact: true })).toBeVisible();
     await page.getByLabel('No cue cards').check();
     expect(await effects()).toEqual({ camera: 0, storage: [] }); // nothing asks for the camera before the click
-    await page.getByRole('button', { name: 'Enable camera', exact: true }).click();
+    await enableCamera(page); // the consent dialog (with the notice), then the real permission request
     await expect(page.getByRole('status')).toHaveText('Camera permission was denied. Allow camera access for this site and try again.');
     await expect(page.getByText(/^Letter 1 of 26/)).toHaveCount(0); // the test hook is ignored: no run starts
     expect(await effects()).toEqual({ camera: 1, storage: [] });
