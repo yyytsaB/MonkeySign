@@ -72,10 +72,12 @@ const spyRecorder = (done: Record<string, number[]> = {}) => {
 describe('LessonQuizPort — lesson path', () => {
   it('lists a module as short lessons with only Lesson 1 open', () => {
     expect(lessons().listLessons('phrases')).toEqual([
-      { number: 1, signCount: 4, available: true, completed: false, bonus: false },
-      { number: 2, signCount: 3, available: false, completed: false, bonus: false },
+      { number: 1, signCount: 4, signIds: ['phrases-1', 'phrases-2', 'phrases-3', 'phrases-4'], available: true, completed: false, bonus: false },
+      { number: 2, signCount: 3, signIds: ['phrases-5', 'phrases-6', 'phrases-7'], available: false, completed: false, bonus: false },
     ]);
-    expect(lessons().listLessons('greetings')).toEqual([{ number: 1, signCount: 3, available: true, completed: false, bonus: false }]);
+    expect(lessons().listLessons('greetings')).toEqual([
+      { number: 1, signCount: 3, signIds: ['greetings-1', 'greetings-2', 'greetings-3'], available: true, completed: false, bonus: false },
+    ]);
     expect(lessons().listLessons('missing')).toEqual([]);
   });
 
@@ -84,6 +86,7 @@ describe('LessonQuizPort — lesson path', () => {
     const port = lessons(undefined, undefined, recorder);
     const numbers = port.listLessons('letters').filter((l) => !l.bonus).map((l) => l.number);
     expect(port.listLessons('letters').some((l) => l.bonus)).toBe(true);
+    expect(port.listLessons('letters').find((l) => l.bonus)?.signIds).toEqual([]); // the bonus spells words, not taught signs
     expect(port.alphabetLessonsDone()).toBe(false);
     for (const n of numbers.slice(0, -1)) recorder.lessonDone('letters', n);
     recorder.lessonDone('phrases', 1); // other modules do not count
@@ -430,8 +433,8 @@ describe('LessonQuizPort — bonus spelling round', () => {
   it('adds a bonus round after an alphabet module, opened by finishing its last lesson', () => {
     const port = lessons();
     expect(port.listLessons('letters')).toEqual([
-      { number: 1, signCount: 4, available: true, completed: false, bonus: false },
-      { number: 2, signCount: 2, available: false, completed: false, bonus: true }, // two words
+      { number: 1, signCount: 4, signIds: ['letter-a', 'letter-b', 'letter-c', 'letter-d'], available: true, completed: false, bonus: false },
+      { number: 2, signCount: 2, signIds: [], available: false, completed: false, bonus: true }, // two words
     ]);
     expect(port.startLesson('letters', 2)).toBeUndefined();
     finishLesson(port);

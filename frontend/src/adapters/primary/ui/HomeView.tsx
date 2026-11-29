@@ -72,12 +72,15 @@ export function LearningPath({ modules, lessonsOf, isCleared, onOpenModule, open
           </button>
         )}
       </div>
-      <button type="button" className="dictionary-row" ref={dictionaryButtonRef} aria-label="Sign Dictionary" aria-describedby="dictionary-desc" onClick={onOpenDictionary}>
+      {/* The button is the name only (its visible label); the whole row is its click area. */}
+      <div className="dictionary-row">
         <Search aria-hidden="true" size={18} />
-        <strong>Sign Dictionary</strong>
+        <button type="button" ref={dictionaryButtonRef} aria-describedby="dictionary-desc" onClick={onOpenDictionary}>
+          Sign Dictionary
+        </button>
         <span id="dictionary-desc">Look up any sign by its Filipino or English word.</span>
         <ChevronRight aria-hidden="true" size={18} />
-      </button>
+      </div>
       <ol className="unit-list">
         {units.map(({ module: m, lessons }, unitIndex) => {
           const path = lessons.filter((l) => !l.bonus);

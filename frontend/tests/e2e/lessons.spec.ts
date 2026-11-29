@@ -34,9 +34,11 @@ test.describe('lesson path', () => {
   test('FSL Alphabet A–M is three short lessons with only Lesson 1 open', async ({ page }) => {
     await page.goto('/?module=alphabet-a-m');
     await expect(page.getByRole('heading', { level: 3, name: 'Lessons' })).toBeVisible();
+    // The path: Lesson 1's card is open; the locked lessons give their size in their node's description.
     await expect(page.getByText('Lesson 1 · 5 signs', { exact: true })).toBeVisible();
-    await expect(page.getByText('Lesson 2 · 4 signs', { exact: true })).toBeVisible();
-    await expect(page.getByText('Lesson 3 · 4 signs', { exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 4, name: 'Lesson 2' })).toBeVisible();
+    await expect(start(page, 2)).toHaveAccessibleDescription(/^4 signs · Letters F, G, H, I · Locked$/);
+    await expect(start(page, 3)).toHaveAccessibleDescription(/^4 signs · Letters J, K, L, M · Locked$/);
     await expect(start(page, 1)).toBeEnabled();
     await expect(start(page, 2)).toBeDisabled();
     await expect(start(page, 3)).toBeDisabled();
@@ -262,7 +264,8 @@ test.describe('scenarios and the bonus spelling round', () => {
   test('the A–M bonus round opens after Lesson 3 and fingerspells slang with picture tiles', async ({ page }) => {
     test.setTimeout(180_000); // three full lessons first
     await page.goto('/?module=alphabet-a-m');
-    await expect(page.getByText('Bonus · 5 slang words to spell', { exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 4, name: 'Bonus' })).toBeVisible();
+    await expect(bonus(page)).toHaveAccessibleDescription(/^5 slang words to spell · /);
     await expect(bonus(page)).toBeDisabled();
     await expect(page.getByText('Locked — finish Lesson 3 first', { exact: true })).toBeVisible();
     for (const n of [1, 2, 3]) await finishLesson(page, n);
