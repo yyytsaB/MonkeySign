@@ -1333,11 +1333,9 @@ main .week-days li {
 .module-page {
   display: grid;
   gap: 18px;
-  grid-template-areas: 'intro' 'tabs' 'notes' 'lessons' 'side' 'signs';
 }
 
 .module-intro {
-  grid-area: intro;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1356,10 +1354,6 @@ main .week-days li {
 .module-intro p {
   margin: 0;
   color: var(--muted);
-}
-
-.module-tabs {
-  grid-area: tabs;
 }
 
 main .module-tabs ul {
@@ -1384,7 +1378,6 @@ main .module-tabs li {
 }
 
 .module-notes {
-  grid-area: notes;
   padding: 12px 16px;
   border-radius: var(--radius-small);
   background: var(--soft);
@@ -1395,47 +1388,61 @@ main .module-tabs li {
 }
 
 .module-lessons {
-  grid-area: lessons;
   margin: 0;
 }
 
-.module-side {
-  grid-area: side;
+/* The module's path: a centred column of stops (lessons, quiz, Boss Fight, Finale), each a round marker beside its
+   card, winding gently like the home path. */
+main .lesson-path {
   display: grid;
+  justify-items: center;
   gap: 16px;
-  align-content: start;
+  margin: 8px 0 4px;
 }
 
-.module-side .panel {
+main .lesson-path li.path-stop {
+  display: grid;
+  grid-template-columns: 60px minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  width: min(100%, 470px);
   margin: 0;
 }
 
-.module-signs {
-  grid-area: signs;
-}
-
-@media (min-width: 1000px) {
-  .module-page {
-    grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
-    grid-template-areas: 'intro intro' 'tabs tabs' 'notes notes' 'lessons side' 'signs signs';
-    align-items: start;
+@media (min-width: 600px) {
+  main .lesson-path li.path-stop:nth-child(even) {
+    translate: 12px 0;
   }
 }
 
-/* The lesson path on the module page: a round marker, the label, the action. */
-main .lesson-path li {
-  margin: 0 0 10px;
-  padding: 10px 14px;
+.stop-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  padding: 12px 14px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--soft);
 }
 
+.stop-card .stop-title {
+  margin: 0;
+  font: 700 0.9375rem/1.3 var(--font-head);
+}
+
+.stop-card .stop-note {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
 .lesson-marker {
   display: grid;
   place-items: center;
-  width: 52px;
-  height: 52px;
+  width: 60px;
+  height: 60px;
   flex-shrink: 0;
   border: 3px solid var(--border-strong);
   border-bottom-width: 5px;

@@ -15,7 +15,7 @@ import type { Theme, ThemeStoragePort } from '../../../ports/outbound/themeStora
 import type { ToneStoragePort } from '../../../ports/outbound/toneStoragePort';
 import type { DevRecorder } from './PoseRecorder';
 import { SignCard } from './SignReference';
-import { Check, Coins, Contrast, Flame, GraduationCap, Lock, Play, Star } from 'lucide-react';
+import { Check, ClipboardCheck, Coins, Contrast, Flame, GraduationCap, Lock, Play, Star, Swords, Trophy } from 'lucide-react';
 import type { WelcomeStoragePort } from '../../../ports/outbound/welcomeStoragePort';
 import { welcomeLine, type WelcomeAnswers } from '../../../domain/welcome/welcome';
 import { AppNav, type NavDestination } from './AppNav';
@@ -555,6 +555,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
     view = (
       <ModuleDetail
         module={selected}
+        nickname={progress.getNickname()}
         lessons={lessons.listLessons(selected.slug)}
         quizAvailable={lessons.isQuizAvailable(selected.slug)}
         onStartQuiz={openQuiz}
@@ -712,8 +713,28 @@ const clockTime = (ms: number) => {
 
 const days = (n: number) => `${n} day${n === 1 ? '' : 's'}`;
 
+/** One stop on a module's path: a round marker, then a card with its name, its state and its button. */
+function PathStop({ state, icon, title, note, children }: { state: 'done' | 'open' | 'locked'; icon: React.ReactNode; title: string; note: string; children: React.ReactNode }) {
+  return (
+    <li className={`path-stop is-${state}`}>
+      <span className="lesson-marker" aria-hidden="true">
+        {icon}
+      </span>
+      <div className="stop-card">
+        <div>
+          <h4 className="stop-title">{title}</h4>
+          <p className="stop-note">{note}</p>
+        </div>
+        {children}
+      </div>
+    </li>
+  );
+}
+
 interface ModuleDetailProps {
   module: LessonModule;
+  /** The learner's nickname (display form), for the greeting under the title. */
+  nickname: string | null;
   lessons: readonly LessonSummary[];
   onStartLesson: (lessonNumber: number) => void;
   lessonButtonRef: (lessonNumber: number, el: HTMLButtonElement | null) => void;
@@ -736,7 +757,7 @@ interface ModuleDetailProps {
   practiceButtonRef: (signId: string, el: HTMLButtonElement | null) => void;
 }
 
-function ModuleDetail({ module, lessons, onStartLesson, lessonButtonRef, quizAvailable, onStartQuiz, quizButtonRef, bossAvailable, cleared, onStartBoss, bossButtonRef, finale, headingRef, modules, onSwitch, onBack, onPractice, practiceButtonRef }: ModuleDetailProps) {
+function ModuleDetail({ module, nickname, lessons, onStartLesson, lessonButtonRef, quizAvailable, onStartQuiz, quizButtonRef, bossAvailable, cleared, onStartBoss, bossButtonRef, finale, headingRef, modules, onSwitch, onBack, onPractice, practiceButtonRef }: ModuleDetailProps) {
   return (
     <section aria-labelledby="module-heading" className="module-page">
       <div className="module-intro">
@@ -746,6 +767,11 @@ function ModuleDetail({ module, lessons, onStartLesson, lessonButtonRef, quizAva
             {module.titleEnglish}
           </h2>
           <p lang="fil">{module.titleFilipino}</p>
+          <p>
+            {lessons.some((l) => l.completed)
+              ? `Let's pick up where you left off${nickname ? `, ${nickname}` : ''}.`
+              : `Start with Lesson 1 when you are ready${nickname ? `, ${nickname}` : ''}.`}
+          </p>
         </div>
         <button type="button" onClick={onBack}>
           Back to modules
@@ -769,63 +795,68 @@ function ModuleDetail({ module, lessons, onStartLesson, lessonButtonRef, quizAva
           ))}
         </div>
       )}
+      {/* One path, as in the design: the lessons, then the module quiz, the Boss Fight and (alphabet) the Finale. */}
       <div className="panel module-lessons">
-      <h3>Lessons</h3>
-      <ol className="lesson-path">
-        {lessons.map((l) => (
-          <li key={l.number} className={l.completed ? 'is-done' : l.available ? 'is-open' : 'is-locked'}>
-            <span className="lesson-marker" aria-hidden="true">
-              {l.completed ? <Check size={22} /> : !l.available ? <Lock size={20} /> : l.bonus ? <Star size={22} /> : <Play size={22} />}
-            </span>
-            <span>{l.bonus ? `Bonus · ${l.signCount} slang words to spell` : `Lesson ${l.number} · ${l.signCount} signs`}</span>{' '}
-            <button
-              type="button"
-              className={l.available && !l.completed ? 'primary' : undefined}
-              ref={(el) => lessonButtonRef(l.number, el)}
-              disabled={!l.available}
-              onClick={() => onStartLesson(l.number)}
+        <h3>Lessons</h3>
+        <ol className="lesson-path">
+          {lessons.map((l) => (
+            <PathStop
+              key={l.number}
+              state={l.completed ? 'done' : l.available ? 'open' : 'locked'}
+              icon={l.completed ? <Check size={22} /> : !l.available ? <Lock size={20} /> : l.bonus ? <Star size={22} /> : <Play size={22} />}
+              title={l.bonus ? `Bonus · ${l.signCount} slang words to spell` : `Lesson ${l.number} · ${l.signCount} signs`}
+              note={l.completed ? 'Done' : l.available ? 'Up next on your path' : `Locked — finish Lesson ${l.number - 1} first`}
             >
-              {l.bonus ? 'Start Bonus round' : `Start Lesson ${l.number}`}
-            </button>{' '}
-            {l.completed && <span>Done</span>}
-            {!l.available && <span>Locked — finish Lesson {l.number - 1} first</span>}
-          </li>
-        ))}
-      </ol>
-      </div>
-      <div className="module-side">
-      <div className="panel">
-      <h3>Module quiz</h3>
-      <p>
-        <button type="button" ref={quizButtonRef} disabled={!quizAvailable} onClick={onStartQuiz}>
-          Start Module quiz
-        </button>{' '}
-        {!quizAvailable && <span>Locked — finish a lesson first</span>}
-      </p>
-      </div>
-      <div className="panel">
-      <h3>Boss Fight</h3>
-      <p>
-        <button type="button" ref={bossButtonRef} disabled={!bossAvailable} onClick={onStartBoss}>
-          Start Boss Fight
-        </button>{' '}
-        {!bossAvailable && <span>Locked — finish every lesson of this module first</span>}
-        {cleared && <span>Cleared — boss defeated</span>}
-      </p>
-      </div>
-      {finale && (
-        <div className="panel">
-          <h3>Alphabet Finale</h3>
-          <p>Sign all 26 letters in a row with the camera.</p>
-          <p>
-            <button type="button" ref={finale.buttonRef} disabled={finale.availability !== 'OPEN'} onClick={finale.onStart}>
-              Start Alphabet Finale
-            </button>{' '}
-            {finale.availability === 'LOCKED' && <span>Locked — beat both alphabet Boss Fights to unlock</span>}
-            {finale.done && <span>Completed — alphabet complete</span>}
-          </p>
-        </div>
-      )}
+              <button
+                type="button"
+                className={l.available && !l.completed ? 'primary' : undefined}
+                ref={(el) => lessonButtonRef(l.number, el)}
+                disabled={!l.available}
+                onClick={() => onStartLesson(l.number)}
+              >
+                {l.bonus ? 'Start Bonus round' : `Start Lesson ${l.number}`}
+              </button>
+            </PathStop>
+          ))}
+          <PathStop
+            state={quizAvailable ? 'open' : 'locked'}
+            icon={quizAvailable ? <ClipboardCheck size={22} /> : <Lock size={20} />}
+            title="Module quiz"
+            note={quizAvailable ? 'Up to 8 questions from the lessons you finished' : 'Locked — finish a lesson first'}
+          >
+            <button type="button" ref={quizButtonRef} disabled={!quizAvailable} onClick={onStartQuiz}>
+              Start Module quiz
+            </button>
+          </PathStop>
+          <PathStop
+            state={cleared ? 'done' : bossAvailable ? 'open' : 'locked'}
+            icon={cleared ? <Check size={22} /> : bossAvailable ? <Swords size={22} /> : <Lock size={20} />}
+            title="Boss Fight"
+            note={cleared ? 'Cleared — boss defeated' : bossAvailable ? 'Every sign of this module, one after another' : 'Locked — finish every lesson of this module first'}
+          >
+            <button type="button" ref={bossButtonRef} disabled={!bossAvailable} onClick={onStartBoss}>
+              Start Boss Fight
+            </button>
+          </PathStop>
+          {finale && (
+            <PathStop
+              state={finale.done ? 'done' : finale.availability === 'OPEN' ? 'open' : 'locked'}
+              icon={finale.done ? <Check size={22} /> : finale.availability === 'OPEN' ? <Trophy size={22} /> : <Lock size={20} />}
+              title="Alphabet Finale"
+              note={
+                finale.done
+                  ? 'Completed — alphabet complete'
+                  : finale.availability === 'LOCKED'
+                    ? 'Locked — beat both alphabet Boss Fights to unlock'
+                    : 'Sign all 26 letters in a row with the camera.'
+              }
+            >
+              <button type="button" ref={finale.buttonRef} disabled={finale.availability !== 'OPEN'} onClick={finale.onStart}>
+                Start Alphabet Finale
+              </button>
+            </PathStop>
+          )}
+        </ol>
       </div>
       <div className="module-signs">
       <h3>All signs</h3>

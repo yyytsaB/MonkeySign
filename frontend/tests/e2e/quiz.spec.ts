@@ -7,7 +7,7 @@ const RESULT = (correct: number, total: number) => `${correct} of ${total} corre
 test.describe('module quiz (card pick)', () => {
   test('stays locked until a lesson of the module is done', async ({ page }) => {
     await page.goto('/?module=everyday-greetings');
-    await expect(page.getByRole('heading', { level: 3, name: 'Module quiz' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 4, name: 'Module quiz' })).toBeVisible(); // a stop on the module's path
     await expect(startQuiz(page)).toBeDisabled();
     await expect(page.getByText('Locked — finish a lesson first', { exact: true })).toBeVisible();
     await finishLesson(page, 1);
