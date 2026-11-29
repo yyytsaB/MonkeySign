@@ -2923,3 +2923,23 @@ article.sign-intro.is-compact {
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
+
+/* A top bar whose title is the screen's headline (Practice, Boss Fight, games, nickname). */
+.lesson-topbar.is-large h2 {
+  color: var(--text);
+  font: 800 var(--fs-xl)/1.2 var(--font-head);
+  letter-spacing: -0.01em;
+}
+
+.boss-stats {
+  text-align: center;
+  font-weight: 700;
+}
+
+progress.boss-hp::-webkit-progress-value {
+  background: var(--danger);
+}
+
+progress.boss-hp::-moz-progress-bar {
+  background: var(--danger);
+}

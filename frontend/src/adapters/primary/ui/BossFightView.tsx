@@ -1,3 +1,4 @@
+import { ActivityTopBar } from './ActivityTopBar';
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import type { StoreItemId } from '../../../domain/progress/progress';
 import { STORE_ITEMS } from '../../../domain/progress/store';
@@ -89,13 +90,15 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
   const cameraTarget: CameraTarget | null = signing && run?.sign ? { sign: run.sign, purpose: 'SIGN_IT' } : null;
 
   return (
-    <section aria-labelledby="boss-heading">
-      <h2 id="boss-heading" ref={heading} tabIndex={-1}>
-        Boss Fight — {module.titleEnglish}
-      </h2>
-      <button type="button" onClick={onBack}>
-        Back to lessons
-      </button>
+    <section aria-labelledby="boss-heading" className="lesson-screen">
+      <ActivityTopBar large
+        headingId="boss-heading"
+        headingRef={heading}
+        title={`Boss Fight — ${module.titleEnglish}`}
+        leaveLabel="Back to lessons"
+        onLeave={onBack}
+        progress={fighting && run.prompt ? <progress className="boss-hp" aria-label="Boss HP" value={run.hp} max={run.maxHp} /> : undefined}
+      />
       {!fighting && (
         <>
           <p>
@@ -133,8 +136,7 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
       )}
       {fighting && run.prompt && (
         <>
-          <progress aria-label="Boss HP" value={run.hp} max={run.maxHp} />
-          <p>
+          <p className="boss-stats">
             Boss HP: {run.hp} of {run.maxHp} · Lives: {run.lives} of {run.maxLives}
           </p>
           {run.boosters.length > 0 && <p>Boosters: {run.boosters.map(boosterName).join(', ')}</p>}

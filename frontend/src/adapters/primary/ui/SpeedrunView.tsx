@@ -1,3 +1,4 @@
+import { ActivityTopBar } from './ActivityTopBar';
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import type { PracticeSessionPort } from '../../../ports/inbound/practiceSessionPort';
 import type { SpeedrunPort, SpeedrunRun } from '../../../ports/inbound/speedrunPort';
@@ -68,13 +69,15 @@ export default function SpeedrunView({ speedrun, practice, cameraVideo, onBack }
   const seconds = run ? Math.ceil(run.remainingMs / 1000) : 0;
 
   return (
-    <section aria-labelledby="speedrun-heading">
-      <h2 id="speedrun-heading" ref={heading} tabIndex={-1}>
-        Fingerspell Speedrun
-      </h2>
-      <button type="button" onClick={onBack}>
-        Back to home
-      </button>
+    <section aria-labelledby="speedrun-heading" className="lesson-screen">
+      <ActivityTopBar large
+        headingId="speedrun-heading"
+        headingRef={heading}
+        title="Fingerspell Speedrun"
+        leaveLabel="Back to home"
+        onLeave={onBack}
+        progress={running ? <progress aria-label="Time left" value={run.remainingMs} max={run.durationMs} /> : undefined}
+      />
       {!running && (
         <>
           <p>
@@ -92,8 +95,7 @@ export default function SpeedrunView({ speedrun, practice, cameraVideo, onBack }
         </>
       )}
       {running && (
-        <div role="group" aria-labelledby="speedrun-word">
-          <progress aria-label="Time left" value={run.remainingMs} max={run.durationMs} />
+        <div role="group" aria-labelledby="speedrun-word" className="lesson-stage">
           <p>
             Time left: {seconds} s{run.paused ? ' — paused until the camera sees your hand' : ''}
           </p>

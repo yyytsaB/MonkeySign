@@ -1,3 +1,4 @@
+import { ActivityTopBar } from './ActivityTopBar';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { FslSignItem, HandednessMode } from '../../../domain/content/catalog.types';
 import type { PracticeSessionPort, PracticeSnapshot, SelfRating } from '../../../ports/inbound/practiceSessionPort';
@@ -152,29 +153,17 @@ export default function PracticeView({ practice, sign, cameraVideo, devRecorder,
 
   if (!sign) {
     return (
-      <section aria-labelledby="practice-heading">
-        <h2 id="practice-heading" ref={heading} tabIndex={-1}>
-          Practice unavailable
-        </h2>
+      <section aria-labelledby="practice-heading" className="lesson-screen">
+        <ActivityTopBar large headingId="practice-heading" headingRef={heading} title="Practice unavailable" leaveLabel="Back to references" onLeave={onBack} />
         <p>This sign is not available for practice.</p>
-        <button type="button" onClick={onBack}>
-          Back to references
-        </button>
       </section>
     );
   }
 
   const selfCheck = snapshot?.mode === 'SELF_CHECK';
   return (
-    <section aria-labelledby="practice-heading" className="practice-page">
-      <div className="section-head">
-        <h2 id="practice-heading" ref={heading} tabIndex={-1}>
-          Practice {sign.englishMeaning}
-        </h2>
-        <button type="button" onClick={onBack}>
-          Back to references
-        </button>
-      </div>
+    <section aria-labelledby="practice-heading" className="practice-page lesson-screen">
+      <ActivityTopBar large headingId="practice-heading" headingRef={heading} title={`Practice ${sign.englishMeaning}`} leaveLabel="Back to references" onLeave={onBack} />
       {/* Near the top so results, advice and "Camera paused" stay visible on small or zoomed screens. */}
       <p role="status">{statusText(snapshot, sign)}</p>
 

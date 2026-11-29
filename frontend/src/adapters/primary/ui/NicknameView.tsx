@@ -1,3 +1,4 @@
+import { ActivityTopBar } from './ActivityTopBar';
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import type { FslSignItem } from '../../../domain/content/catalog.types';
 import { displayNickname, NICKNAME_MAX, NICKNAME_MIN } from '../../../domain/progress/nickname';
@@ -73,13 +74,8 @@ export default function NicknameView({ letters, practice, cameraVideo, onSave, o
   const signing = camera === 'ON';
   const pickedPhoto = picked && photoOf(picked);
   return (
-    <section aria-labelledby="nickname-heading">
-      <h2 id="nickname-heading" ref={heading} tabIndex={-1}>
-        Choose a nickname
-      </h2>
-      <button type="button" onClick={onBack}>
-        Back
-      </button>
+    <section aria-labelledby="nickname-heading" className="lesson-screen nickname-screen">
+      <ActivityTopBar large headingId="nickname-heading" headingRef={heading} title="Choose a nickname" leaveLabel="Back" onLeave={onBack} />
       {confirming ? (
         <div role="group" aria-labelledby="nickname-question">
           <p id="nickname-question" ref={question} tabIndex={-1}>

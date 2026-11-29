@@ -1,3 +1,4 @@
+import { ActivityTopBar } from './ActivityTopBar';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { FslSignItem } from '../../../domain/content/catalog.types';
 import type { AlphabetFinalePort, FinaleRun } from '../../../ports/inbound/alphabetFinalePort';
@@ -144,13 +145,15 @@ export default function AlphabetFinaleView({ finale, practice, cameraVideo, onBa
   const record = finale.record();
 
   return (
-    <section aria-labelledby="finale-heading">
-      <h2 id="finale-heading" ref={heading} tabIndex={-1}>
-        Alphabet Finale
-      </h2>
-      <button type="button" onClick={onBack}>
-        Back
-      </button>
+    <section aria-labelledby="finale-heading" className="lesson-screen">
+      <ActivityTopBar large
+        headingId="finale-heading"
+        headingRef={heading}
+        title="Alphabet Finale"
+        leaveLabel="Back"
+        onLeave={onBack}
+        progress={playing && letter ? <progress aria-label="Alphabet progress" value={run.position - 1} max={run.total} /> : undefined}
+      />
       <p>
         <strong>{PROTOTYPE_BADGE}</strong>
       </p>
@@ -190,7 +193,6 @@ export default function AlphabetFinaleView({ finale, practice, cameraVideo, onBa
       )}
       {playing && letter && (
         <>
-          <progress aria-label="Alphabet progress" value={run.position - 1} max={run.total} />
           <p>
             Letter {run.position} of {run.total}: {letter.fslGloss}
           </p>

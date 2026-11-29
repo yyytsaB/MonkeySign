@@ -1,3 +1,4 @@
+import { ActivityTopBar } from './ActivityTopBar';
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import type { MascotTone } from '../../../domain/lesson/mascotLines';
 import type { ReviewRun } from '../../../ports/inbound/dailyReviewPort';
@@ -89,13 +90,16 @@ export default function QuizView(props: QuizViewProps) {
   }, [run?.finished]);
 
   return (
-    <section aria-labelledby="quiz-heading">
-      <h2 id="quiz-heading" ref={heading} tabIndex={-1}>
-        {run === undefined ? `${title} unavailable` : title}
-      </h2>
-      <button type="button" onClick={onBack}>
-        {backLabel}
-      </button>
+    <section aria-labelledby="quiz-heading" className="lesson-screen">
+      <ActivityTopBar
+        headingId="quiz-heading"
+        headingRef={heading}
+        title={run === undefined ? `${title} unavailable` : title}
+        leaveLabel={backLabel}
+        onLeave={onBack}
+        progress={!choosing && run?.question ? <progress aria-label="Quiz progress" value={run.index + 1} max={run.count} /> : undefined}
+        count={!choosing && run?.question ? `Question ${run.index + 1} of ${run.count}` : undefined}
+      >
       {run === undefined && <p>{unavailableText}</p>}
       {showChoice && (
         <CameraChoicePanel
@@ -110,12 +114,9 @@ export default function QuizView(props: QuizViewProps) {
           onShow={choice.prepare}
         />
       )}
+      </ActivityTopBar>
       {!choosing && run?.question && run.sign && (
-        <>
-          <progress aria-label="Quiz progress" value={run.index + 1} max={run.count} />
-          <p>
-            Question {run.index + 1} of {run.count}
-          </p>
+        <div className="lesson-stage">
           {signItByCamera ? (
             <div role="group" aria-labelledby="exercise-prompt">
               <h3 id="exercise-prompt" ref={prompt} tabIndex={-1}>
@@ -144,7 +145,7 @@ export default function QuizView(props: QuizViewProps) {
               Or sign it to the camera
             </button>
           )}
-        </>
+        </div>
       )}
       {run && !run.finished && (
         <LessonCamera
