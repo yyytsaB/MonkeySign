@@ -64,11 +64,15 @@ export async function enableCamera(page: Page) {
   }
   // Pressed in the page (not a Playwright click, which would first run the dialog rule and then find nothing left
   // to click while the camera frames already flow).
+  // A plain script click: a locator would wait, run the dialog rule (which answers first), then wait for a button
+  // already gone while the camera frames flow.
   if (asked)
-    await consent
-      .getByRole('button', { name: 'Use the camera', exact: true })
-      .evaluate((button) => (button as HTMLButtonElement).click(), undefined, { timeout: 1000 })
-      .catch(() => undefined);
+    await page.evaluate(() => {
+      const button = [...document.querySelectorAll<HTMLButtonElement>('dialog[open] button')].find(
+        (b) => b.textContent?.trim() === 'Use the camera',
+      );
+      button?.click();
+    });
 }
 
 /** Boss Fights in this test start with the camera ("Use the camera" in the offer before the fight). */
