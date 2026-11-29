@@ -33,7 +33,7 @@ export function SettingsView({ headingRef, classroom, onToggleClassroom, highCon
           <h3>
             <UserRound aria-hidden="true" size={18} /> Nickname
           </h3>
-          <p>Mod greets you by the nickname you fingerspell. It stays on this device.</p>
+          <p>Mon greets you by the nickname you fingerspell. It stays on this device.</p>
         </div>
         <div>{nickname ? <NicknameLineView line={nickname} /> : <p>Not available in this version.</p>}</div>
       </div>
@@ -42,7 +42,7 @@ export function SettingsView({ headingRef, classroom, onToggleClassroom, highCon
           <h3>
             <GraduationCap aria-hidden="true" size={18} /> Classroom Mode
           </h3>
-          <p>Switches Mod's feedback between the friendly Pinoy tone and a formal classroom tone.</p>
+          <p>Switches Mon's feedback between the friendly Pinoy tone and a formal classroom tone.</p>
         </div>
         <button type="button" aria-pressed={classroom} onClick={onToggleClassroom}>
           Classroom Mode: {classroom ? 'On' : 'Off'}

@@ -152,7 +152,7 @@ test.describe('camera in lessons', () => {
       targetOf(first.englishMeaning),
     );
     await expect(cameraStatus(page)).toHaveText('Move to a brighter area.'); // the written tip stays
-    // One Mod voice per screen (user audit, Nov 29): his camera line is his speech bubble on the bottom bar.
+    // One Mon voice per screen (user audit, Nov 29): his camera line is his speech bubble on the bottom bar.
     await expect(page.locator('.step-actions .mascot-line')).toHaveText('Mascot: Pabuksan naman ng ilaw mo.');
     await expect(page.locator('.lesson-camera .mascot-line')).toHaveCount(0);
   });

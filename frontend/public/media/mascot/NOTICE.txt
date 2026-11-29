@@ -1,4 +1,4 @@
-Mod, the MonkeySign mascot (cheer, wave, sign, think, worried, fierce, thumbs-up, avatar, hanging, peek)
+Mon, the MonkeySign mascot (cheer, wave, sign, think, worried, fierce, thumbs-up, avatar, hanging, peek)
 
 Source: the MonkeySign team's mascot art (Nov 2026): a sprite sheet (first eight poses), a hanging pose, and the
 covering-eyes pose from a three-monkeys drawing (only that one pose is used).

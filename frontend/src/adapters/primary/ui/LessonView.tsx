@@ -148,7 +148,7 @@ export default function LessonView(props: LessonViewProps) {
   const matched = useCallback(() => setRun(lessons.recordCameraMatch()), [lessons]);
   const say = useCallback((event: MascotEvent) => lessons.mascotLine(event, tone), [lessons, tone]);
   const reaction = run ? answerEvent(run) : null;
-  // Mod's line from a running camera check (one voice: it shows in his bubble on the bottom bar).
+  // Mon's line from a running camera check (one voice: it shows in his bubble on the bottom bar).
   const [cameraLine, setCameraLine] = useState<string | null>(null);
   const monLine = reaction ? say(reaction) : cameraLine;
   const picture = run?.sign?.referenceMedia.find((m) => m.type === 'ILLUSTRATION');
@@ -251,7 +251,7 @@ export default function LessonView(props: LessonViewProps) {
         </div>
       )}
       {run?.finished && (
-        // The finished lesson: Mod cheers (decoration; the bar below announces the result in words).
+        // The finished lesson: Mon cheers (decoration; the bar below announces the result in words).
         <div className="lesson-done" aria-hidden="true">
           <Mascot pose="cheer" size={150} />
           <p className="lesson-done-title">{run.bonus ? 'Bonus round complete!' : 'Lesson complete!'}</p>
@@ -297,7 +297,7 @@ export default function LessonView(props: LessonViewProps) {
         <div role="group" aria-labelledby="nickname-offer">
           <p id="nickname-offer">
             <strong>New: sign your nickname!</strong> You finished the alphabet lessons, so you can fingerspell a nickname for
-            Mod to greet you by. It stays on this device.
+            Mon to greet you by. It stays on this device.
           </p>
           <button type="button" onClick={onChooseNickname}>
             Choose a nickname
@@ -319,7 +319,7 @@ export default function LessonView(props: LessonViewProps) {
         <div className={`step-actions${run.answer && !run.finished ? (run.answer.correct ? ' is-correct' : ' is-wrong') : ''}`}>
           <div className="step-mon">
             <Mascot pose={run.finished ? 'cheer' : run.answer ? (run.answer.correct ? 'thumbs-up' : 'worried') : cameraLine ? 'think' : 'sign'} size={120} />
-            {/* Mod's speech bubble: alongside, never instead of, the written feedback; always mounted so it is announced. */}
+            {/* Mon's speech bubble: alongside, never instead of, the written feedback; always mounted so it is announced. */}
             <p className="mascot-line mon-bubble" aria-live="polite">
               {monLine ? (
                 <>
