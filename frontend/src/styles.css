@@ -351,8 +351,9 @@ main.wide {
   max-width: 1120px;
 }
 
+/* One 896 px column for lessons, practice, games, the store (the design's activity width). */
 main.activity {
-  max-width: 760px;
+  max-width: 928px;
 }
 
 .app-nav ul {
@@ -440,7 +441,7 @@ main.activity {
 @media (min-width: 900px) {
   .app-body:not(.focus) {
     display: grid;
-    grid-template-columns: 232px minmax(0, 1fr);
+    grid-template-columns: 244px minmax(0, 1fr);
     align-items: start;
   }
 
@@ -468,6 +469,10 @@ main.activity {
 
   .nav-learner {
     margin-top: 16px;
+  }
+
+  .app-body:not(.focus) main.wide {
+    padding: 28px 32px 40px;
   }
 }
 
@@ -815,7 +820,8 @@ canvas {
 .dashboard {
   display: grid;
   gap: 20px;
-  grid-template-areas: 'banner' 'progress' 'modules' 'games';
+  /* Phones: the learning path comes right after the greeting; streak and Barya are in the header. */
+  grid-template-areas: 'banner' 'modules' 'progress' 'games';
 }
 
 .welcome-banner {
@@ -856,7 +862,7 @@ canvas {
 
 @media (min-width: 1100px) {
   .dashboard {
-    grid-template-columns: minmax(0, 1fr) 320px;
+    grid-template-columns: minmax(0, 1fr) 360px;
     grid-template-areas: 'banner progress' 'modules progress' 'games progress';
     align-items: start;
   }
