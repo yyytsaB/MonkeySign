@@ -167,7 +167,11 @@ button {
   font: 600 0.9375rem/1.2 var(--font-head);
   text-align: center;
   cursor: pointer;
-  transition: transform 80ms ease;
+  /* Quick and quiet: the press is felt, colours ease instead of snapping. Off under reduced motion (below). */
+  transition:
+    transform 80ms ease-out,
+    background-color 120ms ease-out,
+    border-color 120ms ease-out;
 }
 
 button:hover:not(:disabled) {
@@ -1210,6 +1214,25 @@ main .path > .path-node {
 .path-node:focus-within .node-tip,
 .path-node.is-current .node-tip {
   display: block;
+  animation: tip-in 160ms ease-out;
+}
+
+@keyframes tip-in {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+  }
+}
+
+/* An open node lifts a little under the pointer, inviting the click. */
+.path .node {
+  transition:
+    translate 120ms ease-out,
+    transform 80ms ease-out;
+}
+
+.path .node:hover:not(:disabled) {
+  translate: 0 -2px;
 }
 
 /* The current lesson's bubble stays open (the design's "Ready to start"); others open on hover or focus. While another
@@ -1688,6 +1711,10 @@ main section[aria-labelledby='store-heading'] li > span {
 
   button:active:not(:disabled) {
     transform: none;
+  }
+
+  .path .node:hover:not(:disabled) {
+    translate: none;
   }
 }
 
