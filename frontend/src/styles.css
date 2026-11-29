@@ -2684,3 +2684,33 @@ article.sign-intro {
   color: var(--muted);
   font: 700 var(--fs-lg) var(--font-head);
 }
+
+/* Loading a screen: Mon hangs about, swinging a little from his raised hand. */
+.loading {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-12) 0;
+  color: var(--muted);
+  text-align: center;
+}
+
+.loading p {
+  margin: 0;
+  font: 700 var(--fs-md) var(--font-head);
+}
+
+.loading-mon {
+  display: block;
+  transform-origin: 70% 0;
+  animation: mon-swing 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes mon-swing {
+  from {
+    rotate: -6deg;
+  }
+  to {
+    rotate: 6deg;
+  }
+}

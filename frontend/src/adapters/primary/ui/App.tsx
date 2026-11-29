@@ -19,7 +19,7 @@ import { welcomeLine, type WelcomeAnswers } from '../../../domain/welcome/welcom
 import { AppNav, type NavDestination } from './AppNav';
 import { GamesPanel, LearningPath, ProgressRail, WelcomeBanner } from './HomeView';
 import { ModuleDetail } from './ModuleView';
-import { Mascot } from './Mascot';
+import { Loading, Mascot } from './Mascot';
 import { SettingsView } from './SettingsView';
 import { WelcomeFlow } from './WelcomeFlow';
 import { useOfflineStatus } from './useOfflineStatus';
@@ -448,13 +448,13 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
     view = <WelcomeFlow initial={welcome} replay={welcome !== null} onDone={finishWelcome} />;
   } else if (nicknameOpen) {
     view = (
-      <Suspense fallback={<p>Loading the nickname screen…</p>}>
+      <Suspense fallback={<Loading label="Loading the nickname screen…" />}>
         <NicknameView letters={alphabetLetters} practice={lessonPractice} cameraVideo={cameraVideo} onSave={saveNickname} onBack={closeNickname} />
       </Suspense>
     );
   } else if (dictionaryOpen) {
     view = (
-      <Suspense fallback={<p>Loading the Sign Dictionary…</p>}>
+      <Suspense fallback={<Loading label="Loading the Sign Dictionary…" />}>
         <SignDictionaryView
           catalog={catalog}
           search={dictionarySearch}
@@ -467,19 +467,19 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
     );
   } else if (finaleOpen) {
     view = (
-      <Suspense fallback={<p>Loading Alphabet Finale…</p>}>
+      <Suspense fallback={<Loading label="Loading Alphabet Finale…" />}>
         <AlphabetFinaleView finale={finale} practice={finalePractice} cameraVideo={cameraVideo} onBack={closeFinale} />
       </Suspense>
     );
   } else if (storeOpen) {
     view = (
-      <Suspense fallback={<p>Loading the store…</p>}>
+      <Suspense fallback={<Loading label="Loading the store…" />}>
         <StoreView store={store} onBack={closeStore} />
       </Suspense>
     );
   } else if (reviewOpen) {
     view = (
-      <Suspense fallback={<p>Loading Daily Review…</p>}>
+      <Suspense fallback={<Loading label="Loading Daily Review…" />}>
         <QuizView
           source={reviewSource}
           title="Daily Review"
@@ -497,13 +497,13 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
     );
   } else if (speedrunOpen) {
     view = (
-      <Suspense fallback={<p>Loading Speedrun…</p>}>
+      <Suspense fallback={<Loading label="Loading Speedrun…" />}>
         <SpeedrunView speedrun={speedrun} practice={lessonPractice} cameraVideo={cameraVideo} onBack={closeSpeedrun} />
       </Suspense>
     );
   } else if (selected && practiceId) {
     view = (
-      <Suspense fallback={<p>Loading practice…</p>}>
+      <Suspense fallback={<Loading label="Loading practice…" />}>
         <PracticeView
           practice={practice}
           sign={practiceSign}
@@ -515,7 +515,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
     );
   } else if (selected && lessonNumber) {
     view = (
-      <Suspense fallback={<p>Loading lesson…</p>}>
+      <Suspense fallback={<Loading label="Loading lesson…" />}>
         <LessonView
           lessons={lessons}
           practice={lessonPractice}
@@ -532,13 +532,13 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
     );
   } else if (selected && bossOpen) {
     view = (
-      <Suspense fallback={<p>Loading Boss Fight…</p>}>
+      <Suspense fallback={<Loading label="Loading Boss Fight…" />}>
         <BossFightView boss={boss} practice={lessonPractice} cameraVideo={cameraVideo} module={selected} tone={tone} onBack={closeBoss} />
       </Suspense>
     );
   } else if (selected && quizOpen && quizSource) {
     view = (
-      <Suspense fallback={<p>Loading quiz…</p>}>
+      <Suspense fallback={<Loading label="Loading quiz…" />}>
         <QuizView
           source={quizSource}
           title={`Module quiz — ${selected.titleEnglish}`}

@@ -368,6 +368,7 @@ test.describe('hosted visibility: isolation from development tools', () => {
       return;
     }
     const button = (name: string) => page.getByRole('button', { name, exact: true });
+    await button('Settings').click(); // the Nickname line lives in Settings
     await button('Choose a nickname').click();
     // The camera path: asked only on the click after the notice; the DEV test hook is ignored (no letter is added).
     await button('Sign the letters with the camera').click();
@@ -380,6 +381,8 @@ test.describe('hosted visibility: isolation from development tools', () => {
     expect(await effects()).toEqual({ camera: 1, storage: [] }); // spelling writes nothing until it is saved
     await button('Done').click();
     await button('Yes, save it').click();
+    await expect(page.getByText('Nickname: Joy')).toBeVisible();
+    await button('Home').click();
     await expect(page.getByText('Kumusta, Joy!')).toBeVisible();
     expect(await effects()).toEqual({ camera: 1, storage: ['handson.progress'] });
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('handson.progress') ?? '{}').nickname)).toBe('JOY');

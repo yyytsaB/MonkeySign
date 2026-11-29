@@ -20,3 +20,15 @@ export function Mascot({ pose = 'wave', size = 96 }: { pose?: MascotPose; size?:
     />
   );
 }
+
+/** While a screen's code downloads: Mon hangs about (gently swinging, still under reduced motion) above the words. */
+export function Loading({ label }: { label: string }) {
+  return (
+    <div className="loading">
+      <span className="loading-mon">
+        <Mascot pose="hanging" size={110} />
+      </span>
+      <p>{label}</p>
+    </div>
+  );
+}
