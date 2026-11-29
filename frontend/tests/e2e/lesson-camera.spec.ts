@@ -1,7 +1,7 @@
 import { expect, test, type Page } from './support/fixtures';
 import { detected, stub, stubCamera } from './support/cameraStubs';
 import { injectLandmarks, type Frame } from './support/practiceFixtures';
-import { askedSign, askedWord, cont, finishLesson, kindOf, LESSON_DONE, prompt, signs, skipIntros, solve, start, status } from './support/lessonSteps';
+import { askedSign, askedWord, cont, finishLesson, kindOf, LESSON_DONE, prompt, signs, skipIntros, solve, start, status, tilesOf } from './support/lessonSteps';
 
 const LESSON_URL = '/?module=alphabet-a-m';
 const tryIt = (page: Page) => page.getByRole('button', { name: 'Try it', exact: true });
@@ -113,10 +113,15 @@ test.describe('camera in lessons', () => {
     await page.getByRole('button', { name: 'Start Bonus round', exact: true }).click();
     const word = await askedWord(page);
     await page.getByRole('button', { name: 'Spell with the camera', exact: true }).click();
+    // The camera spells: the tiles hide, a link brings them back, and the word shows as slots (user audit, Nov 29).
+    await expect(tilesOf(page)).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Use the tiles instead', exact: true })).toBeVisible();
+    await expect(page.locator('.letter-slots li')).toHaveCount(word.length);
     await enable(page).click();
     for (const [i, letter] of [...word].entries()) {
       await holdLive(page, targetOf(`Letter ${letter}`));
       await expect(status(page)).toHaveText(i < word.length - 1 ? `Spelled: ${word.slice(0, i + 1)}` : `Correct — ${word} spelled`);
+      await expect(page.locator('.letter-slots .is-done')).toHaveCount(i + 1);
     }
     await cont(page).click();
     await expect(enable(page)).toHaveCount(0); // the camera carries on to the next word

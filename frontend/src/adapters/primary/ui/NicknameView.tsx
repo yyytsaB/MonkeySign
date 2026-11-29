@@ -4,6 +4,7 @@ import { displayNickname, NICKNAME_MAX, NICKNAME_MIN } from '../../../domain/pro
 import type { PracticeSessionPort } from '../../../ports/inbound/practiceSessionPort';
 import { CameraHelp, cameraAdvice } from './CameraHelp';
 import { LessonCamera } from './LessonCamera';
+import { LetterSlots } from './LetterSlots';
 import { PrivacyNotice } from './PrivacyNotice';
 
 export interface NicknameViewProps {
@@ -106,7 +107,10 @@ export default function NicknameView({ letters, practice, cameraVideo, onSave, o
             Fingerspell a nickname for HandsOn to greet you by, one letter at a time ({NICKNAME_MIN} to {NICKNAME_MAX}{' '}
             letters). It is saved only on this device, never sent anywhere.
           </p>
-          <p role="status">Your nickname so far: {word ? word.split('').join(' · ') : 'nothing yet'}</p>
+          <LetterSlots word={word} done={word.length} total={Math.min(NICKNAME_MAX, word.length + 1)} />
+          <p role="status" className="visually-hidden">
+            Your nickname so far: {word ? word.split('').join(' · ') : 'nothing yet'}
+          </p>
           {full && <p>{NICKNAME_MAX} letters is the most.</p>}
           {camera === 'OFF' && (
             <>

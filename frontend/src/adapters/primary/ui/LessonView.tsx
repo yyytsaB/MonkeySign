@@ -10,6 +10,7 @@ import { ChoiceExercise, pictureOf } from './ChoiceExercise';
 import { LessonCamera, type CameraTarget } from './LessonCamera';
 import { CameraChoicePanel, useCameraChoice } from './CameraChoice';
 import { SignCard } from './SignReference';
+import { LetterSlots } from './LetterSlots';
 
 export interface LessonViewProps {
   lessons: LessonQuizPort;
@@ -209,6 +210,7 @@ export default function LessonView(props: LessonViewProps) {
               cameraOff={cameraOff}
               onPick={(id) => setRun(lessons.spellLetter(id))}
               onUseCamera={() => setSpellByCamera(true)}
+              onUseTiles={() => setSpellByCamera(false)}
             />
           ) : !run.sign ? null : step.kind === 'INTRO' ? (
             <>
@@ -432,24 +434,35 @@ interface SpellWordProps {
   cameraOff: boolean;
   onPick: (letterId: string) => void;
   onUseCamera: () => void;
+  /** Back to the tiles from the camera. */
+  onUseTiles: () => void;
 }
 
 /** Fingerspell a word: pick its letters' picture tiles in order, or sign them one by one to the camera. */
-function SpellWord({ run, step, promptRef, byCamera, cameraOff, onPick, onUseCamera }: SpellWordProps) {
+function SpellWord({ run, step, promptRef, byCamera, cameraOff, onPick, onUseCamera, onUseTiles }: SpellWordProps) {
   const spelled = step.word.slice(0, run.spell?.spelledCount ?? 0);
   return (
     <div role="group" aria-labelledby="exercise-prompt">
       <h3 id="exercise-prompt" ref={promptRef} tabIndex={-1}>
         Fingerspell “{step.word}”
       </h3>
+      <LetterSlots word={step.word} done={spelled.length} />
       <p>
-        Spelled so far: {spelled || 'nothing yet'} ({spelled.length} of {step.word.length} letters)
+        <span className="visually-hidden">
+          Spelled so far: {spelled || 'nothing yet'} ({spelled.length} of {step.word.length} letters)
+        </span>
       </p>
       {!run.answer && !byCamera && !cameraOff && (
         <button type="button" onClick={onUseCamera}>
           Spell with the camera
         </button>
       )}
+      {byCamera && !run.answer && (
+        <button type="button" className="link-button" onClick={onUseTiles}>
+          Use the tiles instead
+        </button>
+      )}
+      {!byCamera && (
       <div className="choices" role="group" aria-label="Letter tiles">
         {run.options.map((option, i) => {
           const picture = pictureOf(option);
@@ -461,6 +474,7 @@ function SpellWord({ run, step, promptRef, byCamera, cameraOff, onPick, onUseCam
           );
         })}
       </div>
+      )}
     </div>
   );
 }

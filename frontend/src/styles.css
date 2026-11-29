@@ -2857,3 +2857,69 @@ article.sign-intro.is-compact {
 .sign-intro.is-compact h3 {
   font-size: var(--fs-2xl);
 }
+
+/* A word as letter slots: done (filled, ticked), next (marked), empty (dashed). Never colour alone. */
+.letter-slots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sp-2);
+  margin: var(--sp-2) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.letter-slots li {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 60px;
+  margin: 0;
+  border: 2px dashed var(--border-strong);
+  border-radius: var(--radius-small);
+  background: var(--surface);
+  font: 800 var(--fs-xl) var(--font-head);
+}
+
+.letter-slots .is-done {
+  border: 2px solid var(--leaf);
+  border-bottom-width: 4px;
+  background: #eaf5ee;
+  color: var(--leaf-dark);
+}
+
+.letter-slots .is-next {
+  border: 3px solid var(--mahogany);
+  background: var(--sunlight);
+}
+
+:root[data-theme='high-contrast'] .letter-slots .is-done {
+  background: var(--surface);
+  color: var(--leaf);
+}
+
+.slot-tick {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--leaf);
+  color: var(--on-leaf);
+}
+
+.slot-next {
+  position: absolute;
+  top: -11px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--mahogany);
+  color: var(--on-mahogany);
+  font: 800 0.5625rem/1.6 var(--font-head);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}

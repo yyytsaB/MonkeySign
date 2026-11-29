@@ -3,6 +3,7 @@ import type { PracticeSessionPort } from '../../../ports/inbound/practiceSession
 import type { SpeedrunPort, SpeedrunRun } from '../../../ports/inbound/speedrunPort';
 import { pictureOf } from './ChoiceExercise';
 import { LessonCamera, type CameraTarget } from './LessonCamera';
+import { LetterSlots } from './LetterSlots';
 
 export interface SpeedrunViewProps {
   speedrun: SpeedrunPort;
@@ -99,6 +100,7 @@ export default function SpeedrunView({ speedrun, practice, cameraVideo, onBack }
           <h3 id="speedrun-word" ref={wordHeading} tabIndex={-1}>
             Fingerspell “{run.word}”
           </h3>
+          <LetterSlots word={run.word} done={run.signed.length} />
           <p>
             Spelled so far: {run.signed || 'nothing yet'} · Letters signed: {run.lettersSigned}
           </p>
