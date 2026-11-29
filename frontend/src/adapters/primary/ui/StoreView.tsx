@@ -27,20 +27,24 @@ export default function StoreView({ store, onBack }: StoreViewProps) {
   };
 
   return (
-    <section aria-labelledby="store-heading">
-      <h2 id="store-heading" ref={heading} tabIndex={-1}>
-        Sari-Sari Store
-      </h2>
-      <button type="button" onClick={onBack}>
-        Back to home
-      </button>
-      <p ref={balance} tabIndex={-1}>
-        Barya: {state.barya}
-      </p>
-      <p>
-        Barya are play coins you earn by learning; there is no real money here. Every item is used up once. Modules
-        cleared: {state.modulesCleared} of {state.moduleCount}.
-      </p>
+    <section aria-labelledby="store-heading" className="store-page">
+      <div className="section-head">
+        <h2 id="store-heading" ref={heading} tabIndex={-1}>
+          Sari-Sari Store
+        </h2>
+        <button type="button" onClick={onBack}>
+          Back to home
+        </button>
+      </div>
+      <div className="store-summary">
+        <p ref={balance} tabIndex={-1} className="store-balance">
+          Barya: {state.barya}
+        </p>
+        <p>
+          Barya are play coins you earn by learning; there is no real money here. Every item is used up once. Modules
+          cleared: {state.modulesCleared} of {state.moduleCount}.
+        </p>
+      </div>
       {([1, 2, 3] as const).map((shelf) => (
         <div key={shelf} role="group" aria-labelledby={`shelf-${shelf}`}>
           <h3 id={`shelf-${shelf}`}>Shelf {shelf}</h3>
@@ -50,7 +54,9 @@ export default function StoreView({ store, onBack }: StoreViewProps) {
               .filter((item) => item.shelf === shelf)
               .map((item) => (
                 <li key={item.id}>
-                  <strong>{item.name}</strong> — {item.effect} {item.price} Barya. You have {item.owned}.{' '}
+                  <span>
+                    <strong>{item.name}</strong> — {item.effect} {item.price} Barya. You have {item.owned}.
+                  </span>{' '}
                   <button type="button" disabled={!item.open || !item.affordable} onClick={() => buy(item.id, item.name)}>
                     Buy {item.name} for {item.price} Barya
                   </button>

@@ -1,4 +1,4 @@
-import { ArrowDown, BookOpen, Check, Lock, Play, Star, Trophy, Zap } from 'lucide-react';
+import { ArrowDown, BookOpen, Check, Flame, Lock, Play, Star, Trophy, Zap } from 'lucide-react';
 import type { LessonModule } from '../../../domain/content/catalog.types';
 import type { LessonSummary } from '../../../ports/inbound/lessonQuizPort';
 import type { ProgressPort } from '../../../ports/inbound/progressPort';
@@ -179,16 +179,19 @@ export function ProgressRail({ summary, saved, awayLine, reviewAvailable, onStar
       )}
       {/* At a glance (the same numbers are written out below for screen readers). */}
       <div className="rail-glance" aria-hidden="true">
-        <svg className="goal-ring" viewBox="0 0 80 80" width="88" height="88">
-          <circle cx="40" cy="40" r="34" className="goal-track" />
-          {goal > 0 && <circle cx="40" cy="40" r="34" className="goal-fill" strokeDasharray={`${goal * ring} ${ring}`} transform="rotate(-90 40 40)" />}
-          <text x="40" y="40" textAnchor="middle" className="goal-number">
-            {summary.streak}
-          </text>
-          <text x="40" y="55" textAnchor="middle" className="goal-label">
-            {summary.streak === 1 ? 'day' : 'days'}
-          </text>
-        </svg>
+        <span className="goal-ring">
+          <svg viewBox="0 0 80 80" width="88" height="88">
+            <circle cx="40" cy="40" r="34" className="goal-track" />
+            {goal > 0 && <circle cx="40" cy="40" r="34" className="goal-fill" strokeDasharray={`${goal * ring} ${ring}`} transform="rotate(-90 40 40)" />}
+            <text x="40" y="36" textAnchor="middle" className="goal-number">
+              {summary.streak}
+            </text>
+            <text x="40" y="49" textAnchor="middle" className="goal-label">
+              {summary.streak === 1 ? 'day' : 'days'}
+            </text>
+          </svg>
+          <Flame className="goal-flame" size={14} />
+        </span>
         <div>
           <p className="glance-big">{summary.barya} Barya</p>
           <p className="glance-small">
@@ -209,7 +212,7 @@ export function ProgressRail({ summary, saved, awayLine, reviewAvailable, onStar
           <button type="button" className="primary" ref={reviewButtonRef} disabled={!reviewAvailable} onClick={onStartReview}>
             Start Daily Review
           </button>
-          {!reviewAvailable && <span> Nothing to review yet — finish a lesson first</span>}
+          {!reviewAvailable && <span className="stat-note"> Nothing to review yet — finish a lesson first</span>}
         </p>
         <p className="stat">
           Barya: {summary.barya} (play coins, no real money){summary.brownoutPasses > 0 ? ` · Brownout Passes: ${summary.brownoutPasses}` : ''} · Earned today: {summary.baryaToday} of {DAILY_BARYA_CAP}{' '}
