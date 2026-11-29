@@ -694,6 +694,9 @@ canvas {
 
 .mascot {
   flex-shrink: 0;
+  object-fit: contain;
+  border-radius: 0;
+  user-select: none;
 }
 
 /* ---------- Welcome (first visit) ---------- */

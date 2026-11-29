@@ -1,0 +1,5 @@
+Mon, the HandsOn mascot (cheer, wave, sign, think, worried, fierce, thumbs-up, avatar)
+
+Source: the HandsOn team's mascot sprite sheet (Nov 2026).
+Changes made by HandsOn: each pose was cut out of the 1024x572 sheet and its white background made transparent.
+Interim art: replace each file with the final export of the same name (square PNG, transparent background).
