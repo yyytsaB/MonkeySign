@@ -258,9 +258,15 @@ export function ModuleDetail(props: ModuleDetailProps) {
         <div className="section-head">
           <h3>All signs</h3>
           <p className="fine-print">
-            {module.signs.filter((s) => isMastered(s.id)).length} of {module.signs.length} mastered · Full notes on each reference are in the Sign Dictionary.
+            {module.signs.filter((s) => isMastered(s.id)).length} of {module.signs.length} mastered
           </p>
         </div>
+        <p className="tiles-note">
+          {module.signs.some((s) => s.creditSource.verificationStatus === 'PROTOTYPE_SEED')
+            ? 'Prototype references, pending FSL educator review. '
+            : ''}
+          Each sign's full notes and source are in the Sign Dictionary.
+        </p>
         <div className="sign-grid is-tiles">
           {module.signs.map((sign) => (
             <SignCard
