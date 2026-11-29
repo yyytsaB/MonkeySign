@@ -877,7 +877,7 @@ canvas {
 }
 
 .banner-title {
-  font: 700 1.25rem/1.3 var(--font-head);
+  font: 800 1.5rem/1.25 var(--font-head);
 }
 
 .dashboard-progress {
@@ -976,37 +976,6 @@ main .unit-list > .unit {
   font-weight: 600;
 }
 
-.unit-banner progress {
-  max-width: 280px;
-  margin-top: 10px;
-  background: rgba(255, 255, 255, 0.25);
-}
-
-.unit-banner progress::-webkit-progress-bar {
-  background: rgba(255, 255, 255, 0.25);
-}
-
-.unit-banner progress::-webkit-progress-value {
-  background: var(--sunlight);
-}
-
-.unit-banner progress::-moz-progress-bar {
-  background: var(--sunlight);
-}
-
-:root[data-theme='high-contrast'] .unit-banner progress,
-:root[data-theme='high-contrast'] .unit-banner progress::-webkit-progress-bar {
-  background: rgba(22, 20, 19, 0.3);
-}
-
-:root[data-theme='high-contrast'] .unit-banner progress::-webkit-progress-value {
-  background: #161413;
-}
-
-:root[data-theme='high-contrast'] .unit-banner progress::-moz-progress-bar {
-  background: #161413;
-}
-
 .unit-banner button {
   border-color: rgba(255, 255, 255, 0.55);
   background: transparent;
@@ -1021,11 +990,28 @@ main .unit-list > .unit {
   border-color: #161413;
 }
 
+/* "——— FSL Alphabet: A–M ———" between a unit's banner and its path. */
+.unit-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 22px 0 0;
+  color: var(--muted);
+  font: 600 0.8125rem/1.2 var(--font-head);
+}
+
+.unit-divider::before,
+.unit-divider::after {
+  content: '';
+  flex: 1;
+  border-top: 2px solid var(--border);
+}
+
 .path {
   display: grid;
   justify-items: center;
   gap: 18px;
-  margin: 20px 0 0;
+  margin: 8px 0 0;
   padding: 8px 0;
 }
 
@@ -1041,29 +1027,29 @@ main .path > .path-node {
   transform: translateX(var(--shift));
 }
 
-/* A gentle S-curve: each node steps sideways and back (narrower on phones). */
+/* A gentle S-curve, as in the design: each node steps left and back, then right and back (narrower on phones). */
 .path-node:nth-child(8n + 2) {
-  --shift: clamp(28px, 8vw, 64px);
+  --shift: clamp(-64px, -8vw, -28px);
 }
 
 .path-node:nth-child(8n + 3) {
-  --shift: clamp(40px, 12vw, 96px);
-}
-
-.path-node:nth-child(8n + 4) {
-  --shift: clamp(28px, 8vw, 64px);
-}
-
-.path-node:nth-child(8n + 6) {
-  --shift: clamp(-64px, -8vw, -28px);
-}
-
-.path-node:nth-child(8n + 7) {
   --shift: clamp(-96px, -12vw, -40px);
 }
 
-.path-node:nth-child(8n + 8) {
+.path-node:nth-child(8n + 4) {
   --shift: clamp(-64px, -8vw, -28px);
+}
+
+.path-node:nth-child(8n + 6) {
+  --shift: clamp(28px, 8vw, 64px);
+}
+
+.path-node:nth-child(8n + 7) {
+  --shift: clamp(40px, 12vw, 96px);
+}
+
+.path-node:nth-child(8n + 8) {
+  --shift: clamp(28px, 8vw, 64px);
 }
 
 .path .node {
@@ -1130,6 +1116,28 @@ main .path > .path-node {
   box-shadow: var(--shadow);
 }
 
+/* The bubble's pointer towards its node. */
+.node-tip::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: -8px;
+  width: 12px;
+  height: 12px;
+  border-left: 2px solid var(--border-strong);
+  border-bottom: 2px solid var(--border-strong);
+  background: var(--surface);
+  transform: translateY(-50%) rotate(45deg);
+}
+
+.path-node:nth-child(8n + 6) .node-tip::before,
+.path-node:nth-child(8n + 7) .node-tip::before,
+.path-node:nth-child(8n + 8) .node-tip::before {
+  left: auto;
+  right: -8px;
+  transform: translateY(-50%) rotate(225deg);
+}
+
 .node-tip strong {
   display: block;
   font-family: var(--font-head);
@@ -1144,10 +1152,18 @@ main .path > .path-node {
 }
 
 .path-node:hover .node-tip,
-.path-node:focus-within .node-tip {
+.path-node:focus-within .node-tip,
+.path-node.is-current .node-tip {
   display: block;
 }
 
+/* The current lesson's bubble stays open (the design's "Ready to start"); others open on hover or focus. While another
+   node shows its bubble, the current one steps back so two never overlap. */
+.path:has(.path-node:not(.is-current):is(:hover, :focus-within)) .path-node.is-current:not(:hover, :focus-within) .node-tip {
+  display: none;
+}
+
+/* Nodes left of the trail's centre open their bubble on the other side, towards the middle... */
 .path-node:nth-child(8n + 6) .node-tip,
 .path-node:nth-child(8n + 7) .node-tip,
 .path-node:nth-child(8n + 8) .node-tip {
@@ -1155,13 +1171,18 @@ main .path > .path-node {
   right: calc(100% + 14px);
 }
 
+/* ...and Mon cheers from the right of the trail, as in the design. */
 .path-mascot {
   position: absolute;
   top: 0;
-  right: calc(100% + 40px);
+  left: calc(100% + 120px);
 }
 
 @media (max-width: 640px) {
+  .node-tip::before {
+    display: none;
+  }
+
   .node-tip {
     position: static;
     width: min(220px, 70vw);

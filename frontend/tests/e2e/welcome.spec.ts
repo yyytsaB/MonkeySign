@@ -141,7 +141,7 @@ test.describe('home learning path', () => {
     await page.goto('/');
     const first = button(page, 'Lesson 1 of FSL Alphabet: A–M');
     await expect(first).toBeEnabled();
-    await expect(first).toHaveAccessibleDescription(/Lesson 1 Learn and practice 5 signs\. Ready to start/);
+    await expect(first).toHaveAccessibleDescription(/Lesson 1 Learn and practice 5 signs in FSL Alphabet: A–M\. Ready to start/);
     await expect(button(page, 'Lesson 2 of FSL Alphabet: A–M')).toBeDisabled();
     await button(page, 'Jump to current lesson').click();
     await expect(first).toBeFocused();

@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import type { MascotTone } from '../../../domain/lesson/mascotLines';
 
 /** Escape answers an open question like Cancel, and only while it is open. */
 function useEscape(open: boolean, close: () => void) {
@@ -55,7 +54,6 @@ export interface NicknameLine {
   name: string | null;
   /** Every alphabet lesson is done. */
   unlocked: boolean;
-  tone: MascotTone;
   onChoose: () => void;
   /** Choose a nickname / Change: focus returns here from the screen. */
   buttonRef: React.RefObject<HTMLButtonElement | null>;

@@ -428,7 +428,6 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
       ? {
           name: progress.getNickname(),
           unlocked: lessons.alphabetLessonsDone(),
-          tone,
           onChoose: openNickname,
           buttonRef: nicknameButton,
           onRemove: () => {
@@ -625,7 +624,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
   } else {
     view = (
       <div className="dashboard">
-        <WelcomeBanner nickname={progress.getNickname()} line={welcomeLine(welcome ?? { motivation: null, experience: null })} />
+        <WelcomeBanner nickname={progress.getNickname()} tone={tone} line={welcomeLine(welcome ?? { motivation: null, experience: null })} />
         <ProgressRail
           summary={summary}
           saved={progress.isSaved()}

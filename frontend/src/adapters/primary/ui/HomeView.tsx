@@ -7,14 +7,16 @@ import { DAILY_BARYA_CAP } from '../../../domain/progress/store';
 import { ProgressBackup } from './ProgressBackup';
 import { ClearProgress, NicknameLineView, type NicknameLine } from './ProgressControls';
 import { Mascot } from './Mascot';
+import type { MascotTone } from '../../../domain/lesson/mascotLines';
 
-/** Mon's greeting at the top of the home page (decorative mascot; the words are plain text). */
-export function WelcomeBanner({ nickname, line }: { nickname: string | null; line: string }) {
+/** Mon's greeting at the top of the home page, in the learner's tone (decorative mascot; the words are plain text). */
+export function WelcomeBanner({ nickname, tone, line }: { nickname: string | null; tone: MascotTone; line: string }) {
+  const greeting = !nickname ? 'Welcome to HandsOn!' : tone === 'CLASSROOM' ? `Welcome back, ${nickname}.` : `Kumusta, ${nickname}!`;
   return (
     <div className="welcome-banner">
       <Mascot pose="wave" size={64} />
       <div>
-        <p className="banner-title">{nickname ? `Hi, ${nickname}!` : 'Welcome to HandsOn!'}</p>
+        <p className="banner-title">{greeting}</p>
         <p>{line}</p>
       </div>
     </div>
@@ -48,7 +50,7 @@ export function LearningPath({ modules, lessonsOf, isCleared, onOpenModule, open
     <section aria-labelledby="modules-heading" className="dashboard-modules">
       <div className="section-head">
         <h2 id="modules-heading">
-          <BookOpen aria-hidden="true" size={22} /> Modules
+          <BookOpen aria-hidden="true" size={22} /> Learning Path
         </h2>
         {current && (
           <button
@@ -80,17 +82,19 @@ export function LearningPath({ modules, lessonsOf, isCleared, onOpenModule, open
               <div className="unit-banner">
                 <div>
                   <p className="unit-kicker">
-                    Unit {unitIndex + 1} · Lessons done: {done} of {path.length}
+                    Unit {unitIndex + 1} · {done} of {path.length} {path.length === 1 ? 'lesson' : 'lessons'} done
                     {cleared && <span> · Cleared</span>}
                   </p>
                   <h3>{m.titleEnglish}</h3>
                   <p lang="fil">{m.titleFilipino}</p>
-                  <progress aria-label={`${m.titleEnglish} lessons done`} value={done} max={Math.max(1, path.length)} />
                 </div>
                 <button type="button" ref={(el) => openButtonRef(m.slug, el)} onClick={() => onOpenModule(m.slug)}>
-                  Open {m.titleEnglish}
+                  <BookOpen aria-hidden="true" size={18} /> Open {m.titleEnglish}
                 </button>
               </div>
+              <p className="unit-divider" aria-hidden="true">
+                <span>{m.titleEnglish}</span>
+              </p>
               <ol className="path" aria-label={`${m.titleEnglish} lessons`}>
                 {lessons.map((l) => {
                   nodeCount += 1;
@@ -113,12 +117,12 @@ export function LearningPath({ modules, lessonsOf, isCleared, onOpenModule, open
                         disabled={!l.available}
                         onClick={() => onStartLesson(m.slug, l.number)}
                       >
-                        <Icon aria-hidden="true" size={26} />
+                        <Icon aria-hidden="true" size={26} fill={isCurrent ? 'currentColor' : 'none'} />
                         <span className="visually-hidden">{l.bonus ? `Bonus round of ${m.titleEnglish}` : `Lesson ${l.number} of ${m.titleEnglish}`}</span>
                       </button>
                       <span id={tipId} role="tooltip" className="node-tip">
                         <strong>{l.bonus ? 'Bonus round' : `Lesson ${l.number}`}</strong>{' '}
-                        {l.bonus ? `Spell ${l.signCount} slang words.` : `Learn and practice ${l.signCount} signs.`}{' '}
+                        {l.bonus ? `Spell ${l.signCount} slang words.` : `Learn and practice ${l.signCount} signs in ${m.titleEnglish}.`}{' '}
                         <em>{l.completed ? 'Done' : l.available ? 'Ready to start' : `Locked — finish Lesson ${l.number - 1} first`}</em>
                       </span>
                       {nodeCount % 5 === 0 && (
@@ -168,7 +172,6 @@ export function ProgressRail({ summary, saved, awayLine, reviewAvailable, onStar
   return (
     <section aria-labelledby="progress-heading" className="panel dashboard-progress">
       <h2 id="progress-heading">Your progress</h2>
-      {nickname?.name && <p>{nickname.tone === 'CLASSROOM' ? `Welcome back, ${nickname.name}.` : `Kumusta, ${nickname.name}!`}</p>}
       {summary.bored && (
         <p className="mascot-note">
           <Mascot pose="worried" size={40} /> Mascot: {awayLine}
