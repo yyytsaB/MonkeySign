@@ -1,3 +1,4 @@
+import { Mascot } from './Mascot';
 import { ActivityTopBar } from './ActivityTopBar';
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import type { StoreItemId } from '../../../domain/progress/progress';
@@ -120,20 +121,33 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
       />
       {!fighting && (
         <>
-          <p>
-            The boss has 100 HP; each right answer deals 10. You have 3 lives: a wrong answer, or no answer in time (10
-            seconds, or 20 to sign to the camera), costs one. Prototype prompts, pending FSL educator review.
-          </p>
-          <label>
+          {/* The design (Nov 29): Mon ready to fight, the rules as three cards, the options, then Start. */}
+          <div className="boss-intro">
+            <Mascot pose="fierce" size={96} />
+            <p>Defeat the boss by signing or picking the right answer before time runs out.</p>
+          </div>
+          <ul className="boss-rules">
+            <li>
+              <strong>100 HP</strong> Each right answer deals 10.
+            </li>
+            <li>
+              <strong>3 lives</strong> A wrong answer, or no answer in time, costs one.
+            </li>
+            <li>
+              <strong>10 s / 20 s</strong> Per prompt, or 20 seconds to sign to the camera.
+            </li>
+          </ul>
+          <p className="prototype-badge boss-badge">Prototype prompts, pending FSL educator review.</p>
+          <label className="option-card">
             <input type="checkbox" checked={relaxed} onChange={(e) => setRelaxed(e.target.checked)} /> Relaxed timing (no timer)
           </label>
           {boss.ownedBoosters().length > 0 && (
-            <fieldset>
+            <fieldset className="booster-cards">
               <legend>Boosters from the Sari-Sari Store (each is used up once)</legend>
               {boss.ownedBoosters().map((b) => {
                 const noTimer = b.id === 'KAPE' && relaxed;
                 return (
-                  <label key={b.id}>
+                  <label key={b.id} className="option-card">
                     <input
                       type="checkbox"
                       disabled={noTimer}
@@ -147,7 +161,7 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
             </fieldset>
           )}
           <p>
-            <button type="button" className="primary" onClick={begin}>
+            <button type="button" className="primary boss-start" onClick={begin}>
               {run ? 'Retry Boss Fight' : 'Start Boss Fight'}
             </button>
           </p>
