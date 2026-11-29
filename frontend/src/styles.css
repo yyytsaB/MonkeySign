@@ -3057,3 +3057,55 @@ article.sign-tile {
 .sign-tile button {
   width: 100%;
 }
+
+/* The Alphabet Finale: a trophy stop after the alphabet units on the home path (user decision, Nov 29). */
+.finale-stop {
+  margin-top: var(--sp-6);
+}
+
+.finale-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-4);
+  margin-top: var(--sp-3);
+}
+
+.finale-row h3 {
+  margin: 0;
+  font-size: var(--fs-lg);
+}
+
+.finale-row p {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.path .node.finale-node,
+button.node.finale-node {
+  width: 88px;
+  height: 88px;
+  padding: 0;
+  border-width: 3px;
+  border-bottom-width: 7px;
+  border-radius: 50%;
+}
+
+.finale-stop.is-open .finale-node {
+  border-color: var(--sunlight-dark);
+  background: var(--sunlight);
+  color: var(--on-sunlight);
+}
+
+.finale-stop.is-done .finale-node {
+  border-color: var(--leaf-dark);
+  background: var(--leaf);
+  color: var(--on-leaf);
+}
+
+.finale-stop.is-locked .finale-node:disabled {
+  border-color: var(--border);
+  background: var(--soft);
+  color: var(--disabled-text);
+}

@@ -53,20 +53,31 @@ async function openOn(page: Page, path: string, cleared: string[] = ['alphabet-a
 }
 
 test.describe('Alphabet Finale', () => {
-  test('is locked on the alphabet module pages until both alphabet Boss Fights are won, and absent from Games', async ({ page }) => {
-    await openOn(page, '/?module=alphabet-n-z', ['alphabet-a-m']);
+  test('is a locked stop on the home path, after the alphabet units, until both alphabet Boss Fights are won; absent from Games', async ({ page }) => {
+    await openOn(page, '/', ['alphabet-a-m']);
     await expect(button(page, 'Start Alphabet Finale')).toBeDisabled();
     await expect(page.getByText('Locked — beat both alphabet Boss Fights to unlock')).toBeVisible();
-    await page.goto('/?module=everyday-greetings');
-    await expect(button(page, 'Start Boss Fight')).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Alphabet Finale' })).toHaveCount(0); // not on other modules
+    // Between Unit 2 (N–Z) and Unit 3 (user decision, Nov 29): after N–Z's lessons, before Everyday Greetings.
+    const order = await page.evaluate(() => {
+      const at = (el: Element | null) => (el ? el.getBoundingClientRect().top + window.scrollY : NaN);
+      const finale = at(document.querySelector('[aria-label="Start Alphabet Finale"]'));
+      const unit = (name: string) => at([...document.querySelectorAll('h3')].find((h) => h.textContent === name) ?? null);
+      return { nz: unit('FSL Alphabet: N–Z'), finale, greetings: unit('Everyday Greetings') };
+    });
+    expect(order.finale).toBeGreaterThan(order.nz);
+    expect(order.finale).toBeLessThan(order.greetings);
+    for (const slug of ['alphabet-a-m', 'alphabet-n-z', 'everyday-greetings']) {
+      await page.goto(`/?module=${slug}`);
+      await expect(button(page, 'Start Boss Fight')).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Alphabet Finale' })).toHaveCount(0); // not on module pages
+    }
     await page.goto('/');
     await expect(button(page, 'Open Fingerspell Speedrun')).toBeVisible();
     await expect(button(page, 'Open Alphabet Finale')).toHaveCount(0);
   });
 
-  test('opens from the module page, the privacy notice with the camera; Escape returns to its button', async ({ page }) => {
-    await openOn(page, '/?module=alphabet-a-m');
+  test('opens from its stop on the home path, the privacy notice with the camera; Escape returns to its button', async ({ page }) => {
+    await openOn(page, '/');
     await button(page, 'Start Alphabet Finale').click();
     await expect(page.getByRole('heading', { name: 'Alphabet Finale', level: 2 })).toBeFocused();
     // The privacy notice opens with the camera: a dialog on Enable camera, before any permission request.
@@ -142,8 +153,8 @@ test.describe('Alphabet Finale', () => {
     await page.keyboard.press('Escape');
     await expect(button(page, 'Open Alphabet Finale')).toBeFocused();
     await expect(page.getByText(/Alphabet complete\. Best time with no cue cards: \d+:\d\d\./)).toBeVisible();
-    await page.goto('/?module=alphabet-n-z');
-    await expect(page.getByText('Completed — alphabet complete')).toBeVisible();
+    await page.goto('/');
+    await expect(page.getByText('Completed — alphabet complete')).toBeVisible(); // its stop on the home path
   });
 });
 

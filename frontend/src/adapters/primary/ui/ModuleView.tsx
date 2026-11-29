@@ -1,9 +1,8 @@
 import { useId, type ReactNode, type RefObject } from 'react';
-import { ArrowRight, Award, Check, ClipboardCheck, Info, Lock, Play, Star, Swords, Trophy } from 'lucide-react';
+import { ArrowRight, Award, Check, ClipboardCheck, Info, Lock, Play, Star, Swords } from 'lucide-react';
 import type { LessonModule } from '../../../domain/content/catalog.types';
 import type { MascotTone } from '../../../domain/lesson/mascotLines';
 import type { LessonSummary } from '../../../ports/inbound/lessonQuizPort';
-import type { FinaleAvailability } from '../../../ports/inbound/alphabetFinalePort';
 import { Mascot } from './Mascot';
 import { SignCard } from './SignReference';
 
@@ -119,8 +118,6 @@ export interface ModuleDetailProps {
   cleared: boolean;
   onStartBoss: () => void;
   bossButtonRef: RefObject<HTMLButtonElement | null>;
-  /** Alphabet modules only: the Alphabet Finale step after the Boss Fight. */
-  finale?: { availability: FinaleAvailability; done: boolean; onStart: () => void; buttonRef: RefObject<HTMLButtonElement | null> };
   headingRef: RefObject<HTMLHeadingElement | null>;
   /** Every module, for the switcher tabs. */
   modules: readonly LessonModule[];
@@ -136,7 +133,7 @@ const setRef = (ref: RefObject<HTMLButtonElement | null>) => (el: HTMLButtonElem
 
 /** A module: its header, the module tabs, one winding path of stops on the page, then every sign's reference card. */
 export function ModuleDetail(props: ModuleDetailProps) {
-  const { module, nickname, tone, lessons, onStartLesson, lessonButtonRef, quizAvailable, onStartQuiz, quizButtonRef, bossAvailable, cleared, onStartBoss, bossButtonRef, finale } = props;
+  const { module, nickname, tone, lessons, onStartLesson, lessonButtonRef, quizAvailable, onStartQuiz, quizButtonRef, bossAvailable, cleared, onStartBoss, bossButtonRef } = props;
   const { headingRef, modules, onSwitch, onBack, onPractice, practiceButtonRef, isMastered } = props;
   const current = lessons.find((l) => l.available && !l.completed)?.number;
   const alphabet = module.signs.some((s) => s.category === 'ALPHABET');
@@ -255,25 +252,6 @@ export function ModuleDetail(props: ModuleDetailProps) {
             buttonRef={setRef(bossButtonRef)}
             companion={<Companion pose="fierce" line={cheers.boss} side="right" />}
           />
-          {finale && (
-            <PathStop
-              state={finale.done ? 'done' : finale.availability === 'OPEN' ? 'open' : 'locked'}
-              icon={finale.done ? <Check size={28} strokeWidth={3} /> : finale.availability === 'OPEN' ? <Trophy size={26} /> : <Lock size={24} />}
-              title="Alphabet Finale"
-              note={
-                finale.done
-                  ? 'Completed — alphabet complete'
-                  : finale.availability === 'LOCKED'
-                    ? 'Locked — beat both alphabet Boss Fights to unlock'
-                    : 'Sign all 26 letters in a row with the camera.'
-              }
-              badge={<BadgePlaceholder earned={finale.done} label={finale.done ? 'Alphabet badge earned' : 'Earn the Alphabet badge'} />}
-              detail="All 26 letters, A to Z, signed to the camera in one run."
-              label="Start Alphabet Finale"
-              onStart={finale.onStart}
-              buttonRef={setRef(finale.buttonRef)}
-            />
-          )}
         </ol>
       </div>
       <div className="module-signs">
