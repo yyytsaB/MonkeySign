@@ -99,7 +99,8 @@ test.describe('hosted visibility: isolation from development tools', () => {
   test('never renders the recorder or file capture, even with their query', async ({ page }, testInfo) => {
     productionOnly(testInfo);
     await page.goto(`${PRACTICE_A}&devRecord=1`);
-    await expect(page.getByRole('heading', { name: 'Learn Filipino Sign Language' })).toBeVisible();
+    // The practice page (an activity: no app header), or home where prototype signs are hidden.
+    await expect(page.getByRole('heading', { name: /^(Practice Letter A|Learn Filipino Sign Language)$/ })).toBeVisible();
     for (const text of [/Development pose recorder/, /Capture from image or video file/, /Download reference pose JSON/, /Source title/]) {
       await expect(page.getByText(text)).toHaveCount(0);
     }
