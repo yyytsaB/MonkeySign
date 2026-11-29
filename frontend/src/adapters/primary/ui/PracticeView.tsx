@@ -166,30 +166,37 @@ export default function PracticeView({ practice, sign, cameraVideo, devRecorder,
 
   const selfCheck = snapshot?.mode === 'SELF_CHECK';
   return (
-    <section aria-labelledby="practice-heading">
-      <h2 id="practice-heading" ref={heading} tabIndex={-1}>
-        Practice {sign.englishMeaning}
-      </h2>
-      <button type="button" onClick={onBack}>
-        Back to references
-      </button>
+    <section aria-labelledby="practice-heading" className="practice-page">
+      <div className="section-head">
+        <h2 id="practice-heading" ref={heading} tabIndex={-1}>
+          Practice {sign.englishMeaning}
+        </h2>
+        <button type="button" onClick={onBack}>
+          Back to references
+        </button>
+      </div>
       {/* Near the top so results, advice and "Camera paused" stay visible on small or zoomed screens. */}
       <p role="status">{statusText(snapshot, sign)}</p>
 
+      {/* The design's split view: camera (or self-check) on the left, the sign's reference on the right. */}
+      <div className="practice-split">
+      <div className="panel practice-main">
       {snapshot && !selfCheck && (
         <>
           <PrivacyNotice onShow={practice.prepareCamera} cameraFailed={snapshot.camera === 'FAILED'} />
-          {!running && (
-            <button type="button" onClick={enableCamera} disabled={starting}>
-              {starting ? 'Starting camera…' : snapshot.camera === 'FAILED' ? 'Try camera again' : 'Enable camera'}
+          <div className="stacked-actions">
+            {!running && (
+              <button type="button" className="primary" onClick={enableCamera} disabled={starting}>
+                {starting ? 'Starting camera…' : snapshot.camera === 'FAILED' ? 'Try camera again' : 'Enable camera'}
+              </button>
+            )}
+            <button type="button" onClick={switchToSelfCheck}>
+              Switch to Self-Check Mode (No Camera)
             </button>
-          )}{' '}
-          <button type="button" onClick={switchToSelfCheck}>
-            Switch to Self-Check Mode (No Camera)
-          </button>{' '}
-          <button type="button" aria-pressed={snapshot.practiceHand === 'LEFT'} onClick={toggleLeftHand}>
-            Practice with left hand
-          </button>
+            <button type="button" aria-pressed={snapshot.practiceHand === 'LEFT'} onClick={toggleLeftHand}>
+              Practice with left hand
+            </button>
+          </div>
           <p>Selected practice hand: {handName(snapshot.practiceHand)}</p>
           {running && (
             <>
@@ -225,7 +232,7 @@ export default function PracticeView({ practice, sign, cameraVideo, devRecorder,
             Camera-Free Self-Check Mode
           </h3>
           {!snapshot.cameraEligible && <p>{NON_MANUAL_NOTE}</p>}
-          <p>Watch the captioned reference below, practice the sign, then rate your attempt.</p>
+          <p>Watch the captioned reference, practice the sign, then rate your attempt.</p>
           {snapshot.completed ? (
             <button type="button" ref={retryButton} onClick={retry}>
               Retry
@@ -242,11 +249,14 @@ export default function PracticeView({ practice, sign, cameraVideo, devRecorder,
           )}
         </>
       )}
+      </div>
+      <div className="practice-reference">
+        <SignCard sign={sign} />
+      </div>
+      </div>
 
       {/* The literal DEV check keeps the recorder out of production bundles. */}
       {import.meta.env.DEV && devRecorder && <PoseRecorder recorder={devRecorder} sign={sign} snapshot={snapshot} latest={() => latest.current} />}
-
-      <SignCard sign={sign} />
     </section>
   );
 }

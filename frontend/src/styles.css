@@ -167,11 +167,22 @@ button {
   font: 600 0.9375rem/1.2 var(--font-head);
   text-align: center;
   cursor: pointer;
-  transition: transform 80ms ease;
+  transition: transform 80ms ease-out;
 }
 
+/* Colours ease in under the pointer only: a theme switch (High contrast) must change every colour at once, never
+   fade through low contrast. Off under reduced motion (below). */
 button:hover:not(:disabled) {
   background: var(--soft);
+  transition:
+    transform 80ms ease-out,
+    background-color 120ms ease-out,
+    border-color 120ms ease-out;
+}
+
+/* A choice that becomes selected (pressed, current page) shows it at once. */
+button:is([aria-pressed='true'], [aria-current='page']):hover:not(:disabled) {
+  transition: transform 80ms ease-out;
 }
 
 button:active:not(:disabled) {
@@ -351,8 +362,9 @@ main.wide {
   max-width: 1120px;
 }
 
+/* One 896 px column for lessons, practice, games, the store (the design's activity width). */
 main.activity {
-  max-width: 760px;
+  max-width: 928px;
 }
 
 .app-nav ul {
@@ -440,7 +452,7 @@ main.activity {
 @media (min-width: 900px) {
   .app-body:not(.focus) {
     display: grid;
-    grid-template-columns: 232px minmax(0, 1fr);
+    grid-template-columns: 244px minmax(0, 1fr);
     align-items: start;
   }
 
@@ -466,8 +478,13 @@ main.activity {
     padding-inline: 14px;
   }
 
+  /* The learner card sits at the foot of the sidebar. */
   .nav-learner {
-    margin-top: 16px;
+    margin-top: auto;
+  }
+
+  .app-body:not(.focus) main.wide {
+    padding: 28px 32px 40px;
   }
 }
 
@@ -684,6 +701,42 @@ canvas {
   height: 100%;
 }
 
+/* Practice: the camera (or self-check) beside the sign's reference card; stacked on narrow screens. */
+.practice-page > .section-head {
+  margin-bottom: 12px;
+}
+
+.practice-split {
+  display: grid;
+  gap: 20px;
+  align-items: start;
+}
+
+.practice-split > .panel,
+.practice-reference > article {
+  margin: 0;
+}
+
+@media (min-width: 900px) {
+  .practice-split {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  }
+
+  .practice-reference {
+    position: sticky;
+    top: 16px;
+  }
+}
+
+/* A column of choices, one per line (the practice camera controls). */
+.stacked-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  margin-block: 12px;
+}
+
 /* Reference photo and camera guide side by side; they wrap onto separate rows on narrow screens. */
 .compare {
   display: flex;
@@ -694,6 +747,9 @@ canvas {
 
 .mascot {
   flex-shrink: 0;
+  object-fit: contain;
+  border-radius: 0;
+  user-select: none;
 }
 
 /* ---------- Welcome (first visit) ---------- */
@@ -701,13 +757,15 @@ canvas {
 .welcome {
   display: grid;
   justify-items: center;
-  max-width: 760px;
+  max-width: 800px;
   margin: 24px auto;
   text-align: center;
 }
 
 .welcome h2 {
-  font-size: clamp(1.5rem, 4vw, 2rem);
+  font-size: clamp(1.5rem, 4vw, 2.125rem);
+  font-weight: 800;
+  letter-spacing: -0.01em;
 }
 
 .welcome > p {
@@ -715,15 +773,29 @@ canvas {
   color: var(--muted);
 }
 
+.app-header .brand-name {
+  color: var(--mahogany);
+  font: 800 1.25rem/1.2 var(--font-head);
+}
+
+/* The welcome screens sit on the plain surface colour, like the design. */
+.app-body.is-welcome {
+  min-height: calc(100vh - 64px);
+  background: var(--surface);
+}
+
 .welcome-landing {
   grid-template-columns: 1fr;
-  gap: 24px;
+  gap: 32px;
   max-width: 880px;
   text-align: left;
 }
 
 .welcome-landing h2 {
   font-size: clamp(1.75rem, 5vw, 2.75rem);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
 }
 
 .welcome-art {
@@ -733,14 +805,19 @@ canvas {
   min-height: 220px;
   border: 1px solid var(--border);
   border-radius: 24px;
-  background: var(--soft);
+  background: var(--page);
 }
 
 @media (min-width: 720px) {
   .welcome-landing {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 400px) minmax(0, 440px);
+    justify-content: center;
     align-items: center;
-    margin-top: 48px;
+    margin-top: max(48px, calc(50vh - 300px));
+  }
+
+  .welcome-art {
+    min-height: 284px;
   }
 }
 
@@ -756,6 +833,16 @@ canvas {
   justify-self: center;
 }
 
+/* The questions' buttons fit their words (the design's compact Continue / Start learning FSL). */
+.welcome:not(.welcome-landing) .welcome-actions {
+  justify-items: center;
+}
+
+.welcome:not(.welcome-landing) .welcome-actions .primary {
+  min-width: 132px;
+  padding-inline: 22px;
+}
+
 .welcome-landing .welcome-actions {
   justify-self: start;
 }
@@ -768,12 +855,21 @@ canvas {
   margin-top: 8px;
 }
 
+/* Three across on wider screens, as in the design (six goals make two rows). */
+@media (min-width: 720px) {
+  .choice-tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    max-width: 780px;
+  }
+}
+
 .choice-tiles .tile {
   flex-direction: column;
   gap: 8px;
-  min-height: 112px;
+  min-height: 136px;
   padding: 14px;
   border-radius: var(--radius);
+  font-family: var(--font-body);
   font-weight: 600;
 }
 
@@ -792,7 +888,7 @@ canvas {
 
 .choice-tiles .tile:only-child span,
 .choice-tiles:not(.choice-tiles-3) .tile span {
-  font: 600 0.9375rem/1.3 var(--font-head);
+  font: 600 0.875rem/1.3 var(--font-body);
   color: inherit;
 }
 
@@ -812,7 +908,8 @@ canvas {
 .dashboard {
   display: grid;
   gap: 20px;
-  grid-template-areas: 'banner' 'progress' 'modules' 'games';
+  /* Phones: the learning path comes right after the greeting; streak and Barya are in the header. */
+  grid-template-areas: 'banner' 'modules' 'progress' 'games';
 }
 
 .welcome-banner {
@@ -832,7 +929,7 @@ canvas {
 }
 
 .banner-title {
-  font: 700 1.25rem/1.3 var(--font-head);
+  font: 800 1.5rem/1.25 var(--font-head);
 }
 
 .dashboard-progress {
@@ -853,7 +950,7 @@ canvas {
 
 @media (min-width: 1100px) {
   .dashboard {
-    grid-template-columns: minmax(0, 1fr) 320px;
+    grid-template-columns: minmax(0, 1fr) 360px;
     grid-template-areas: 'banner progress' 'modules progress' 'games progress';
     align-items: start;
   }
@@ -907,8 +1004,16 @@ main .unit-list > .unit {
   color: var(--on-mahogany);
 }
 
+/* High contrast: the banner is a dark card with a sand outline (the design's muted dark mode), not a sand slab. */
 :root[data-theme='high-contrast'] .unit-banner {
-  --focus: #161413;
+  --focus: var(--sunlight);
+  border: 2px solid var(--mahogany);
+  background: var(--surface);
+  color: var(--text);
+}
+
+:root[data-theme='high-contrast'] .unit-banner .unit-kicker {
+  color: var(--muted);
 }
 
 .unit-banner > div {
@@ -931,37 +1036,6 @@ main .unit-list > .unit {
   font-weight: 600;
 }
 
-.unit-banner progress {
-  max-width: 280px;
-  margin-top: 10px;
-  background: rgba(255, 255, 255, 0.25);
-}
-
-.unit-banner progress::-webkit-progress-bar {
-  background: rgba(255, 255, 255, 0.25);
-}
-
-.unit-banner progress::-webkit-progress-value {
-  background: var(--sunlight);
-}
-
-.unit-banner progress::-moz-progress-bar {
-  background: var(--sunlight);
-}
-
-:root[data-theme='high-contrast'] .unit-banner progress,
-:root[data-theme='high-contrast'] .unit-banner progress::-webkit-progress-bar {
-  background: rgba(22, 20, 19, 0.3);
-}
-
-:root[data-theme='high-contrast'] .unit-banner progress::-webkit-progress-value {
-  background: #161413;
-}
-
-:root[data-theme='high-contrast'] .unit-banner progress::-moz-progress-bar {
-  background: #161413;
-}
-
 .unit-banner button {
   border-color: rgba(255, 255, 255, 0.55);
   background: transparent;
@@ -973,14 +1047,37 @@ main .unit-list > .unit {
 }
 
 :root[data-theme='high-contrast'] .unit-banner button {
-  border-color: #161413;
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+/* High contrast: every navigation item is outlined, as in the design. */
+:root[data-theme='high-contrast'] .app-nav button:not([aria-current='page']) {
+  border-color: var(--border);
+}
+
+/* "——— FSL Alphabet: A–M ———" between a unit's banner and its path. */
+.unit-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 22px 0 0;
+  color: var(--muted);
+  font: 600 0.8125rem/1.2 var(--font-head);
+}
+
+.unit-divider::before,
+.unit-divider::after {
+  content: '';
+  flex: 1;
+  border-top: 2px solid var(--border);
 }
 
 .path {
   display: grid;
   justify-items: center;
   gap: 18px;
-  margin: 20px 0 0;
+  margin: 8px 0 0;
   padding: 8px 0;
 }
 
@@ -996,29 +1093,29 @@ main .path > .path-node {
   transform: translateX(var(--shift));
 }
 
-/* A gentle S-curve: each node steps sideways and back (narrower on phones). */
+/* A gentle S-curve, as in the design: each node steps left and back, then right and back (narrower on phones). */
 .path-node:nth-child(8n + 2) {
-  --shift: clamp(28px, 8vw, 64px);
+  --shift: clamp(-64px, -8vw, -28px);
 }
 
 .path-node:nth-child(8n + 3) {
-  --shift: clamp(40px, 12vw, 96px);
-}
-
-.path-node:nth-child(8n + 4) {
-  --shift: clamp(28px, 8vw, 64px);
-}
-
-.path-node:nth-child(8n + 6) {
-  --shift: clamp(-64px, -8vw, -28px);
-}
-
-.path-node:nth-child(8n + 7) {
   --shift: clamp(-96px, -12vw, -40px);
 }
 
-.path-node:nth-child(8n + 8) {
+.path-node:nth-child(8n + 4) {
   --shift: clamp(-64px, -8vw, -28px);
+}
+
+.path-node:nth-child(8n + 6) {
+  --shift: clamp(28px, 8vw, 64px);
+}
+
+.path-node:nth-child(8n + 7) {
+  --shift: clamp(40px, 12vw, 96px);
+}
+
+.path-node:nth-child(8n + 8) {
+  --shift: clamp(28px, 8vw, 64px);
 }
 
 .path .node {
@@ -1085,6 +1182,28 @@ main .path > .path-node {
   box-shadow: var(--shadow);
 }
 
+/* The bubble's pointer towards its node. */
+.node-tip::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: -8px;
+  width: 12px;
+  height: 12px;
+  border-left: 2px solid var(--border-strong);
+  border-bottom: 2px solid var(--border-strong);
+  background: var(--surface);
+  transform: translateY(-50%) rotate(45deg);
+}
+
+.path-node:nth-child(8n + 6) .node-tip::before,
+.path-node:nth-child(8n + 7) .node-tip::before,
+.path-node:nth-child(8n + 8) .node-tip::before {
+  left: auto;
+  right: -8px;
+  transform: translateY(-50%) rotate(225deg);
+}
+
 .node-tip strong {
   display: block;
   font-family: var(--font-head);
@@ -1099,10 +1218,41 @@ main .path > .path-node {
 }
 
 .path-node:hover .node-tip,
-.path-node:focus-within .node-tip {
+.path-node:focus-within .node-tip,
+.path-node.is-current .node-tip {
   display: block;
 }
 
+/* A bubble opened by the pointer or the keyboard rises in; the current lesson's is simply there. */
+.path-node:not(.is-current):is(:hover, :focus-within) .node-tip {
+  animation: tip-in 160ms ease-out;
+}
+
+@keyframes tip-in {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+  }
+}
+
+/* An open node lifts a little under the pointer, inviting the click. */
+.path .node {
+  transition:
+    translate 120ms ease-out,
+    transform 80ms ease-out;
+}
+
+.path .node:hover:not(:disabled) {
+  translate: 0 -2px;
+}
+
+/* The current lesson's bubble stays open (the design's "Ready to start"); others open on hover or focus. While another
+   node shows its bubble, the current one steps back so two never overlap. */
+.path:has(.path-node:not(.is-current):is(:hover, :focus-within)) .path-node.is-current:not(:hover, :focus-within) .node-tip {
+  display: none;
+}
+
+/* Nodes left of the trail's centre open their bubble on the other side, towards the middle... */
 .path-node:nth-child(8n + 6) .node-tip,
 .path-node:nth-child(8n + 7) .node-tip,
 .path-node:nth-child(8n + 8) .node-tip {
@@ -1110,13 +1260,18 @@ main .path > .path-node {
   right: calc(100% + 14px);
 }
 
+/* ...and Mon cheers from the right of the trail, as in the design. */
 .path-mascot {
   position: absolute;
   top: 0;
-  right: calc(100% + 40px);
+  left: calc(100% + 120px);
 }
 
 @media (max-width: 640px) {
+  .node-tip::before {
+    display: none;
+  }
+
   .node-tip {
     position: static;
     width: min(220px, 70vw);
@@ -1182,13 +1337,36 @@ main .path > .path-node {
   margin-bottom: 12px;
 }
 
+/* The rail's lines are plain text, as in the design; the buttons carry the weight. */
 .stat {
   margin: 0;
-  padding: 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-small);
-  background: var(--surface);
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
+}
+
+.stat .stat-note {
+  display: block;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.dashboard-progress h2 {
+  font-size: 1.25rem;
+}
+
+/* The streak ring: the number, "days", then a small flame inside. */
+.goal-ring {
+  position: relative;
+  display: inline-grid;
+  flex-shrink: 0;
+}
+
+.goal-flame {
+  position: absolute;
+  bottom: 17px;
+  left: 50%;
+  color: var(--chip-flame-text);
+  translate: -50% 0;
 }
 
 /* A tile's action goes on its own line under its numbers. */
@@ -1199,8 +1377,8 @@ main .path > .path-node {
 }
 
 .week {
-  margin: 12px 0;
-  padding: 12px;
+  margin: 14px 0;
+  padding: 12px 14px 10px;
   border: 1px solid var(--border);
   border-radius: var(--radius-small);
   background: var(--surface);
@@ -1211,10 +1389,21 @@ main .path > .path-node {
   font: 700 0.9375rem var(--font-head);
 }
 
+/* The week as dots on one line (the design's activity line). */
 main .week-days {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   margin: 0;
+}
+
+main .week-days::before {
+  content: '';
+  position: absolute;
+  top: 6px;
+  left: calc(100% / 14);
+  right: calc(100% / 14);
+  border-top: 2px solid var(--border-strong);
 }
 
 main .week-days li {
@@ -1227,11 +1416,12 @@ main .week-days li {
 }
 
 .week-dot {
+  position: relative;
   width: 14px;
   height: 14px;
-  border: 2px solid var(--border-strong);
+  border: 3px solid var(--surface);
   border-radius: 50%;
-  background: var(--surface);
+  background: var(--border-strong);
 }
 
 .week-days .is-active .week-dot {
@@ -1241,6 +1431,7 @@ main .week-days li {
 
 .dashboard-progress > p {
   margin-block: 8px;
+  font-size: 0.875rem;
 }
 
 .mascot-note {
@@ -1288,11 +1479,9 @@ main .week-days li {
 .module-page {
   display: grid;
   gap: 18px;
-  grid-template-areas: 'intro' 'tabs' 'notes' 'lessons' 'side' 'signs';
 }
 
 .module-intro {
-  grid-area: intro;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1311,10 +1500,6 @@ main .week-days li {
 .module-intro p {
   margin: 0;
   color: var(--muted);
-}
-
-.module-tabs {
-  grid-area: tabs;
 }
 
 main .module-tabs ul {
@@ -1339,7 +1524,6 @@ main .module-tabs li {
 }
 
 .module-notes {
-  grid-area: notes;
   padding: 12px 16px;
   border-radius: var(--radius-small);
   background: var(--soft);
@@ -1350,47 +1534,61 @@ main .module-tabs li {
 }
 
 .module-lessons {
-  grid-area: lessons;
   margin: 0;
 }
 
-.module-side {
-  grid-area: side;
+/* The module's path: a centred column of stops (lessons, quiz, Boss Fight, Finale), each a round marker beside its
+   card, winding gently like the home path. */
+main .lesson-path {
   display: grid;
+  justify-items: center;
   gap: 16px;
-  align-content: start;
+  margin: 8px 0 4px;
 }
 
-.module-side .panel {
+main .lesson-path li.path-stop {
+  display: grid;
+  grid-template-columns: 60px minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+  width: min(100%, 470px);
   margin: 0;
 }
 
-.module-signs {
-  grid-area: signs;
-}
-
-@media (min-width: 1000px) {
-  .module-page {
-    grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
-    grid-template-areas: 'intro intro' 'tabs tabs' 'notes notes' 'lessons side' 'signs signs';
-    align-items: start;
+@media (min-width: 600px) {
+  main .lesson-path li.path-stop:nth-child(even) {
+    translate: 12px 0;
   }
 }
 
-/* The lesson path on the module page: a round marker, the label, the action. */
-main .lesson-path li {
-  margin: 0 0 10px;
-  padding: 10px 14px;
+.stop-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  padding: 12px 14px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--soft);
 }
 
+.stop-card .stop-title {
+  margin: 0;
+  font: 700 0.9375rem/1.3 var(--font-head);
+}
+
+.stop-card .stop-note {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
 .lesson-marker {
   display: grid;
   place-items: center;
-  width: 52px;
-  height: 52px;
+  width: 60px;
+  height: 60px;
   flex-shrink: 0;
   border: 3px solid var(--border-strong);
   border-bottom-width: 5px;
@@ -1424,6 +1622,30 @@ main .lesson-path li {
 
 /* ---------- Store, Settings ---------- */
 
+.store-page > .section-head {
+  margin-bottom: 4px;
+}
+
+/* The balance card at the top of the store (the design's Barya summary). */
+.store-summary {
+  margin-block: 14px;
+  padding: 16px 18px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--soft);
+}
+
+.store-summary p {
+  margin: 4px 0 0;
+  color: var(--muted);
+}
+
+.store-summary .store-balance {
+  margin: 0;
+  color: var(--text);
+  font: 800 1.25rem/1.3 var(--font-head);
+}
+
 section[aria-labelledby='store-heading'] > [role='group'] {
   margin-block: 14px;
   padding: 16px 18px;
@@ -1433,24 +1655,34 @@ section[aria-labelledby='store-heading'] > [role='group'] {
   box-shadow: var(--shadow);
 }
 
-section[aria-labelledby='store-heading'] > p[tabindex='-1'] {
-  display: inline-block;
-  padding: 8px 16px;
-  border-radius: 999px;
-  background: var(--sunlight);
-  color: var(--on-sunlight);
-  font: 800 1.25rem/1.3 var(--font-head);
+section[aria-labelledby='store-heading'] [role='group'] h3 {
+  margin: 0;
 }
 
+section[aria-labelledby='store-heading'] [role='group'] h3 + p {
+  margin: 2px 0 10px;
+  color: var(--muted);
+}
+
+/* One item per row: what it does on the left, its Buy button on the right (wrapping under it on phones). */
 main section[aria-labelledby='store-heading'] li {
-  display: block;
-  padding: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
   border-radius: var(--radius-small);
   background: var(--soft);
 }
 
+main section[aria-labelledby='store-heading'] li > span {
+  flex: 1 1 260px;
+}
+
 .settings {
-  max-width: 880px;
+  max-width: none;
 }
 
 .setting-row {
@@ -1490,6 +1722,10 @@ main section[aria-labelledby='store-heading'] li {
 
   button:active:not(:disabled) {
     transform: none;
+  }
+
+  .path .node:hover:not(:disabled) {
+    translate: none;
   }
 }
 

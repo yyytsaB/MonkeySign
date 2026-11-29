@@ -1,4 +1,4 @@
-import { ArrowDown, BookOpen, Check, Lock, Play, Star, Trophy, Zap } from 'lucide-react';
+import { ArrowDown, BookOpen, Check, Flame, Lock, Play, Star, Trophy, Zap } from 'lucide-react';
 import type { LessonModule } from '../../../domain/content/catalog.types';
 import type { LessonSummary } from '../../../ports/inbound/lessonQuizPort';
 import type { ProgressPort } from '../../../ports/inbound/progressPort';
@@ -7,14 +7,16 @@ import { DAILY_BARYA_CAP } from '../../../domain/progress/store';
 import { ProgressBackup } from './ProgressBackup';
 import { ClearProgress, NicknameLineView, type NicknameLine } from './ProgressControls';
 import { Mascot } from './Mascot';
+import type { MascotTone } from '../../../domain/lesson/mascotLines';
 
-/** Mon's greeting at the top of the home page (decorative mascot; the words are plain text). */
-export function WelcomeBanner({ nickname, line }: { nickname: string | null; line: string }) {
+/** Mon's greeting at the top of the home page, in the learner's tone (decorative mascot; the words are plain text). */
+export function WelcomeBanner({ nickname, tone, line }: { nickname: string | null; tone: MascotTone; line: string }) {
+  const greeting = !nickname ? 'Welcome to HandsOn!' : tone === 'CLASSROOM' ? `Welcome back, ${nickname}.` : `Kumusta, ${nickname}!`;
   return (
     <div className="welcome-banner">
       <Mascot pose="wave" size={64} />
       <div>
-        <p className="banner-title">{nickname ? `Hi, ${nickname}!` : 'Welcome to HandsOn!'}</p>
+        <p className="banner-title">{greeting}</p>
         <p>{line}</p>
       </div>
     </div>
@@ -48,7 +50,7 @@ export function LearningPath({ modules, lessonsOf, isCleared, onOpenModule, open
     <section aria-labelledby="modules-heading" className="dashboard-modules">
       <div className="section-head">
         <h2 id="modules-heading">
-          <BookOpen aria-hidden="true" size={22} /> Modules
+          <BookOpen aria-hidden="true" size={22} /> Learning Path
         </h2>
         {current && (
           <button
@@ -80,17 +82,19 @@ export function LearningPath({ modules, lessonsOf, isCleared, onOpenModule, open
               <div className="unit-banner">
                 <div>
                   <p className="unit-kicker">
-                    Unit {unitIndex + 1} · Lessons done: {done} of {path.length}
+                    Unit {unitIndex + 1} · {done} of {path.length} {path.length === 1 ? 'lesson' : 'lessons'} done
                     {cleared && <span> · Cleared</span>}
                   </p>
                   <h3>{m.titleEnglish}</h3>
                   <p lang="fil">{m.titleFilipino}</p>
-                  <progress aria-label={`${m.titleEnglish} lessons done`} value={done} max={Math.max(1, path.length)} />
                 </div>
                 <button type="button" ref={(el) => openButtonRef(m.slug, el)} onClick={() => onOpenModule(m.slug)}>
-                  Open {m.titleEnglish}
+                  <BookOpen aria-hidden="true" size={18} /> Open {m.titleEnglish}
                 </button>
               </div>
+              <p className="unit-divider" aria-hidden="true">
+                <span>{m.titleEnglish}</span>
+              </p>
               <ol className="path" aria-label={`${m.titleEnglish} lessons`}>
                 {lessons.map((l) => {
                   nodeCount += 1;
@@ -113,12 +117,12 @@ export function LearningPath({ modules, lessonsOf, isCleared, onOpenModule, open
                         disabled={!l.available}
                         onClick={() => onStartLesson(m.slug, l.number)}
                       >
-                        <Icon aria-hidden="true" size={26} />
+                        <Icon aria-hidden="true" size={26} fill={isCurrent ? 'currentColor' : 'none'} />
                         <span className="visually-hidden">{l.bonus ? `Bonus round of ${m.titleEnglish}` : `Lesson ${l.number} of ${m.titleEnglish}`}</span>
                       </button>
                       <span id={tipId} role="tooltip" className="node-tip">
                         <strong>{l.bonus ? 'Bonus round' : `Lesson ${l.number}`}</strong>{' '}
-                        {l.bonus ? `Spell ${l.signCount} slang words.` : `Learn and practice ${l.signCount} signs.`}{' '}
+                        {l.bonus ? `Spell ${l.signCount} slang words.` : `Learn and practice ${l.signCount} signs in ${m.titleEnglish}.`}{' '}
                         <em>{l.completed ? 'Done' : l.available ? 'Ready to start' : `Locked — finish Lesson ${l.number - 1} first`}</em>
                       </span>
                       {nodeCount % 5 === 0 && (
@@ -168,7 +172,6 @@ export function ProgressRail({ summary, saved, awayLine, reviewAvailable, onStar
   return (
     <section aria-labelledby="progress-heading" className="panel dashboard-progress">
       <h2 id="progress-heading">Your progress</h2>
-      {nickname?.name && <p>{nickname.tone === 'CLASSROOM' ? `Welcome back, ${nickname.name}.` : `Kumusta, ${nickname.name}!`}</p>}
       {summary.bored && (
         <p className="mascot-note">
           <Mascot pose="worried" size={40} /> Mascot: {awayLine}
@@ -176,16 +179,19 @@ export function ProgressRail({ summary, saved, awayLine, reviewAvailable, onStar
       )}
       {/* At a glance (the same numbers are written out below for screen readers). */}
       <div className="rail-glance" aria-hidden="true">
-        <svg className="goal-ring" viewBox="0 0 80 80" width="88" height="88">
-          <circle cx="40" cy="40" r="34" className="goal-track" />
-          {goal > 0 && <circle cx="40" cy="40" r="34" className="goal-fill" strokeDasharray={`${goal * ring} ${ring}`} transform="rotate(-90 40 40)" />}
-          <text x="40" y="40" textAnchor="middle" className="goal-number">
-            {summary.streak}
-          </text>
-          <text x="40" y="55" textAnchor="middle" className="goal-label">
-            {summary.streak === 1 ? 'day' : 'days'}
-          </text>
-        </svg>
+        <span className="goal-ring">
+          <svg viewBox="0 0 80 80" width="88" height="88">
+            <circle cx="40" cy="40" r="34" className="goal-track" />
+            {goal > 0 && <circle cx="40" cy="40" r="34" className="goal-fill" strokeDasharray={`${goal * ring} ${ring}`} transform="rotate(-90 40 40)" />}
+            <text x="40" y="36" textAnchor="middle" className="goal-number">
+              {summary.streak}
+            </text>
+            <text x="40" y="49" textAnchor="middle" className="goal-label">
+              {summary.streak === 1 ? 'day' : 'days'}
+            </text>
+          </svg>
+          <Flame className="goal-flame" size={14} />
+        </span>
         <div>
           <p className="glance-big">{summary.barya} Barya</p>
           <p className="glance-small">
@@ -206,7 +212,7 @@ export function ProgressRail({ summary, saved, awayLine, reviewAvailable, onStar
           <button type="button" className="primary" ref={reviewButtonRef} disabled={!reviewAvailable} onClick={onStartReview}>
             Start Daily Review
           </button>
-          {!reviewAvailable && <span> Nothing to review yet — finish a lesson first</span>}
+          {!reviewAvailable && <span className="stat-note"> Nothing to review yet — finish a lesson first</span>}
         </p>
         <p className="stat">
           Barya: {summary.barya} (play coins, no real money){summary.brownoutPasses > 0 ? ` · Brownout Passes: ${summary.brownoutPasses}` : ''} · Earned today: {summary.baryaToday} of {DAILY_BARYA_CAP}{' '}
