@@ -143,7 +143,9 @@ test.describe('camera in lessons', () => {
       targetOf(first.englishMeaning),
     );
     await expect(cameraStatus(page)).toHaveText('Move to a brighter area.'); // the written tip stays
-    await expect(page.locator('.lesson-camera .mascot-line')).toHaveText('Mascot: Pabuksan naman ng ilaw mo.');
+    // One Mon voice per screen (user audit, Nov 29): his camera line is his speech bubble on the bottom bar.
+    await expect(page.locator('.step-actions .mascot-line')).toHaveText('Mascot: Pabuksan naman ng ilaw mo.');
+    await expect(page.locator('.lesson-camera .mascot-line')).toHaveCount(0);
   });
 
   test('the mascot only says the handshape does not match after a few seconds of trying', async ({ page }) => {
@@ -155,7 +157,7 @@ test.describe('camera in lessons', () => {
     await enable(page).click();
     await holdLive(page, targetOf('Letter L'), 3); // a clear hand, but not a letter of this lesson
     await page.waitForFunction(() => (window as unknown as { __HANDSON_TEST_LANDMARKS__: unknown[] }).__HANDSON_TEST_LANDMARKS__.length === 0);
-    const mascot = page.locator('.lesson-camera .mascot-line');
+    const mascot = page.locator('.step-actions .mascot-line');
     await expect(mascot).toBeEmpty(); // still forming the sign: no teasing yet
     await expect(mascot).toHaveText("Mascot: Mali, FSL ba 'yan o gang gang ka lang?", { timeout: 5000 }); // after 3s
   });

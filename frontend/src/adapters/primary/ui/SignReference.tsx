@@ -8,14 +8,17 @@ interface SignCardProps {
   /** When given, the card offers a Practice button (module list only). */
   onPractice?: () => void;
   practiceButtonRef?: (el: HTMLButtonElement | null) => void;
-  /** "intro": a lesson's new sign, centred (the design): name, large picture, meanings, then provenance. */
-  variant?: 'card' | 'intro';
+  /**
+   * "intro": a lesson's new sign, centred (the design): name, large picture, meanings, then provenance. "compact": the
+   * same without the picture (Try it shows it beside the camera instead).
+   */
+  variant?: 'card' | 'intro' | 'compact';
 }
 
 export function SignCard({ sign, onPractice, practiceButtonRef, variant = 'card' }: SignCardProps) {
   const headingId = `sign-${sign.id}`;
   const credit = sign.creditSource;
-  const intro = variant === 'intro';
+  const intro = variant !== 'card';
   // Synthetic placeholder media say so in their own caption; real signer media must not be labelled synthetic.
   const badge = credit.verificationStatus === 'PROTOTYPE_SEED' && (
     <p className="prototype-badge">
@@ -32,7 +35,7 @@ export function SignCard({ sign, onPractice, practiceButtonRef, variant = 'card'
   );
   const media = sign.referenceMedia.map((m) => <MediaFigure key={m.src} media={m} />);
   return (
-    <article aria-labelledby={headingId} className={intro ? 'sign-intro' : undefined}>
+    <article aria-labelledby={headingId} className={intro ? `sign-intro${variant === 'compact' ? ' is-compact' : ''}` : undefined}>
       {intro && (
         <p className="sign-kicker" aria-hidden="true">
           New sign
@@ -41,7 +44,7 @@ export function SignCard({ sign, onPractice, practiceButtonRef, variant = 'card'
       <h3 id={headingId}>{sign.fslGloss}</h3>
       {intro ? (
         <>
-          <div className="sign-media">{media}</div>
+          {variant === 'intro' && <div className="sign-media">{media}</div>}
           {meanings}
           {badge}
           {sign.fslUsageNote && <p className="fine-print">{sign.fslUsageNote}</p>}

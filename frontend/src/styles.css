@@ -2730,3 +2730,130 @@ article.sign-intro {
     rotate: 6deg;
   }
 }
+
+/* ---------- Camera check (lessons, quizzes, games): the design's Nov 29 pass ---------- */
+
+/* Centred: the photo and the camera side by side first, then one status row. */
+.lesson-camera {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+  margin-top: var(--sp-4);
+  text-align: center;
+}
+
+.lesson-camera > h3 {
+  margin: 0;
+  font-size: var(--fs-lg);
+}
+
+.lesson-camera .camera-instruction {
+  margin: 0;
+  color: var(--muted);
+}
+
+.lesson-camera .compare {
+  justify-content: center;
+  gap: var(--sp-4);
+}
+
+.compare-item {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+
+.compare-label {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  width: 100%;
+  margin: 0;
+  font: 700 var(--fs-xs) var(--font-head);
+}
+
+.compare-label span {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.lesson-camera .compare img,
+.lesson-camera .camera-stage video:not([hidden]) {
+  width: 280px;
+  border-radius: var(--radius);
+}
+
+.lesson-camera .compare img {
+  border: 6px solid var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.lesson-camera .camera-stage {
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: #1f1c1a;
+}
+
+/* The camera's state in one calm row: what to do, the hold, and the quiet actions. */
+.camera-status-row {
+  display: grid;
+  gap: var(--sp-2);
+  width: min(100%, 620px);
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  text-align: left;
+}
+
+.camera-status-main {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 4px var(--sp-3);
+}
+
+.camera-status-main #camera-status {
+  margin: 0;
+  font-weight: 700;
+}
+
+.camera-status-main .hold-text {
+  margin: 0;
+  color: var(--muted);
+  font: 700 var(--fs-xs) var(--font-head);
+}
+
+.camera-status-main .hold-bar {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+
+.camera-status-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+.camera-status-row .fine-print {
+  margin: 0;
+  font-size: var(--fs-xs);
+}
+
+.camera-enable {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-2);
+  max-width: 620px;
+  text-align: left;
+}
+
+/* Try it beside its photo: the intro keeps only the sign's name and meanings. */
+article.sign-intro.is-compact {
+  gap: 4px;
+}
+
+.sign-intro.is-compact h3 {
+  font-size: var(--fs-2xl);
+}
