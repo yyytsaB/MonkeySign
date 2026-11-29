@@ -167,15 +167,22 @@ button {
   font: 600 0.9375rem/1.2 var(--font-head);
   text-align: center;
   cursor: pointer;
-  /* Quick and quiet: the press is felt, colours ease instead of snapping. Off under reduced motion (below). */
+  transition: transform 80ms ease-out;
+}
+
+/* Colours ease in under the pointer only: a theme switch (High contrast) must change every colour at once, never
+   fade through low contrast. Off under reduced motion (below). */
+button:hover:not(:disabled) {
+  background: var(--soft);
   transition:
     transform 80ms ease-out,
     background-color 120ms ease-out,
     border-color 120ms ease-out;
 }
 
-button:hover:not(:disabled) {
-  background: var(--soft);
+/* A choice that becomes selected (pressed, current page) shows it at once. */
+button:is([aria-pressed='true'], [aria-current='page']):hover:not(:disabled) {
+  transition: transform 80ms ease-out;
 }
 
 button:active:not(:disabled) {
@@ -1214,6 +1221,10 @@ main .path > .path-node {
 .path-node:focus-within .node-tip,
 .path-node.is-current .node-tip {
   display: block;
+}
+
+/* A bubble opened by the pointer or the keyboard rises in; the current lesson's is simply there. */
+.path-node:not(.is-current):is(:hover, :focus-within) .node-tip {
   animation: tip-in 160ms ease-out;
 }
 
