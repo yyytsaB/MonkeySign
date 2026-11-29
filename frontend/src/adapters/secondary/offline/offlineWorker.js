@@ -1,5 +1,5 @@
 /* global self, caches, fetch, URL, Response */
-// HandsOn offline worker. The handson-offline Vite plugin (vite.config.ts) writes it into production builds as /sw.js,
+// MonkeySign offline worker. The handson-offline Vite plugin (vite.config.ts) writes it into production builds as /sw.js,
 // filling in BUILD and FILES; main.tsx registers it. It only ever keeps the site's own public files: nothing personal.
 const BUILD = 'HANDSON_BUILD';
 const FILES = ['HANDSON_FILES']; // the app shell (page, JS, CSS) and the reference media

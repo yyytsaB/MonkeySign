@@ -36,8 +36,8 @@ export interface LessonCameraProps {
   /** Told whether the camera is running (shown or not). */
   onRunningChange?: (running: boolean) => void;
   /**
-   * Where the activity shows Mon (a lesson's bottom bar): the camera hands its mascot line up instead of writing its
-   * own, so Mon speaks from one place (user audit, Nov 29). Null when he has nothing to say.
+   * Where the activity shows Mod (a lesson's bottom bar): the camera hands its mascot line up instead of writing its
+   * own, so Mod speaks from one place (user audit, Nov 29). Null when he has nothing to say.
    */
   onMascotLine?: (line: string | null) => void;
 }
@@ -315,7 +315,7 @@ export function LessonCamera(props: LessonCameraProps) {
               </>
             )}
           </div>
-          {/* Without a place for Mon (quizzes, games), the camera writes his line itself. */}
+          {/* Without a place for Mod (quizzes, games), the camera writes his line itself. */}
           {!onMascotLine && (
             <p className="mascot-line" aria-live="polite">
               {monLine ? `Mascot: ${monLine}` : ''}

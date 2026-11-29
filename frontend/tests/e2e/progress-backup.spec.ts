@@ -23,7 +23,7 @@ const RECORD = {
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const stored = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('handson.progress') ?? 'null'));
 const message = (page: Page) => page.locator('#backup-message');
-const NOT_A_BACKUP = 'This file is not a HandsOn progress backup, or it is damaged. Nothing was changed.';
+const NOT_A_BACKUP = 'This file is not a MonkeySign progress backup, or it is damaged. Nothing was changed.';
 
 /** Seeds the record and opens Settings, where Download, Restore and Clear live (the home page stays uncluttered). */
 async function openHome(page: Page, theme: 'standard' | 'high-contrast' = 'standard') {
@@ -62,7 +62,7 @@ test.describe('progress backup', () => {
     await openHome(page);
     await expect(page.getByText('Move your progress with a file', { exact: false })).toBeVisible();
     const file = await download(page);
-    expect(file.name).toBe(`handson-progress-${TODAY}.json`);
+    expect(file.name).toBe(`monkeysign-progress-${TODAY}.json`);
     expect(JSON.parse(file.text)).toEqual({ app: 'handson', kind: 'progress-backup', v: 1, savedOn: TODAY, progress: { ...RECORD, nickname: null } });
 
     await clearAll(page);
@@ -108,7 +108,7 @@ test.describe('progress backup', () => {
     await choose(page, { name: good.name, text: good.text.replace('"lessons"', '"lesson"') });
     await expect(message(page)).toHaveText(NOT_A_BACKUP);
     await choose(page, { name: 'big.json', text: 'x'.repeat(1_000_000) });
-    await expect(message(page)).toHaveText('This file is too big to be a HandsOn progress backup. Nothing was changed.');
+    await expect(message(page)).toHaveText('This file is too big to be a MonkeySign progress backup. Nothing was changed.');
     await expect(button(page, 'Yes, restore it')).toHaveCount(0);
     expect(await stored(page)).toEqual(RECORD);
   });

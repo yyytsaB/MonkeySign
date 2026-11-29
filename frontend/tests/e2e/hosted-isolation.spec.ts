@@ -414,7 +414,7 @@ test.describe('hosted visibility: isolation from development tools', () => {
     await page.getByRole('button', { name: 'Save answers', exact: true }).click();
     await expect(page.getByRole('status')).toHaveText('SUS questionnaire saved on this page.');
     const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export CSV', exact: true }).click()]);
-    expect(download.suggestedFilename()).toMatch(/^handson-evaluation-P01-\d{4}-\d{2}-\d{2}\.csv$/);
+    expect(download.suggestedFilename()).toMatch(/^monkeysign-evaluation-P01-\d{4}-\d{2}-\d{2}\.csv$/);
     expect(await effects()).toEqual({ camera: 0, storage: [] }); // answers lived in memory only
     expect(uploads).toEqual([]);
   });

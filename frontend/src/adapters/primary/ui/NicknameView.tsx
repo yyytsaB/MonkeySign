@@ -100,7 +100,7 @@ export default function NicknameView({ letters, practice, cameraVideo, onSave, o
       ) : (
         <>
           <p>
-            Fingerspell a nickname for HandsOn to greet you by, one letter at a time ({NICKNAME_MIN} to {NICKNAME_MAX}{' '}
+            Fingerspell a nickname for Mod to greet you by, one letter at a time ({NICKNAME_MIN} to {NICKNAME_MAX}{' '}
             letters). It is saved only on this device, never sent anywhere.
           </p>
           <LetterSlots word={word} done={word.length} total={Math.min(NICKNAME_MAX, word.length + 1)} />

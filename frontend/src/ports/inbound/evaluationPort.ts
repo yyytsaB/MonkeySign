@@ -28,6 +28,6 @@ export interface EvaluationSession {
 /** Driving port for the unlinked evaluation page. Nothing is stored or sent anywhere. */
 export interface EvaluationPort {
   loadEvaluation(): EvaluationSetup;
-  /** The CSV text and a file name like handson-evaluation-P03-2026-11-24.csv. Throws NOTHING_TO_EXPORT for an empty session. */
+  /** The CSV text and a file name like monkeysign-evaluation-P03-2026-11-24.csv. Throws NOTHING_TO_EXPORT for an empty session. */
   exportCsv(session: EvaluationSession): { filename: string; text: string };
 }

@@ -24,7 +24,7 @@ describe('evaluation service', () => {
     const { items } = service.loadEvaluation();
     const picks = (right: boolean) => Object.fromEntries(items.map((i) => [i.sign.id, right ? i.sign.id : i.options.find((o) => o.id !== i.sign.id)!.id]));
     const { filename, text } = service.exportCsv({ participant: 'P03', pre: picks(false), post: picks(true), sus: [4, 2, 5, 1, 3, 3, 4, 2, 5, 1] });
-    expect(filename).toBe('handson-evaluation-P03-2026-11-24.csv');
+    expect(filename).toBe('monkeysign-evaluation-P03-2026-11-24.csv');
     const lines = text.split('\r\n');
     expect(lines[0]).toBe('participant,stage,item,answer,score');
     expect(lines[1]).toMatch(/^P03,PRE,alphabet-a,[a-z-]+,0$/);

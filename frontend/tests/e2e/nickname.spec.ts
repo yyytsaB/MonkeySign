@@ -164,7 +164,7 @@ test.describe('nickname', () => {
     await openHome(page, { lessons: ALL_DONE, nickname: 'ANNA' });
     await toSettings(page);
     await button(page, 'Clear Device Progress').click();
-    await expect(page.getByText("This deletes this device's HandsOn progress, including your nickname. Theme and Classroom Mode stay.")).toBeVisible();
+    await expect(page.getByText("This deletes this device's MonkeySign progress, including your nickname. Theme and Classroom Mode stay.")).toBeVisible();
     await button(page, 'Yes, clear it').click();
     await expect(page.getByText(LOCKED_LINE)).toBeVisible();
     await toHome(page);

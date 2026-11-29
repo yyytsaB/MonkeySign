@@ -382,7 +382,7 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
         </h3>
       )}
       {run && (
-        // The lessons' bottom bar: Mon ready to fight; green after a hit, red after a miss (the words say it too).
+        // The lessons' bottom bar: Mod ready to fight; green after a hit, red after a miss (the words say it too).
         <div className={`step-actions${fighting && run.last ? (run.last.correct ? ' is-correct' : ' is-wrong') : ''}`}>
           <div className="step-mon">
             <Mascot pose={fighting ? 'fierce' : run.outcome === 'CLEARED' ? 'cheer' : 'worried'} size={120} />

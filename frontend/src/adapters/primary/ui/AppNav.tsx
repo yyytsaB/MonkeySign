@@ -58,7 +58,7 @@ export function AppNav({
     <nav aria-label="Main" className="app-nav">
       <div className="nav-inner">
         <p className="nav-brand" aria-hidden="true">
-          HandsOn
+          MonkeySign
         </p>
         <ul>
           {ITEMS.map(({ id, label, icon: Icon }) => (

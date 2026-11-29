@@ -91,7 +91,7 @@ export interface CameraChoicePanelProps {
 
 /**
  * The design's camera offer (Nov 29): a modal dialog with the full bilingual privacy notice before any permission
- * request; Mon covers his eyes (nothing is recorded). Answered or put off, a small pill keeps the way back.
+ * request; Mod covers his eyes (nothing is recorded). Answered or put off, a small pill keeps the way back.
  */
 export function CameraChoicePanel({ activity, off, asking, starting, note, onStart, onContinueWithout, onDecideLater, onShow }: CameraChoicePanelProps) {
   if (asking && !off)
@@ -145,7 +145,7 @@ export interface CameraConsentDialogProps {
 
 /**
  * The one camera consent (the design, Nov 29; user decision: everywhere the camera is chosen): a modal dialog with the
- * full bilingual privacy notice before any permission request; Mon covers his eyes (nothing is recorded).
+ * full bilingual privacy notice before any permission request; Mod covers his eyes (nothing is recorded).
  */
 export function CameraConsentDialog({ title, lead, confirmLabel, declineLabel, starting = false, onConfirm, onDecline, later, onShow }: CameraConsentDialogProps) {
   const dialog = useRef<HTMLDialogElement>(null);

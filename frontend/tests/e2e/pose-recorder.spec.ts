@@ -71,7 +71,7 @@ test.describe('DEV pose recorder (?devRecord=1)', () => {
     page.on('request', (r) => requests.push(r.url()));
     const [file] = await Promise.all([page.waitForEvent('download'), download(page).click()]);
 
-    expect(file.suggestedFilename()).toBe('handson-alphabet-a-pose-v1.json');
+    expect(file.suggestedFilename()).toBe('monkeysign-alphabet-a-pose-v1.json');
     const json = JSON.parse(await readStream(await file.createReadStream()));
     expect(json).toEqual({
       schemaVersion: 1,
@@ -176,7 +176,7 @@ async function describeSource(page: Page, mirrored: boolean, hand: 'Right hand' 
 }
 async function downloadedJson(page: Page) {
   const [file] = await Promise.all([page.waitForEvent('download'), fileDownload(page).click()]);
-  expect(file.suggestedFilename()).toBe('handson-alphabet-a-pose-v1.json');
+  expect(file.suggestedFilename()).toBe('monkeysign-alphabet-a-pose-v1.json');
   return JSON.parse(await readStream(await file.createReadStream()));
 }
 

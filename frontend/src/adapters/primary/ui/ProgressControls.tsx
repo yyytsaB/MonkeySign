@@ -31,7 +31,7 @@ export function ClearProgress({ onClear }: { onClear: () => void }) {
   };
   return confirming ? (
     <div role="group" aria-labelledby="clear-warning" className="confirm">
-      <p id="clear-warning">This deletes this device's HandsOn progress, including your nickname. Theme and Classroom Mode stay.</p>
+      <p id="clear-warning">This deletes this device's MonkeySign progress, including your nickname. Theme and Classroom Mode stay.</p>
       <button type="button" className="danger" onClick={() => done(true)}>
         Yes, clear it
       </button>{' '}

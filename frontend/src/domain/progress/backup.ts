@@ -25,7 +25,7 @@ export const toBackup = (progress: ProgressState, savedOn: LocalDate): ProgressB
   progress,
 });
 
-export const backupFileName = (savedOn: LocalDate) => `handson-progress-${savedOn}.json`;
+export const backupFileName = (savedOn: LocalDate) => `monkeysign-progress-${savedOn}.json`;
 
 export function readBackup(text: string): BackupRead {
   if (text.length > BACKUP_MAX_CHARS) return { ok: false, error: 'TOO_BIG' };

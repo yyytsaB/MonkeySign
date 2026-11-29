@@ -689,7 +689,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
           >
             <Mascot pose="avatar" size={32} />
             <h1 className="brand-name">
-              HandsOn<span className="visually-hidden"> — Learn Filipino Sign Language</span>
+              MonkeySign<span className="visually-hidden"> — Learn Filipino Sign Language</span>
             </h1>
           </a>
           <div className="header-tools">

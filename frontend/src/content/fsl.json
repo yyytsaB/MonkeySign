@@ -2096,9 +2096,9 @@
           "fslGloss": "P",
           "filipinoMeaning": "Titik P",
           "englishMeaning": "Letter P",
-          "fslUsageNote": "Prototype reference — hand landmarks captured by the HandsOn team in a comfortable orientation (palm turned toward the signer) instead of the dataset’s side-on pose; pending FSL reviewer sign-off on whether FSL signers form it this way. Not yet a verified FSL teaching reference.",
+          "fslUsageNote": "Prototype reference — hand landmarks captured by the MonkeySign team in a comfortable orientation (palm turned toward the signer) instead of the dataset’s side-on pose; pending FSL reviewer sign-off on whether FSL signers form it this way. Not yet a verified FSL teaching reference.",
           "creditSource": {
-            "title": "HandsOn team capture (comfortable orientation) — unreviewed landmark capture candidate",
+            "title": "MonkeySign team capture (comfortable orientation) — unreviewed landmark capture candidate",
             "verificationStatus": "PROTOTYPE_SEED",
             "url": null,
             "reviewedBy": null,
@@ -2234,9 +2234,9 @@
           "fslGloss": "Q",
           "filipinoMeaning": "Titik Q",
           "englishMeaning": "Letter Q",
-          "fslUsageNote": "Prototype reference — hand landmarks captured by the HandsOn team in a comfortable orientation (palm turned toward the signer) instead of the dataset’s side-on pose; pending FSL reviewer sign-off on whether FSL signers form it this way. Not yet a verified FSL teaching reference.",
+          "fslUsageNote": "Prototype reference — hand landmarks captured by the MonkeySign team in a comfortable orientation (palm turned toward the signer) instead of the dataset’s side-on pose; pending FSL reviewer sign-off on whether FSL signers form it this way. Not yet a verified FSL teaching reference.",
           "creditSource": {
-            "title": "HandsOn team capture (comfortable orientation) — unreviewed landmark capture candidate",
+            "title": "MonkeySign team capture (comfortable orientation) — unreviewed landmark capture candidate",
             "verificationStatus": "PROTOTYPE_SEED",
             "url": null,
             "reviewedBy": null,
@@ -3200,9 +3200,9 @@
           "fslGloss": "X",
           "filipinoMeaning": "Titik X",
           "englishMeaning": "Letter X",
-          "fslUsageNote": "Prototype reference — hand landmarks captured by the HandsOn team in a comfortable orientation (palm turned toward the signer) instead of the dataset’s side-on pose; pending FSL reviewer sign-off on whether FSL signers form it this way. Not yet a verified FSL teaching reference.",
+          "fslUsageNote": "Prototype reference — hand landmarks captured by the MonkeySign team in a comfortable orientation (palm turned toward the signer) instead of the dataset’s side-on pose; pending FSL reviewer sign-off on whether FSL signers form it this way. Not yet a verified FSL teaching reference.",
           "creditSource": {
-            "title": "HandsOn team capture (comfortable orientation) — unreviewed landmark capture candidate",
+            "title": "MonkeySign team capture (comfortable orientation) — unreviewed landmark capture candidate",
             "verificationStatus": "PROTOTYPE_SEED",
             "url": null,
             "reviewedBy": null,
@@ -4036,7 +4036,7 @@
           "englishMeaning": "Goodbye",
           "fslUsageNote": "Prototype reference — pending FSL educator review. Synthetic demonstration — not an FSL teaching reference. The shared video demonstrates self-check mechanics, not this FSL sign.",
           "creditSource": {
-            "title": "HandsOn synthetic development fixture — not an FSL teaching reference",
+            "title": "MonkeySign synthetic development fixture — not an FSL teaching reference",
             "verificationStatus": "PROTOTYPE_SEED",
             "url": null,
             "reviewedBy": null,
@@ -4102,7 +4102,7 @@
           "englishMeaning": "Sorry",
           "fslUsageNote": "Prototype reference — pending FSL educator review. Synthetic demonstration — not an FSL teaching reference. The shared video demonstrates self-check mechanics, not this FSL sign.",
           "creditSource": {
-            "title": "HandsOn synthetic development fixture — not an FSL teaching reference",
+            "title": "MonkeySign synthetic development fixture — not an FSL teaching reference",
             "verificationStatus": "PROTOTYPE_SEED",
             "url": null,
             "reviewedBy": null,
@@ -4130,7 +4130,7 @@
           "englishMeaning": "Yes",
           "fslUsageNote": "Prototype reference — pending FSL reviewer sign-off. Video from the FSL-105 dataset, signed by an adult Deaf FSL signer per the dataset description; not yet confirmed by our reviewer. Camera check: upright fist facing the camera; keep your elbow still and bend only at the wrist, all the way down until the back of your hand faces the camera. Facial expression and head movement are not checked.",
           "creditSource": {
-            "title": "FSL-105 dataset (Tupal, Mendeley Data, CC BY 4.0) / YES / clips/15/7.MOV — unreviewed reference video; camera landmarks: FSL-105 take 7 frame at 2.0 s (start) + HandsOn team webcam capture (folded end) — unreviewed landmark capture candidate",
+            "title": "FSL-105 dataset (Tupal, Mendeley Data, CC BY 4.0) / YES / clips/15/7.MOV — unreviewed reference video; camera landmarks: FSL-105 take 7 frame at 2.0 s (start) + MonkeySign team webcam capture (folded end) — unreviewed landmark capture candidate",
             "verificationStatus": "PROTOTYPE_SEED",
             "url": "https://data.mendeley.com/datasets/48y2y99mb9/2",
             "reviewedBy": null,
@@ -4894,7 +4894,7 @@
           "englishMeaning": "Help",
           "fslUsageNote": "Prototype reference — pending FSL educator review. Synthetic demonstration — not an FSL teaching reference. The shared video demonstrates self-check mechanics, not this FSL sign.",
           "creditSource": {
-            "title": "HandsOn synthetic development fixture — not an FSL teaching reference",
+            "title": "MonkeySign synthetic development fixture — not an FSL teaching reference",
             "verificationStatus": "PROTOTYPE_SEED",
             "url": null,
             "reviewedBy": null,
@@ -4922,7 +4922,7 @@
           "englishMeaning": "Please",
           "fslUsageNote": "Prototype reference — pending FSL educator review. Synthetic demonstration — not an FSL teaching reference. The shared video demonstrates self-check mechanics, not this FSL sign.",
           "creditSource": {
-            "title": "HandsOn synthetic development fixture — not an FSL teaching reference",
+            "title": "MonkeySign synthetic development fixture — not an FSL teaching reference",
             "verificationStatus": "PROTOTYPE_SEED",
             "url": null,
             "reviewedBy": null,
@@ -4950,7 +4950,7 @@
           "englishMeaning": "Understand",
           "fslUsageNote": "Prototype reference — pending FSL reviewer sign-off. Video from the FSL-105 dataset, signed by an adult Deaf FSL signer per the dataset description; not yet confirmed by our reviewer. Camera check: closed hand at the temple, then flick the index finger straight up. Facial expression and head movement are not checked.",
           "creditSource": {
-            "title": "FSL-105 dataset (Tupal, Mendeley Data, CC BY 4.0) / UNDERSTAND / clips/10/7.MOV — unreviewed reference video; camera landmarks: HandsOn team webcam capture (the FSL-105 frames did not track the closed hand) — unreviewed landmark capture candidate",
+            "title": "FSL-105 dataset (Tupal, Mendeley Data, CC BY 4.0) / UNDERSTAND / clips/10/7.MOV — unreviewed reference video; camera landmarks: MonkeySign team webcam capture (the FSL-105 frames did not track the closed hand) — unreviewed landmark capture candidate",
             "verificationStatus": "PROTOTYPE_SEED",
             "url": "https://data.mendeley.com/datasets/48y2y99mb9/2",
             "reviewedBy": null,

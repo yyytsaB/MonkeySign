@@ -236,7 +236,7 @@ export default function PracticeView({ practice, sign, cameraVideo, devRecorder,
             {/* Present before Enable so the camera adapter has its element; shown only while running. */}
             <video ref={cameraVideo} className="mirrored-preview" hidden={!running} autoPlay muted playsInline />
             <GhostHandCanvas ref={canvas} />
-            {/* Before the camera runs: Mon covers his eyes over the empty guide (decoration; the button says it). */}
+            {/* Before the camera runs: Mod covers his eyes over the empty guide (decoration; the button says it). */}
             {!running && (
               <span className="camera-placeholder" aria-hidden="true">
                 <Mascot pose="peek" size={72} />
