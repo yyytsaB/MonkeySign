@@ -4025,6 +4025,521 @@ article.sign-tile {
   font-size: 13px;
 }
 
+/* ---------- Neon fidelity: letter slots, the Speedrun ---------- */
+
+/* Slots 68 x 76: done (leaf, ticked), next (sunlight, a 4 px glow, its letter shown), empty (dashed, a short bar). */
+.letter-slots {
+  gap: 12px;
+}
+
+.letter-slots li {
+  width: 68px;
+  height: 76px;
+  border-radius: 16px;
+  font-size: 32px;
+  line-height: 1;
+}
+
+.letter-slots .is-done {
+  border: 2px solid var(--leaf);
+  border-bottom: 4px solid var(--leaf-dark);
+  background: #edf7f0;
+}
+
+.letter-slots .is-next {
+  border: 2.5px solid var(--mahogany);
+  border-bottom: 5px solid var(--mahogany-dark);
+  color: var(--mahogany-dark);
+  box-shadow: 0 0 0 4px rgba(255, 245, 158, 0.55);
+}
+
+:root[data-theme='high-contrast'] .letter-slots .is-next {
+  color: var(--on-sunlight);
+}
+
+.slot-tick {
+  top: -7px;
+  right: -7px;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--page);
+}
+
+.slot-next {
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+}
+
+.slot-blank {
+  width: 26px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--border);
+}
+
+/* The Speedrun: a 92 px countdown ring beside the word (32 px / 800). */
+.speedrun-hero {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-6);
+}
+
+.timer-ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 92px;
+  height: 92px;
+  flex-shrink: 0;
+}
+
+.timer-ring svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+
+.timer-track,
+.timer-fill {
+  fill: none;
+  stroke-width: 8;
+}
+
+.timer-track {
+  stroke: var(--track);
+}
+
+.timer-fill {
+  stroke: var(--mahogany);
+  stroke-linecap: round;
+  transition: stroke-dasharray 250ms linear;
+}
+
+.timer-text {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  line-height: 1;
+}
+
+.timer-value {
+  color: var(--mahogany-dark);
+  font: 800 26px var(--font-head);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+:root[data-theme='high-contrast'] .timer-value {
+  color: var(--text);
+}
+
+.timer-unit {
+  margin-top: 2px;
+  color: var(--muted);
+  font: 700 10px var(--font-head);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.word-col {
+  display: grid;
+  gap: 2px;
+  text-align: left;
+}
+
+.word-col p {
+  margin: 0;
+}
+
+.word-kicker {
+  color: var(--mahogany);
+  font: 700 var(--fs-xs) var(--font-head);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.word-col h3 {
+  margin: 0;
+  font-size: var(--fs-2xl);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+}
+
+.word-sub {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+/* Spelling tiles: 126 px squares, 2 / 4 px edges, 16 px corners, 14 px apart. */
+.lesson-stage .choices:not(.choice-exercise .choices) {
+  grid-template-columns: repeat(auto-fill, 126px);
+  justify-content: center;
+  gap: 14px;
+  width: min(100%, 710px);
+}
+
+.lesson-stage .choices:not(.choice-exercise .choices) button {
+  width: 126px;
+  height: 126px;
+  padding: 7px;
+  border: 2px solid var(--border);
+  border-bottom: 4px solid var(--border-strong);
+  border-radius: 16px;
+}
+
+.lesson-stage .choices:not(.choice-exercise .choices) img {
+  width: 100%;
+  height: 100%;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+.lesson-stage > button {
+  font-weight: 700;
+}
+
+/* ---------- Neon fidelity: Boss Fight start ---------- */
+
+.topbar-label {
+  margin: 0;
+  color: var(--muted);
+  font: 700 var(--fs-sm) var(--font-head);
+}
+
+/* One 716 px column, centred in the screen: Mon beside the title, three rule chips, the options, then Start. */
+.boss-setup {
+  display: grid;
+  gap: 22px;
+  width: min(100%, 716px);
+  margin: auto;
+  padding-bottom: var(--sp-6);
+}
+
+.boss-intro {
+  gap: 20px;
+}
+
+.boss-intro h2 {
+  margin: 0;
+  font-size: var(--fs-2xl);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+}
+
+.boss-intro p:not(.boss-kicker) {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.boss-intro .boss-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 6px;
+  padding: 3px 10px;
+  border: 1px solid #f0c9c0;
+  border-radius: 999px;
+  background: #fbece9;
+  color: #752113;
+  font: 800 var(--fs-xs) / 1.5 var(--font-head);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+:root[data-theme='high-contrast'] .boss-intro .boss-kicker {
+  border-color: var(--danger);
+  background: var(--soft);
+  color: var(--danger);
+}
+
+main .boss-rules {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-3);
+  margin: 0;
+}
+
+main .boss-rules li {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  padding: 14px 16px;
+  border-radius: 14px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.boss-rules strong {
+  margin-bottom: 2px;
+  color: var(--text);
+  font-size: var(--fs-md);
+  line-height: 1.2;
+}
+
+.rule-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--mahogany);
+}
+
+.rule-icon.is-danger {
+  color: var(--danger);
+}
+
+/* Relaxed timing: a 56 px row, its title and help on two lines, a switch on the right. */
+main label.option-card {
+  justify-content: space-between;
+  gap: var(--sp-4);
+  margin: 0;
+  border-radius: 14px;
+}
+
+main label.switch-card {
+  min-height: 56px;
+  padding: 10px 18px;
+}
+
+main label.switch-card:has(input:checked) {
+  border-color: var(--border);
+  background: var(--surface);
+}
+
+.switch-text {
+  display: grid;
+  text-align: left;
+}
+
+.switch-title {
+  font: 700 15px / 1.5 var(--font-head);
+}
+
+.option-help {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+main label.option-card input.switch {
+  appearance: none;
+  position: relative;
+  flex-shrink: 0;
+  width: 52px;
+  height: 30px;
+  margin: 0;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--track);
+  cursor: pointer;
+}
+
+input.switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 21px;
+  height: 21px;
+  box-sizing: border-box;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgba(9, 20, 16, 0.14);
+  transition: translate 120ms ease-out;
+}
+
+main label.option-card input.switch:checked {
+  border-color: var(--leaf-dark);
+  background: var(--leaf);
+}
+
+input.switch:checked::after {
+  border-color: var(--leaf-dark);
+  translate: 22px 0;
+}
+
+/* Boosters: two columns of 92 px cards with the item's icon, name, effect and count, and a check box. */
+fieldset.booster-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 0;
+}
+
+fieldset.booster-cards legend {
+  float: left;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px var(--sp-3);
+  grid-column: 1 / -1;
+  width: 100%;
+  margin: 0 0 -4px;
+  padding: 0;
+  font: 800 var(--fs-md) / 1.5 var(--font-head);
+}
+
+.legend-note {
+  color: var(--muted);
+  font: 500 var(--fs-sm) var(--font-body);
+}
+
+fieldset.booster-cards label.option-card {
+  align-items: center;
+  justify-content: flex-start;
+  gap: 14px;
+  min-height: 92px;
+  padding: 16px 18px;
+  border: 2px solid var(--border);
+  border-bottom: 4px solid var(--border-strong);
+  border-radius: 16px;
+  box-shadow: var(--shadow-subtle);
+  font-weight: 400;
+}
+
+fieldset.booster-cards label.option-card:has(input:checked) {
+  border-color: var(--leaf);
+  border-bottom-color: var(--leaf-dark);
+  background: #edf7f0;
+}
+
+:root[data-theme='high-contrast'] fieldset.booster-cards label.option-card:has(input:checked) {
+  background: var(--surface);
+}
+
+fieldset.booster-cards label.option-card:has(input:disabled) {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.booster-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--soft);
+  color: var(--mahogany);
+}
+
+.booster-info {
+  display: grid;
+  justify-items: start;
+  flex: 1;
+  text-align: left;
+}
+
+.booster-name {
+  font: 800 var(--fs-md) / 1.2 var(--font-head);
+}
+
+.booster-effect {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+
+.booster-owned {
+  margin-top: 6px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--mahogany-dark);
+  font: 700 var(--fs-xs) / 1.5 var(--font-head);
+}
+
+label.option-card:has(input:checked) .booster-icon,
+label.option-card:has(input:checked) .booster-owned {
+  border: 1px solid #b9dcc5;
+  background: var(--surface);
+  color: var(--leaf-dark);
+}
+
+:root[data-theme='high-contrast'] .booster-owned {
+  color: var(--text);
+}
+
+:root[data-theme='high-contrast'] label.option-card:has(input:checked) .booster-icon,
+:root[data-theme='high-contrast'] label.option-card:has(input:checked) .booster-owned {
+  border-color: var(--leaf);
+  color: var(--leaf);
+}
+
+fieldset.booster-cards input[type='checkbox'] {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  margin: 0;
+  border: 2px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  cursor: inherit;
+}
+
+fieldset.booster-cards input[type='checkbox']:checked {
+  border-color: var(--leaf);
+  background: var(--leaf);
+}
+
+fieldset.booster-cards input[type='checkbox']:checked::after {
+  content: '';
+  width: 12px;
+  height: 7px;
+  margin-top: -3px;
+  border-bottom: 3px solid var(--surface);
+  border-left: 3px solid var(--surface);
+  rotate: -45deg;
+}
+
+/* The prototype label on the left, a 52 px Start on the right. */
+.setup-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding-top: 4px;
+}
+
+.setup-cta-row .prototype-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+}
+
+button.boss-start {
+  gap: var(--sp-2);
+  min-height: 52px;
+  padding-inline: 32px;
+  border-bottom-width: 4px;
+  font-size: var(--fs-md);
+  font-weight: 700;
+}
+
+@media (max-width: 640px) {
+  main .boss-rules,
+  fieldset.booster-cards {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* ---------- Neon fidelity: quizzes and picture choices ---------- */
 
 /* The quiz's name as a small kicker 4 px over the question. */
@@ -4516,6 +5031,81 @@ article.sign-intro.is-compact {
     height: auto;
     aspect-ratio: 1;
   }
+}
+
+/* ---------- Neon fidelity: the Boss Fight HUD ---------- */
+
+.boss-hp-wrap {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+}
+
+.boss-hp-head {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  font: 800 13px / 1.5 var(--font-head);
+}
+
+.boss-hp-head span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--danger);
+}
+
+.hud-chip {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1.5px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font: 800 var(--fs-sm) / 1 var(--font-head);
+  white-space: nowrap;
+}
+
+.hud-chip .heart {
+  color: var(--danger);
+}
+
+.hud-chip .heart.is-full {
+  fill: currentColor;
+}
+
+.hud-chip.is-timer {
+  gap: 6px;
+  border-color: #ecd9a0;
+  background: #fff6d6;
+  color: var(--mahogany-dark);
+}
+
+:root[data-theme='high-contrast'] .hud-chip.is-timer {
+  border-color: var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.boss-boosters {
+  justify-self: center;
+  margin: 0;
+  padding: 3px 10px;
+  border: 1px solid #b9dcc5;
+  border-radius: 999px;
+  background: #edf7f0;
+  color: var(--leaf-dark);
+  font: 700 var(--fs-xs) / 1.5 var(--font-head);
+}
+
+:root[data-theme='high-contrast'] .boss-boosters {
+  border-color: var(--leaf);
+  background: var(--surface);
+  color: var(--leaf);
 }
 
 /* ---------- Neon fidelity: the camera dialog ---------- */
