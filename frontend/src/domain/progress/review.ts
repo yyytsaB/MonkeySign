@@ -1,4 +1,4 @@
-import { dailyOf, daysBetween, MAX_MASTERY, type LocalDate, type ProgressState } from './progress';
+import { addDays, dailyOf, daysBetween, MAX_MASTERY, type LocalDate, type ProgressState } from './progress';
 
 export const DAILY_REVIEW_SIZE = 10;
 /** After this many days without an activity the mascot line turns bored. */
@@ -22,6 +22,8 @@ export interface ProgressSummary {
   /** Barya earned today (towards the daily cap). */
   baryaToday: number;
   brownoutPasses: number;
+  /** Monday to Sunday of this week: true on the days of the live streak. */
+  week: boolean[];
 }
 
 /**
@@ -43,9 +45,10 @@ export function getDailyReviewQueue(state: ProgressState, signIds: readonly stri
 export function getProgressSummary(state: ProgressState, signIds: readonly string[], today: LocalDate): ProgressSummary {
   const { current, best, last } = state.streak;
   const away = last === null ? null : daysBetween(last, today);
+  const streak = away !== null && (away <= 1 || away - 1 <= state.items.BROWNOUT_PASS) ? current : 0;
   const signs = signIds.map((id) => state.signs[id]).filter((s) => s !== undefined);
   return {
-    streak: away !== null && (away <= 1 || away - 1 <= state.items.BROWNOUT_PASS) ? current : 0,
+    streak,
     bestStreak: best,
     activeToday: away !== null && away <= 0,
     bored: away !== null && away >= BORED_AFTER_DAYS,
@@ -56,5 +59,15 @@ export function getProgressSummary(state: ProgressState, signIds: readonly strin
     barya: state.barya,
     baryaToday: dailyOf(state, today).barya,
     brownoutPasses: state.items.BROWNOUT_PASS,
+    week: streakWeek(streak, last, today),
   };
+}
+
+/** The streak's days (ending on its last active day) that fall in today's Monday-to-Sunday week. */
+function streakWeek(streak: number, last: LocalDate | null, today: LocalDate): boolean[] {
+  const monday = addDays(today, -((new Date(today + 'T00:00:00Z').getUTCDay() + 6) % 7));
+  return Array.from({ length: 7 }, (_, i) => {
+    const day = addDays(monday, i);
+    return last !== null && streak > 0 && daysBetween(day, last) >= 0 && daysBetween(day, last) < streak;
+  });
 }

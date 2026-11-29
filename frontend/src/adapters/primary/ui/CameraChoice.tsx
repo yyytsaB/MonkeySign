@@ -66,7 +66,7 @@ export function CameraChoicePanel({ activity, off, starting, note, onStart, onCo
           {note && <CameraHelp open />}
           <p>
             Camera off for this visit. Signing steps are picture picks.{' '}
-            <button type="button" onClick={onStart} disabled={starting}>
+            <button type="button" className="primary" onClick={onStart} disabled={starting}>
               {starting ? 'Starting camera…' : 'Turn the camera on'}
             </button>
           </p>
@@ -78,7 +78,7 @@ export function CameraChoicePanel({ activity, off, starting, note, onStart, onCo
             steps become picture picks; you can turn it on later.
           </p>
           <PrivacyNotice onShow={onShow} />
-          <button type="button" onClick={onStart} disabled={starting}>
+          <button type="button" className="primary" onClick={onStart} disabled={starting}>
             {starting ? 'Starting camera…' : 'Use the camera'}
           </button>{' '}
           <button type="button" onClick={onContinueWithout}>

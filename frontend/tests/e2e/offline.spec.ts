@@ -8,7 +8,7 @@ test.use({ serviceWorkers: 'allow' });
 
 const READY = 'This site now works offline on this device.';
 const OFFLINE = 'You are offline. Lessons and saved progress still work.';
-const ALLOWED_KEYS = ['handson.theme', 'handson.tone', 'handson.progress'];
+const ALLOWED_KEYS = ['handson.theme', 'handson.tone', 'handson.progress', 'handson.welcome'];
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 /** The lessons, games and dictionary need prototype content: the plain hosted build only. */
 const hostedOnly = (testInfo: TestInfo) => test.skip(testInfo.project.name !== 'hosted', 'the hosted build only');

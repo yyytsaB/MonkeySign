@@ -44,6 +44,9 @@ async function watchEffects(page: Page) {
   };
 }
 
+// The evaluation page reads and writes no storage: start from an empty browser (no welcome answers either).
+test.use({ storageState: { cookies: [], origins: [] } });
+
 test.describe('evaluation page', () => {
   test('Pre-Test, SUS and Post-Test by keyboard, then Export CSV saves exactly the answers', async ({ page }) => {
     await page.clock.setFixedTime(new Date('2026-11-23T09:00:00'));

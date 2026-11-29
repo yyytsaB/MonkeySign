@@ -87,6 +87,7 @@ test.describe('progress backup', () => {
     await button(page, 'Cancel').click();
     await expect(button(page, 'Restore progress')).toBeFocused();
     await choose(page, file);
+    await expect(button(page, 'Yes, restore it')).toBeVisible(); // the question is up before Escape
     await page.keyboard.press('Escape');
     await expect(button(page, 'Restore progress')).toBeFocused();
     await expect(page.getByText('Streak: 0 days · Best: 0')).toBeVisible();
