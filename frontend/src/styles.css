@@ -689,6 +689,42 @@ canvas {
   height: 100%;
 }
 
+/* Practice: the camera (or self-check) beside the sign's reference card; stacked on narrow screens. */
+.practice-page > .section-head {
+  margin-bottom: 12px;
+}
+
+.practice-split {
+  display: grid;
+  gap: 20px;
+  align-items: start;
+}
+
+.practice-split > .panel,
+.practice-reference > article {
+  margin: 0;
+}
+
+@media (min-width: 900px) {
+  .practice-split {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  }
+
+  .practice-reference {
+    position: sticky;
+    top: 16px;
+  }
+}
+
+/* A column of choices, one per line (the practice camera controls). */
+.stacked-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  margin-block: 12px;
+}
+
 /* Reference photo and camera guide side by side; they wrap onto separate rows on narrow screens. */
 .compare {
   display: flex;
