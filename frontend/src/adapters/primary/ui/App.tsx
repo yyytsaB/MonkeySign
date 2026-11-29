@@ -671,6 +671,22 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
 
   return (
     <>
+      {welcomeOpen ? (
+        // The welcome screens' plain header (the design): the name, and High contrast from the very first screen.
+        <header className="app-header">
+          <div className="brand">
+            <Mascot pose="avatar" size={32} />
+            <h1 className="brand-name">
+              HandsOn<span className="visually-hidden"> — Learn Filipino Sign Language</span>
+            </h1>
+          </div>
+          <div className="header-tools">
+            <button type="button" aria-pressed={theme === 'high-contrast'} onClick={toggleTheme}>
+              <Contrast aria-hidden="true" size={18} /> <span className="tool-label">High contrast</span>
+            </button>
+          </div>
+        </header>
+      ) : (
       <header className="app-header">
         <div className="brand">
           <Mascot pose="avatar" size={40} />
@@ -694,8 +710,9 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
           </button>
         </div>
       </header>
+      )}
       {offline.ready && !offline.online && <p className="offline-line">You are offline. Lessons and saved progress still work.</p>}
-      <div className={focusMode ? 'app-body focus' : 'app-body'}>
+      <div className={`app-body${focusMode ? ' focus' : ''}${welcomeOpen ? ' is-welcome' : ''}`}>
         {!focusMode && <AppNav current={navCurrent} onNavigate={navigate} learner={progress.getNickname()} />}
         <main ref={mainRef} tabIndex={-1} className={wide ? 'wide' : 'activity'}>
           {view}

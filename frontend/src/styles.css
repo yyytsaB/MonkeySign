@@ -745,13 +745,15 @@ canvas {
 .welcome {
   display: grid;
   justify-items: center;
-  max-width: 760px;
+  max-width: 800px;
   margin: 24px auto;
   text-align: center;
 }
 
 .welcome h2 {
-  font-size: clamp(1.5rem, 4vw, 2rem);
+  font-size: clamp(1.5rem, 4vw, 2.125rem);
+  font-weight: 800;
+  letter-spacing: -0.01em;
 }
 
 .welcome > p {
@@ -759,15 +761,29 @@ canvas {
   color: var(--muted);
 }
 
+.app-header .brand-name {
+  color: var(--mahogany);
+  font: 800 1.25rem/1.2 var(--font-head);
+}
+
+/* The welcome screens sit on the plain surface colour, like the design. */
+.app-body.is-welcome {
+  min-height: calc(100vh - 64px);
+  background: var(--surface);
+}
+
 .welcome-landing {
   grid-template-columns: 1fr;
-  gap: 24px;
+  gap: 32px;
   max-width: 880px;
   text-align: left;
 }
 
 .welcome-landing h2 {
   font-size: clamp(1.75rem, 5vw, 2.75rem);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
 }
 
 .welcome-art {
@@ -777,14 +793,19 @@ canvas {
   min-height: 220px;
   border: 1px solid var(--border);
   border-radius: 24px;
-  background: var(--soft);
+  background: var(--page);
 }
 
 @media (min-width: 720px) {
   .welcome-landing {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 400px) minmax(0, 440px);
+    justify-content: center;
     align-items: center;
-    margin-top: 48px;
+    margin-top: max(48px, calc(50vh - 300px));
+  }
+
+  .welcome-art {
+    min-height: 284px;
   }
 }
 
@@ -800,6 +821,16 @@ canvas {
   justify-self: center;
 }
 
+/* The questions' buttons fit their words (the design's compact Continue / Start learning FSL). */
+.welcome:not(.welcome-landing) .welcome-actions {
+  justify-items: center;
+}
+
+.welcome:not(.welcome-landing) .welcome-actions .primary {
+  min-width: 132px;
+  padding-inline: 22px;
+}
+
 .welcome-landing .welcome-actions {
   justify-self: start;
 }
@@ -812,12 +843,21 @@ canvas {
   margin-top: 8px;
 }
 
+/* Three across on wider screens, as in the design (six goals make two rows). */
+@media (min-width: 720px) {
+  .choice-tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    max-width: 780px;
+  }
+}
+
 .choice-tiles .tile {
   flex-direction: column;
   gap: 8px;
-  min-height: 112px;
+  min-height: 136px;
   padding: 14px;
   border-radius: var(--radius);
+  font-family: var(--font-body);
   font-weight: 600;
 }
 
@@ -836,7 +876,7 @@ canvas {
 
 .choice-tiles .tile:only-child span,
 .choice-tiles:not(.choice-tiles-3) .tile span {
-  font: 600 0.9375rem/1.3 var(--font-head);
+  font: 600 0.875rem/1.3 var(--font-body);
   color: inherit;
 }
 
