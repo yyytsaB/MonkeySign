@@ -13,6 +13,16 @@ const expectNoHorizontalScroll = async (page: Page) =>
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 
 test.describe('low-fidelity layout', () => {
+  test('the sidebar runs the full height of a long page, scrolled or not (user audit, Nov 29)', async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 840 });
+    await page.goto('/?module=alphabet-a-m'); // a long page: the path and every sign
+    await page.mouse.wheel(0, 3000);
+    await page.waitForTimeout(200);
+    // The sidebar's own surface is under the bottom-left corner of the window, not the page background.
+    const under = await page.evaluate(() => document.elementFromPoint(20, window.innerHeight - 4)?.closest('nav')?.getAttribute('aria-label') ?? null);
+    expect(under).toBe('Main');
+  });
+
   test('a header holds the title and High contrast; content sits in a centred column beside the navigation', async ({ page }) => {
     // Dashboard layout (Nov 23): home and module pages use a wider centred column; activities a narrower one.
     // Design pass (Nov 29): a sidebar navigation sits left of the content on wide screens.

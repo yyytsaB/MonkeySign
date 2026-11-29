@@ -17,6 +17,13 @@ async function open(page: Page) {
 }
 
 test.describe('Sign Dictionary', () => {
+  test('the whole Sign Dictionary row on the home page opens it, not only its words (user audit, Nov 29)', async ({ page }) => {
+    await page.goto('/');
+    const row = (await page.locator('.dictionary-row').boundingBox())!;
+    await page.mouse.click(row.x + row.width - 16, row.y + row.height / 2); // the chevron end of the row
+    await expect(page.getByRole('heading', { level: 2, name: 'Sign Dictionary' })).toBeVisible();
+  });
+
   test('lists every sign, then narrows by word and by module', async ({ page }) => {
     await open(page);
     await expect(count(page)).toHaveText('36 signs');
