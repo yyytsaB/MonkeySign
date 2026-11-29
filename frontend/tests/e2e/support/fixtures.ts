@@ -1,25 +1,84 @@
-// The shared test: like Playwright's, plus one rule for the camera offer that now opens as a dialog at the start of
-// every lesson and Daily Review (the design pass, Nov 29). Tests about something else put it off ("Decide later")
-// whenever it is in the way, which is what ignoring the old inline offer did. Tests about the offer itself call
-// answerCameraOfferMyself(page) first and answer it explicitly.
+// The shared test: like Playwright's, plus rules for the camera dialogs (the design pass, Nov 29; one consent dialog
+// wherever the camera is chosen). Tests about something else get the old behaviour whenever a dialog is in the way:
+// - the offer at the start of a lesson or Daily Review is put off ("Decide later"), as ignoring the old inline offer did;
+// - the Boss Fight's offer before a fight is answered "Continue without the camera" (most fights are tested by card);
+// - "Turn on the camera?", which follows the test's own click on Enable camera, is confirmed ("Use the camera").
+// Tests about a dialog itself call answerCameraOfferMyself(page) first and answer it explicitly.
 import { test as base, type Page } from '@playwright/test';
 
 export * from '@playwright/test';
 
 /** The camera offer at the start of a lesson or review. */
 export const cameraOffer = (page: Page) => page.getByRole('dialog', { name: /^Use the camera in this (lesson|review)\?$/ });
+/** The Boss Fight's camera offer, before the fight starts. */
+export const bossCameraOffer = (page: Page) => page.getByRole('dialog', { name: 'Use the camera in this Boss Fight?' });
+/** The consent that follows an Enable camera click (camera steps, Practice, the Finale). */
+export const cameraConsent = (page: Page) => page.getByRole('dialog', { name: 'Turn on the camera?' });
 
-export const test = base.extend<{ cameraOfferPutOff: void }>({
-  cameraOfferPutOff: [
+/** A dialog rule's answer; tolerant, because a test's own helper may have answered the same dialog a moment ago. */
+const click = (name: string) => async (dialog: import('@playwright/test').Locator) => {
+  await dialog
+    .getByRole('button', { name, exact: true })
+    .click({ timeout: 1000 })
+    .catch(() => undefined);
+};
+
+export const test = base.extend<{ cameraDialogsAnswered: void }>({
+  cameraDialogsAnswered: [
     async ({ page }, use) => {
-      await page.addLocatorHandler(cameraOffer(page), async (offer) => {
-        await offer.getByRole('button', { name: 'Decide later', exact: true }).click();
-      });
+      await page.addLocatorHandler(cameraOffer(page), click('Decide later'));
+      await page.addLocatorHandler(bossCameraOffer(page), click('Continue without the camera'));
+      await page.addLocatorHandler(cameraConsent(page), click('Use the camera'));
       await use();
     },
     { auto: true },
   ],
 });
 
-/** From here on the test answers the camera offer itself. */
-export const answerCameraOfferMyself = (page: Page) => page.removeLocatorHandler(cameraOffer(page));
+/** From here on the test answers every camera dialog itself. */
+export async function answerCameraOfferMyself(page: Page) {
+  await page.removeLocatorHandler(cameraOffer(page));
+  await page.removeLocatorHandler(bossCameraOffer(page));
+  await page.removeLocatorHandler(cameraConsent(page));
+}
+
+/**
+ * Enable camera, then (the first time on a screen) the consent dialog's "Use the camera". Use it where the test's
+ * next step is not a Playwright action (pushing camera frames), which would never trigger the dialog rule.
+ */
+export async function enableCamera(page: Page) {
+  const enable = page.getByRole('button', { name: 'Enable camera', exact: true });
+  const consent = cameraConsent(page);
+  await enable.click();
+  // Either the consent dialog opens (first time on a screen) or the camera simply starts (the button goes).
+  const asked = await Promise.race([
+    consent.waitFor({ state: 'visible', timeout: 3000 }).then(() => true),
+    enable.waitFor({ state: 'hidden', timeout: 3000 }).then(() => false),
+  ]).catch(() => false);
+  // Pressed in the page (not a Playwright click, which would first run the dialog rule and then find nothing left
+  // to click while the camera frames already flow).
+  if (asked)
+    await consent
+      .getByRole('button', { name: 'Use the camera', exact: true })
+      .evaluate((button) => (button as HTMLButtonElement).click(), undefined, { timeout: 1000 })
+      .catch(() => undefined);
+}
+
+/** Boss Fights in this test start with the camera ("Use the camera" in the offer before the fight). */
+export async function useCameraInBossFights(page: Page) {
+  await page.removeLocatorHandler(bossCameraOffer(page));
+  await page.addLocatorHandler(bossCameraOffer(page), click('Use the camera'));
+}
+
+/**
+ * After Start Boss Fight: answer the camera offer "Continue without the camera" when the next step is only a check
+ * (dialog rules run before actions, not before plain reads). Harmless if a rule already answered it.
+ */
+export async function answerBossOfferWithout(page: Page) {
+  const offer = bossCameraOffer(page);
+  await offer.waitFor({ state: 'visible', timeout: 3000 }).catch(() => undefined);
+  await offer
+    .getByRole('button', { name: 'Continue without the camera', exact: true })
+    .click({ timeout: 2000 })
+    .catch(() => undefined);
+}

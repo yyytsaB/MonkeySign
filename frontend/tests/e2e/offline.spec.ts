@@ -1,5 +1,5 @@
 import { readFileSync, writeFileSync } from 'node:fs';
-import { expect, test, type Page, type TestInfo } from './support/fixtures';
+import { expect, test, type Page, type TestInfo, enableCamera } from './support/fixtures';
 import { cont, start } from './support/lessonSteps';
 
 // Offline use (production builds only, see playwright.production.config.ts): after one visit with internet the site,
@@ -106,7 +106,7 @@ test.describe('hosted visibility: works offline', () => {
 
     await context.setOffline(true);
     await page.reload();
-    await button(page, 'Enable camera').click();
+    await enableCamera(page);
     await expect(page.getByText(/^Phase:/)).toBeVisible({ timeout: 30_000 });
     await expect(page.getByRole('status').filter({ hasText: /could not|failed/i })).toHaveCount(0);
   });

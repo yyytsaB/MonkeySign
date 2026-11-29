@@ -6,7 +6,7 @@ import type { PracticeSessionPort } from '../../../ports/inbound/practiceSession
 import { CameraHelp, cameraAdvice } from './CameraHelp';
 import { LessonCamera } from './LessonCamera';
 import { LetterSlots } from './LetterSlots';
-import { PrivacyNotice } from './PrivacyNotice';
+import { CameraConsentDialog } from './CameraChoice';
 
 export interface NicknameViewProps {
   /** The alphabet's letter signs, A to Z. */
@@ -124,19 +124,16 @@ export default function NicknameView({ letters, practice, cameraVideo, onSave, o
             </>
           )}
           {(camera === 'ASK' || camera === 'STARTING') && (
-            <section aria-label="Camera for your nickname" className="panel">
-              <p>
-                <strong>Sign each letter to the camera?</strong> Pick a letter, then sign it: it is added when the camera
-                matches it. Prototype letters, pending FSL educator review.
-              </p>
-              <PrivacyNotice onShow={practice.prepareCamera} />
-              <button type="button" onClick={startCamera} disabled={camera === 'STARTING'}>
-                {camera === 'STARTING' ? 'Starting camera…' : 'Use the camera'}
-              </button>{' '}
-              <button type="button" onClick={useTiles}>
-                Pick the letters instead
-              </button>
-            </section>
+            <CameraConsentDialog
+              title="Sign the letters with the camera?"
+              lead="Pick a letter, then sign it: it is added when the camera matches it. Prototype letters, pending FSL educator review."
+              confirmLabel="Use the camera"
+              declineLabel="Pick the letters instead"
+              starting={camera === 'STARTING'}
+              onConfirm={startCamera}
+              onDecline={useTiles}
+              onShow={practice.prepareCamera}
+            />
           )}
           {signing && (
             <>

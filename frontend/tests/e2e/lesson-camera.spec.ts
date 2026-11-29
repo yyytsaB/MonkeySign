@@ -1,4 +1,4 @@
-import { expect, test, type Page } from './support/fixtures';
+import { expect, test, type Page, enableCamera, answerCameraOfferMyself } from './support/fixtures';
 import { detected, stub, stubCamera } from './support/cameraStubs';
 import { injectLandmarks, type Frame } from './support/practiceFixtures';
 import { askedSign, askedWord, cont, finishLesson, kindOf, LESSON_DONE, prompt, signs, skipIntros, solve, start, status, tilesOf } from './support/lessonSteps';
@@ -37,13 +37,17 @@ test.describe('camera in lessons', () => {
     page,
   }) => {
     await stubCamera(page, { results: detected('Right', 24) }); // Letter A, held still for over 1.2s
+    await answerCameraOfferMyself(page);
     await page.goto(LESSON_URL);
     await start(page, 1).click();
+    await page.getByRole('button', { name: 'Decide later', exact: true }).click(); // the start offer, put off
     await tryIt(page).click();
     await expect(cameraCheck(page)).toBeFocused();
-    await expect(page.getByRole('heading', { name: 'Minor & Guardian Privacy Notice' })).toBeVisible();
+    await page.getByRole('button', { name: 'Enable camera', exact: true }).click();
+    const consent = page.getByRole('dialog', { name: 'Turn on the camera?' });
+    await expect(consent.getByRole('heading', { name: 'Minor & Guardian Privacy Notice' })).toBeVisible();
     expect((await stub(page)).gumCalls).toHaveLength(0); // nothing before the explicit click
-    await enable(page).click();
+    await consent.getByRole('button', { name: 'Use the camera', exact: true }).click();
     await expect(cameraStatus(page)).toHaveText(TRY_DONE);
     await expect(status(page)).toHaveText(''); // practice only: the lesson score is untouched
 
@@ -70,7 +74,7 @@ test.describe('camera in lessons', () => {
     const first = await askedSign(page);
     await expect(prompt(page)).toHaveText(`Sign “${first.englishMeaning}”`);
     await expect(page.getByRole('img', { name: `Reference photo for ${first.englishMeaning}` })).toHaveCount(0); // from memory
-    await enable(page).click();
+    await enableCamera(page);
     await showMe(page).click();
     await expect(page.getByRole('img', { name: `Reference photo for ${first.englishMeaning}` })).toBeVisible();
     await expect(showMe(page)).toHaveCount(0);
@@ -117,7 +121,7 @@ test.describe('camera in lessons', () => {
     await expect(tilesOf(page)).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Use the tiles instead', exact: true })).toBeVisible();
     await expect(page.locator('.letter-slots li')).toHaveCount(word.length);
-    await enable(page).click();
+    await enableCamera(page);
     for (const [i, letter] of [...word].entries()) {
       await holdLive(page, targetOf(`Letter ${letter}`));
       await expect(status(page)).toHaveText(i < word.length - 1 ? `Spelled: ${word.slice(0, i + 1)}` : `Correct — ${word} spelled`);
@@ -134,7 +138,7 @@ test.describe('camera in lessons', () => {
     await start(page, 1).click();
     await skipIntros(page, 5);
     while ((await kindOf(page)) !== 'SIGN') await solve(page);
-    await enable(page).click();
+    await enableCamera(page);
     const first = await askedSign(page);
     await page.evaluate(
       (frame) =>
@@ -159,7 +163,7 @@ test.describe('camera in lessons', () => {
     await start(page, 1).click();
     await skipIntros(page, 5);
     while ((await kindOf(page)) !== 'SIGN') await solve(page);
-    await enable(page).click();
+    await enableCamera(page);
     await holdLive(page, targetOf('Letter L'), 3); // a clear hand, but not a letter of this lesson
     await page.waitForFunction(() => (window as unknown as { __HANDSON_TEST_LANDMARKS__: unknown[] }).__HANDSON_TEST_LANDMARKS__.length === 0);
     const mascot = page.locator('.step-actions .mascot-line');

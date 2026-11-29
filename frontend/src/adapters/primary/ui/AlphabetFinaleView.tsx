@@ -4,7 +4,8 @@ import type { FslSignItem } from '../../../domain/content/catalog.types';
 import type { AlphabetFinalePort, FinaleRun } from '../../../ports/inbound/alphabetFinalePort';
 import type { PracticeSessionPort, PracticeSnapshot } from '../../../ports/inbound/practiceSessionPort';
 import { drawGhostHand, GhostHandCanvas } from './GhostHandCanvas';
-import { PrivacyNotice } from './PrivacyNotice';
+import { CameraConsentDialog } from './CameraChoice';
+import { CameraHelp } from './CameraHelp';
 import { CAMERA_PAUSED, cameraAdvice } from './CameraHelp';
 
 export interface AlphabetFinaleViewProps {
@@ -116,7 +117,15 @@ export default function AlphabetFinaleView({ finale, practice, cameraVideo, onBa
     return () => cancelAnimationFrame(frameId);
   }, [running, playing, practice, finale]);
 
+  // The privacy notice is read once, in the consent dialog, before the first permission request.
+  const [consented, setConsented] = useState(false);
+  const [asking, setAsking] = useState(false);
+  useEffect(() => {
+    practice.prepareCamera(); // the hand tracker downloads while the rules are read (S1)
+  }, [practice]);
   const enableCamera = async () => {
+    setAsking(false);
+    setConsented(true);
     setStarting(true);
     try {
       const next = await practice.enableCamera();
@@ -164,7 +173,19 @@ export default function AlphabetFinaleView({ finale, practice, cameraVideo, onBa
             with your right hand. Hold each letter still for 2 seconds; a short pause follows so you can get ready for
             the next. Skip any letter that will not match. The letter targets are unreviewed prototypes.
           </p>
-          <PrivacyNotice heading="h3" onShow={practice.prepareCamera} cameraFailed={snapshot?.camera === 'FAILED'} />
+          <CameraHelp open={snapshot?.camera === 'FAILED'} />
+          {asking && (
+            <CameraConsentDialog
+              title="Turn on the camera?"
+              lead="The Alphabet Finale is signed to the camera, letter by letter. Nothing is recorded or saved."
+              confirmLabel="Use the camera"
+              declineLabel="Not now"
+              starting={starting}
+              onConfirm={enableCamera}
+              onDecline={() => setAsking(false)}
+              onShow={practice.prepareCamera}
+            />
+          )}
           <p>
             <a href="/?module=alphabet-a-m">Practise the alphabet without a camera</a>
           </p>
@@ -222,7 +243,7 @@ export default function AlphabetFinaleView({ finale, practice, cameraVideo, onBa
       <div className="step-actions">
         <p role="status">{status}</p>
         {!running && (
-          <button type="button" onClick={enableCamera} disabled={starting}>
+          <button type="button" className="primary" onClick={() => (consented ? enableCamera() : setAsking(true))} disabled={starting}>
             {starting ? 'Starting camera…' : snapshot?.camera === 'FAILED' ? 'Try camera again' : 'Enable camera'}
           </button>
         )}

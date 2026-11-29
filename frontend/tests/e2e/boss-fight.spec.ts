@@ -1,4 +1,4 @@
-import { expect, test, type Page } from './support/fixtures';
+import { expect, test, type Page, answerCameraOfferMyself, useCameraInBossFights } from './support/fixtures';
 import { GREETING_SAMPLES } from '../../src/domain/pose/greetingSamples.testdata';
 import { answer, finishLesson, prompt, status } from './support/lessonSteps';
 import { injectLandmarks } from './support/practiceFixtures';
@@ -60,10 +60,11 @@ test.describe('Boss Fight (card pick)', () => {
     await startBoss(page).click();
     for (let life = 2; life >= 0; life--) {
       await expect(prompt(page)).toBeVisible();
-      const signIt = /^Sign “/.test((await prompt(page).textContent()) ?? '');
-      if (signIt) await button(page, 'No camera? Pick instead').click(); // no camera: the timer runs
-      await expect(page.getByText(signIt ? 'Time left: 20 s' : 'Time left: 10 s', { exact: true })).toBeVisible();
-      await page.clock.runFor(signIt ? 20_100 : 10_100);
+      // Without the camera (chosen before the fight) every prompt is a card pick; a "sign it" one keeps its 20 s.
+      const timer = page.getByText(/^Time left: (10|20) s$/);
+      await expect(timer).toBeVisible();
+      const seconds = Number(/(\d+) s$/.exec((await timer.textContent()) ?? '')![1]);
+      await page.clock.runFor(seconds * 1000 + 100);
       if (life > 0) {
         await expect(status(page)).toHaveText("Time's up — you lose a life");
         await expect(health(page)).toHaveText(`Boss HP: 100 of 100 · Lives: ${life} of 3`);
@@ -95,12 +96,13 @@ test.describe('Boss Fight (card pick)', () => {
   }
 
   test('a camera-scorable sign is asked to be signed, with 20 s that wait for the camera; a camera match is a hit', async ({ page }) => {
+    await useCameraInBossFights(page); // the camera is chosen before the fight
     await seedMathRandom(page, SEED);
     await injectLandmarks(page, []);
     await unlockGreetings(page);
     await toHelloSignIt(page);
     await expect(page.getByText('Time left: 20 s — paused until the camera sees your hand', { exact: true })).toBeVisible();
-    await button(page, 'Enable camera').click();
+    await expect(button(page, 'Enable camera')).toHaveCount(0); // already on: chosen before the fight
     const hello = GREETING_SAMPLES.hello[0];
     let t = 0;
     const seen = (frame: unknown) => ({ timestampMs: (t += 80), inferenceMs: 20, frame, handedness: 'RIGHT', luminance: { meanLuminance: 0.6 } });
@@ -113,18 +115,30 @@ test.describe('Boss Fight (card pick)', () => {
     await expect(status(page)).toHaveText('Hit! The boss loses 10 HP');
   });
 
-  test('without a camera, a sign it prompt becomes a card pick (a greeting shows its video and asks its meaning)', async ({ page }) => {
+  test('the camera is offered before the fight; without it every sign it prompt is a card pick (a greeting shows its video)', async ({ page }) => {
     await seedMathRandom(page, SEED);
     await unlockGreetings(page);
-    await toHelloSignIt(page);
-    await button(page, 'No camera? Pick instead').click();
-    await expect(prompt(page)).toHaveText('What does this sign mean?');
-    await expect(page.locator('.exercise-media video')).toHaveCount(1);
-    await answer(page, true);
-    await expect(status(page)).toHaveText('Hit! The boss loses 10 HP');
+    await answerCameraOfferMyself(page); // after the lesson used to unlock the fight
+    await startBoss(page).click();
+    const offer = page.getByRole('dialog', { name: 'Use the camera in this Boss Fight?' });
+    await expect(offer.getByRole('heading', { name: 'Minor & Guardian Privacy Notice' })).toBeVisible();
+    await expect(page.getByText(/^Time left:/)).toHaveCount(0); // the fight has not started: no timer runs
+    await offer.getByRole('button', { name: 'Continue without the camera', exact: true }).click();
+    let videoPick = false;
+    for (let i = 0; i < 10; i++) {
+      if (await page.getByRole('heading', { level: 3, name: /^(Boss defeated|Out of lives)$/ }).isVisible()) break;
+      await expect(prompt(page)).toBeVisible();
+      await expect(prompt(page)).not.toHaveText(/^Sign “/);
+      await expect(button(page, 'No camera? Pick instead')).toHaveCount(0);
+      if ((await page.locator('.exercise-media video').count()) > 0) videoPick = true;
+      await answer(page, true);
+      await expect(status(page)).toHaveText(/^(Hit! The boss loses 10 HP|Boss defeated)/);
+    }
+    expect(videoPick).toBe(true); // a greeting's sign it prompt became "What does this sign mean?" with its video
   });
 
   test('signing a scenario to the camera hides the cards (the paused timer cannot be gamed); "Pick a card instead" brings them back', async ({ page }) => {
+    await useCameraInBossFights(page);
     await seedMathRandom(page, SEED);
     await injectLandmarks(page, []);
     await unlockGreetings(page);

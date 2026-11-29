@@ -6,7 +6,8 @@ import { drawGhostHand, GhostHandCanvas } from './GhostHandCanvas';
 import { guideLegend } from './ghostHandGeometry';
 import { MotionFallbackControls } from './MotionFallbackControls';
 import { PoseRecorder, type DevRecorder } from './PoseRecorder';
-import { PrivacyNotice } from './PrivacyNotice';
+import { CameraConsentDialog } from './CameraChoice';
+import { CameraHelp } from './CameraHelp';
 import { CAMERA_PAUSED, cameraAdvice } from './CameraHelp';
 import { SignCard } from './SignReference';
 
@@ -139,7 +140,17 @@ export default function PracticeView({ practice, sign, cameraVideo, devRecorder,
   const switchToSelfCheck = () => act(practice.switchToSelfCheck(), selfCheckHeading);
   const rate = (rating: SelfRating) => act(practice.rateSelfCheck(rating), retryButton);
   const retry = () => act(practice.retry(), snapshot?.mode === 'SELF_CHECK' ? selfCheckHeading : modeHeading);
+  // The privacy notice is read once, in the consent dialog, before the first permission request.
+  const [consented, setConsented] = useState(false);
+  const [asking, setAsking] = useState(false);
+  // The hand tracker downloads while the learner looks at the page (S1: ready by the time the camera starts).
+  const cameraSign = Boolean(snapshot && snapshot.mode !== 'SELF_CHECK' && snapshot.cameraEligible !== false);
+  useEffect(() => {
+    if (cameraSign) practice.prepareCamera(); // never for a self-check sign: no camera is offered there
+  }, [practice, cameraSign]);
   const enableCamera = async () => {
+    setAsking(false);
+    setConsented(true);
     setStarting(true); // one start at a time: the button waits for this one to finish
     try {
       const next = await practice.enableCamera();
@@ -172,10 +183,10 @@ export default function PracticeView({ practice, sign, cameraVideo, devRecorder,
       <div className="panel practice-main">
       {snapshot && !selfCheck && (
         <>
-          <PrivacyNotice onShow={practice.prepareCamera} cameraFailed={snapshot.camera === 'FAILED'} />
+          <p className="practice-lead">The camera checks your sign in this browser. Nothing is recorded or saved.</p>
           <div className="stacked-actions">
             {!running && (
-              <button type="button" className="primary" onClick={enableCamera} disabled={starting}>
+              <button type="button" className="primary" onClick={() => (consented ? enableCamera() : setAsking(true))} disabled={starting}>
                 {starting ? 'Starting camera…' : snapshot.camera === 'FAILED' ? 'Try camera again' : 'Enable camera'}
               </button>
             )}
@@ -186,6 +197,19 @@ export default function PracticeView({ practice, sign, cameraVideo, devRecorder,
               Practice with left hand
             </button>
           </div>
+          <CameraHelp open={snapshot.camera === 'FAILED'} />
+          {asking && (
+            <CameraConsentDialog
+              title="Turn on the camera?"
+              lead="It checks your signing here. Nothing is recorded or saved."
+              confirmLabel="Use the camera"
+              declineLabel="Not now"
+              starting={starting}
+              onConfirm={enableCamera}
+              onDecline={() => setAsking(false)}
+              onShow={practice.prepareCamera}
+            />
+          )}
           <p>Selected practice hand: {handName(snapshot.practiceHand)}</p>
           {running && (
             <>

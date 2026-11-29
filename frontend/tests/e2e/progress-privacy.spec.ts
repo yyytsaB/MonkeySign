@@ -1,4 +1,4 @@
-import { answerCameraOfferMyself, expect, test, type Page } from './support/fixtures';
+import { answerCameraOfferMyself, expect, test, type Page, answerBossOfferWithout } from './support/fixtures';
 import { tabTo } from './support/keyboard';
 import { answer, askedSign, choicesOf, cont, finishLesson, prompt, signs, status, tileFor } from './support/lessonSteps';
 
@@ -21,6 +21,7 @@ test('after lessons, a quiz, both games and a review, the record holds only allo
   await page.keyboard.press('Escape');
   await button(page, 'Start Boss Fight').click();
   await button(page, 'Start Boss Fight').click();
+  await answerBossOfferWithout(page);
   if (/^Sign “/.test((await prompt(page).textContent()) ?? '')) await button(page, 'No camera? Pick instead').click();
   await answer(page, false);
   await page.goto('/');

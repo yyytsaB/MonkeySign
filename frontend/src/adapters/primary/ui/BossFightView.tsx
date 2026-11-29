@@ -8,6 +8,9 @@ import type { BossFightPort, BossRun } from '../../../ports/inbound/bossFightPor
 import type { PracticeSessionPort } from '../../../ports/inbound/practiceSessionPort';
 import { ChoiceExercise, pictureOf } from './ChoiceExercise';
 import { LessonCamera, type CameraTarget } from './LessonCamera';
+import { CameraConsentDialog, useCameraChoice } from './CameraChoice';
+import { CameraHelp } from './CameraHelp';
+import { isCameraScorable } from '../../../domain/lesson/lessonSteps';
 
 export interface BossFightViewProps {
   boss: BossFightPort;
@@ -73,12 +76,28 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
     setRun(boss.startBossFight(module.slug, { relaxed, boosters: chosen }) ?? null);
     setChosen([]);
   };
+  // The camera choice comes before the fight: in a dialog from Start Boss Fight (user decision, Nov 29).
+  const [cameraOff, setCameraOff] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const choice = useCameraChoice(practice, module.signs.find(isCameraScorable), setCameraOff, () => prompt.current?.focus());
+  const decided = choice.started || cameraOff;
+  const begin = () => (decided ? start() : setAsking(true));
+  const fightWithCamera = async () => {
+    await choice.start();
+    setAsking(false);
+    start();
+  };
+  const fightWithout = () => {
+    setCameraOff(true);
+    setAsking(false);
+    start();
+  };
   const askedId = run?.sign?.id;
   // Signing the scenario's answer sign is the right answer. Stable while the prompt lasts.
   const matched = useCallback(() => {
     if (askedId) setRun(boss.answerBoss(askedId));
   }, [boss, askedId]);
-  const signItByCamera = run?.prompt?.kind === 'SIGN_IT' && cardPickAt !== answered;
+  const signItByCamera = run?.prompt?.kind === 'SIGN_IT' && cardPickAt !== answered && !cameraOff;
   const signing = signItByCamera || (run?.prompt?.kind === 'SITUATION' && Boolean(run.cameraAnswer) && signingAt === answered);
   // The prompt timer waits while a camera answer cannot see a ready hand (set again for every prompt).
   const [cameraReady, setCameraReady] = useState(false);
@@ -128,7 +147,7 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
             </fieldset>
           )}
           <p>
-            <button type="button" onClick={start}>
+            <button type="button" className="primary" onClick={begin}>
               {run ? 'Retry Boss Fight' : 'Start Boss Fight'}
             </button>
           </p>
@@ -188,7 +207,7 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
                   promptRef={prompt}
                   onAnswer={(id) => setRun(boss.answerBoss(id))}
                 />
-                {run.prompt.kind === 'SITUATION' && run.cameraAnswer && !signing && (
+                {run.prompt.kind === 'SITUATION' && run.cameraAnswer && !signing && !cameraOff && (
                   <button type="button" onClick={() => setSigningAt(answered)}>
                     Or sign it to the camera
                   </button>
@@ -203,7 +222,8 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
           )}
         </>
       )}
-      {fighting && (
+      {/* Mounted for the whole Boss screen: the camera chosen before the fight must not be closed by a remount. */}
+      {(
         <LessonCamera
           practice={practice}
           cameraVideo={cameraVideo}
@@ -211,6 +231,27 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
           reference={null}
           onMatched={matched}
           onReadyChange={readyChanged}
+          alreadyOpen={choice.started}
+          onRunningChange={choice.onRunningChange}
+        />
+      )}
+      {choice.note && (
+        <div className="callout callout-warn">
+          <p>{choice.note}</p>
+          <CameraHelp open />
+        </div>
+      )}
+      {asking && (
+        <CameraConsentDialog
+          title="Use the camera in this Boss Fight?"
+          lead="With the camera you sign each prompt (20 s to sign). Without it, prompts are picture picks. The fight starts after you choose."
+          confirmLabel="Use the camera"
+          declineLabel="Continue without the camera"
+          starting={choice.starting}
+          onConfirm={fightWithCamera}
+          onDecline={fightWithout}
+          later={{ label: 'Cancel', onClick: () => setAsking(false) }}
+          onShow={choice.prepare}
         />
       )}
       {run && !fighting && (

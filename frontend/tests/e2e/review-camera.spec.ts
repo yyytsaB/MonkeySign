@@ -1,4 +1,4 @@
-import { answerCameraOfferMyself, expect, test, type Page } from './support/fixtures';
+import { answerCameraOfferMyself, expect, test, type Page, enableCamera } from './support/fixtures';
 import { GREETING_SAMPLES } from '../../src/domain/pose/greetingSamples.testdata';
 import type { RawLandmarkFrame } from '../../src/domain/content/catalog.types';
 import { stub, stubCamera } from './support/cameraStubs';
@@ -145,7 +145,7 @@ test.describe('Daily Review with the camera', () => {
     expect((await askedSign(page)).id).toBe('hello');
     await button(page, 'Or sign it to the camera').click();
     await expect(page.getByRole('heading', { name: 'Camera check', exact: true })).toBeVisible(); // the camera panel has rendered
-    if ((await button(page, 'Enable camera').count()) > 0) await button(page, 'Enable camera').click();
+    if ((await button(page, 'Enable camera').count()) > 0) await enableCamera(page);
     const start = HELLO.start;
     const blend = (k: number): RawLandmarkFrame => ({ ...start, landmarks: start.landmarks.map((p, i) => ({ x: p.x + (HELLO.end.landmarks[i].x - p.x) * k, y: p.y + (HELLO.end.landmarks[i].y - p.y) * k, z: p.z })) });
     await feed(page, [...hold(start, 6), ...[1, 2, 3, 4, 5, 6].map((k, i) => seen(blend(k / 6), 560 + i * 80)), seen(HELLO.end, 1_040), seen(HELLO.end, 1_120)]);
@@ -181,7 +181,7 @@ test.describe('Daily Review with the camera', () => {
     await setVisibility(page, 'visible');
     await expect(page.getByText('Camera paused. Select Enable camera to continue.')).toBeVisible(); // it never restarts by itself
     await expect(status(page)).not.toHaveText('Correct');
-    await button(page, 'Enable camera').click();
+    await enableCamera(page);
     await feed(page, hold(targetOf(meaning), 24));
     await expect(status(page)).toHaveText('Correct');
   });

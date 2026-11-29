@@ -1,4 +1,4 @@
-import { answerCameraOfferMyself, expect, test, type Page } from './support/fixtures';
+import { answerCameraOfferMyself, expect, test, type Page, enableCamera } from './support/fixtures';
 import { detected, endCameraTracks, releaseStub, setStub, stub, stubCamera } from './support/cameraStubs';
 import { setVisibility } from './support/practiceFixtures';
 
@@ -15,7 +15,7 @@ function watchPageErrors(page: Page) {
 }
 
 const PRACTICE_A = '/?module=alphabet-a-m&practice=alphabet-a';
-const enable = (page: Page) => page.getByRole('button', { name: 'Enable camera', exact: true }).click();
+const enable = (page: Page) => enableCamera(page);
 const tryAgain = (page: Page) => page.getByRole('button', { name: 'Try camera again', exact: true });
 const selfCheck = (page: Page) => page.getByRole('button', { name: 'Switch to Self-Check Mode (No Camera)', exact: true });
 const PROTOTYPE_MATCH = 'Prototype match complete — not a verified FSL result';
@@ -34,10 +34,11 @@ test.describe('real MediaPipe adapter behind browser-boundary stubs', () => {
     expect((await stub(page)).gumCalls).toEqual([]);
   });
 
-  test('the privacy notice gets the hand tracker ready without asking for the camera; Enable uses it', async ({ page }) => {
+  test('the practice page of a camera sign gets the hand tracker ready without asking for the camera; Enable uses it', async ({ page }) => {
     await stubCamera(page, { results: detected('Right', 8) });
     await page.goto(PRACTICE_A);
-    await expect(page.getByRole('heading', { name: 'Minor & Guardian Privacy Notice' })).toBeVisible();
+    // The privacy notice opens with the camera (a dialog on Enable camera); the tracker downloads meanwhile (S1).
+    await expect(page.getByRole('button', { name: 'Enable camera', exact: true })).toBeVisible();
     await expect.poll(async () => (await stub(page)).modelsCreated).toBe(1);
     expect((await stub(page)).gumCalls).toEqual([]);
     await enable(page);

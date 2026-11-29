@@ -1,4 +1,4 @@
-import { expect, test, type Page } from './support/fixtures';
+import { expect, test, type Page, enableCamera } from './support/fixtures';
 import { signs, tileFor, tilesOf, status } from './support/lessonSteps';
 import { injectLandmarks, type Frame } from './support/practiceFixtures';
 import { seedMathRandom } from './support/seededRandom';
@@ -67,7 +67,7 @@ test.describe('Fingerspell Speedrun', () => {
     await button(page, 'Spell with the camera').click();
     await page.clock.runFor(10_000); // the camera is not on yet: paused
     await expect(timeLeft(page)).toHaveText('Time left: 60 s — paused until the camera sees your hand');
-    await button(page, 'Enable camera').click();
+    await enableCamera(page);
     let t = 0;
     await page.evaluate(
       (records) => (window as unknown as { __HANDSON_TEST_LANDMARKS__: unknown[] }).__HANDSON_TEST_LANDMARKS__.push(...records),

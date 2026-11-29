@@ -5,8 +5,8 @@ import type { PracticeSessionPort, PracticeSnapshot } from '../../../ports/inbou
 import { drawGhostHand, GhostHandCanvas } from './GhostHandCanvas';
 import { MotionFallbackControls } from './MotionFallbackControls';
 import { guideLegend } from './ghostHandGeometry';
-import { PrivacyNotice } from './PrivacyNotice';
-import { CAMERA_PAUSED, cameraAdvice } from './CameraHelp';
+import { CAMERA_PAUSED, CameraHelp, cameraAdvice } from './CameraHelp';
+import { CameraConsentDialog } from './CameraChoice';
 
 /** What the camera checks now: an intro's optional "Try it", or a scored "sign it" step. */
 export interface CameraTarget {
@@ -169,7 +169,12 @@ export function LessonCamera(props: LessonCameraProps) {
     return () => cancelAnimationFrame(frameId);
   }, [checking, practice, sign, purpose]);
 
+  // The privacy notice is read once per screen, in the consent dialog, before the first permission request.
+  const [consented, setConsented] = useState(alreadyOpen);
+  const [asking, setAsking] = useState(false);
   const enableCamera = async () => {
+    setAsking(false);
+    setConsented(true);
     setStarting(true);
     try {
       const next = await practice.enableCamera();
@@ -232,10 +237,22 @@ export function LessonCamera(props: LessonCameraProps) {
             <div className="camera-enable">
               {snapshot.camera === 'FAILED' && <p>{cameraAdvice(snapshot.cameraFailure)}</p>}
               {snapshot.camera === 'STOPPED' && <p>{CAMERA_PAUSED}</p>}
-              <PrivacyNotice onShow={practice.prepareCamera} cameraFailed={snapshot.camera === 'FAILED'} />
-              <button type="button" className="primary" onClick={enableCamera} disabled={starting}>
+              <button type="button" className="primary" onClick={() => (consented ? enableCamera() : setAsking(true))} disabled={starting}>
                 {starting ? 'Starting camera…' : snapshot.camera === 'FAILED' ? 'Try camera again' : 'Enable camera'}
               </button>
+              <CameraHelp open={snapshot.camera === 'FAILED'} />
+              {asking && (
+                <CameraConsentDialog
+                  title="Turn on the camera?"
+                  lead="It checks your signing here. Nothing is recorded or saved."
+                  confirmLabel="Use the camera"
+                  declineLabel="Not now"
+                  starting={starting}
+                  onConfirm={enableCamera}
+                  onDecline={() => setAsking(false)}
+                  onShow={practice.prepareCamera}
+                />
+              )}
             </div>
           )}
         </>

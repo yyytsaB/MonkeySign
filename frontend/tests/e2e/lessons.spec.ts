@@ -195,7 +195,9 @@ test.describe('lesson path', () => {
     await skipIntros(page, 5);
     while ((await kindOf(page)) !== 'SIGN') await solve(page);
     await expect(prompt(page)).toHaveText(/^Sign “Letter [A-E]”$/);
-    await expect(page.getByRole('heading', { name: 'Minor & Guardian Privacy Notice' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Enable camera', exact: true })).toBeVisible();
+    // The privacy notice opens with the camera (a dialog on Enable camera), never inline on the step.
+    await expect(page.getByRole('heading', { name: 'Minor & Guardian Privacy Notice' })).toHaveCount(0);
     await cardPick(page).click();
     await expect(prompt(page)).toHaveText(/^Which picture shows “Letter [A-E]”\?$/);
     await expect(prompt(page)).toBeFocused();

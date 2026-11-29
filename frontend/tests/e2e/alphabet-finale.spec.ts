@@ -1,4 +1,4 @@
-import { expect, test, type Page } from './support/fixtures';
+import { expect, test, type Page, enableCamera } from './support/fixtures';
 import { readFileSync } from 'node:fs';
 import { tabTo } from './support/keyboard';
 import { releaseStub, stub, stubCamera } from './support/cameraStubs';
@@ -65,11 +65,12 @@ test.describe('Alphabet Finale', () => {
     await expect(button(page, 'Open Alphabet Finale')).toHaveCount(0);
   });
 
-  test('opens from the module page with the privacy notice first; Escape returns to its button', async ({ page }) => {
+  test('opens from the module page, the privacy notice with the camera; Escape returns to its button', async ({ page }) => {
     await openOn(page, '/?module=alphabet-a-m');
     await button(page, 'Start Alphabet Finale').click();
     await expect(page.getByRole('heading', { name: 'Alphabet Finale', level: 2 })).toBeFocused();
-    await expect(page.getByRole('heading', { name: 'Minor & Guardian Privacy Notice' })).toBeVisible();
+    // The privacy notice opens with the camera: a dialog on Enable camera, before any permission request.
+    await expect(page.getByRole('heading', { name: 'Minor & Guardian Privacy Notice' })).toHaveCount(0);
     await expect(page.getByText('Prototype reference — pending FSL educator review', { exact: true })).toBeVisible();
     await expect(button(page, 'Enable camera')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Practise the alphabet without a camera', exact: true })).toBeVisible();
@@ -82,7 +83,7 @@ test.describe('Alphabet Finale', () => {
     await injectLandmarks(page, hold('A'));
     await openOn(page, '/');
     await button(page, 'Open Alphabet Finale').click();
-    await button(page, 'Enable camera').click();
+    await enableCamera(page);
     await expect(position(page, 1, 'A')).toBeVisible();
     await expect(reference(page, 'A')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Minor & Guardian Privacy Notice' })).toHaveCount(0);
@@ -100,7 +101,7 @@ test.describe('Alphabet Finale', () => {
     await stubCamera(page, { holdGum: true, holdModel: true }); // a slow permission answer and model download
     await openOn(page, '/');
     await button(page, 'Open Alphabet Finale').click();
-    await button(page, 'Enable camera').click();
+    await enableCamera(page);
     await expect(button(page, 'Starting camera…')).toBeDisabled();
     await expect(page.getByRole('status')).toHaveText('Starting the camera and hand tracker… this can take a few seconds.');
     await releaseStub(page);
@@ -114,7 +115,7 @@ test.describe('Alphabet Finale', () => {
     await openOn(page, '/');
     await button(page, 'Open Alphabet Finale').click();
     await page.getByLabel('No cue cards').check();
-    await button(page, 'Enable camera').click();
+    await enableCamera(page);
     await expect(position(page, 1, 'A')).toBeVisible();
     await expect(page.getByText('No cue cards: the solid line is your hand. Sign the letter from memory.')).toBeVisible();
     await expect(reference(page, 'A')).toHaveCount(0);
@@ -126,7 +127,7 @@ test.describe('Alphabet Finale', () => {
     await openOn(page, '/');
     await button(page, 'Open Alphabet Finale').click();
     await page.getByLabel('No cue cards').check();
-    await button(page, 'Enable camera').click();
+    await enableCamera(page);
 
     await expect(page.getByRole('heading', { name: 'Finale result' })).toBeFocused({ timeout: 130_000 });
     await expect(page.getByRole('status')).toHaveText(/^26 of 26 letters signed, 0 skipped, in \d+:\d\d — no cue cards$/);

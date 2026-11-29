@@ -1,4 +1,4 @@
-import { expect, test, type Page } from './support/fixtures';
+import { expect, test, type Page, enableCamera } from './support/fixtures';
 import { detected, stub, stubCamera } from './support/cameraStubs';
 import { tabTo } from './support/keyboard';
 import { lowContrast, smallTargets } from './support/a11yMeasure';
@@ -51,7 +51,7 @@ test.describe('crash screen', () => {
   test('a crash while the camera runs stops the camera and closes the model', async ({ page }) => {
     await stubCamera(page, { results: detected('Right', 2) });
     await page.goto('/?module=alphabet-a-m&practice=alphabet-a');
-    await button(page, 'Enable camera').click();
+    await enableCamera(page);
     await expect(page.getByText(/^Phase: /)).toBeVisible(); // fully running: the start holds the model
     await crash(page);
     await expect(crashHeading(page)).toBeVisible();
