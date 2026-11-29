@@ -50,11 +50,18 @@ export async function enableCamera(page: Page) {
   const enable = page.getByRole('button', { name: 'Enable camera', exact: true });
   const consent = cameraConsent(page);
   await enable.click();
-  // Either the consent dialog opens (first time on a screen) or the camera simply starts (the button goes).
-  const asked = await Promise.race([
-    consent.waitFor({ state: 'visible', timeout: 3000 }).then(() => true),
-    enable.waitFor({ state: 'hidden', timeout: 3000 }).then(() => false),
-  ]).catch(() => false);
+  // Either the consent dialog opens (first time on a screen) or the camera simply starts (the button goes). Polled
+  // with instant reads: auto-waiting waits run the dialog rule, and two of them at once pressed "Use the camera" twice
+  // (the second press landed on whatever lay under the closed dialog).
+  let asked = false;
+  for (const end = Date.now() + 3000; Date.now() < end; ) {
+    if (await consent.isVisible()) {
+      asked = true;
+      break;
+    }
+    if (!(await enable.isVisible())) break;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
   // Pressed in the page (not a Playwright click, which would first run the dialog rule and then find nothing left
   // to click while the camera frames already flow).
   if (asked)
