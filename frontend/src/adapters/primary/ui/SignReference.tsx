@@ -1,4 +1,4 @@
-import { CircleCheck } from 'lucide-react';
+import { CircleCheck, Plus } from 'lucide-react';
 import type { FslSignItem, ReferenceMedia } from '../../../domain/content/catalog.types';
 
 const PROTOTYPE_BADGE = 'Prototype reference — pending FSL educator review';
@@ -10,9 +10,9 @@ interface SignCardProps {
   onPractice?: () => void;
   practiceButtonRef?: (el: HTMLButtonElement | null) => void;
   /**
-   * "intro": a lesson's new sign, centred (the design): name, large picture, meanings, then provenance. "compact": the
-   * same without the picture (Try it shows it beside the camera instead). "tile": the module page's photo grid (the
-   * long reference note stays in the Sign Dictionary's card).
+   * "intro": a lesson's new sign, centred (the design): name, large picture, meanings, then provenance. "compact": Try
+   * it's one-line header (the picture is beside the camera instead). "tile": the module page's photo grid (the long
+   * reference note stays in the Sign Dictionary's card).
    */
   variant?: 'card' | 'intro' | 'compact' | 'tile';
   /** The sign reached full mastery on this device: a "Mastered" tick (icon and word, never colour alone). */
@@ -22,7 +22,7 @@ interface SignCardProps {
 export function SignCard({ sign, onPractice, practiceButtonRef, variant = 'card', mastered = false }: SignCardProps) {
   const headingId = `sign-${sign.id}`;
   const credit = sign.creditSource;
-  const intro = variant === 'intro' || variant === 'compact';
+  const intro = variant === 'intro';
   // Synthetic placeholder media say so in their own caption; real signer media must not be labelled synthetic.
   const badge = credit.verificationStatus === 'PROTOTYPE_SEED' && (
     <p className="prototype-badge">
@@ -45,10 +45,65 @@ export function SignCard({ sign, onPractice, practiceButtonRef, variant = 'card'
       <p>{sign.fslUsageNote}</p>
     </details>
   );
+  if (variant === 'compact')
+    // Try it (the design, Nov 29): a one-line header over the photo and the camera: kicker, the name beside its two
+    // meanings. The step's full card (provenance, About) was shown just before Try it; the camera repeats the label.
+    return (
+      <article aria-labelledby={headingId} className="sign-intro is-compact">
+        <p className="sign-kicker-row" aria-hidden="true">
+          <span className="sign-kicker">
+            <Plus size={14} strokeWidth={2.6} /> New sign
+          </span>
+          <span className="practice-note">Practice only — not scored</span>
+        </p>
+        <div className="sign-heading-row">
+          <h3 id={headingId}>{sign.fslGloss}</h3>
+          <dl className="sign-meanings-inline">
+            <div>
+              <dt>Filipino</dt>
+              <dd lang="fil">{sign.filipinoMeaning}</dd>
+            </div>
+            <div>
+              <dt>English</dt>
+              <dd>{sign.englishMeaning}</dd>
+            </div>
+          </dl>
+        </div>
+      </article>
+    );
+  if (variant === 'tile')
+    // The module page's photo grid (the design): picture, name and tick; the section says what the pictures are, and
+    // each sign's full notes and source are in the Sign Dictionary. A video keeps its caption (a synthetic placeholder
+    // says so there).
+    return (
+      <article aria-labelledby={headingId} className="sign-tile">
+        <div className="sign-media">
+          {sign.referenceMedia.map((m) =>
+            m.type === 'VIDEO' ? <MediaFigure key={m.src} media={m} /> : <img key={m.src} src={m.src} alt={m.description} width={120} />,
+          )}
+        </div>
+        <div className="sign-tile-foot">
+          <h3 id={headingId}>{sign.fslGloss}</h3>
+          {mastered ? (
+            <span className="tile-tick">
+              <CircleCheck aria-hidden="true" size={16} />
+              <span className="visually-hidden">Mastered</span>
+            </span>
+          ) : (
+            <span className="tile-dot" aria-hidden="true" />
+          )}
+        </div>
+        {onPractice && (
+          <button type="button" ref={practiceButtonRef} aria-label={`Practice ${sign.englishMeaning}`} onClick={onPractice}>
+            Practice
+          </button>
+        )}
+      </article>
+    );
   return (
     <article
       aria-labelledby={headingId}
-      className={intro ? `sign-intro${variant === 'compact' ? ' is-compact' : ''}` : variant === 'tile' ? 'sign-tile' : 'sign-card'}
+      className={intro ? 'sign-intro' : 'sign-card'}
     >
       {intro && (
         <p className="sign-kicker" aria-hidden="true">
@@ -65,16 +120,10 @@ export function SignCard({ sign, onPractice, practiceButtonRef, variant = 'card'
       </div>
       {intro ? (
         <>
-          {variant === 'intro' && <div className="sign-media">{media}</div>}
-          {meanings}
-          {badge}
-          {about}
-        </>
-      ) : variant === 'tile' ? (
-        <>
           <div className="sign-media">{media}</div>
           {meanings}
           {badge}
+          {about}
         </>
       ) : (
         <>

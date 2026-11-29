@@ -1,4 +1,7 @@
+import { Check, X } from 'lucide-react';
 import { ActivityTopBar } from './ActivityTopBar';
+import { Mascot } from './Mascot';
+import { StatusText } from './StatusText';
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import type { MascotTone } from '../../../domain/lesson/mascotLines';
 import type { ReviewRun } from '../../../ports/inbound/dailyReviewPort';
@@ -34,6 +37,8 @@ export interface QuizViewProps {
   onReview?: (signId: string) => void;
   /** The Daily Review offers the camera once at the start ("without" is remembered for this visit). */
   camera?: { off: boolean; onOffChange: (off: boolean) => void };
+  /** Mon's line after an answer (the lessons' mascot lines, in the chosen tone). */
+  say?: (correct: boolean) => string;
 }
 
 const noop = () => {};
@@ -43,7 +48,7 @@ const feedback = ({ answer, sign }: ReviewRun) =>
 
 /** A quiz: one card-pick question per sign (or the camera, where it can score), then the score and signs to review. */
 export default function QuizView(props: QuizViewProps) {
-  const { source, title, unavailableText, backLabel, retryLabel, resultLabel, practice, cameraVideo, tone, onBack, onReview, camera } = props;
+  const { source, title, unavailableText, backLabel, retryLabel, resultLabel, practice, cameraVideo, tone, onBack, onReview, camera, say } = props;
   const heading = useRef<HTMLHeadingElement>(null);
   const prompt = useRef<HTMLHeadingElement>(null);
   const continueButton = useRef<HTMLButtonElement>(null);
@@ -94,6 +99,7 @@ export default function QuizView(props: QuizViewProps) {
       <ActivityTopBar
         headingId="quiz-heading"
         headingRef={heading}
+        quietTitle={!choosing && Boolean(run?.question)}
         title={run === undefined ? `${title} unavailable` : title}
         leaveLabel={backLabel}
         onLeave={onBack}
@@ -117,6 +123,10 @@ export default function QuizView(props: QuizViewProps) {
       </ActivityTopBar>
       {!choosing && run?.question && run.sign && (
         <div className="lesson-stage">
+          {/* The design (Nov 29): the quiz's name as a small kicker over the question (the bar's title is hidden). */}
+          <p className="quiz-kicker" aria-hidden="true">
+            {title.replace(' — ', ' · ')}
+          </p>
           {signItByCamera ? (
             <div role="group" aria-labelledby="exercise-prompt">
               <h3 id="exercise-prompt" ref={prompt} tabIndex={-1}>
@@ -187,10 +197,32 @@ export default function QuizView(props: QuizViewProps) {
         </>
       )}
       {run && (
-        <div className="step-actions">
-          <p role="status">{run.result ? `${run.result.correct} of ${run.result.total} correct — ${resultLabel}` : feedback(run)}</p>
+        // The lessons' bottom bar (the design): green after a right answer, red after a wrong one, Mon on the left; the
+        // icon and the words say it too (never colour alone).
+        <div className={`step-actions${run.answer && !run.finished ? (run.answer.correct ? ' is-correct' : ' is-wrong') : ''}`}>
+          <div className="step-mon">
+            <Mascot pose={run.result ? 'cheer' : run.answer ? (run.answer.correct ? 'thumbs-up' : 'worried') : 'sign'} size={120} />
+            <p className="mascot-line mon-bubble" aria-live="polite">
+              {run.answer && !run.finished && say ? (
+                <>
+                  <span className="visually-hidden">Mascot: </span>
+                  {say(run.answer.correct)}
+                </>
+              ) : (
+                ''
+              )}
+            </p>
+          </div>
           {run.answer && !run.finished && (
-            <button type="button" ref={continueButton} onClick={() => setRun(source.next())}>
+            <span className="feedback-icon" aria-hidden="true">
+              {run.answer.correct ? <Check size={22} strokeWidth={3} /> : <X size={22} strokeWidth={3} />}
+            </span>
+          )}
+          <p role="status">
+            <StatusText text={run.result ? `${run.result.correct} of ${run.result.total} correct — ${resultLabel}` : feedback(run)} />
+          </p>
+          {run.answer && !run.finished && (
+            <button type="button" className="primary success" ref={continueButton} onClick={() => setRun(source.next())}>
               Continue
             </button>
           )}

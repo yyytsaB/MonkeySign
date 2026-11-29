@@ -1,3 +1,4 @@
+import { Info } from 'lucide-react';
 import { useEffect, useRef, type RefObject } from 'react';
 import type { FslSignItem } from '../../../domain/content/catalog.types';
 import type { SituationalPrompt } from '../../../domain/lesson/lessonContent';
@@ -27,6 +28,12 @@ export interface ChoiceExerciseProps {
 export function ChoiceExercise({ step, sign, options, answer, situation, tone, promptRef, onAnswer }: ChoiceExerciseProps) {
   const pickSign = step?.kind === 'PICK_SIGN' || step?.kind === 'SIGN_IT'; // SIGN_IT here: its card pick
   const shown = situation ? undefined : sign.referenceMedia[0];
+  // The honest label: under the picture, or under the picture choices (it names no sign, so it gives nothing away).
+  const badge = (
+    <p className="prototype-badge">
+      <Info aria-hidden="true" size={13} /> Prototype reference — pending FSL educator review
+    </p>
+  );
   const mark = (option: FslSignItem) =>
     !answer ? null : option.id === sign.id ? 'correct answer' : option.id === answer.choiceId ? 'your answer' : null;
   const group = useRef<HTMLDivElement>(null);
@@ -77,6 +84,7 @@ export function ChoiceExercise({ step, sign, options, answer, situation, tone, p
           )}
         </div>
       )}
+      {!pickSign && shown && sign.creditSource.verificationStatus === 'PROTOTYPE_SEED' && badge}
       <div className="choices">
         {options.map((option, i) => {
           const picture = pictureOf(option);
@@ -103,6 +111,7 @@ export function ChoiceExercise({ step, sign, options, answer, situation, tone, p
           );
         })}
       </div>
+      {pickSign && options.some((o) => pictureOf(o) && o.creditSource.verificationStatus === 'PROTOTYPE_SEED') && badge}
     </div>
   );
 }

@@ -14,6 +14,9 @@ export interface SpeedrunViewProps {
   onBack: () => void;
 }
 
+/** 42 -> "0:42". */
+const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+
 /** How often the countdown is redrawn; the run's clock itself is read from the injected time source. */
 const TICK_MS = 250;
 const LABEL = 'prototype run, draft word list, not a verified FSL result';
@@ -96,12 +99,34 @@ export default function SpeedrunView({ speedrun, practice, cameraVideo, onBack }
       )}
       {running && (
         <div role="group" aria-labelledby="speedrun-word" className="lesson-stage">
-          <p>
-            Time left: {seconds} s{run.paused ? ' — paused until the camera sees your hand' : ''}
-          </p>
-          <h3 id="speedrun-word" ref={wordHeading} tabIndex={-1}>
-            Fingerspell “{run.word}”
-          </h3>
+          {/* The design (Nov 29): a countdown ring beside the word; the written time stays for screen readers. */}
+          <div className="speedrun-hero">
+            <span className="timer-ring" aria-hidden="true">
+              <svg viewBox="0 0 92 92" width="92" height="92">
+                <circle cx="46" cy="46" r="40" className="timer-track" />
+                <circle
+                  cx="46"
+                  cy="46"
+                  r="40"
+                  className="timer-fill"
+                  strokeDasharray={`${(run.remainingMs / run.durationMs) * 2 * Math.PI * 40} ${2 * Math.PI * 40}`}
+                />
+              </svg>
+              <span className="timer-text">
+                <span className="timer-value">{clock(seconds)}</span>
+                <span className="timer-unit">Left</span>
+              </span>
+            </span>
+            <div className="word-col">
+              <p className="word-kicker">Word {run.wordsDone + 1}</p>
+              <h3 id="speedrun-word" ref={wordHeading} tabIndex={-1}>
+                Fingerspell “{run.word}”
+              </h3>
+              <p className="word-sub">
+                Time left: {seconds} s{run.paused ? ' — paused until the camera sees your hand' : ''}
+              </p>
+            </div>
+          </div>
           <LetterSlots word={run.word} done={run.signed.length} />
           <p>
             Spelled so far: {run.signed || 'nothing yet'} · Letters signed: {run.lettersSigned}

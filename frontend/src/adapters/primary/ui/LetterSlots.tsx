@@ -12,7 +12,7 @@ export function LetterSlots({ word, done, total = word.length }: { word: string;
         const state = i < done ? 'is-done' : i === done ? 'is-next' : 'is-empty';
         return (
           <li key={i} className={state}>
-            {i < done ? word[i] : ''}
+            {i <= done && word[i] ? word[i] : i > done ? <span className="slot-blank" /> : ''}
             {i < done && (
               <span className="slot-tick">
                 <Check size={10} strokeWidth={3.5} />

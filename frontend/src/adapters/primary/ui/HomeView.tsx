@@ -258,7 +258,8 @@ export function ProgressRail({ summary, saved, awayLine, reviewAvailable, onStar
         <p className="due-pill">
           <Clock aria-hidden="true" size={14} /> Due for review today: {summary.due}
         </p>
-        <p className="card-meta">
+        {/* The header's chips show these at a glance; written out here for screen readers. */}
+        <p className="visually-hidden">
           Streak: {days(summary.streak)} · Best: {summary.bestStreak} · Signs mastered: {summary.mastered} of {summary.total}
         </p>
         {/* Phones have no sidebar: the week shows here instead. */}

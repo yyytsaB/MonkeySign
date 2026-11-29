@@ -1,3 +1,4 @@
+import { Info, ShieldCheck } from 'lucide-react';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { FslSignItem } from '../../../domain/content/catalog.types';
 import type { MascotEvent } from '../../../domain/lesson/mascotLines';
@@ -22,6 +23,8 @@ export interface LessonCameraProps {
   target: CameraTarget | null;
   /** The reference photo beside the camera, with the target hand on the guide (Try it, or "sign it" after Show me). */
   reference: { src: string; alt: string } | null;
+  /** The honest "prototype reference" label under the camera's status (Try it of an unreviewed sign). */
+  prototypeNote?: boolean;
   /** A "sign it" target was matched. */
   onMatched: () => void;
   /** The mascot's line for a camera event, in the learner's tone (none in module quizzes). */
@@ -88,7 +91,7 @@ function cameraLine(s: PracticeSnapshot, purpose: CameraTarget['purpose']) {
  * Signs the camera cannot score get a self-rating instead (practice only).
  */
 export function LessonCamera(props: LessonCameraProps) {
-  const { practice, cameraVideo, target, reference, onMatched, mascotLine, onReadyChange, alreadyOpen = false, onRunningChange, onMascotLine } = props;
+  const { practice, cameraVideo, target, reference, onMatched, mascotLine, onReadyChange, alreadyOpen = false, onRunningChange, onMascotLine, prototypeNote = false } = props;
   const [snapshot, setSnapshot] = useState<PracticeSnapshot | undefined>();
   const [starting, setStarting] = useState(false);
   const opened = useRef(false);
@@ -227,10 +230,12 @@ export function LessonCamera(props: LessonCameraProps) {
       )}
       {target && snapshot && !selfCheck && (
         <>
-          <h3 ref={heading} tabIndex={-1}>
+          {/* While the camera runs, the design shows only the frames: the heading (the focus target) and Try it's
+              instruction stay for screen readers; "sign it" keeps its instruction visible under the prompt. */}
+          <h3 ref={heading} tabIndex={-1} className={running ? 'visually-hidden' : undefined}>
             Camera check
           </h3>
-          <p className="camera-instruction">
+          <p className={`camera-instruction${running && target.purpose === 'TRY' ? ' visually-hidden' : ''}`}>
             {INSTRUCTION[target.purpose === 'TRY' ? 'TRY' : 'SIGN'][snapshot.mode === 'MOTION' ? 'MOTION' : 'HOLD']}
           </p>
           {!running && (
@@ -275,6 +280,25 @@ export function LessonCamera(props: LessonCameraProps) {
           <div className="camera-stage">
             <video ref={cameraVideo} className="mirrored-preview" hidden={!target || !running} autoPlay muted playsInline />
             {target && running && <GhostHandCanvas ref={canvas} />}
+            {target && running && (
+              <>
+                <span className="cam-chip" aria-hidden="true">
+                  <ShieldCheck size={12} /> Mirrored · Not recorded
+                </span>
+                <span className="cam-legend" aria-hidden="true">
+                  {target.purpose === 'TRY' || reference ? (
+                    <span>
+                      <span className="legend-dash" /> Target hand
+                    </span>
+                  ) : (
+                    <span />
+                  )}
+                  <span>
+                    <span className="legend-solid" /> Your hand
+                  </span>
+                </span>
+              </>
+            )}
           </div>
         </div>
       </div>
@@ -319,11 +343,16 @@ export function LessonCamera(props: LessonCameraProps) {
               </button>
             )}
           </div>
-          <p className="fine-print">
+          <p className="visually-hidden">
             {guideLegend(snapshot.mode)}
             {reference ? ' The reference photo is shown mirrored, like the camera.' : ''}
           </p>
         </div>
+      )}
+      {target && running && !selfCheck && prototypeNote && (
+        <p className="prototype-badge">
+          <Info aria-hidden="true" size={13} /> Prototype reference — pending FSL educator review
+        </p>
       )}
     </div>
   );

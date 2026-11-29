@@ -1,4 +1,6 @@
-import { Mascot } from './Mascot';
+import { ArrowRight, Clock, Coffee, HeartPlus, Heart, Info, Shield, Swords, Zap, type LucideIcon } from 'lucide-react';
+import { BossMascot, Mascot } from './Mascot';
+import { StatusText } from './StatusText';
 import { ActivityTopBar } from './ActivityTopBar';
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import type { StoreItemId } from '../../../domain/progress/progress';
@@ -12,7 +14,6 @@ import { LessonCamera, type CameraTarget } from './LessonCamera';
 import { CameraConsentDialog, useCameraChoice } from './CameraChoice';
 import { CameraHelp } from './CameraHelp';
 import { isCameraScorable } from '../../../domain/lesson/lessonSteps';
-import { BossMascot } from './Mascot';
 import { bossDisplayFor } from './bossMascot';
 
 export interface BossFightViewProps {
@@ -41,6 +42,9 @@ const endLine = (run: BossRun) =>
 
 /** The end-of-module Boss Fight: answer prompts to bring the boss from 100 HP to 0 before losing three lives. */
 const boosterName = (id: StoreItemId) => STORE_ITEMS.find((i) => i.id === id)?.name ?? id;
+const BOOSTER_ICON: Partial<Record<StoreItemId, LucideIcon>> = { KAPE: Coffee, PANDESAL: HeartPlus, PAMATO: Zap };
+/** The card's short effect line (the checkbox's name keeps the store's full sentence). */
+const BOOSTER_SHORT: Partial<Record<StoreItemId, string>> = { KAPE: '+5 s every prompt', PANDESAL: 'One extra life', PAMATO: 'Double damage' };
 
 export default function BossFightView({ boss, practice, cameraVideo, module, tone, onBack }: BossFightViewProps) {
   const heading = useRef<HTMLHeadingElement>(null);
@@ -114,89 +118,174 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
   }, [fighting, waiting, answered, boss]);
   const cameraTarget: CameraTarget | null = signing && run?.sign ? { sign: run.sign, purpose: 'SIGN_IT' } : null;
   const bossDisplay = bossDisplayFor(run, tone, { signing, waiting, outcomeRoll });
+  // The grumpy turtle boss and his line (the codev's design, Nov 30): in the hero before and after a fight, over the
+  // prompt during it. Decoration: every fight state is also written as text.
+  const bossStage = (
+    <div className={`boss-turtle is-${bossDisplay.reaction}`} data-boss-reaction={bossDisplay.reaction}>
+      <p className="mon-bubble boss-bubble">
+        <span className="visually-hidden">Boss: </span>
+        {bossDisplay.line}
+      </p>
+      <span key={`${run?.outcome ?? 'intro'}-${answered}`} className="boss-sprite">
+        <BossMascot pose={bossDisplay.pose} size={fighting ? 96 : 112} />
+      </span>
+    </div>
+  );
 
   return (
     <section aria-labelledby="boss-heading" className="lesson-screen boss-page">
       <ActivityTopBar
-        large
+        label={!fighting}
+        quietTitle={fighting}
         headingId="boss-heading"
         headingRef={heading}
-        title={`Boss Fight — ${module.titleEnglish}`}
+        title={fighting ? `Boss Fight — ${module.titleEnglish}` : `Module milestone · ${module.titleEnglish}`}
         leaveLabel="Back to lessons"
         onLeave={onBack}
-        progress={fighting && run.prompt ? <progress className="boss-hp" aria-label="Boss HP" value={run.hp} max={run.maxHp} /> : undefined}
-      />
-      <div className={`boss-stage is-${bossDisplay.reaction}`} data-boss-reaction={bossDisplay.reaction}>
-        <span key={`${run?.outcome ?? 'intro'}-${answered}`} className="boss-sprite">
-          <BossMascot pose={bossDisplay.pose} size={fighting ? 112 : 128} />
-        </span>
-        <div className="boss-stage-body">
-          <p className="mon-bubble boss-bubble">{bossDisplay.line}</p>
-          {fighting && run.prompt && (
-            <div className="boss-hud">
-              <p className="boss-stats">
-                Boss HP: {run.hp} of {run.maxHp} · Lives: {run.lives} of {run.maxLives}
+        progress={
+          fighting && run.prompt ? (
+            // The design (Nov 29): the boss's HP over its bar; the written line below says it for screen readers.
+            <div className="boss-hp-wrap">
+              <p className="boss-hp-head" aria-hidden="true">
+                <span>
+                  <Shield size={14} /> Boss HP
+                </span>
+                <span>
+                  {run.hp} / {run.maxHp} HP
+                </span>
               </p>
-              {run.boosters.length > 0 && <p>Boosters: {run.boosters.map(boosterName).join(', ')}</p>}
-              {run.remainingMs !== null && (
-                <p>
-                  Time left: {Math.ceil(run.remainingMs / 1000)} s{run.timerPaused ? ' — paused until the camera sees your hand' : ''}
-                </p>
-              )}
+              <progress className="boss-hp" aria-label="Boss HP" value={run.hp} max={run.maxHp} />
             </div>
-          )}
-        </div>
-      </div>
+          ) : undefined
+        }
+      >
+        {fighting && run.prompt && (
+          <>
+            <span className="hud-chip" aria-hidden="true">
+              {Array.from({ length: run.maxLives }, (_, i) => (
+                <Heart key={i} size={16} className={i < run.lives ? 'heart is-full' : 'heart'} />
+              ))}{' '}
+              {run.lives} / {run.maxLives} lives
+            </span>
+            {run.remainingMs !== null && (
+              <span className={`hud-chip is-timer${run.timerPaused ? ' is-paused' : ''}`} aria-hidden="true">
+                <Clock size={16} /> {run.timerPaused ? 'Paused' : `${Math.ceil(run.remainingMs / 1000)} s`}
+              </span>
+            )}
+          </>
+        )}
+      </ActivityTopBar>
       {!fighting && (
         <>
-          {/* The design (Nov 29): Mon ready to fight, the rules as three cards, the options, then Start. */}
+          {/* The design (Nov 29): one centred column: the boss beside the title, three rule chips, the options, then Start. */}
+          <div className="boss-setup">
           <div className="boss-intro">
-            <Mascot pose="fierce" size={96} />
-            <p>Defeat the boss by signing or picking the right answer before time runs out.</p>
+            {bossStage}
+            <div>
+              <p className="boss-kicker">
+                <Swords aria-hidden="true" size={13} strokeWidth={2.4} /> Boss Fight
+              </p>
+              <h2 id="boss-heading" ref={heading} tabIndex={-1}>
+                Boss Fight — {module.titleEnglish}
+              </h2>
+              <p>Defeat the boss by signing or picking the right answer before time runs out.</p>
+            </div>
           </div>
           <ul className="boss-rules">
             <li>
-              <strong>100 HP</strong> Each right answer deals 10.
+              <span className="rule-icon is-danger" aria-hidden="true">
+                <Shield size={18} />
+              </span>
+              <span>
+                <strong>100 HP</strong> Each right answer deals 10 damage.
+              </span>
             </li>
             <li>
-              <strong>3 lives</strong> A wrong answer, or no answer in time, costs one.
+              <span className="rule-icon is-danger" aria-hidden="true">
+                <Heart size={18} />
+              </span>
+              <span>
+                <strong>3 lives</strong> A wrong answer or timeout costs 1 life.
+              </span>
             </li>
             <li>
-              <strong>10 s / 20 s</strong> Per prompt, or 20 seconds to sign to the camera.
+              <span className="rule-icon" aria-hidden="true">
+                <Clock size={18} />
+              </span>
+              <span>
+                <strong>10 s / 20 s</strong> 10 s per prompt, or 20 s to the camera.
+              </span>
             </li>
           </ul>
-          <p className="prototype-badge boss-badge">Prototype prompts, pending FSL educator review.</p>
-          <label className="option-card">
-            <input type="checkbox" checked={relaxed} onChange={(e) => setRelaxed(e.target.checked)} /> Relaxed timing (no timer)
+          <label className="option-card switch-card">
+            <span className="switch-text">
+              <span className="switch-title">Relaxed timing (no timer)</span>
+              <span className="option-help">
+                <span className="visually-hidden"> — </span>Turn off the countdown so you can sign at your own pace.
+              </span>
+            </span>
+            <input type="checkbox" className="switch" checked={relaxed} onChange={(e) => setRelaxed(e.target.checked)} />
           </label>
           {boss.ownedBoosters().length > 0 && (
             <fieldset className="booster-cards">
-              <legend>Boosters from the Sari-Sari Store (each is used up once)</legend>
+              <legend>
+                Boosters from the Sari-Sari Store <span className="legend-note">(each is used up once)</span>
+              </legend>
               {boss.ownedBoosters().map((b) => {
                 const noTimer = b.id === 'KAPE' && relaxed;
+                const on = chosen.includes(b.id) && !noTimer;
+                const Icon = BOOSTER_ICON[b.id] ?? Zap;
+                // The design (Nov 29): a card with the item's icon, name, effect and count; the checkbox keeps the full
+                // sentence as its name.
                 return (
                   <label key={b.id} className="option-card">
+                    <span className="booster-icon" aria-hidden="true">
+                      <Icon size={22} />
+                    </span>
+                    <span className="booster-info" aria-hidden="true">
+                      <span className="booster-name">{b.name}</span>
+                      <span className="booster-effect">{noTimer ? 'No timer in Relaxed timing' : (BOOSTER_SHORT[b.id] ?? b.effect)}</span>
+                      <span className="booster-owned">
+                        You have {b.owned}
+                        {on ? ' · Equipped' : ''}
+                      </span>
+                    </span>
                     <input
                       type="checkbox"
+                      aria-label={`Use ${b.name}: ${b.effect} (you have ${b.owned})${noTimer ? ' — no timer in Relaxed timing' : ''}`}
                       disabled={noTimer}
-                      checked={chosen.includes(b.id) && !noTimer}
+                      checked={on}
                       onChange={(e) => toggleBooster(b.id, e.target.checked)}
-                    />{' '}
-                    Use {b.name}: {b.effect} (you have {b.owned}){noTimer ? ' — no timer in Relaxed timing' : ''}
+                    />
                   </label>
                 );
               })}
             </fieldset>
           )}
-          <p>
+          <div className="setup-cta-row">
+            <p className="prototype-badge">
+              <Info aria-hidden="true" size={13} /> Prototype prompts, pending FSL educator review.
+            </p>
             <button type="button" className="primary boss-start" onClick={begin}>
               {run ? 'Retry Boss Fight' : 'Start Boss Fight'}
+              <ArrowRight aria-hidden="true" size={18} />
             </button>
-          </p>
+          </div>
+          </div>
         </>
       )}
       {fighting && run.prompt && (
-        <>
+        <div className="lesson-stage boss-fight-stage">
+          {bossStage}
+          <p className="boss-stats visually-hidden">
+            Boss HP: {run.hp} of {run.maxHp} · Lives: {run.lives} of {run.maxLives}
+          </p>
+          {run.boosters.length > 0 && <p className="boss-boosters">Boosters: {run.boosters.map(boosterName).join(', ')}</p>}
+          {run.remainingMs !== null && (
+            <p className="visually-hidden">
+              Time left: {Math.ceil(run.remainingMs / 1000)} s{run.timerPaused ? ' — paused until the camera sees your hand' : ''}
+            </p>
+          )}
           {signItByCamera && run.sign ? (
             <div role="group" aria-labelledby="exercise-prompt">
               <h3 id="exercise-prompt" ref={prompt} tabIndex={-1}>
@@ -253,7 +342,7 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
               </>
             )
           )}
-        </>
+        </div>
       )}
       {/* Mounted for the whole Boss screen: the camera chosen before the fight must not be closed by a remount. */}
       {(
@@ -293,8 +382,14 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
         </h3>
       )}
       {run && (
-        <div className="step-actions">
-          <p role="status">{fighting ? lastLine(run) : endLine(run)}</p>
+        // The lessons' bottom bar: Mon ready to fight; green after a hit, red after a miss (the words say it too).
+        <div className={`step-actions${fighting && run.last ? (run.last.correct ? ' is-correct' : ' is-wrong') : ''}`}>
+          <div className="step-mon">
+            <Mascot pose={fighting ? 'fierce' : run.outcome === 'CLEARED' ? 'cheer' : 'worried'} size={120} />
+          </div>
+          <p role="status">
+            <StatusText text={fighting ? lastLine(run) : endLine(run)} />
+          </p>
         </div>
       )}
     </section>
