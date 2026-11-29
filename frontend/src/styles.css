@@ -37,6 +37,22 @@
   --radius: 18px;
   --radius-small: 12px;
   --font-head: 'Outfit Variable', 'Segoe UI', system-ui, sans-serif;
+  /* One type scale and one spacing scale for every screen (premium pass). */
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.875rem;
+  --fs-md: 1rem;
+  --fs-lg: 1.25rem;
+  --fs-xl: 1.5rem;
+  --fs-2xl: 2rem;
+  --fs-3xl: 2.75rem;
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-12: 48px;
+  --shadow-subtle: 0 1px 2px rgba(9, 20, 16, 0.04), 0 4px 12px rgba(115, 69, 45, 0.05);
   --font-body: 'Inter Variable', 'Segoe UI', system-ui, sans-serif;
   background: var(--page);
   color: var(--text);
@@ -74,6 +90,7 @@
   --focus: #ece29d;
   --link: #ece29d;
   --shadow: none;
+  --shadow-subtle: none;
 }
 
 *,
@@ -324,21 +341,49 @@ input[type='radio'] {
 .chip {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 4px 10px;
-  border: 1px solid var(--border-strong);
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1.5px solid var(--border);
   border-radius: 999px;
-  font: 700 0.8125rem/1.2 var(--font-head);
+  background: var(--surface);
+  color: var(--text);
+  font: 700 var(--fs-sm)/1.2 var(--font-head);
+  font-variant-numeric: tabular-nums;
 }
 
 .chip-streak {
+  border-color: #f0cfa6;
   background: var(--chip-flame-bg);
   color: var(--chip-flame-text);
 }
 
-.chip-barya {
+/* The Barya chip is a button: it opens the Sari-Sari Store. */
+button.chip-barya,
+button.chip-barya:hover:not(:disabled) {
+  border: 1.5px solid var(--sunlight-dark);
+  border-bottom-width: 3px;
   background: var(--sunlight);
   color: var(--on-sunlight);
+}
+
+.chip-mastered {
+  background: var(--soft);
+}
+
+.chip-mastered svg {
+  color: var(--leaf);
+}
+
+.tools-divider {
+  width: 1px;
+  height: 24px;
+  margin-inline: var(--sp-1);
+  background: var(--border);
+}
+
+:root[data-theme='high-contrast'] .chip-streak {
+  border-color: var(--border-strong);
 }
 
 .offline-line {
@@ -390,6 +435,75 @@ main.activity {
   margin: 4px 8px 16px;
   color: var(--mahogany);
   font: 800 1.25rem/1.2 var(--font-head);
+}
+
+.nav-foot {
+  display: grid;
+  gap: var(--sp-4);
+}
+
+.weekly-head {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 0 var(--sp-3);
+  font: 700 0.8125rem/1.2 var(--font-head);
+}
+
+.weekly-head span + span {
+  color: var(--muted);
+  font: 600 var(--fs-xs) var(--font-body);
+}
+
+main .weekly-days,
+.weekly-days {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.weekly-days::before {
+  content: '';
+  position: absolute;
+  top: 7px;
+  left: calc(100% / 14);
+  right: calc(100% / 14);
+  height: 2px;
+  background: var(--track);
+}
+
+main .weekly-days li,
+.weekly-days li {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.625rem;
+}
+
+.weekly-days .is-active {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.weekly-dot {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--border-strong);
+  border-radius: 50%;
+  background: var(--surface);
+}
+
+.weekly-days .is-active .weekly-dot {
+  border-color: var(--leaf);
+  background: var(--leaf);
+  color: var(--on-leaf);
 }
 
 .nav-learner {
@@ -462,7 +576,9 @@ main.activity {
     display: flex;
     flex-direction: column;
     gap: 4px;
-    height: 100vh;
+    /* The viewport less the header, so the foot (week, learner) is on screen; scrolls if a window is very short. */
+    height: calc(100vh - 66px);
+    overflow-y: auto;
     padding: 20px 14px;
     background: var(--surface);
     border-right: 1px solid var(--border);
@@ -478,9 +594,11 @@ main.activity {
     padding-inline: 14px;
   }
 
-  /* The learner card sits at the foot of the sidebar. */
-  .nav-learner {
+  /* Weekly activity and the learner card sit at the foot of the sidebar. */
+  .nav-foot {
     margin-top: auto;
+    padding-top: var(--sp-4);
+    border-top: 1px solid var(--border);
   }
 
   .app-body:not(.focus) main.wide {
@@ -625,6 +743,15 @@ progress::-moz-progress-bar {
   gap: 10px;
 }
 
+/* Both columns' tiles the same height, the photos sized to fit them (the design's even grid). */
+.match-columns button {
+  min-height: 88px;
+}
+
+.match-columns img {
+  width: 72px;
+}
+
 /* The chosen sign waiting for its meaning (a state, not decoration). */
 .match-columns button[aria-pressed='true'] {
   border-width: 4px;
@@ -654,10 +781,78 @@ progress::-moz-progress-bar {
   box-shadow: 0 -6px 18px rgba(9, 20, 16, 0.06);
 }
 
-.step-actions p {
+.step-actions > p {
   flex: 1 1 200px;
   margin: 0;
   font-weight: 600;
+}
+
+.step-actions.is-correct {
+  border-color: var(--leaf);
+  background: #eaf5ee;
+}
+
+.step-actions.is-correct > [role='status'] {
+  color: var(--leaf-dark);
+}
+
+.step-actions.is-wrong {
+  border-color: var(--danger);
+  background: #fbecea;
+}
+
+.step-actions.is-wrong > [role='status'] {
+  color: var(--danger);
+}
+
+:root[data-theme='high-contrast'] .step-actions.is-correct,
+:root[data-theme='high-contrast'] .step-actions.is-wrong {
+  border-top-width: 3px;
+  background: var(--surface);
+}
+
+:root[data-theme='high-contrast'] .step-actions.is-correct > [role='status'] {
+  color: var(--leaf);
+}
+
+.feedback-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+}
+
+.is-correct .feedback-icon {
+  background: var(--leaf);
+  color: var(--on-leaf);
+}
+
+.is-wrong .feedback-icon {
+  background: var(--danger);
+  color: var(--on-danger);
+}
+
+/* Mon stands on the bar, his line in a speech bubble beside him (it stays mounted to be announced). */
+.step-mon {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  margin-top: -48px;
+  pointer-events: none; /* decoration over the step: it never takes a click meant for an answer */
+}
+
+.step-actions .step-mon .mon-bubble {
+  flex: none;
+  max-width: 220px;
+  margin: 0 0 44px;
+  color: var(--text);
+  font-weight: 700;
+}
+
+.mon-bubble:empty {
+  display: none;
 }
 
 /* The bar's status line takes no room until it has something to say (it stays in place to be announced). */
@@ -667,7 +862,6 @@ progress::-moz-progress-bar {
 }
 
 .step-actions .mascot-line {
-  color: var(--muted);
   font-weight: 500;
 }
 
@@ -912,30 +1106,32 @@ canvas {
   grid-template-areas: 'banner' 'modules' 'progress' 'games';
 }
 
+/* The greeting sits on the page itself: one heading level, no box competing with the unit banner. */
 .welcome-banner {
   grid-area: banner;
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 16px 20px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-  box-shadow: var(--shadow);
+  gap: var(--sp-4);
+  padding: var(--sp-2) 0;
 }
 
 .welcome-banner p {
   margin: 0;
+  color: var(--muted);
 }
 
-.banner-title {
-  font: 800 1.5rem/1.25 var(--font-head);
+.welcome-banner .banner-title {
+  margin-bottom: 4px;
+  color: var(--text);
+  font: 800 var(--fs-2xl)/1.15 var(--font-head);
+  letter-spacing: -0.025em;
 }
 
 .dashboard-progress {
   grid-area: progress;
+  display: grid;
+  gap: var(--sp-6);
   margin: 0;
-  background: var(--soft);
 }
 
 .dashboard-modules {
@@ -974,8 +1170,63 @@ canvas {
   margin: 0;
 }
 
-.dictionary-line {
+.dashboard-modules h2 {
+  font-size: var(--fs-lg);
+}
+
+/* The Sign Dictionary as a slim search row: the button is its name, stretched over the whole row. */
+.dictionary-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  margin-top: var(--sp-3);
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-small);
+  background: var(--soft);
+}
+
+.dictionary-row:hover {
+  border-color: var(--border-strong);
+}
+
+.dictionary-row:has(button:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.dictionary-row svg {
+  flex-shrink: 0;
+  color: var(--mahogany);
+}
+
+.dictionary-row button,
+.dictionary-row button:hover:not(:disabled) {
+  position: static;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: 700 var(--fs-sm) var(--font-head);
+}
+
+.dictionary-row button:focus-visible {
+  outline: none;
+}
+
+.dictionary-row button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.dictionary-row span {
+  flex: 1;
   color: var(--muted);
+  font-size: var(--fs-sm);
 }
 
 /* The learning path: unit banners, then lesson nodes on a winding trail. */
@@ -1030,10 +1281,24 @@ main .unit-list > .unit {
   margin: 0;
 }
 
+.unit-banner {
+  position: relative;
+}
+
+/* Mon hangs from the first unit banner's lower edge (decoration). */
+.banner-hanger {
+  position: absolute;
+  right: 28px;
+  bottom: -62px;
+  z-index: 2;
+  pointer-events: none;
+}
+
 .unit-banner .unit-kicker {
-  color: var(--on-mahogany-muted);
-  font-size: 0.8125rem;
-  font-weight: 600;
+  color: var(--sunlight);
+  font: 700 var(--fs-xs)/1.4 var(--font-head);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .unit-banner button {
@@ -1263,8 +1528,35 @@ main .path > .path-node {
 /* ...and Mon cheers from the right of the trail, as in the design. */
 .path-mascot {
   position: absolute;
-  top: 0;
-  left: calc(100% + 120px);
+  top: -8px;
+  right: calc(100% + 110px);
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+
+.path-mascot.is-right {
+  right: auto;
+  left: calc(100% + 110px);
+}
+
+.path-mascot .mon-bubble {
+  white-space: nowrap;
+}
+
+/* Each node's name under it (the current one has its open bubble instead). */
+.node-caption {
+  margin-top: 6px;
+  color: var(--muted);
+  font: 700 var(--fs-xs) var(--font-head);
+}
+
+.node-caption.is-done {
+  color: var(--leaf-dark);
+}
+
+:root[data-theme='high-contrast'] .node-caption.is-done {
+  color: var(--leaf);
 }
 
 @media (max-width: 640px) {
@@ -1284,164 +1576,134 @@ main .path > .path-node {
   }
 }
 
-/* The progress rail. */
-.rail-glance {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  margin-bottom: 8px;
-}
-
-.rail-glance p {
-  margin: 0;
-}
-
-.glance-big {
-  font: 700 1.25rem/1.2 var(--font-head);
-}
-
-.glance-small {
-  margin-bottom: 6px !important;
-  color: var(--muted);
-  font-size: 0.8125rem;
-}
-
-.goal-track,
-.goal-fill {
-  fill: none;
-  stroke-width: 8;
-}
-
-.goal-track {
-  stroke: var(--track);
-}
-
-.goal-fill {
-  stroke: var(--leaf);
-  stroke-linecap: round;
-}
-
-.goal-number {
-  fill: var(--text);
-  font: 800 22px var(--font-head);
-}
-
-.goal-label {
-  fill: var(--muted);
-  font: 600 10px var(--font-body);
-}
-
-.stat-grid {
+/* The home page's right column: two cards (Daily Review, Sari-Sari Store), then the privacy line. */
+.home-card {
   display: grid;
-  gap: 10px;
-  margin-bottom: 12px;
-}
-
-/* The rail's lines are plain text, as in the design; the buttons carry the weight. */
-.stat {
-  margin: 0;
-  font-size: 0.875rem;
-}
-
-.stat .stat-note {
-  display: block;
-  margin-top: 6px;
-  color: var(--muted);
-  font-size: 0.8125rem;
-}
-
-.dashboard-progress h2 {
-  font-size: 1.25rem;
-}
-
-/* The streak ring: the number, "days", then a small flame inside. */
-.goal-ring {
-  position: relative;
-  display: inline-grid;
-  flex-shrink: 0;
-}
-
-.goal-flame {
-  position: absolute;
-  bottom: 17px;
-  left: 50%;
-  color: var(--chip-flame-text);
-  translate: -50% 0;
-}
-
-/* A tile's action goes on its own line under its numbers. */
-.stat button {
-  display: flex;
-  width: 100%;
-  margin-top: 10px;
-}
-
-.week {
-  margin: 14px 0;
-  padding: 12px 14px 10px;
+  gap: var(--sp-3);
+  padding: var(--sp-6);
   border: 1px solid var(--border);
-  border-radius: var(--radius-small);
+  border-radius: var(--radius);
   background: var(--surface);
+  box-shadow: var(--shadow-subtle);
 }
 
-.week-title {
-  margin: 0 0 8px;
-  font: 700 0.9375rem var(--font-head);
+.home-card h3 {
+  margin: 0;
+  font-size: var(--fs-lg);
 }
 
-/* The week as dots on one line (the design's activity line). */
-main .week-days {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
+.home-card p {
   margin: 0;
 }
 
-main .week-days::before {
-  content: '';
-  position: absolute;
-  top: 6px;
-  left: calc(100% / 14);
-  right: calc(100% / 14);
-  border-top: 2px solid var(--border-strong);
+.home-card button {
+  width: 100%;
 }
 
-main .week-days li {
-  display: grid;
-  justify-items: center;
-  gap: 4px;
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.6875rem;
-}
-
-.week-dot {
-  position: relative;
-  width: 14px;
-  height: 14px;
-  border: 3px solid var(--surface);
-  border-radius: 50%;
-  background: var(--border-strong);
-}
-
-.week-days .is-active .week-dot {
-  border-color: var(--leaf-dark);
-  background: var(--leaf);
-}
-
-.dashboard-progress > p {
-  margin-block: 8px;
-  font-size: 0.875rem;
-}
-
-.mascot-note {
+.card-head {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--sp-3);
 }
 
-.clear-line {
-  margin-top: 12px;
+.card-head p {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.due-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 6px;
+  padding: 4px 12px;
+  border: 1px solid #f0cfa6;
+  border-radius: 999px;
+  background: var(--chip-flame-bg);
+  color: var(--chip-flame-text);
+  font: 700 var(--fs-xs) var(--font-head);
+}
+
+:root[data-theme='high-contrast'] .due-pill {
+  border-color: var(--border-strong);
+}
+
+.card-meta,
+.card-note {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+/* Mon's speech: a bubble, its tail pointing back at him. */
+.mon-bubble {
+  position: relative;
+  justify-self: start;
+  padding: 8px 12px;
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow-subtle);
+  color: var(--text);
+  font: 700 0.8125rem/1.3 var(--font-head);
+}
+
+.store-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: var(--sp-3);
+  border: 1.5px dashed var(--border-strong);
+  border-radius: var(--radius-small);
+  background: var(--soft);
+}
+
+.placeholder-tag {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--muted);
+  font: 700 0.625rem var(--font-head);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.store-awning { fill: var(--sunlight); stroke: var(--mahogany); stroke-width: 2; }
+.store-awning-stripe { fill: var(--surface); }
+.store-wall { fill: var(--surface); stroke: var(--mahogany); stroke-width: 2; }
+.store-window { fill: var(--soft); stroke: var(--mahogany); stroke-width: 1.5; }
+.store-dot { fill: var(--sunlight-dark); }
+.store-dot-leaf { fill: var(--leaf); }
+.store-door { fill: var(--sand); stroke: var(--mahogany); stroke-width: 1.5; }
+
+.callout {
+  margin: 0;
+  padding: var(--sp-3) var(--sp-4);
+  border-left: 4px solid var(--mahogany);
+  border-radius: var(--radius-small);
+  background: var(--soft);
+}
+
+.callout-warn {
+  border-left-color: var(--danger);
+}
+
+/* Phones have no sidebar: the week shows inside the Daily Review card instead. */
+.phone-only {
+  display: none;
+}
+
+@media (max-width: 899px) {
+  .phone-only {
+    display: block;
+  }
+
+  .app-nav .weekly {
+    display: none;
+  }
 }
 
 /* Games. */
@@ -1523,90 +1785,307 @@ main .module-tabs li {
   color: var(--on-mahogany);
 }
 
+.module-intro h2 {
+  margin: 0;
+  font-size: var(--fs-2xl);
+  letter-spacing: -0.02em;
+}
+
+.module-intro .module-fil {
+  color: var(--mahogany);
+  font-weight: 600;
+}
+
+/* A slim note with an info mark (not another box). */
 .module-notes {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
   padding: 12px 16px;
+  border-left: 4px solid var(--mahogany);
   border-radius: var(--radius-small);
   background: var(--soft);
 }
 
-.module-notes p {
-  margin: 4px 0;
+.module-notes svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+  color: var(--mahogany);
 }
 
-.module-lessons {
+.module-notes p {
   margin: 0;
 }
 
-/* The module's path: a centred column of stops (lessons, quiz, Boss Fight, Finale), each a round marker beside its
-   card, winding gently like the home path. */
+/* The module's path on the page itself: stops winding down the middle, each a round node with its name and state
+   under it; the current stop's card open beside it, the others' details on hover or keyboard focus. */
+.module-path {
+  padding: var(--sp-8) 0 var(--sp-6);
+}
+
 main .lesson-path {
   display: grid;
   justify-items: center;
-  gap: 16px;
-  margin: 8px 0 4px;
+  gap: 40px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-main .lesson-path li.path-stop {
+main .lesson-path > .path-stop {
+  position: relative;
   display: grid;
-  grid-template-columns: 60px minmax(0, 1fr);
-  align-items: center;
-  gap: 16px;
-  width: min(100%, 470px);
+  justify-items: center;
+  width: 200px;
   margin: 0;
+  text-align: center;
+  translate: var(--shift, 0) 0;
 }
 
-@media (min-width: 600px) {
-  main .lesson-path li.path-stop:nth-child(even) {
-    translate: 12px 0;
-  }
+.lesson-path > .path-stop:nth-child(4n + 2) {
+  --shift: -64px;
 }
 
-.stop-card {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px 14px;
-  padding: 12px 14px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--soft);
+.lesson-path > .path-stop:nth-child(4n + 4) {
+  --shift: 64px;
 }
 
-.stop-card .stop-title {
-  margin: 0;
-  font: 700 0.9375rem/1.3 var(--font-head);
-}
-
-.stop-card .stop-note {
-  margin: 2px 0 0;
-  color: var(--muted);
-  font-size: 0.8125rem;
-}
-
-.lesson-marker {
+button.stop-node {
   display: grid;
   place-items: center;
-  width: 60px;
-  height: 60px;
-  flex-shrink: 0;
-  border: 3px solid var(--border-strong);
-  border-bottom-width: 5px;
+  width: 72px;
+  height: 72px;
+  padding: 0;
+  border-width: 3px;
+  border-bottom-width: 6px;
   border-radius: 50%;
-  background: var(--surface);
-  color: var(--disabled-text);
 }
 
-.lesson-path .is-done .lesson-marker {
-  background: var(--leaf);
+.path-stop.is-big button.stop-node {
+  width: 88px;
+  height: 88px;
+}
+
+.path-stop.is-done button.stop-node {
   border-color: var(--leaf-dark);
+  background: var(--leaf);
   color: var(--on-leaf);
 }
 
-.lesson-path .is-open .lesson-marker {
-  background: var(--sunlight);
+.path-stop.is-open button.stop-node {
   border-color: var(--mahogany);
+  color: var(--mahogany);
+}
+
+/* The Boss Fight, once open, is the path's heaviest stop. */
+.path-stop.is-big.is-open button.stop-node {
+  border-color: var(--mahogany-dark);
+  background: var(--mahogany);
+  color: var(--on-mahogany);
+}
+
+.path-stop.is-current button.stop-node {
+  width: 84px;
+  height: 84px;
+  border-color: var(--mahogany);
+  background: var(--sunlight);
   color: var(--on-sunlight);
+  box-shadow: 0 0 0 7px var(--soft);
+}
+
+.path-stop.is-locked button.stop-node:disabled {
+  border-color: var(--border);
+  background: var(--soft);
+  color: var(--disabled-text);
+}
+
+.stop-title {
+  margin: 10px 0 0;
+  font: 700 var(--fs-sm)/1.2 var(--font-head);
+}
+
+.path-stop.is-done .stop-title {
+  color: var(--leaf-dark);
+}
+
+:root[data-theme='high-contrast'] .path-stop.is-done .stop-title {
+  color: var(--leaf);
+}
+
+.stop-note {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  line-height: 1.35;
+}
+
+.stop-card {
+  position: absolute;
+  top: 0;
+  left: calc(50% + 66px);
+  z-index: 2;
+  display: grid;
+  gap: 4px;
+  width: 280px;
+  padding: 16px 18px;
+  border: 1.5px solid var(--border-strong);
+  border-bottom-width: 4px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  text-align: left;
+}
+
+/* The card's pointer back to its node. */
+.stop-card::before {
+  content: '';
+  position: absolute;
+  top: 32px;
+  left: -8px;
+  width: 12px;
+  height: 12px;
+  border-bottom: 1.5px solid var(--border-strong);
+  border-left: 1.5px solid var(--border-strong);
+  background: var(--surface);
+  transform: rotate(45deg);
+}
+
+.stop-card p {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.stop-card .stop-card-title {
+  color: var(--text);
+  font: 700 var(--fs-md)/1.3 var(--font-head);
+}
+
+.stop-card button {
+  margin-top: 8px;
+}
+
+.stop-tip {
+  display: none;
+  position: absolute;
+  top: 12px;
+  left: calc(50% + 58px);
+  z-index: 3;
+  width: 240px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-small);
+  background: var(--surface);
+  box-shadow: var(--shadow-subtle);
+  color: var(--text);
+  font-size: 0.8125rem;
+  text-align: left;
+}
+
+.path-stop:hover .stop-tip,
+.path-stop:focus-within .stop-tip {
+  display: block;
+  animation: tip-in 160ms ease-out;
+}
+
+/* Badges (placeholder art: a plain medal until the illustrations are delivered). */
+.stop-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 3px 10px 3px 4px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 999px;
+  color: var(--muted);
+  font: 700 var(--fs-xs) var(--font-head);
+}
+
+.badge-art {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--soft);
+  color: var(--mahogany);
+}
+
+.stop-badge.is-earned {
+  border-style: solid;
+  border-color: var(--sunlight-dark);
+  background: var(--sunlight);
+  color: var(--on-sunlight);
+}
+
+.stop-badge.is-earned .badge-art {
+  background: var(--surface);
+  color: var(--on-sunlight);
+}
+
+.path-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 44px 0 36px;
+  color: var(--muted);
+  font: 700 var(--fs-xs) var(--font-head);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.path-divider::before,
+.path-divider::after {
+  content: '';
+  flex: 1;
+  border-top: 1px solid var(--border);
+}
+
+/* Mon beside the trail (decoration). */
+.stop-mon {
+  position: absolute;
+  top: -16px;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  pointer-events: none;
+}
+
+.stop-mon.is-left {
+  right: calc(100% + 72px);
+}
+
+.stop-mon.is-right {
+  left: calc(100% + 72px);
+}
+
+.stop-mon .mon-bubble {
+  white-space: nowrap;
+}
+
+/* Narrow screens: one straight column; cards and bubbles sit under their node; Mon stays home. */
+@media (max-width: 760px) {
+  main .lesson-path > .path-stop {
+    width: 100%;
+    translate: none;
+  }
+
+  .stop-card,
+  .stop-tip {
+    position: static;
+    width: 100%;
+    max-width: 340px;
+    margin-top: 10px;
+  }
+
+  .stop-card::before {
+    display: none;
+  }
+
+  .stop-mon {
+    display: none;
+  }
 }
 
 .sign-grid {
@@ -1618,6 +2097,11 @@ main .lesson-path li.path-stop {
 
 .sign-grid article {
   margin: 0;
+  box-shadow: none;
+}
+
+.module-signs h3 {
+  font-size: var(--fs-lg);
 }
 
 /* ---------- Store, Settings ---------- */
@@ -1750,5 +2234,483 @@ main section[aria-labelledby='store-heading'] li > span {
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+}
+
+/* ---------- Lesson screen (focus mode, the design's Nov 29 pass) ---------- */
+
+/* One line: leave, where you are and how far, the step count, the camera. */
+.lesson-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  margin: -8px 0 var(--sp-6);
+  padding: var(--sp-3) 0;
+  background: var(--page);
+}
+
+button.icon-button {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.lesson-topbar-main {
+  display: grid;
+  flex: 1;
+  gap: 6px;
+  min-width: 0;
+}
+
+.lesson-topbar h2 {
+  margin: 0;
+  color: var(--muted);
+  font: 600 var(--fs-xs)/1.2 var(--font-head);
+  letter-spacing: 0.02em;
+}
+
+.lesson-topbar progress {
+  width: 100%;
+}
+
+.step-count {
+  margin: 0;
+  color: var(--muted);
+  font: 700 var(--fs-sm) var(--font-head);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* The camera's state: a quiet pill. A failure note sits under it in the page (never over the question), taking the
+   top bar's full width; the bar then stops following the page so the note never covers a step. */
+.camera-pill {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.camera-pill:has(.camera-pill-note) {
+  display: grid;
+  justify-items: end;
+  flex-basis: 100%;
+}
+
+.camera-pill:has(.camera-pill-note) .camera-pill-note {
+  justify-self: stretch;
+}
+
+.lesson-topbar {
+  flex-wrap: wrap;
+}
+
+.lesson-topbar:has(.camera-pill-note) {
+  position: static;
+}
+
+.camera-pill-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 2px 2px 2px 12px;
+  border: 1.5px solid var(--border);
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--muted);
+  font: 700 var(--fs-xs) var(--font-head);
+}
+
+.camera-pill-row button {
+  border-radius: 999px;
+  font-size: var(--fs-xs);
+}
+
+.camera-pill-note {
+  margin-top: 8px;
+  padding: 12px 14px;
+  text-align: left;
+  border: 1.5px solid var(--danger);
+  border-radius: var(--radius-small);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.camera-pill-note p {
+  margin: 0 0 8px;
+}
+
+/* The camera offer: a dialog over the lesson, the privacy notice in full; Mon covers his eyes. */
+.camera-dialog {
+  width: min(600px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  padding: var(--sp-6);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 24px 64px rgba(9, 20, 16, 0.28);
+}
+
+.camera-dialog::backdrop {
+  background: rgba(22, 20, 19, 0.55);
+}
+
+.dialog-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+}
+
+.dialog-head h2 {
+  margin: 0 0 4px;
+  font-size: var(--fs-xl);
+}
+
+.dialog-head p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.dialog-notice {
+  margin: var(--sp-4) 0;
+  padding: var(--sp-4);
+  border-radius: var(--radius-small);
+  background: var(--soft);
+}
+
+.dialog-notice h3 {
+  margin: 0 0 8px;
+  font-size: var(--fs-sm);
+}
+
+.dialog-notice p {
+  margin: 0 0 8px;
+  font-size: var(--fs-sm);
+}
+
+.dialog-notice p[lang='fil'] {
+  margin: 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.dialog-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-3);
+}
+
+/* Help and "later" sit apart from the two answers. */
+.dialog-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  margin-top: var(--sp-4);
+  padding-top: var(--sp-4);
+  border-top: 1px solid var(--border);
+}
+
+@media (max-width: 520px) {
+  .dialog-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .dialog-head {
+    flex-direction: column;
+    text-align: center;
+  }
+}
+
+.lesson-note {
+  color: var(--muted);
+  text-align: center;
+}
+
+/* Everything in a step is centred: the prompt, the picture, the choices. */
+.lesson-stage {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-4);
+  text-align: center;
+}
+
+.lesson-stage > * {
+  max-width: 100%;
+}
+
+.retry-pill {
+  margin: 0;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--chip-flame-bg);
+  color: var(--chip-flame-text);
+  font: 700 var(--fs-xs) var(--font-head);
+}
+
+.lesson-stage #exercise-prompt {
+  margin: 0 0 var(--sp-2);
+  font-size: var(--fs-2xl);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.choice-exercise {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-4);
+  width: 100%;
+}
+
+.choice-exercise .exercise-media img {
+  width: 264px;
+  border: 8px solid var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.choice-exercise .exercise-media video {
+  width: min(100%, 420px);
+}
+
+.choice-exercise .choices {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-3);
+  width: min(100%, 660px);
+}
+
+.choice-exercise .choices button {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: var(--sp-3);
+  min-height: 60px;
+  padding: 10px 16px;
+  font-size: var(--fs-md);
+  text-align: left;
+}
+
+/* The key hint (1-4): generated content with empty alternative text, so it never joins the button's name. */
+.choice-exercise .choices button::before {
+  content: attr(data-key) / '';
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  color: var(--muted);
+  font: 700 var(--fs-xs) var(--font-head);
+}
+
+.choice-exercise .choices button:disabled:not([data-mark]) {
+  color: var(--muted);
+}
+
+.choice-exercise .choices button[data-mark='right'] {
+  border-color: var(--leaf);
+  background: #eaf5ee;
+}
+
+.choice-exercise .choices button[data-mark='right']::before {
+  content: '✓' / '';
+  border-color: var(--leaf);
+  background: var(--leaf);
+  color: var(--on-leaf);
+}
+
+.choice-exercise .choices button[data-mark='wrong'] {
+  border-color: var(--danger);
+  background: #fbecea;
+}
+
+.choice-exercise .choices button[data-mark='wrong']::before {
+  content: '✕' / '';
+  border-color: var(--danger);
+  background: var(--danger);
+  color: var(--on-danger);
+}
+
+:root[data-theme='high-contrast'] .choice-exercise .choices button[data-mark] {
+  background: var(--surface);
+}
+
+.choice-mark {
+  margin-left: auto;
+  padding: 2px 10px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font: 700 var(--fs-xs) var(--font-head);
+  white-space: nowrap;
+}
+
+[data-mark='right'] .choice-mark {
+  color: var(--leaf-dark);
+}
+
+[data-mark='wrong'] .choice-mark {
+  color: var(--danger);
+}
+
+:root[data-theme='high-contrast'] [data-mark='right'] .choice-mark {
+  color: var(--leaf);
+}
+
+@media (max-width: 520px) {
+  .choice-exercise .choices {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* A lesson's new sign: kicker, name, a large picture, its meanings, then provenance in small print. */
+article.sign-intro {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-3);
+  width: min(100%, 460px);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  text-align: center;
+}
+
+.sign-kicker {
+  margin: 0;
+  color: var(--leaf-dark);
+  font: 800 var(--fs-xs) var(--font-head);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+:root[data-theme='high-contrast'] .sign-kicker {
+  color: var(--leaf);
+}
+
+.sign-intro h3 {
+  margin: 0;
+  font-size: var(--fs-3xl);
+  line-height: 1;
+}
+
+.sign-media figure {
+  margin: 0;
+  border: 0;
+}
+
+.sign-media img {
+  width: 264px;
+  border: 8px solid var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.sign-media video {
+  width: min(100%, 420px);
+}
+
+.sign-media figcaption {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+
+.sign-intro .sign-meanings {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 24px;
+  width: 100%;
+  max-width: 340px;
+  margin: 0;
+  text-align: left;
+}
+
+.sign-intro .sign-meanings dt {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.sign-intro .sign-meanings dd {
+  margin: 0;
+  font: 700 var(--fs-lg) var(--font-head);
+  text-align: right;
+}
+
+.sign-intro p {
+  margin: 0;
+}
+
+/* "Prototype reference — pending FSL educator review": one quiet pill wherever a sign shows. */
+.prototype-badge {
+  justify-self: start;
+  margin: 0;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+
+.sign-intro .prototype-badge {
+  justify-self: center;
+}
+
+.prototype-badge strong {
+  font-weight: 600;
+}
+
+/* The finished lesson: Mon cheers above the result bar. */
+.lesson-done {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: var(--sp-6) 0;
+  text-align: center;
+}
+
+.lesson-done-title {
+  margin: 0;
+  font: 800 var(--fs-2xl) var(--font-head);
+}
+
+.lesson-done-score {
+  margin: 0;
+  color: var(--muted);
+  font: 700 var(--fs-lg) var(--font-head);
+}
+
+/* Loading a screen: Mon hangs about, swinging a little from his raised hand. */
+.loading {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-12) 0;
+  color: var(--muted);
+  text-align: center;
+}
+
+.loading p {
+  margin: 0;
+  font: 700 var(--fs-md) var(--font-head);
+}
+
+.loading-mon {
+  display: block;
+  transform-origin: 70% 0;
+  animation: mon-swing 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes mon-swing {
+  from {
+    rotate: -6deg;
+  }
+  to {
+    rotate: 6deg;
   }
 }

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './support/fixtures';
 import { signs, tileFor, tilesOf, status } from './support/lessonSteps';
 import { injectLandmarks, type Frame } from './support/practiceFixtures';
 import { seedMathRandom } from './support/seededRandom';

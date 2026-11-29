@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './support/fixtures';
 import { answer, cont, finishLesson } from './support/lessonSteps';
 
 // The streak counts device-local days with a finished lesson, quiz, review or game (fake clock: no real days pass).
@@ -17,7 +17,8 @@ test('a lesson one day and a quiz the next make a 2-day streak; days away reset 
   await day(page, '2026-11-23');
   await page.goto('/');
   await expect(summary(page)).toContainText('Streak: 0 days');
-  await expect(summary(page)).toContainText('Signs mastered: 0 of 36 · Due for review today: 0');
+  await expect(summary(page)).toContainText('Signs mastered: 0 of 36');
+  await expect(summary(page)).toContainText('Due for review today: 0');
   await expect(summary(page)).toContainText('Progress is saved in this browser on this device only');
   await page.getByRole('button', { name: 'Open Everyday Greetings', exact: true }).click();
   await finishLesson(page, 1);

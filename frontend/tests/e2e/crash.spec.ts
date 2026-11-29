@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './support/fixtures';
 import { detected, stub, stubCamera } from './support/cameraStubs';
 import { tabTo } from './support/keyboard';
 import { lowContrast, smallTargets } from './support/a11yMeasure';

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { answerCameraOfferMyself, expect, test, type Page } from './support/fixtures';
 import { answer, finishLesson, prompt, status } from './support/lessonSteps';
 import { tabTo } from './support/keyboard';
 
@@ -20,6 +20,7 @@ test.describe('Daily Review', () => {
     await page.clock.setFixedTime(new Date('2026-12-20T09:00:00')); // weeks later: everything is due
     await page.goto('/');
     await expect(summary(page)).toContainText('Due for review today: 3');
+    await answerCameraOfferMyself(page);
     await tabTo(page, button(page, 'Start Daily Review'));
     await page.keyboard.press('Enter');
     await expect(page.getByRole('heading', { level: 2, name: 'Daily Review' })).toBeVisible();

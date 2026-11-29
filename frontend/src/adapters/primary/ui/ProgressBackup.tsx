@@ -80,7 +80,7 @@ export function ProgressBackup({ progress, onRestored }: { progress: ProgressPor
   return (
     <>
       {pending ? (
-        <div role="group" aria-labelledby="restore-question">
+        <div role="group" aria-labelledby="restore-question" className="confirm">
           <p id="restore-question">Restore the backup from {pending.savedOn}?</p>
           <p>Backup: {line(pending.backup)}.</p>
           <p>This device now: {line(pending.device)}.</p>

@@ -1,4 +1,4 @@
-import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { expect, test, type Page, type TestInfo } from './support/fixtures';
 import { answer, cont, LESSON_DONE, prompt, solve, start, status, tileFor } from './support/lessonSteps';
 import { framed, letterA, observations } from './support/practiceFixtures';
 
@@ -259,6 +259,7 @@ test.describe('hosted visibility: isolation from development tools', () => {
     await page.getByRole('button', { name: 'Open Sari-Sari Store', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Buy Brownout Pass for 50 Barya', exact: true })).toBeDisabled();
     await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Settings', exact: true }).click(); // device progress lives in Settings
     await page.getByRole('button', { name: 'Clear Device Progress', exact: true }).click();
     await page.getByRole('button', { name: 'Yes, clear it', exact: true }).click();
     expect(await effects()).toEqual({ camera: 0, storage: [] }); // looking and clearing write nothing
@@ -278,6 +279,7 @@ test.describe('hosted visibility: isolation from development tools', () => {
       expect(await effects()).toEqual({ camera: 0, storage: [] });
       return;
     }
+    await page.getByRole('button', { name: 'Settings', exact: true }).click(); // device progress lives in Settings
     const started = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Download my progress', exact: true }).click();
     const file = await started;
@@ -366,6 +368,7 @@ test.describe('hosted visibility: isolation from development tools', () => {
       return;
     }
     const button = (name: string) => page.getByRole('button', { name, exact: true });
+    await button('Settings').click(); // the Nickname line lives in Settings
     await button('Choose a nickname').click();
     // The camera path: asked only on the click after the notice; the DEV test hook is ignored (no letter is added).
     await button('Sign the letters with the camera').click();
@@ -378,6 +381,8 @@ test.describe('hosted visibility: isolation from development tools', () => {
     expect(await effects()).toEqual({ camera: 1, storage: [] }); // spelling writes nothing until it is saved
     await button('Done').click();
     await button('Yes, save it').click();
+    await expect(page.getByText('Nickname: Joy')).toBeVisible();
+    await button('Home').click();
     await expect(page.getByText('Kumusta, Joy!')).toBeVisible();
     expect(await effects()).toEqual({ camera: 1, storage: ['handson.progress'] });
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('handson.progress') ?? '{}').nickname)).toBe('JOY');

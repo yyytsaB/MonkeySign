@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './support/fixtures';
 import { tabTo } from './support/keyboard';
 import { lowContrast, smallTargets } from './support/a11yMeasure';
 import { cont, prompt, signs, solve, start, status } from './support/lessonSteps';
@@ -13,6 +13,10 @@ const LOCKED_LINE = 'Nickname: finish the alphabet lessons (A–M and N–Z) to 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const stored = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('handson.progress') ?? 'null'));
 const word = (page: Page) => page.getByRole('status').filter({ hasText: 'Your nickname so far' });
+
+/** The Nickname line lives in Settings; the greeting it makes stays on the home page. */
+const toSettings = (page: Page) => button(page, 'Settings').click();
+const toHome = (page: Page) => button(page, 'Home').click();
 
 async function openHome(page: Page, seed: { lessons?: object; nickname?: string; theme?: string } = {}) {
   await page.clock.setFixedTime(new Date(`${TODAY}T09:00:00`));
@@ -54,6 +58,7 @@ async function finishOnSummary(page: Page, n: number) {
 test.describe('nickname', () => {
   test('is locked until the alphabet lessons are done, and the screen is not offered', async ({ page }) => {
     await openHome(page, { lessons: { 'alphabet-a-m': [1, 2, 3], 'alphabet-n-z': [1, 2] } });
+    await toSettings(page);
     await expect(page.getByText(LOCKED_LINE)).toBeVisible();
     await expect(button(page, 'Choose a nickname')).toHaveCount(0);
   });
@@ -73,6 +78,7 @@ test.describe('nickname', () => {
     await expect(page.getByRole('group', { name: /New: sign your nickname!/ })).toHaveCount(0);
     await button(page, 'Back to lessons').click();
     await button(page, 'Back to modules').click();
+    await toSettings(page);
     await expect(page.getByText('Nickname: none')).toBeVisible();
     await expect(button(page, 'Choose a nickname')).toBeVisible();
   });
@@ -89,6 +95,7 @@ test.describe('nickname', () => {
 
   test('tiles spell a nickname with Undo, limits, a confirm, and a greeting in both tones', async ({ page }) => {
     await openHome(page, { lessons: ALL_DONE });
+    await toSettings(page);
     await button(page, 'Choose a nickname').click();
     await expect(page.getByRole('heading', { name: 'Choose a nickname' })).toBeFocused();
     await expect(word(page)).toHaveText('Your nickname so far: nothing yet');
@@ -104,10 +111,11 @@ test.describe('nickname', () => {
     const question = page.getByText('Call you Anna? It is saved only on this device.');
     await expect(question).toBeFocused();
     await button(page, 'Yes, save it').click();
-    await expect(page.getByText('Kumusta, Anna!')).toBeVisible();
     await expect(page.getByText('Nickname: Anna')).toBeVisible();
     await expect(button(page, 'Change')).toBeFocused();
     expect((await stored(page)).nickname).toBe('ANNA');
+    await toHome(page);
+    await expect(page.getByText('Kumusta, Anna!')).toBeVisible();
     await button(page, 'Classroom Mode').click();
     await expect(page.getByText('Welcome back, Anna.')).toBeVisible();
     await expect(page.getByText('Kumusta, Anna!')).toHaveCount(0);
@@ -115,6 +123,7 @@ test.describe('nickname', () => {
 
   test('letters stop at 12, and Start over empties the word', async ({ page }) => {
     await openHome(page, { lessons: ALL_DONE });
+    await toSettings(page);
     await button(page, 'Choose a nickname').click();
     await spell(page, 'ABCDEFGHIJKL');
     await expect(button(page, 'M')).toBeDisabled();
@@ -128,6 +137,7 @@ test.describe('nickname', () => {
   test('Change then Cancel keeps the old nickname; Remove asks first', async ({ page }) => {
     await openHome(page, { lessons: ALL_DONE, nickname: 'ANNA' });
     await expect(page.getByText('Kumusta, Anna!')).toBeVisible();
+    await toSettings(page);
     await button(page, 'Change').click();
     await spell(page, 'JO');
     await button(page, 'Done').click();
@@ -143,19 +153,22 @@ test.describe('nickname', () => {
     await expect(button(page, 'Remove')).toBeFocused();
     await button(page, 'Remove').click();
     await button(page, 'Yes, remove it').click();
-    await expect(page.getByText('Kumusta, Anna!')).toHaveCount(0);
     await expect(page.getByText('Nickname: none')).toBeVisible();
     await expect(button(page, 'Choose a nickname')).toBeFocused();
     expect((await stored(page)).nickname).toBeNull();
+    await toHome(page);
+    await expect(page.getByText('Kumusta, Anna!')).toHaveCount(0);
   });
 
   test('Clear Device Progress says it removes the nickname, and does', async ({ page }) => {
     await openHome(page, { lessons: ALL_DONE, nickname: 'ANNA' });
+    await toSettings(page);
     await button(page, 'Clear Device Progress').click();
     await expect(page.getByText("This deletes this device's HandsOn progress, including your nickname. Theme and Classroom Mode stay.")).toBeVisible();
     await button(page, 'Yes, clear it').click();
-    await expect(page.getByText('Kumusta, Anna!')).toHaveCount(0);
     await expect(page.getByText(LOCKED_LINE)).toBeVisible();
+    await toHome(page);
+    await expect(page.getByText('Kumusta, Anna!')).toHaveCount(0);
   });
 });
 
@@ -165,6 +178,8 @@ for (const { theme, normal, large } of [
 ] as const) {
   test(`nickname by keyboard, 44 px targets and contrast (${theme})`, async ({ page }) => {
     await openHome(page, { lessons: ALL_DONE, theme });
+    await tabTo(page, button(page, 'Settings'));
+    await page.keyboard.press('Enter');
     await tabTo(page, button(page, 'Choose a nickname'));
     await page.keyboard.press('Enter');
     await expect(page.getByRole('heading', { name: 'Choose a nickname' })).toBeFocused();
@@ -183,13 +198,15 @@ for (const { theme, normal, large } of [
     await tabTo(page, button(page, 'Yes, save it'));
     await page.keyboard.press('Enter');
     await expect(button(page, 'Change')).toBeFocused();
-    await expect(page.getByText('Kumusta, Jo!')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe(theme);
     // Escape leaves the screen without saving, back to the Nickname button.
     await page.keyboard.press('Enter');
     await expect(page.getByRole('heading', { name: 'Choose a nickname' })).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(button(page, 'Change')).toBeFocused();
+    await tabTo(page, button(page, 'Home'));
+    await page.keyboard.press('Enter');
+    await expect(page.getByText('Kumusta, Jo!')).toBeVisible();
   });
 }
 
@@ -206,6 +223,7 @@ const holdLive = (page: Page, frame: Frame, count = 16) =>
 const BUSY = 'Another app is using the camera (Zoom, Meet, Messenger…). Close it and try again';
 
 async function startCamera(page: Page) {
+  await toSettings(page);
   await button(page, 'Choose a nickname').click();
   await button(page, 'Sign the letters with the camera').click();
   await expect(page.getByRole('heading', { name: 'Minor & Guardian Privacy Notice' })).toBeVisible();
@@ -242,6 +260,7 @@ test.describe('nickname by camera', () => {
   test('the camera starts only on the click after the notice, and leaving the screen stops it', async ({ page }) => {
     await stubCamera(page, { results: detected('Right', 40) }); // Letter A, held still
     await openHome(page, { lessons: ALL_DONE });
+    await toSettings(page);
     await button(page, 'Choose a nickname').click();
     await button(page, 'Sign the letters with the camera').click();
     expect((await stub(page)).gumCalls).toHaveLength(0);
@@ -257,6 +276,7 @@ test.describe('nickname by camera', () => {
   test('a camera that cannot start says why, opens Camera help, and the tiles still spell', async ({ page }) => {
     await stubCamera(page, { gum: 'busy' });
     await openHome(page, { lessons: ALL_DONE });
+    await toSettings(page);
     await button(page, 'Choose a nickname').click();
     await button(page, 'Sign the letters with the camera').click();
     await button(page, 'Use the camera').click();

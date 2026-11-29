@@ -8,6 +8,8 @@ export interface LessonSummary {
   number: number;
   /** Signs taught, or for the bonus round, words to spell. */
   signCount: number;
+  /** The taught signs' ids, in lesson order (empty for the bonus round, which spells words). */
+  signIds: readonly string[];
   /** The fingerspelling bonus round after an alphabet module's last lesson. */
   bonus: boolean;
   /** Lesson 1, or the lesson after a completed one. */

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './support/fixtures';
 import { finishLesson, start } from './support/lessonSteps';
 
 // The home dashboard as a new learner meets it, and what a browser that cannot save shows. Fake clock, no real days.
@@ -29,7 +29,8 @@ test.describe('home dashboard', () => {
     });
     await page.goto('/');
     await expect(home(page)).toContainText('Streak: 0 days · Best: 0');
-    await expect(home(page)).toContainText('Signs mastered: 0 of 36 · Due for review today: 0');
+    await expect(home(page)).toContainText('Signs mastered: 0 of 36');
+    await expect(home(page)).toContainText('Due for review today: 0');
     await expect(home(page)).toContainText('Barya: 0 (play coins, no real money) · Earned today: 0 of 50');
     await expect(home(page)).toContainText(SAVED);
     await expect(home(page)).not.toContainText('Mascot:');

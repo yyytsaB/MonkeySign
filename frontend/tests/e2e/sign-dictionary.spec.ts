@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './support/fixtures';
 import { lowContrast, smallTargets } from './support/a11yMeasure';
 import { tabTo } from './support/keyboard';
 
