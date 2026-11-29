@@ -55,6 +55,11 @@ test.describe('Boss Fight (card pick)', () => {
     await expect(health(page)).toHaveText('Boss HP: 100 of 100 · Lives: 2 of 3');
   });
 
+  test('the start screen shows no empty camera area before a camera is chosen', async ({ page }) => {
+    await unlockGreetings(page);
+    await expect(page.getByText('Your camera', { exact: false })).toBeHidden();
+  });
+
   test('three unanswered prompts end the fight; Retry starts again and Escape returns to Start Boss Fight', async ({ page }) => {
     await unlockGreetings(page);
     await startBoss(page).click();

@@ -2764,6 +2764,10 @@ article.sign-intro {
   justify-items: start;
 }
 
+.compare-item[hidden] {
+  display: none; /* the camera's half waits, unseen, until a camera check runs */
+}
+
 .compare-label {
   display: flex;
   justify-content: space-between;
