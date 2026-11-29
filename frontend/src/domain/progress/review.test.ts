@@ -48,3 +48,21 @@ describe('getProgressSummary', () => {
     expect(streak(null)).toMatchObject({ streak: 0, activeToday: false, bored: false });
   });
 });
+
+describe('getProgressSummary week', () => {
+  // 2026-11-23 is a Monday; 2026-11-26 a Thursday.
+  const streak = (current: number, last: string | null) => ({ ...emptyProgress(), streak: { current, best: current, last } });
+
+  it('marks the live streak days of this week, Monday first', () => {
+    expect(getProgressSummary(streak(3, '2026-11-26'), [], '2026-11-26').week).toEqual([false, true, true, true, false, false, false]);
+  });
+
+  it('keeps yesterday’s streak and clips days before this Monday', () => {
+    expect(getProgressSummary(streak(5, '2026-11-24'), [], '2026-11-25').week).toEqual([true, true, false, false, false, false, false]);
+  });
+
+  it('is empty with no streak or a broken one', () => {
+    expect(getProgressSummary(emptyProgress(), [], TODAY).week).toEqual(Array(7).fill(false));
+    expect(getProgressSummary(streak(4, '2026-11-20'), [], '2026-11-26').week).toEqual(Array(7).fill(false));
+  });
+});
