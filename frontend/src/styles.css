@@ -3529,6 +3529,324 @@ h4 {
   text-overflow: ellipsis;
 }
 
+/* ---------- Neon fidelity: lessons and activities (focus mode: no app header; full-width bars, 1040 px inside) ---------- */
+
+.app-body.focus main.focus-main {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+
+.lesson-screen {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  padding-inline: max(16px, calc((100% - 1040px) / 2));
+}
+
+@media (min-width: 900px) {
+  .lesson-screen {
+    padding-inline: max(var(--sp-8), calc((100% - 1040px) / 2));
+  }
+}
+
+/* The bar: full width (its background reaches the window's edges), 16 px tall padding. */
+.lesson-topbar {
+  margin: 0 0 var(--sp-2);
+  padding: var(--sp-4) 0;
+  gap: var(--sp-4);
+  background: var(--page);
+  box-shadow: 0 0 0 100vmax var(--page);
+  clip-path: inset(0 -100vmax);
+}
+
+.lesson-topbar button.icon-button {
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+}
+
+.lesson-topbar button.icon-button:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.lesson-topbar button.icon-button[aria-pressed='true'] {
+  border-color: var(--mahogany);
+  background: var(--sunlight);
+  color: var(--on-sunlight);
+}
+
+.shell-toggles {
+  display: flex;
+  gap: var(--sp-2);
+}
+
+.lesson-topbar progress {
+  height: 12px;
+}
+
+.step-count {
+  font-size: var(--fs-sm);
+}
+
+.camera-pill-row {
+  min-height: 44px;
+  gap: 8px;
+  padding: 0 4px 0 14px;
+  border-width: 1px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* The step: centred, 20 px apart; the prompt 32 px / 800; the photo in a white 280 px frame. */
+.lesson-stage {
+  gap: 20px;
+  width: min(100%, 820px);
+  margin-inline: auto;
+  padding-top: var(--sp-2);
+}
+
+.lesson-stage #exercise-prompt {
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+}
+
+.choice-exercise .exercise-media img,
+.sign-intro .sign-media img {
+  width: 280px;
+  height: 280px;
+  padding: 10px;
+  border: 1.5px solid var(--border);
+  border-radius: 22px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  object-fit: cover;
+}
+
+/* Choices: 64 px, 2 / 4 px edges, 14 px corners, labels 17 px / 700; a 28 px key badge. */
+.choice-exercise .choices {
+  gap: 14px;
+}
+
+.choice-exercise .choices button {
+  min-height: 64px;
+  padding: 12px 16px;
+  border: 2px solid var(--border);
+  border-bottom: 4px solid var(--border-strong);
+  border-radius: 14px;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.choice-exercise .choices button::before {
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--border);
+  background: var(--soft);
+}
+
+.choice-exercise .choices button[data-mark='right'] {
+  border-color: var(--leaf);
+  border-bottom-color: var(--leaf-dark);
+  background: #edf7f0;
+}
+
+.choice-exercise .choices button[data-mark='wrong'] {
+  border-color: var(--danger);
+  border-bottom-color: #752113;
+  background: #fbece9;
+}
+
+:root[data-theme='high-contrast'] .choice-exercise .choices button[data-mark] {
+  background: var(--surface);
+}
+
+.choice-exercise .choices button:disabled:not([data-mark]) {
+  opacity: 0.62;
+}
+
+.choice-mark {
+  padding: 3px 9px;
+  background: var(--surface);
+  font-size: 12px;
+}
+
+/* The bottom bar: full width, 20 px tall padding; the message as a heading and a detail line; Mon 120 px on the left. */
+/* The background and top line reach the window's edges through a border image, which (unlike a clip) lets Mon and
+   the speech bubble stand above the bar. */
+.lesson-screen .step-actions {
+  --bar-bg: var(--surface);
+  --bar-line: var(--border);
+  --bar-line-width: 1px;
+  min-height: 88px;
+  margin-top: auto;
+  padding: 20px 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  border-image: linear-gradient(var(--bar-line) 0 var(--bar-line-width), var(--bar-bg) 0) fill 0 / 0 / 0 100vmax;
+}
+
+.lesson-screen .step-actions.is-correct {
+  --bar-bg: #edf7f0;
+  --bar-line: #8ec7a3;
+  --bar-line-width: 2px;
+  background: none;
+}
+
+.lesson-screen .step-actions.is-wrong {
+  --bar-bg: #fbece9;
+  --bar-line: #dfa599;
+  --bar-line-width: 2px;
+  background: none;
+}
+
+:root[data-theme='high-contrast'] .lesson-screen .step-actions,
+:root[data-theme='high-contrast'] .lesson-screen .step-actions.is-correct,
+:root[data-theme='high-contrast'] .lesson-screen .step-actions.is-wrong {
+  --bar-bg: var(--surface);
+  background: none;
+}
+
+:root[data-theme='high-contrast'] .lesson-screen .step-actions.is-correct {
+  --bar-line: var(--leaf);
+}
+
+:root[data-theme='high-contrast'] .lesson-screen .step-actions.is-wrong {
+  --bar-line: var(--danger);
+}
+
+.status-head {
+  display: block;
+  font: 800 var(--fs-lg)/1.2 var(--font-head);
+}
+
+.status-detail {
+  display: block;
+  margin-top: 2px;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.step-actions.is-wrong .status-head {
+  color: #752113;
+}
+
+.step-actions.is-correct .status-head {
+  color: var(--leaf-dark);
+}
+
+:root[data-theme='high-contrast'] .step-actions.is-wrong .status-head {
+  color: var(--danger);
+}
+
+:root[data-theme='high-contrast'] .step-actions.is-correct .status-head {
+  color: var(--leaf);
+}
+
+.feedback-icon {
+  width: 44px;
+  height: 44px;
+}
+
+/* Mon stands on the bar's left edge; the bubble floats beside his head (it takes no room from the message). */
+.step-mon {
+  position: relative;
+  margin: -64px 30px -26px 0;
+}
+
+.step-actions .step-mon .mon-bubble {
+  position: absolute;
+  bottom: 92px;
+  left: 108px;
+  width: max-content;
+  max-width: min(260px, calc(100vw - 140px));
+  margin: 0;
+  padding: 8px 14px;
+  border-width: 1.5px;
+  border-radius: 14px;
+  color: var(--text);
+  font-size: var(--fs-sm);
+}
+
+.step-actions.is-wrong .step-mon .mon-bubble {
+  border-color: #dfa599;
+}
+
+.step-actions.is-correct .step-mon .mon-bubble {
+  border-color: #8ec7a3;
+}
+
+/* The bar's buttons: 48 px, 15 px / 700, 4 px edges. */
+.lesson-screen .step-actions > button {
+  min-height: 48px;
+  padding-inline: 22px;
+  border-bottom-width: 4px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.lesson-screen .step-actions > button.primary {
+  padding-inline: 32px;
+}
+
+/* The new sign: kicker 12 px, the name 44 px / 800, meanings as divided rows, provenance 12 px. */
+.sign-kicker {
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.sign-intro h3 {
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+
+.sign-intro .sign-meanings {
+  grid-template-columns: 1fr auto;
+  gap: 0;
+}
+
+.sign-intro .sign-meanings dt,
+.sign-intro .sign-meanings dd {
+  padding: 9px 4px;
+  border-bottom: 1px solid var(--border);
+}
+
+.sign-intro .sign-meanings dt:last-of-type,
+.sign-intro .sign-meanings dd:last-of-type {
+  border-bottom: 0;
+}
+
+.sign-intro .sign-meanings dt {
+  font-weight: 500;
+}
+
+.sign-intro .sign-meanings dd {
+  font-size: 18px;
+}
+
+.sign-intro .prototype-badge {
+  font-weight: 500;
+}
+
+.sign-intro .fine-print {
+  font-size: var(--fs-xs);
+}
+
+/* The step sits centred between the two bars, as in the design. */
+.lesson-screen > .lesson-stage {
+  margin-block: auto;
+}
+
+.lesson-screen > .lesson-stage ~ .step-actions {
+  margin-top: 0;
+}
+
 /* ---------- Neon fidelity: module page ---------- */
 
 .module-page {
@@ -3705,4 +4023,128 @@ article.sign-tile {
 .sign-tile button {
   min-height: 44px;
   font-size: 13px;
+}
+
+/* ---------- Neon fidelity: quizzes and picture choices ---------- */
+
+/* The quiz's name as a small kicker 4 px over the question. */
+.quiz-kicker {
+  margin: 0 0 -16px;
+  color: var(--mahogany);
+  font: 700 var(--fs-xs) / 1.5 var(--font-head);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+:root[data-theme='high-contrast'] .quiz-kicker {
+  color: var(--text);
+}
+
+.choice-exercise .prototype-badge,
+.lesson-stage > .prototype-badge {
+  justify-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+}
+
+/* Picture choices: two columns of 260 x 192 cards, the 158 px picture centred, the key badge in the corner. */
+.choice-exercise .choices:has(img) {
+  grid-template-columns: repeat(2, minmax(0, 260px));
+  justify-content: center;
+  gap: var(--sp-4);
+}
+
+.choice-exercise .choices:has(img) button {
+  position: relative;
+  justify-content: center;
+  min-height: 0;
+  padding: 12px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-subtle);
+}
+
+.choice-exercise .choices:has(img) button::before {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  font-size: 13px;
+}
+
+.choice-exercise .choices button img {
+  display: block;
+  width: min(158px, 100%);
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 12px;
+  background: var(--soft);
+  object-fit: cover;
+}
+
+.choice-exercise .choices:has(img) .choice-mark {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  padding: 3px 10px;
+  border-width: 1.5px;
+}
+
+.choice-exercise .choices:has(img) button[data-mark='right'] {
+  box-shadow: 0 0 0 4px rgba(47, 122, 77, 0.12);
+}
+
+@media (min-width: 560px) {
+  .choice-exercise .choices:has(img) button {
+    height: 192px;
+  }
+}
+
+/* The camera pill as one quiet control (the design): "Camera off · Turn camera on"; the whole pill is the button. */
+.lesson-topbar .camera-pill-row {
+  position: relative;
+  padding: 0 14px;
+  border: 0;
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+
+.lesson-topbar .camera-pill-row button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--text);
+  font: 700 13px / 1.5 var(--font-head);
+}
+
+.lesson-topbar .camera-pill-row button::before {
+  content: '·' / '';
+  margin-right: 8px;
+  color: var(--muted);
+}
+
+.lesson-topbar .camera-pill-row button::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: 999px;
+}
+
+.lesson-topbar .camera-pill-row:has(button:hover:not(:disabled)) {
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+  background: var(--surface);
+}
+
+.lesson-topbar .camera-pill-row button:focus-visible {
+  outline: 0;
+}
+
+.lesson-topbar .camera-pill-row button:focus-visible::after {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
 }

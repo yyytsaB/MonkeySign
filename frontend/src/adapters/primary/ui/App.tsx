@@ -20,6 +20,7 @@ import { AppNav, type NavDestination } from './AppNav';
 import { GamesPanel, LearningPath, ProgressRail, WelcomeBanner } from './HomeView';
 import { ModuleDetail } from './ModuleView';
 import { Loading, Mascot } from './Mascot';
+import { ShellSettings } from './ShellSettings';
 import { SettingsView } from './SettingsView';
 import { WelcomeFlow } from './WelcomeFlow';
 import { useOfflineStatus } from './useOfflineStatus';
@@ -488,6 +489,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
           practice={lessonPractice}
           cameraVideo={cameraVideo}
           tone={tone}
+          say={(correct) => lessons.mascotLine({ kind: correct ? 'CORRECT' : 'WRONG' }, tone)}
           onBack={closeReview}
           camera={{ off: lessonCameraOff, onOffChange: setLessonCameraOff }}
         />
@@ -547,6 +549,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
           practice={lessonPractice}
           cameraVideo={cameraVideo}
           tone={tone}
+          say={(correct) => lessons.mascotLine({ kind: correct ? 'CORRECT' : 'WRONG' }, tone)}
           onBack={closeQuiz}
           onReview={reviewSign}
         />
@@ -684,7 +687,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
             </button>
           </div>
         </header>
-      ) : (
+      ) : focusMode ? null : (
       <header className="app-header">
         <div className="brand">
           <Mascot pose="avatar" size={40} />
@@ -721,8 +724,12 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
       {offline.ready && !offline.online && <p className="offline-line">You are offline. Lessons and saved progress still work.</p>}
       <div className={`app-body${focusMode ? ' focus' : ''}${welcomeOpen ? ' is-welcome' : ''}`}>
         {!focusMode && <AppNav current={navCurrent} onNavigate={navigate} learner={progress.getNickname()} week={summary.week} />}
-        <main ref={mainRef} tabIndex={-1} className={wide ? 'wide' : 'activity'}>
-          {view}
+        <main ref={mainRef} tabIndex={-1} className={wide ? 'wide' : focusMode ? 'focus-main' : 'activity'}>
+          <ShellSettings.Provider
+            value={{ classroom: tone === 'CLASSROOM', highContrast: theme === 'high-contrast', onToggleClassroom: toggleTone, onToggleContrast: toggleTheme }}
+          >
+            {view}
+          </ShellSettings.Provider>
         </main>
       </div>
     </>

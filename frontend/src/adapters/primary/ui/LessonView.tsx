@@ -1,4 +1,6 @@
-import { Check, X } from 'lucide-react';
+import { Camera, Check, Hand, X } from 'lucide-react';
+import { StatusText } from './StatusText';
+import { ActivityTopBar } from './ActivityTopBar';
 import { Mascot } from './Mascot';
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import type { LessonModule } from '../../../domain/content/catalog.types';
@@ -155,21 +157,17 @@ export default function LessonView(props: LessonViewProps) {
   return (
     <section aria-labelledby="lesson-heading" className="lesson-screen">
       {/* The design's one-line top bar: leave, where you are, how far, and the camera. */}
-      <div className="lesson-topbar">
-        <button type="button" className="icon-button" ref={backButton} aria-label="Back to lessons" title="Back to lessons" onClick={onBack}>
-          <X aria-hidden="true" size={22} />
-        </button>
-        <div className="lesson-topbar-main">
-          <h2 id="lesson-heading" ref={heading} tabIndex={-1}>
-            {run === undefined ? 'Lesson unavailable' : run ? title : ''}
-          </h2>
-          {run && step && <progress aria-label="Lesson progress" value={run.stepIndex + 1} max={run.stepCount} />}
-        </div>
-        {run && step && (
-          <p className="step-count">
-            Step {run.stepIndex + 1} of {run.stepCount}
-          </p>
-        )}
+      <ActivityTopBar
+        headingId="lesson-heading"
+        headingRef={heading}
+        quietTitle={Boolean(run && step)}
+        title={run === undefined ? 'Lesson unavailable' : run ? title : ''}
+        leaveLabel="Back to lessons"
+        onLeave={onBack}
+        leaveRef={backButton}
+        progress={run && step ? <progress aria-label="Lesson progress" value={run.stepIndex + 1} max={run.stepCount} /> : undefined}
+        count={run && step ? `Step ${run.stepIndex + 1} of ${run.stepCount}` : undefined}
+      >
         {showChoice && (
           <CameraChoicePanel
             activity="lesson"
@@ -183,7 +181,7 @@ export default function LessonView(props: LessonViewProps) {
             onShow={camera.prepare}
           />
         )}
-      </div>
+      </ActivityTopBar>
       {run?.bonus && <p className="lesson-note">Fingerspell modern Filipino slang that usually has no sign of its own (draft word list, for the team to edit).</p>}
       {run === undefined && <p>This lesson is locked or does not exist. Finish the lesson before it first.</p>}
       {run && step && (
@@ -203,6 +201,7 @@ export default function LessonView(props: LessonViewProps) {
             />
           ) : step.kind === 'SPELL_WORD' ? (
             <SpellWord
+              kicker={title.replace(' — ', ' · ')}
               run={run}
               step={step}
               promptRef={prompt}
@@ -222,21 +221,9 @@ export default function LessonView(props: LessonViewProps) {
               )}
             </>
           ) : step.kind === 'SIGN_IT' && !run.signIt?.cardPick && !cameraOff ? (
-            <div role="group" aria-labelledby="exercise-prompt">
-              <h3 id="exercise-prompt" ref={prompt} tabIndex={-1}>
-                Sign “{run.sign.englishMeaning}”
-              </h3>
-              {!run.signIt?.shownReference && !run.answer && (
-                <button type="button" onClick={() => setRun(lessons.showReference())}>
-                  Show me
-                </button>
-              )}{' '}
-              {!run.answer && (
-                <button type="button" onClick={() => setRun(lessons.useCardPick())}>
-                  No camera? Pick the picture instead
-                </button>
-              )}
-            </div>
+            <h3 id="exercise-prompt" ref={prompt} tabIndex={-1}>
+              Sign “{run.sign.englishMeaning}”
+            </h3>
           ) : (
             <>
               <ChoiceExercise
@@ -290,7 +277,21 @@ export default function LessonView(props: LessonViewProps) {
           onMascotLine={setCameraLine}
           alreadyOpen={camera.started}
           onRunningChange={camera.onRunningChange}
+          prototypeNote={cameraTarget?.purpose === 'TRY' && run.sign?.creditSource.verificationStatus === 'PROTOTYPE_SEED'}
         />
+      )}
+      {run && !run.finished && step?.kind === 'SIGN_IT' && !run.signIt?.cardPick && !cameraOff && !run.answer && (
+        // The design (Nov 29): the prompt, the camera, then these (under the camera's status).
+        <div className="signit-actions" role="group" aria-labelledby="exercise-prompt">
+          {!run.signIt?.shownReference && (
+            <button type="button" onClick={() => setRun(lessons.showReference())}>
+              Show me
+            </button>
+          )}
+          <button type="button" className="link-button" onClick={() => setRun(lessons.useCardPick())}>
+            No camera? Pick the picture instead
+          </button>
+        </div>
       )}
       {offerNickname && (
         <div role="group" aria-labelledby="nickname-offer">
@@ -317,7 +318,7 @@ export default function LessonView(props: LessonViewProps) {
         // Green after a right answer, red after a wrong one; the icon and the words say it too (never colour alone).
         <div className={`step-actions${run.answer && !run.finished ? (run.answer.correct ? ' is-correct' : ' is-wrong') : ''}`}>
           <div className="step-mon">
-            <Mascot pose={run.finished ? 'cheer' : run.answer ? (run.answer.correct ? 'thumbs-up' : 'worried') : cameraLine ? 'think' : 'sign'} size={88} />
+            <Mascot pose={run.finished ? 'cheer' : run.answer ? (run.answer.correct ? 'thumbs-up' : 'worried') : cameraLine ? 'think' : 'sign'} size={120} />
             {/* Mon's speech bubble: alongside, never instead of, the written feedback; always mounted so it is announced. */}
             <p className="mascot-line mon-bubble" aria-live="polite">
               {monLine ? (
@@ -335,7 +336,9 @@ export default function LessonView(props: LessonViewProps) {
               {run.answer.correct ? <Check size={22} strokeWidth={3} /> : <X size={22} strokeWidth={3} />}
             </span>
           )}
-          <p role="status">{run.finished ? lessonDone(run) : feedback(run)}</p>
+          <p role="status">
+            <StatusText text={run.finished ? lessonDone(run) : feedback(run)} />
+          </p>
           {run.canGoBack && (
             <>
               <button type="button" ref={stepBackButton} onClick={goBack}>
@@ -426,6 +429,8 @@ function MatchPairs({ run, withPictures, rightIds, promptRef, onTry }: MatchPair
 }
 
 interface SpellWordProps {
+  /** "Bonus round · FSL Alphabet: A–M" over the word (the design; the bar's title is hidden). */
+  kicker: string;
   run: LessonRun;
   step: Extract<LessonStep, { kind: 'SPELL_WORD' }>;
   promptRef: RefObject<HTMLHeadingElement | null>;
@@ -439,28 +444,40 @@ interface SpellWordProps {
 }
 
 /** Fingerspell a word: pick its letters' picture tiles in order, or sign them one by one to the camera. */
-function SpellWord({ run, step, promptRef, byCamera, cameraOff, onPick, onUseCamera, onUseTiles }: SpellWordProps) {
+function SpellWord({ kicker, run, step, promptRef, byCamera, cameraOff, onPick, onUseCamera, onUseTiles }: SpellWordProps) {
   const spelled = step.word.slice(0, run.spell?.spelledCount ?? 0);
+  const next = run.answer ? '' : step.word[spelled.length];
   return (
-    <div role="group" aria-labelledby="exercise-prompt">
+    <div role="group" aria-labelledby="exercise-prompt" className="spell-word">
+      <p className="quiz-kicker" aria-hidden="true">
+        {kicker}
+      </p>
       <h3 id="exercise-prompt" ref={promptRef} tabIndex={-1}>
         Fingerspell “{step.word}”
       </h3>
       <LetterSlots word={step.word} done={spelled.length} />
-      <p>
-        <span className="visually-hidden">
-          Spelled so far: {spelled || 'nothing yet'} ({spelled.length} of {step.word.length} letters)
-        </span>
+      <p className="visually-hidden">
+        Spelled so far: {spelled || 'nothing yet'} ({spelled.length} of {step.word.length} letters)
       </p>
-      {!run.answer && !byCamera && !cameraOff && (
-        <button type="button" onClick={onUseCamera}>
-          Spell with the camera
-        </button>
-      )}
-      {byCamera && !run.answer && (
-        <button type="button" className="link-button" onClick={onUseTiles}>
-          Use the tiles instead
-        </button>
+      {!run.answer && (
+        // The design (Nov 29): the letter to sign next beside the way to switch (camera or tiles).
+        <div className="spell-cue-row">
+          {next && (
+            <p className={byCamera ? 'spell-cue is-camera' : 'spell-cue'} aria-hidden="true">
+              {byCamera ? <Hand size={16} /> : 'Pick the hand sign for'} {byCamera ? `Sign ${next}` : <strong>{next}</strong>}
+            </p>
+          )}
+          {!byCamera && !cameraOff && (
+            <button type="button" className="quiet-button" onClick={onUseCamera}>
+              <Camera aria-hidden="true" size={16} /> Spell with the camera
+            </button>
+          )}
+          {byCamera && (
+            <button type="button" className="link-button" onClick={onUseTiles}>
+              Use the tiles instead
+            </button>
+          )}
+        </div>
       )}
       {!byCamera && (
       <div className="choices" role="group" aria-label="Letter tiles">
