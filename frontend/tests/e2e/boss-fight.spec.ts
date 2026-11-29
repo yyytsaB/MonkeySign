@@ -31,6 +31,8 @@ async function unlockGreetings(page: Page) {
 test.describe('Boss Fight (card pick)', () => {
   test('unlocks after every lesson; ten right answers defeat the boss, by keyboard focus order', async ({ page }) => {
     await unlockGreetings(page);
+    const bossSprite = page.locator('.boss-sprite [data-boss-pose]');
+    await expect(bossSprite).toHaveAttribute('data-boss-pose', 'wave');
     await page.getByLabel('Relaxed timing (no timer)').check();
     await startBoss(page).click();
     await expect(health(page)).toHaveText('Boss HP: 100 of 100 · Lives: 3 of 3');
@@ -41,9 +43,11 @@ test.describe('Boss Fight (card pick)', () => {
       if (hit < 10) {
         await expect(status(page)).toHaveText('Hit! The boss loses 10 HP');
         await expect(health(page)).toHaveText(`Boss HP: ${100 - hit * 10} of 100 · Lives: 3 of 3`);
+        await expect(bossSprite).toHaveAttribute('data-boss-pose', 'worried');
       }
     }
     await expect(page.getByRole('heading', { level: 3, name: 'Boss defeated' })).toBeFocused();
+    await expect(bossSprite).toHaveAttribute('data-boss-pose', /^(fierce|thumbs-up|worried)$/);
     await expect(status(page)).toHaveText('Boss defeated — module cleared in 10 prompts (prototype)');
   });
 
@@ -53,6 +57,7 @@ test.describe('Boss Fight (card pick)', () => {
     const correct = await pick(page, false);
     await expect(status(page)).toHaveText(`Missed — the answer was ${correct}. You lose a life`);
     await expect(health(page)).toHaveText('Boss HP: 100 of 100 · Lives: 2 of 3');
+    await expect(page.locator('.boss-sprite [data-boss-pose]')).toHaveAttribute('data-boss-pose', 'cheer');
   });
 
   test('the start screen shows no empty camera area before a camera is chosen', async ({ page }) => {

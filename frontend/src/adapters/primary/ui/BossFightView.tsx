@@ -1,5 +1,5 @@
 import { ArrowRight, Clock, Coffee, HeartPlus, Heart, Info, Shield, Swords, Zap, type LucideIcon } from 'lucide-react';
-import { Mascot } from './Mascot';
+import { BossMascot, Mascot } from './Mascot';
 import { StatusText } from './StatusText';
 import { ActivityTopBar } from './ActivityTopBar';
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
@@ -14,6 +14,7 @@ import { LessonCamera, type CameraTarget } from './LessonCamera';
 import { CameraConsentDialog, useCameraChoice } from './CameraChoice';
 import { CameraHelp } from './CameraHelp';
 import { isCameraScorable } from '../../../domain/lesson/lessonSteps';
+import { bossDisplayFor } from './bossMascot';
 
 export interface BossFightViewProps {
   boss: BossFightPort;
@@ -75,10 +76,13 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
 
   // Store boosters to use in the next fight (only owned ones are offered; each is used up when the fight starts).
   const [chosen, setChosen] = useState<readonly StoreItemId[]>([]);
+  // Stable per-fight roll for choosing the turtle boss's win/lose banter line (12 = lcm(3, 4)).
+  const [outcomeRoll, setOutcomeRoll] = useState(() => Math.floor(Math.random() * 12));
   const toggleBooster = (id: StoreItemId, on: boolean) => setChosen((c) => (on ? [...c, id] : c.filter((x) => x !== id)));
   const start = () => {
     setSigningAt(null);
     setCardPickAt(null);
+    setOutcomeRoll(Math.floor(Math.random() * 12));
     setRun(boss.startBossFight(module.slug, { relaxed, boosters: chosen }) ?? null);
     setChosen([]);
   };
@@ -113,9 +117,23 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
     if (fighting) setRun(boss.setBossTimerPaused(waiting));
   }, [fighting, waiting, answered, boss]);
   const cameraTarget: CameraTarget | null = signing && run?.sign ? { sign: run.sign, purpose: 'SIGN_IT' } : null;
+  const bossDisplay = bossDisplayFor(run, tone, { signing, waiting, outcomeRoll });
+  // The grumpy turtle boss and his line (the codev's design, Nov 30): in the hero before and after a fight, over the
+  // prompt during it. Decoration: every fight state is also written as text.
+  const bossStage = (
+    <div className={`boss-turtle is-${bossDisplay.reaction}`} data-boss-reaction={bossDisplay.reaction}>
+      <p className="mon-bubble boss-bubble">
+        <span className="visually-hidden">Boss: </span>
+        {bossDisplay.line}
+      </p>
+      <span key={`${run?.outcome ?? 'intro'}-${answered}`} className="boss-sprite">
+        <BossMascot pose={bossDisplay.pose} size={fighting ? 96 : 112} />
+      </span>
+    </div>
+  );
 
   return (
-    <section aria-labelledby="boss-heading" className="lesson-screen">
+    <section aria-labelledby="boss-heading" className="lesson-screen boss-page">
       <ActivityTopBar
         label={!fighting}
         quietTitle={fighting}
@@ -159,10 +177,10 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
       </ActivityTopBar>
       {!fighting && (
         <>
-          {/* The design (Nov 29): one centred column: Mon beside the title, three rule chips, the options, then Start. */}
+          {/* The design (Nov 29): one centred column: the boss beside the title, three rule chips, the options, then Start. */}
           <div className="boss-setup">
           <div className="boss-intro">
-            <Mascot pose="fierce" size={112} />
+            {bossStage}
             <div>
               <p className="boss-kicker">
                 <Swords aria-hidden="true" size={13} strokeWidth={2.4} /> Boss Fight
@@ -257,7 +275,8 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
         </>
       )}
       {fighting && run.prompt && (
-        <div className="lesson-stage boss-stage">
+        <div className="lesson-stage boss-fight-stage">
+          {bossStage}
           <p className="boss-stats visually-hidden">
             Boss HP: {run.hp} of {run.maxHp} · Lives: {run.lives} of {run.maxLives}
           </p>

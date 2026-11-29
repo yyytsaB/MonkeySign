@@ -1,6 +1,9 @@
 /** Mon's poses, as named in the design (one image each in public/media/mascot/). */
 export type MascotPose = 'wave' | 'sign' | 'cheer' | 'think' | 'thumbs-up' | 'worried' | 'fierce' | 'avatar' | 'hanging' | 'peek';
 
+/** The grumpy turtle boss's poses (one image each in public/media/boss/). */
+export type BossPose = 'wave' | 'sign' | 'cheer' | 'think' | 'thumbs-up' | 'worried' | 'fierce' | 'avatar';
+
 /**
  * Mon, the salakot-wearing monkey. Decorative only: every mascot message is also written as text. The images are
  * interim cut-outs from the team's sprite sheet (about 260 px each); final exports replace the files, same names.
@@ -11,6 +14,23 @@ export function Mascot({ pose = 'wave', size = 96 }: { pose?: MascotPose; size?:
       className="mascot"
       data-pose={pose}
       src={`/media/mascot/${pose}.png`}
+      width={size}
+      height={size}
+      alt=""
+      aria-hidden="true"
+      draggable={false}
+      decoding="async"
+    />
+  );
+}
+
+/** The grumpy turtle boss for Boss Fights. Decorative only: every fight state is also written as text. */
+export function BossMascot({ pose = 'fierce', size = 112, className }: { pose?: BossPose; size?: number; className?: string }) {
+  return (
+    <img
+      className={className ? `mascot boss-mascot ${className}` : 'mascot boss-mascot'}
+      data-boss-pose={pose}
+      src={`/media/boss/${pose}.png`}
       width={size}
       height={size}
       alt=""

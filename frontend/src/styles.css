@@ -317,6 +317,25 @@ input[type='radio'] {
   min-width: 0;
 }
 
+.brand-home {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 2px 6px 2px 2px;
+  border-radius: var(--radius-small);
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.brand-home:hover {
+  background: var(--soft);
+}
+
+.brand-home:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
 .app-header h1,
 .app-header p {
   margin: 0;
@@ -3213,6 +3232,107 @@ fieldset.booster-cards legend {
 
 button.boss-start {
   min-width: 220px;
+}
+
+/* ---------- Boss Fight: the grumpy turtle boss ---------- */
+
+/* The boss and his line. In the start screen's hero (and after a fight) his bubble sits over him; during the fight he
+   stands over the prompt with his bubble beside him. Decoration: every fight state is also written as text. */
+.boss-turtle {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 8px;
+}
+
+.boss-sprite {
+  display: grid;
+  place-items: center;
+}
+
+.boss-turtle.is-hit .boss-sprite {
+  animation: boss-hit 0.36s ease-in-out;
+}
+
+.boss-turtle.is-taunt .boss-sprite {
+  animation: boss-taunt 0.38s ease-out;
+}
+
+.boss-turtle .boss-bubble {
+  justify-self: center;
+  max-width: 220px;
+  margin: 0;
+  text-align: center;
+}
+
+/* The bubble's tail points at the boss: down in the hero, left beside him in the fight. */
+.boss-turtle .boss-bubble::after {
+  content: '';
+  position: absolute;
+  bottom: -6px;
+  left: calc(50% - 5px);
+  width: 10px;
+  height: 10px;
+  border-right: 1.5px solid var(--border);
+  border-bottom: 1.5px solid var(--border);
+  background: var(--surface);
+  rotate: 45deg;
+}
+
+.boss-fight-stage .boss-turtle {
+  flex-direction: row-reverse;
+  gap: 14px;
+}
+
+.boss-fight-stage .boss-turtle .boss-bubble {
+  max-width: 300px;
+  text-align: left;
+}
+
+.boss-fight-stage .boss-turtle .boss-bubble::after {
+  top: calc(50% - 5px);
+  bottom: auto;
+  left: -6px;
+  rotate: 135deg;
+}
+
+@keyframes boss-hit {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  25% {
+    translate: -6px 0;
+  }
+  50% {
+    translate: 6px 0;
+  }
+  75% {
+    translate: -3px 0;
+  }
+}
+
+@keyframes boss-taunt {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  40% {
+    translate: 0 -6px;
+  }
+}
+
+/* Narrow screens: the hero stacks (the boss and his line over the title); the fight bubble shrinks beside him. */
+@media (max-width: 560px) {
+  .boss-intro {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .boss-fight-stage .boss-turtle .boss-bubble {
+    max-width: calc(100vw - 150px);
+  }
 }
 
 /* ======================================================================================================================

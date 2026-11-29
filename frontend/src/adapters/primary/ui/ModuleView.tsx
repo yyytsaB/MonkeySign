@@ -3,7 +3,7 @@ import { ArrowRight, Award, Check, ClipboardCheck, Info, Lock, Play, Star, Sword
 import type { LessonModule } from '../../../domain/content/catalog.types';
 import type { MascotTone } from '../../../domain/lesson/mascotLines';
 import type { LessonSummary } from '../../../ports/inbound/lessonQuizPort';
-import { Mascot } from './Mascot';
+import { BossMascot, Mascot } from './Mascot';
 import { SignCard } from './SignReference';
 
 type StopState = 'done' | 'open' | 'locked';
@@ -87,12 +87,12 @@ function BadgePlaceholder({ earned, label }: { earned: boolean; label: string })
   );
 }
 
-/** Mon beside the trail with a short cheer (decoration: nothing here is information). */
-function Companion({ pose, line, side }: { pose: 'cheer' | 'fierce'; line: string; side: 'left' | 'right' }) {
+/** Mascot beside the trail with a short cheer or boss taunt (decoration: nothing here is information). */
+function Companion({ pose, line, side, boss = false }: { pose: 'cheer' | 'fierce'; line: string; side: 'left' | 'right'; boss?: boolean }) {
   return (
     <span className={`stop-mon is-${side}`} aria-hidden="true">
       <span className="mon-bubble">{line}</span>
-      <Mascot pose={pose} size={84} />
+      {boss ? <BossMascot pose={pose} size={84} /> : <Mascot pose={pose} size={84} />}
     </span>
   );
 }
@@ -250,7 +250,7 @@ export function ModuleDetail(props: ModuleDetailProps) {
             label="Start Boss Fight"
             onStart={onStartBoss}
             buttonRef={setRef(bossButtonRef)}
-            companion={<Companion pose="fierce" line={cheers.boss} side="right" />}
+            companion={<Companion pose="fierce" line={cheers.boss} side="right" boss />}
           />
         </ol>
       </div>
