@@ -743,6 +743,15 @@ progress::-moz-progress-bar {
   gap: 10px;
 }
 
+/* Both columns' tiles the same height, the photos sized to fit them (the design's even grid). */
+.match-columns button {
+  min-height: 88px;
+}
+
+.match-columns img {
+  width: 72px;
+}
+
 /* The chosen sign waiting for its meaning (a state, not decoration). */
 .match-columns button[aria-pressed='true'] {
   border-width: 4px;
@@ -772,10 +781,78 @@ progress::-moz-progress-bar {
   box-shadow: 0 -6px 18px rgba(9, 20, 16, 0.06);
 }
 
-.step-actions p {
+.step-actions > p {
   flex: 1 1 200px;
   margin: 0;
   font-weight: 600;
+}
+
+.step-actions.is-correct {
+  border-color: var(--leaf);
+  background: #eaf5ee;
+}
+
+.step-actions.is-correct > [role='status'] {
+  color: var(--leaf-dark);
+}
+
+.step-actions.is-wrong {
+  border-color: var(--danger);
+  background: #fbecea;
+}
+
+.step-actions.is-wrong > [role='status'] {
+  color: var(--danger);
+}
+
+:root[data-theme='high-contrast'] .step-actions.is-correct,
+:root[data-theme='high-contrast'] .step-actions.is-wrong {
+  border-top-width: 3px;
+  background: var(--surface);
+}
+
+:root[data-theme='high-contrast'] .step-actions.is-correct > [role='status'] {
+  color: var(--leaf);
+}
+
+.feedback-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+}
+
+.is-correct .feedback-icon {
+  background: var(--leaf);
+  color: var(--on-leaf);
+}
+
+.is-wrong .feedback-icon {
+  background: var(--danger);
+  color: var(--on-danger);
+}
+
+/* Mon stands on the bar, his line in a speech bubble beside him (it stays mounted to be announced). */
+.step-mon {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  margin-top: -48px;
+  pointer-events: none; /* decoration over the step: it never takes a click meant for an answer */
+}
+
+.step-actions .step-mon .mon-bubble {
+  flex: none;
+  max-width: 220px;
+  margin: 0 0 44px;
+  color: var(--text);
+  font-weight: 700;
+}
+
+.mon-bubble:empty {
+  display: none;
 }
 
 /* The bar's status line takes no room until it has something to say (it stays in place to be announced). */
@@ -785,7 +862,6 @@ progress::-moz-progress-bar {
 }
 
 .step-actions .mascot-line {
-  color: var(--muted);
   font-weight: 500;
 }
 
@@ -2159,4 +2235,452 @@ main section[aria-labelledby='store-heading'] li > span {
     clip-path: inset(50%);
     white-space: nowrap;
   }
+}
+
+/* ---------- Lesson screen (focus mode, the design's Nov 29 pass) ---------- */
+
+/* One line: leave, where you are and how far, the step count, the camera. */
+.lesson-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  margin: -8px 0 var(--sp-6);
+  padding: var(--sp-3) 0;
+  background: var(--page);
+}
+
+button.icon-button {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.lesson-topbar-main {
+  display: grid;
+  flex: 1;
+  gap: 6px;
+  min-width: 0;
+}
+
+.lesson-topbar h2 {
+  margin: 0;
+  color: var(--muted);
+  font: 600 var(--fs-xs)/1.2 var(--font-head);
+  letter-spacing: 0.02em;
+}
+
+.lesson-topbar progress {
+  width: 100%;
+}
+
+.step-count {
+  margin: 0;
+  color: var(--muted);
+  font: 700 var(--fs-sm) var(--font-head);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* The camera's state: a quiet pill. A failure note sits under it in the page (never over the question), taking the
+   top bar's full width; the bar then stops following the page so the note never covers a step. */
+.camera-pill {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.camera-pill:has(.camera-pill-note) {
+  display: grid;
+  justify-items: end;
+  flex-basis: 100%;
+}
+
+.camera-pill:has(.camera-pill-note) .camera-pill-note {
+  justify-self: stretch;
+}
+
+.lesson-topbar {
+  flex-wrap: wrap;
+}
+
+.lesson-topbar:has(.camera-pill-note) {
+  position: static;
+}
+
+.camera-pill-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 2px 2px 2px 12px;
+  border: 1.5px solid var(--border);
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--muted);
+  font: 700 var(--fs-xs) var(--font-head);
+}
+
+.camera-pill-row button {
+  border-radius: 999px;
+  font-size: var(--fs-xs);
+}
+
+.camera-pill-note {
+  margin-top: 8px;
+  padding: 12px 14px;
+  text-align: left;
+  border: 1.5px solid var(--danger);
+  border-radius: var(--radius-small);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.camera-pill-note p {
+  margin: 0 0 8px;
+}
+
+/* The camera offer: a dialog over the lesson, the privacy notice in full; Mon covers his eyes. */
+.camera-dialog {
+  width: min(600px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  padding: var(--sp-6);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 24px 64px rgba(9, 20, 16, 0.28);
+}
+
+.camera-dialog::backdrop {
+  background: rgba(22, 20, 19, 0.55);
+}
+
+.dialog-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+}
+
+.dialog-head h2 {
+  margin: 0 0 4px;
+  font-size: var(--fs-xl);
+}
+
+.dialog-head p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.dialog-notice {
+  margin: var(--sp-4) 0;
+  padding: var(--sp-4);
+  border-radius: var(--radius-small);
+  background: var(--soft);
+}
+
+.dialog-notice h3 {
+  margin: 0 0 8px;
+  font-size: var(--fs-sm);
+}
+
+.dialog-notice p {
+  margin: 0 0 8px;
+  font-size: var(--fs-sm);
+}
+
+.dialog-notice p[lang='fil'] {
+  margin: 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.dialog-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-3);
+}
+
+/* Help and "later" sit apart from the two answers. */
+.dialog-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  margin-top: var(--sp-4);
+  padding-top: var(--sp-4);
+  border-top: 1px solid var(--border);
+}
+
+@media (max-width: 520px) {
+  .dialog-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .dialog-head {
+    flex-direction: column;
+    text-align: center;
+  }
+}
+
+.lesson-note {
+  color: var(--muted);
+  text-align: center;
+}
+
+/* Everything in a step is centred: the prompt, the picture, the choices. */
+.lesson-stage {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-4);
+  text-align: center;
+}
+
+.lesson-stage > * {
+  max-width: 100%;
+}
+
+.retry-pill {
+  margin: 0;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--chip-flame-bg);
+  color: var(--chip-flame-text);
+  font: 700 var(--fs-xs) var(--font-head);
+}
+
+.lesson-stage #exercise-prompt {
+  margin: 0 0 var(--sp-2);
+  font-size: var(--fs-2xl);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.choice-exercise {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-4);
+  width: 100%;
+}
+
+.choice-exercise .exercise-media img {
+  width: 264px;
+  border: 8px solid var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.choice-exercise .exercise-media video {
+  width: min(100%, 420px);
+}
+
+.choice-exercise .choices {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-3);
+  width: min(100%, 660px);
+}
+
+.choice-exercise .choices button {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: var(--sp-3);
+  min-height: 60px;
+  padding: 10px 16px;
+  font-size: var(--fs-md);
+  text-align: left;
+}
+
+/* The key hint (1-4): generated content with empty alternative text, so it never joins the button's name. */
+.choice-exercise .choices button::before {
+  content: attr(data-key) / '';
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  color: var(--muted);
+  font: 700 var(--fs-xs) var(--font-head);
+}
+
+.choice-exercise .choices button:disabled:not([data-mark]) {
+  color: var(--muted);
+}
+
+.choice-exercise .choices button[data-mark='right'] {
+  border-color: var(--leaf);
+  background: #eaf5ee;
+}
+
+.choice-exercise .choices button[data-mark='right']::before {
+  content: '✓' / '';
+  border-color: var(--leaf);
+  background: var(--leaf);
+  color: var(--on-leaf);
+}
+
+.choice-exercise .choices button[data-mark='wrong'] {
+  border-color: var(--danger);
+  background: #fbecea;
+}
+
+.choice-exercise .choices button[data-mark='wrong']::before {
+  content: '✕' / '';
+  border-color: var(--danger);
+  background: var(--danger);
+  color: var(--on-danger);
+}
+
+:root[data-theme='high-contrast'] .choice-exercise .choices button[data-mark] {
+  background: var(--surface);
+}
+
+.choice-mark {
+  margin-left: auto;
+  padding: 2px 10px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font: 700 var(--fs-xs) var(--font-head);
+  white-space: nowrap;
+}
+
+[data-mark='right'] .choice-mark {
+  color: var(--leaf-dark);
+}
+
+[data-mark='wrong'] .choice-mark {
+  color: var(--danger);
+}
+
+:root[data-theme='high-contrast'] [data-mark='right'] .choice-mark {
+  color: var(--leaf);
+}
+
+@media (max-width: 520px) {
+  .choice-exercise .choices {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* A lesson's new sign: kicker, name, a large picture, its meanings, then provenance in small print. */
+article.sign-intro {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-3);
+  width: min(100%, 460px);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  text-align: center;
+}
+
+.sign-kicker {
+  margin: 0;
+  color: var(--leaf-dark);
+  font: 800 var(--fs-xs) var(--font-head);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+:root[data-theme='high-contrast'] .sign-kicker {
+  color: var(--leaf);
+}
+
+.sign-intro h3 {
+  margin: 0;
+  font-size: var(--fs-3xl);
+  line-height: 1;
+}
+
+.sign-media figure {
+  margin: 0;
+  border: 0;
+}
+
+.sign-media img {
+  width: 264px;
+  border: 8px solid var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.sign-media video {
+  width: min(100%, 420px);
+}
+
+.sign-media figcaption {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+
+.sign-intro .sign-meanings {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 24px;
+  width: 100%;
+  max-width: 340px;
+  margin: 0;
+  text-align: left;
+}
+
+.sign-intro .sign-meanings dt {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.sign-intro .sign-meanings dd {
+  margin: 0;
+  font: 700 var(--fs-lg) var(--font-head);
+  text-align: right;
+}
+
+.sign-intro p {
+  margin: 0;
+}
+
+/* "Prototype reference — pending FSL educator review": one quiet pill wherever a sign shows. */
+.prototype-badge {
+  justify-self: start;
+  margin: 0;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+
+.sign-intro .prototype-badge {
+  justify-self: center;
+}
+
+.prototype-badge strong {
+  font-weight: 600;
+}
+
+/* The finished lesson: Mon cheers above the result bar. */
+.lesson-done {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: var(--sp-6) 0;
+  text-align: center;
+}
+
+.lesson-done-title {
+  margin: 0;
+  font: 800 var(--fs-2xl) var(--font-head);
+}
+
+.lesson-done-score {
+  margin: 0;
+  color: var(--muted);
+  font: 700 var(--fs-lg) var(--font-head);
 }

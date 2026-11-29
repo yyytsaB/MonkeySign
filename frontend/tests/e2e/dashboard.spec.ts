@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './support/fixtures';
 import { finishLesson, start } from './support/lessonSteps';
 
 // The home dashboard as a new learner meets it, and what a browser that cannot save shows. Fake clock, no real days.

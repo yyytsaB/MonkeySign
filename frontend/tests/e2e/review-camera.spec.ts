@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { answerCameraOfferMyself, expect, test, type Page } from './support/fixtures';
 import { GREETING_SAMPLES } from '../../src/domain/pose/greetingSamples.testdata';
 import type { RawLandmarkFrame } from '../../src/domain/content/catalog.types';
 import { stub, stubCamera } from './support/cameraStubs';
@@ -8,7 +8,9 @@ import { seedMathRandom } from './support/seededRandom';
 
 // Daily Review "sign it": about half of the camera-scorable signs are signed from memory; card pick without a camera.
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+/** The camera's state once the offer (a dialog) is answered: a small pill. */
 const choice = (page: Page) => page.getByRole('region', { name: 'Camera for this review' });
+const offer = (page: Page) => page.getByRole('dialog', { name: 'Use the camera in this review?' });
 const signItPrompt = (page: Page) => prompt(page).filter({ hasText: /^Sign “/ });
 const targetOf = (meaning: string) =>
   (signs.find((s) => s.englishMeaning === meaning) as unknown as { targetPose: { frame: Frame } }).targetPose.frame;
@@ -34,11 +36,13 @@ async function seedTenLetters(page: Page) {
 }
 
 test.describe('Daily Review with the camera', () => {
+  test.beforeEach(({ page }) => answerCameraOfferMyself(page));
+
   test('without the camera every question is a card pick, "sign it" included', async ({ page }) => {
     await seedTenLetters(page);
     await page.goto('/');
     await button(page, 'Start Daily Review').click();
-    await expect(choice(page)).toContainText('Use the camera in this review?');
+    await expect(offer(page)).toBeVisible();
     await button(page, 'Continue without the camera').click();
     await expect(choice(page)).toContainText('Camera off for this visit.');
     for (let n = 1; n <= 10; n++) {
@@ -155,7 +159,7 @@ test.describe('Daily Review with the camera', () => {
     await button(page, 'Start Daily Review').click();
     await button(page, 'Use the camera').click();
     await expect(choice(page)).toContainText('Camera permission was denied. Allow camera access for this site and try again, or carry on without it.');
-    await expect(button(page, 'Turn the camera on')).toBeVisible();
+    await expect(button(page, 'Turn camera on')).toBeVisible();
     for (let n = 1; n <= 3; n++) {
       await expect(page.getByText(`Question ${n} of 10`, { exact: true })).toBeVisible();
       await expect(signItPrompt(page)).toHaveCount(0); // every "sign it" is a picture pick now

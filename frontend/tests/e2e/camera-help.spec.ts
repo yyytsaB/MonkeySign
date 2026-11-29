@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { answerCameraOfferMyself, expect, test, type Page } from './support/fixtures';
 import { stubCamera } from './support/cameraStubs';
 import { tabTo } from './support/keyboard';
 import { answer, finishLesson, prompt } from './support/lessonSteps';
@@ -37,14 +37,16 @@ test.describe('camera help', () => {
   test('a lesson camera step and the lesson camera choice name the reason too', async ({ page }) => {
     await stubCamera(page, { gum: 'busy' });
     await page.goto('/?module=alphabet-a-m');
+    await answerCameraOfferMyself(page);
     await button(page, 'Start Lesson 1').click();
     await button(page, 'Use the camera').click();
     const choice = page.getByRole('region', { name: 'Camera for this lesson' });
     await expect(choice).toContainText(`${BUSY}, or carry on without it.`);
     await expect(choice.getByText(BUSY_STEP)).toBeVisible();
 
-    await page.goto('/?module=alphabet-a-m'); // a fresh visit: the failed choice made that lesson camera-free
+    await page.goto('/?module=alphabet-a-m'); // a fresh visit: the camera is offered again
     await button(page, 'Start Lesson 1').click();
+    await button(page, 'Decide later').click(); // then a step's own camera check names the reason too
     await button(page, 'Try it').click();
     await button(page, 'Enable camera').click();
     await expect(page.getByText(`${BUSY}.`, { exact: true })).toBeVisible();

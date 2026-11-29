@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './support/fixtures';
 
 const MODULES = ['FSL Alphabet: A–M', 'FSL Alphabet: N–Z', 'Everyday Greetings', 'Common Phrases'];
 const PROTOTYPE_BADGE = 'Prototype reference — pending FSL educator review';

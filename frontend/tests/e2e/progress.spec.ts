@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './support/fixtures';
 import { answer, finishLesson, prompt, start } from './support/lessonSteps';
 
 // Saved progress on this device: one localStorage record, handson.progress (no PII).

@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './support/fixtures';
 import { prepare, SCREENS } from './support/screens';
 
 // axe-core scan of every screen in both themes (M5 accessibility audit). Only serious and critical violations fail

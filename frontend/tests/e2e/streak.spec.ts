@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './support/fixtures';
 import { answer, cont, finishLesson } from './support/lessonSteps';
 
 // The streak counts device-local days with a finished lesson, quiz, review or game (fake clock: no real days pass).

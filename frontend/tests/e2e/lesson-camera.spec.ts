@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './support/fixtures';
 import { detected, stub, stubCamera } from './support/cameraStubs';
 import { injectLandmarks, type Frame } from './support/practiceFixtures';
 import { askedSign, askedWord, cont, finishLesson, kindOf, LESSON_DONE, prompt, signs, skipIntros, solve, start, status } from './support/lessonSteps';

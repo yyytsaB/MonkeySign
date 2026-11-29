@@ -3,6 +3,7 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { seedMathRandom } from './seededRandom';
 import { skipIntros, start } from './lessonSteps';
+import { answerCameraOfferMyself, cameraOffer } from './fixtures';
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 
@@ -85,15 +86,17 @@ export const SCREENS: Screen[] = [
     name: 'Daily Review (camera choice)',
     open: async (p) => {
       await p.goto('/');
+      await answerCameraOfferMyself(p);
       await button(p, 'Start Daily Review').click();
-      await expect(p.getByRole('region', { name: 'Camera for this review' })).toBeVisible();
+      await expect(cameraOffer(p)).toBeVisible();
     },
-    primary: (p) => button(p, 'Back to home'),
+    primary: (p) => button(p, 'Decide later'), // a modal dialog: its own way out
   },
   {
     name: 'Daily Review (question)',
     open: async (p) => {
       await p.goto('/');
+      await answerCameraOfferMyself(p);
       await button(p, 'Start Daily Review').click();
       await button(p, 'Continue without the camera').click();
       await expect(p.locator('#exercise-prompt')).toBeVisible();

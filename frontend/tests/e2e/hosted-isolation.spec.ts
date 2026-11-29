@@ -1,4 +1,4 @@
-import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { expect, test, type Page, type TestInfo } from './support/fixtures';
 import { answer, cont, LESSON_DONE, prompt, solve, start, status, tileFor } from './support/lessonSteps';
 import { framed, letterA, observations } from './support/practiceFixtures';
 

@@ -14,10 +14,13 @@ export function PrivacyNotice({
   heading: Heading = 'h3',
   onShow,
   cameraFailed = false,
+  help = true,
 }: {
   heading?: 'h2' | 'h3';
   onShow?: () => void;
   cameraFailed?: boolean;
+  /** Camera help follows the notice, unless the caller places it (the camera dialog keeps it apart). */
+  help?: boolean;
 }) {
   useEffect(() => onShow?.(), [onShow]);
   return (
@@ -25,7 +28,7 @@ export function PrivacyNotice({
       <Heading>Minor &amp; Guardian Privacy Notice</Heading>
       <p>{NOTICE_EN}</p>
       <p lang="fil">{NOTICE_FIL}</p>
-      <CameraHelp open={cameraFailed} />
+      {help && <CameraHelp open={cameraFailed} />}
     </>
   );
 }

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { answerCameraOfferMyself, expect, test, type Page } from './support/fixtures';
 import { answer, cont, finishLesson, prompt } from './support/lessonSteps';
 
 // Barya limits: at most 50 a day from every source, replays and repeated wins pay less, a new day starts from 0.
@@ -75,6 +75,7 @@ test.describe('Barya limits', () => {
     }
     await winBoss(page); // would pay 30
     await page.goto('/');
+    await answerCameraOfferMyself(page);
     await button(page, 'Start Daily Review').click(); // would pay 5
     await button(page, 'Continue without the camera').click();
     for (let n = 0; n < 3; n++) {

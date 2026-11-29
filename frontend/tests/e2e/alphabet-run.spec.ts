@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './support/fixtures';
 import { readFileSync } from 'node:fs';
 import { injectLandmarks, setVisibility } from './support/practiceFixtures';
 

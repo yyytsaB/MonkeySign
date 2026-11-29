@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { answerCameraOfferMyself, expect, test, type Page } from './support/fixtures';
 import { tabTo } from './support/keyboard';
 import { answer, askedSign, choicesOf, cont, finishLesson, prompt, signs, status, tileFor } from './support/lessonSteps';
 
@@ -30,6 +30,7 @@ test('after lessons, a quiz, both games and a review, the record holds only allo
   await tileFor(page, word[0]).click();
   await page.clock.runFor(61_000);
   await page.keyboard.press('Escape');
+  await answerCameraOfferMyself(page);
   await button(page, 'Start Daily Review').click();
   await button(page, 'Continue without the camera').click();
   await answer(page, true);
@@ -69,6 +70,7 @@ for (const theme of ['standard', 'high-contrast'] as const) {
       await tabTo(page, button(page, 'High contrast'));
       await page.keyboard.press('Enter');
     }
+    await answerCameraOfferMyself(page);
     await tabTo(page, button(page, 'Start Daily Review'));
     await page.keyboard.press('Enter');
     await tabTo(page, button(page, 'Continue without the camera'));

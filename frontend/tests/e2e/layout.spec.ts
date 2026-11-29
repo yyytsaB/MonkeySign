@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './support/fixtures';
 import { prepare, SCREENS, widestOverflow } from './support/screens';
 
 /** Every visible button is a comfortable target (at least 44 px tall). */

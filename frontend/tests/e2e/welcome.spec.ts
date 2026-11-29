@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './support/fixtures';
 
 // The design pass (Nov 29): first-visit welcome screens, the main navigation, the Settings and Games pages and the
 // home learning path. The other specs start "already welcomed" (playwright.config.ts); this one starts fresh.

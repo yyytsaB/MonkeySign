@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './support/fixtures';
 import { finishLesson, start } from './support/lessonSteps';
 
 // Clear Device Progress (shared school computers): removes handson.progress only; theme and Classroom Mode stay.

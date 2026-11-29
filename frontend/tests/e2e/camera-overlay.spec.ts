@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from './support/fixtures';
 import { kindOf, skipIntros, solve, start } from './support/lessonSteps';
 import { framed, injectLandmarks, letterA, observations } from './support/practiceFixtures';
 

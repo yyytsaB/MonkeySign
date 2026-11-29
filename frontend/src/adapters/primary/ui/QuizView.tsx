@@ -38,7 +38,7 @@ export interface QuizViewProps {
 const noop = () => {};
 
 const feedback = ({ answer, sign }: ReviewRun) =>
-  answer ? (answer.correct ? 'Correct' : `Incorrect — the answer is ${sign?.englishMeaning}`) : '';
+  answer ? (answer.correct ? 'Correct' : `Not quite — the answer is ${sign?.englishMeaning}`) : '';
 
 /** A quiz: one card-pick question per sign (or the camera, where it can score), then the score and signs to review. */
 export default function QuizView(props: QuizViewProps) {
@@ -57,7 +57,7 @@ export default function QuizView(props: QuizViewProps) {
   const cameraOff = camera?.off ?? false;
   const choice = useCameraChoice(practice, run?.cameraSign ?? undefined, camera?.onOffChange ?? noop, () => heading.current?.focus());
   // The review asks before its first question (which may already be "sign it"); "without" skips the question.
-  const choosing = Boolean(camera && run && !run.finished && run.cameraSign && !cameraOff && !choice.on);
+  const choosing = Boolean(camera && run && !run.finished && run.cameraSign && !cameraOff && !choice.on && choice.asking);
   const signItByCamera = run?.question?.kind === 'SIGN_IT' && !run.answer && cardPickAt !== run.index && !cameraOff;
   const cameraTarget: CameraTarget | null =
     run?.sign && (signItByCamera || (run.cameraAnswer && signingIndex === run.index)) ? { sign: run.sign, purpose: 'SIGN_IT' } : null;
@@ -66,7 +66,8 @@ export default function QuizView(props: QuizViewProps) {
   const matched = useCallback(() => {
     if (askedId) setRun(source.answer(askedId, true));
   }, [source, askedId]);
-  const showChoice = choosing || Boolean(camera && run && !run.finished && run.cameraSign && cameraOff);
+  // Answered "without", or put off: a small pill keeps the way back to the camera.
+  const showChoice = choosing || Boolean(camera && run && !run.finished && run.cameraSign && (cameraOff || !choice.on));
   const restart = () => {
     setSigningIndex(null);
     setCardPickAt(null);
@@ -100,10 +101,12 @@ export default function QuizView(props: QuizViewProps) {
         <CameraChoicePanel
           activity="review"
           off={cameraOff}
+          asking={choice.asking}
           starting={choice.starting}
           note={choice.note}
           onStart={choice.start}
           onContinueWithout={choice.continueWithout}
+          onDecideLater={choice.decideLater}
           onShow={choice.prepare}
         />
       )}

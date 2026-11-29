@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './support/fixtures';
 import { finishLesson } from './support/lessonSteps';
 
 // Brownout Pass across days (fake clock, seeded record): one pass covers one missed day, passes bought after the

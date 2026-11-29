@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './support/fixtures';
 import { GREETING_SAMPLES } from '../../src/domain/pose/greetingSamples.testdata';
 import { tabTo } from './support/keyboard';
 import { answer, askedSign, cont, finishLesson, kindOf, LESSON_DONE, prompt, solve, start, status } from './support/lessonSteps';

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './support/fixtures';
 import { framed, injectLandmarks, letterA, observations, setVisibility, type Point } from './support/practiceFixtures';
 
 const PROTOTYPE_BADGE = 'Prototype reference — pending FSL educator review';

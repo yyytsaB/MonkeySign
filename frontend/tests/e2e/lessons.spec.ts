@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './support/fixtures';
 import {
   answer,
   askedSign,
@@ -60,7 +60,7 @@ test.describe('lesson path', () => {
     await expect(choicesOf(page)).toHaveCount(4);
     await expect(cont(page)).toHaveCount(0); // answer first
     const correct = await answer(page, false);
-    await expect(status(page)).toHaveText(`Incorrect — the answer is ${correct}`);
+    await expect(status(page)).toHaveText(`Not quite — the answer is ${correct}`);
     await expect(cont(page)).toBeFocused();
     await expect(choicesOf(page).first()).toBeDisabled(); // one answer per exercise
     await cont(page).click();
@@ -115,7 +115,7 @@ test.describe('lesson path', () => {
     await page.keyboard.press('Tab');
     await expect(choicesOf(page).first()).toBeFocused();
     await page.keyboard.press('Enter');
-    await expect(status(page)).toHaveText(/^(Correct|Incorrect — the answer is Letter [A-E])$/);
+    await expect(status(page)).toHaveText(/^(Correct|Not quite — the answer is Letter [A-E])$/);
     await expect(cont(page)).toBeFocused();
     await page.keyboard.press('Enter');
     while ((await kindOf(page)) !== 'PICTURE') await solve(page);
@@ -201,7 +201,7 @@ test.describe('lesson path', () => {
     await expect(prompt(page)).toBeFocused();
     await expect(choicesOf(page)).toHaveCount(4);
     const correct = await answer(page, false);
-    await expect(status(page)).toHaveText(`Incorrect — the answer is ${correct}`);
+    await expect(status(page)).toHaveText(`Not quite — the answer is ${correct}`);
   });
 
   test('a mistake comes back at the end until it is answered right, and only then does the lesson finish', async ({ page }) => {
@@ -237,7 +237,7 @@ test.describe('lesson path', () => {
     await back(page).click();
     await expect(back(page)).toBeFocused();
     await expect(page.getByText('Step 4 of 10', { exact: true })).toBeVisible();
-    await expect(status(page)).toHaveText(`Incorrect — the answer is ${correct}`);
+    await expect(status(page)).toHaveText(`Not quite — the answer is ${correct}`);
     await expect(choicesOf(page).first()).toBeDisabled(); // answered steps stay answered
     await cont(page).click();
     await expect(page.getByText('Step 5 of 10', { exact: true })).toBeVisible(); // no extra retry
@@ -305,6 +305,19 @@ test.describe('mascot lines and Classroom Mode', () => {
   const classroom = (page: Page) => page.getByRole('button', { name: 'Classroom Mode', exact: true });
   const mascot = (page: Page) => page.locator('.step-actions .mascot-line');
 
+  test('number keys 1-4 pick an answer while the lesson has focus', async ({ page }) => {
+    await page.goto('/?module=alphabet-a-m');
+    await start(page, 1).click();
+    await skipIntros(page, 5);
+    while ((await kindOf(page)) !== 'MEANING') await solve(page); // to the first "What does this sign mean?"
+    await expect(prompt(page)).toBeFocused(); // focus is inside the lesson
+    const sign = await askedSign(page);
+    const right = (await choicesOf(page).allTextContents()).indexOf(sign.englishMeaning);
+    expect(right).toBeGreaterThanOrEqual(0);
+    await page.keyboard.press(String(right + 1));
+    await expect(status(page)).toHaveText('Correct');
+  });
+
   test('the mascot reacts to answers in Pinoy tone, beside the written feedback', async ({ page }) => {
     await page.goto('/?module=alphabet-a-m');
     await expect(classroom(page)).toHaveAttribute('aria-pressed', 'false');
@@ -312,7 +325,7 @@ test.describe('mascot lines and Classroom Mode', () => {
     await skipIntros(page, 5);
     await expect(mascot(page)).toBeEmpty(); // nothing to react to yet
     const correct = await answer(page, false);
-    await expect(status(page)).toHaveText(`Incorrect — the answer is ${correct}`); // the written feedback stays
+    await expect(status(page)).toHaveText(`Not quite — the answer is ${correct}`); // the written feedback stays
     await expect(mascot(page)).toHaveText('Mascot: Sablay! Bawi ka next.');
     await cont(page).click();
     await answer(page, true);

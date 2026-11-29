@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { answerCameraOfferMyself, expect, test, type Page } from './support/fixtures';
 import { detected, endCameraTracks, releaseStub, setStub, stub, stubCamera } from './support/cameraStubs';
 import { setVisibility } from './support/practiceFixtures';
 
@@ -48,6 +48,7 @@ test.describe('real MediaPipe adapter behind browser-boundary stubs', () => {
   test('a camera-choice panel gets the tracker ready too; a held warm-up still lets the camera start', async ({ page }) => {
     await stubCamera(page, { holdModel: true });
     await page.goto('/?module=alphabet-a-m');
+    await answerCameraOfferMyself(page);
     await page.getByRole('button', { name: 'Start Lesson 1', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Use the camera', exact: true })).toBeVisible();
     await expect.poll(async () => (await stub(page)).pending).toBe(1); // the warm-up is downloading
