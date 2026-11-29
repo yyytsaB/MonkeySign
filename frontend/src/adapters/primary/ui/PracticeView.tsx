@@ -1,3 +1,4 @@
+import { Mascot } from './Mascot';
 import { ActivityTopBar } from './ActivityTopBar';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { FslSignItem, HandednessMode } from '../../../domain/content/catalog.types';
@@ -235,6 +236,13 @@ export default function PracticeView({ practice, sign, cameraVideo, devRecorder,
             {/* Present before Enable so the camera adapter has its element; shown only while running. */}
             <video ref={cameraVideo} className="mirrored-preview" hidden={!running} autoPlay muted playsInline />
             <GhostHandCanvas ref={canvas} />
+            {/* Before the camera runs: Mon covers his eyes over the empty guide (decoration; the button says it). */}
+            {!running && (
+              <span className="camera-placeholder" aria-hidden="true">
+                <Mascot pose="peek" size={72} />
+                <span>Your camera shows here once you turn it on.</span>
+              </span>
+            )}
           </div>
         </>
       )}
