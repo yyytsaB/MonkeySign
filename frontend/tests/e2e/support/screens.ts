@@ -148,6 +148,24 @@ export const SCREENS: Screen[] = [
     primary: (p) => button(p, 'Back to home'),
   },
   {
+    name: 'Settings page',
+    open: async (p) => {
+      await p.goto('/');
+      await button(p, 'Settings').click();
+      await expect(p.getByRole('heading', { level: 2, name: 'Settings' })).toBeFocused();
+    },
+    primary: (p) => button(p, 'Home'),
+  },
+  {
+    name: 'Games page',
+    open: async (p) => {
+      await p.goto('/');
+      await button(p, 'Games').click();
+      await expect(p.getByRole('heading', { level: 2, name: 'Games' })).toBeFocused();
+    },
+    primary: (p) => button(p, 'Home'),
+  },
+  {
     name: 'evaluation page (start)',
     standalone: true,
     open: goto('/?evaluation=1'),
@@ -183,6 +201,34 @@ export const SCREENS: Screen[] = [
       await expect(button(p, 'Yes, clear it')).toBeVisible();
     },
     primary: (p) => button(p, 'Cancel'),
+  },
+  // Last: these clear the saved progress and welcome answers for the rest of a walk through every screen.
+  {
+    name: 'welcome (first visit)',
+    open: async (p) => {
+      await p.goto('/');
+      await p.evaluate(() => {
+        localStorage.removeItem('handson.progress');
+        localStorage.removeItem('handson.welcome');
+      });
+      await p.reload();
+      await expect(p.getByRole('heading', { level: 2, name: 'Looking for a SIGN to learn FSL?' })).toBeVisible();
+    },
+    primary: (p) => button(p, 'Get started'),
+  },
+  {
+    name: 'welcome (learning goal)',
+    open: async (p) => {
+      await p.goto('/');
+      await p.evaluate(() => {
+        localStorage.removeItem('handson.progress');
+        localStorage.removeItem('handson.welcome');
+      });
+      await p.reload();
+      await button(p, 'Get started').click();
+      await expect(p.getByRole('heading', { level: 2, name: 'Why are you learning FSL?' })).toBeFocused();
+    },
+    primary: (p) => button(p, 'Continue'),
   },
 ];
 

@@ -13,17 +13,22 @@ const expectNoHorizontalScroll = async (page: Page) =>
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 
 test.describe('low-fidelity layout', () => {
-  test('a header holds the title and High contrast; content sits in a centred column', async ({ page }) => {
+  test('a header holds the title and High contrast; content sits in a centred column beside the navigation', async ({ page }) => {
     // Dashboard layout (Nov 23): home and module pages use a wider centred column; activities a narrower one.
+    // Design pass (Nov 29): a sidebar navigation sits left of the content on wide screens.
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/');
     const header = page.getByRole('banner');
     await expect(header.getByRole('heading', { level: 1, name: 'Learn Filipino Sign Language' })).toBeVisible();
     await expect(header.getByRole('button', { name: 'High contrast', exact: true })).toBeVisible();
+    const nav = await page.getByRole('navigation', { name: 'Main' }).boundingBox();
     const main = await page.getByRole('main').boundingBox();
+    expect(nav).not.toBeNull();
     expect(main).not.toBeNull();
     expect(main!.width).toBeLessThanOrEqual(1120);
-    expect(Math.abs(main!.x - (1280 - main!.x - main!.width))).toBeLessThanOrEqual(2); // centred
+    const left = nav!.x + nav!.width;
+    expect(main!.x).toBeGreaterThanOrEqual(left);
+    expect(Math.abs(main!.x - left - (1280 - main!.x - main!.width))).toBeLessThanOrEqual(2); // centred in the space beside the navigation
   });
 
   // R4: 320 px wide (the smallest phone width), every screen: no sideways scroll, buttons at least 44 px tall.
@@ -62,6 +67,7 @@ test.describe('low-fidelity layout', () => {
       page: getComputedStyle(document.documentElement).backgroundColor,
       button: getComputedStyle(document.querySelector('main button') as Element).color,
     }));
-    expect(colours).toEqual({ page: 'rgb(0, 0, 0)', button: 'rgb(255, 255, 255)' });
+    // The muted dark High contrast theme (design pass, Nov 29): charcoal page, alabaster text (16:1).
+    expect(colours).toEqual({ page: 'rgb(22, 20, 19)', button: 'rgb(246, 242, 237)' });
   });
 });

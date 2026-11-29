@@ -11,7 +11,7 @@ async function withProgress(page: Page) {
   await button(page, 'High contrast').click();
   await finishLesson(page, 1);
   await page.goto('/');
-  expect(await keys(page)).toEqual(['handson.progress', 'handson.theme', 'handson.tone']);
+  expect(await keys(page)).toEqual(['handson.progress', 'handson.theme', 'handson.tone', 'handson.welcome']);
 }
 
 test.describe('Clear Device Progress', () => {
@@ -54,7 +54,7 @@ test.describe('Clear Device Progress', () => {
     await page.keyboard.press('Enter');
     await expect(page.getByRole('status').filter({ hasText: 'Progress cleared on this device' })).toBeVisible();
     await expect(button(page, 'Clear Device Progress')).toBeFocused();
-    expect(await keys(page)).toEqual(['handson.theme', 'handson.tone']);
+    expect(await keys(page)).toEqual(['handson.theme', 'handson.tone', 'handson.welcome']); // settings and the welcome answers stay
     await expect(page.getByRole('region', { name: 'Your progress' })).toContainText('Streak: 0 days · Best: 0');
     await button(page, 'Open FSL Alphabet: A–M').click();
     await expect(start(page, 2)).toBeDisabled();

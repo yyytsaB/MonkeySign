@@ -338,8 +338,8 @@ test.describe('mascot lines and Classroom Mode', () => {
 
     await page.reload();
     await expect(classroom(page)).toHaveAttribute('aria-pressed', 'true');
-    // One setting plus the saved progress record (no PII; checked field by field in progress.spec.ts).
-    expect(await page.evaluate(() => Object.keys(window.localStorage).sort())).toEqual(['handson.progress', 'handson.tone']);
+    // One setting plus the saved progress record (no PII; checked field by field in progress.spec.ts) and the welcome answers.
+    expect(await page.evaluate(() => Object.keys(window.localStorage).sort())).toEqual(['handson.progress', 'handson.tone', 'handson.welcome']); // handson.welcome: the test setup's skipped welcome
     await classroom(page).click();
     await expect(classroom(page)).toHaveAttribute('aria-pressed', 'false');
   });

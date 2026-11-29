@@ -22,11 +22,13 @@ import { createJsonEvaluationContentRepository } from './adapters/secondary/cont
 import { createJsonPoseExporter } from './adapters/secondary/storage/jsonPoseExporterAdapter';
 import { createLocalStorageThemeAdapter } from './adapters/secondary/storage/localStorageThemeAdapter';
 import { createLocalStorageToneAdapter } from './adapters/secondary/storage/localStorageToneAdapter';
+import { createLocalStorageWelcomeAdapter } from './adapters/secondary/storage/localStorageWelcomeAdapter';
 import { createLocalStorageProgressAdapter } from './adapters/secondary/storage/localStorageProgressAdapter';
 import { toLocalDate } from './adapters/secondary/clock/localDate';
 import { createProgressService } from './application/progress/progressService';
 import { createDailyReviewService } from './application/progress/dailyReviewService';
 import { createEvaluationService } from './application/evaluation/evaluationService';
+import './fonts.css';
 import './styles.css';
 
 const catalog = createCatalogService(createJsonCatalogRepository(), {
@@ -128,6 +130,7 @@ if (root) {
           devRecorder={devRecorder}
           themeStorage={themeStorage}
           toneStorage={createLocalStorageToneAdapter()}
+          welcomeStorage={createLocalStorageWelcomeAdapter()}
           initialModuleSlug={initialModuleSlug}
           initialPracticeId={initialPracticeId}
           startedOffline={servedFromCache()}

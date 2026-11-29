@@ -1,3 +1,4 @@
+import { Mascot } from './Mascot';
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import type { LessonModule } from '../../../domain/content/catalog.types';
 import { isCameraScorable, type LessonStep } from '../../../domain/lesson/lessonSteps';
@@ -285,6 +286,7 @@ export default function LessonView(props: LessonViewProps) {
       {run && (
         // Duolingo-style bottom bar: the one announced message (feedback or the summary) beside Continue.
         <div className="step-actions">
+          <Mascot pose={run.finished ? 'cheer' : run.answer ? (run.answer.correct ? 'thumbs-up' : 'worried') : 'sign'} size={48} />
           <p role="status">{run.finished ? lessonDone(run) : feedback(run)}</p>
           {/* Alongside, never instead of, the written feedback; always mounted so changes are announced. */}
           <p className="mascot-line" aria-live="polite">
@@ -298,7 +300,7 @@ export default function LessonView(props: LessonViewProps) {
             </>
           )}
           {step && (step.kind === 'INTRO' || run.answer) && (
-            <button type="button" ref={continueButton} onClick={() => setRun(lessons.continueLesson())}>
+            <button type="button" className="primary success" ref={continueButton} onClick={() => setRun(lessons.continueLesson())}>
               Continue
             </button>
           )}
