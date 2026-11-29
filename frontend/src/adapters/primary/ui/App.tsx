@@ -462,6 +462,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
           onPractice={practiseFromDictionary}
           returnTo={dictionaryReturn}
           onBack={closeDictionary}
+          isMastered={(id) => progress.isSignMastered(id)}
         />
       </Suspense>
     );
@@ -581,6 +582,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
         onBack={backToModules}
         onPractice={openPractice}
         practiceButtonRef={(id, el) => void (practiceButtons.current[id] = el)}
+        isMastered={(id) => progress.isSignMastered(id)}
       />
     );
   } else if (modules.length === 0) {

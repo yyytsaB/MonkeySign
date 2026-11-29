@@ -17,10 +17,12 @@ export interface SignDictionaryViewProps {
   /** Back from a sign's practice: focus returns to that sign's Practice button. */
   returnTo: string | null;
   onBack: () => void;
+  /** A sign reached full mastery on this device: its card shows a "Mastered" tick. */
+  isMastered?: (signId: string) => boolean;
 }
 
 /** Look up any sign by its FSL gloss, English or Filipino word, optionally in one module; Practice opens its practice. */
-export default function SignDictionaryView({ catalog, search, onSearchChange, onPractice, returnTo, onBack }: SignDictionaryViewProps) {
+export default function SignDictionaryView({ catalog, search, onSearchChange, onPractice, returnTo, onBack, isMastered }: SignDictionaryViewProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   const practiceButtons = useRef<Record<string, HTMLButtonElement | null>>({});
   useEffect(() => {
@@ -67,6 +69,7 @@ export default function SignDictionaryView({ catalog, search, onSearchChange, on
           <SignCard
             key={sign.id}
             sign={sign}
+            mastered={isMastered?.(sign.id) ?? false}
             onPractice={() => onPractice(moduleSlug, sign.id)}
             practiceButtonRef={(el) => void (practiceButtons.current[sign.id] = el)}
           />

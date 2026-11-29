@@ -62,6 +62,15 @@ describe('ProgressService', () => {
     expect(progress.state()).toEqual(emptyProgress());
   });
 
+  it('isSignMastered: true only at full mastery, for one sign (the "mastered" tick on sign cards)', () => {
+    const sign = (m: number) => ({ m, seen: '2026-11-20', due: '2026-12-01' });
+    const { progress } = setup({ ...emptyProgress(), signs: { 'alphabet-a': sign(5), 'alphabet-b': sign(4) } });
+    expect(progress.isSignMastered('alphabet-a')).toBe(true);
+    expect(progress.isSignMastered('alphabet-b')).toBe(false);
+    expect(progress.isSignMastered('alphabet-c')).toBe(false); // never seen
+    expect(progress.getSummary().mastered).toBe(1); // the same rule as the count
+  });
+
   describe('nickname', () => {
     it('is none at first; a valid one is saved in the record, shown with a capital first letter, and can be removed', () => {
       const { box, progress } = setup();

@@ -1,5 +1,6 @@
 import {
   emptyProgress,
+  MAX_MASTERY,
   parseProgress,
   recordActivity,
   recordAlphabetFinale,
@@ -87,6 +88,7 @@ export function createProgressService(catalog: CatalogQueryPort, storage: Progre
     },
     alphabetFinale: () => state.alphabetRun,
     getSummary: () => getProgressSummary(state, signIds(), today()),
+    isSignMastered: (signId) => state.signs[signId]?.m === MAX_MASTERY,
     reviewQueue: () => getDailyReviewQueue(state, signIds(), today()),
     speedrunBest: (relaxed) => state.speedrunBest[relaxed ? 'relaxed' : 'timed'],
     isSaved: () => saved,

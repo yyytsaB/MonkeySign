@@ -2943,3 +2943,117 @@ progress.boss-hp::-webkit-progress-value {
 progress.boss-hp::-moz-progress-bar {
   background: var(--danger);
 }
+
+/* ---------- Sign cards (Nov 29 audit): a calmer card, a photo grid on module pages ---------- */
+
+.sign-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.sign-card-head h3 {
+  margin: 0;
+}
+
+/* "Mastered": an icon and the word (never colour alone). */
+.mastered-tick {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 10px;
+  border: 1px solid var(--leaf);
+  border-radius: 999px;
+  color: var(--leaf-dark);
+  font: 700 var(--fs-xs) var(--font-head);
+}
+
+:root[data-theme='high-contrast'] .mastered-tick {
+  color: var(--leaf);
+}
+
+/* The long reference note waits behind a disclosure; its toggle is a 44 px target. */
+.about-reference {
+  margin: var(--sp-2) 0 0;
+}
+
+.about-reference summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--link);
+  font: 700 var(--fs-sm) var(--font-head);
+  cursor: pointer;
+}
+
+.about-reference p {
+  margin: 0 0 var(--sp-2);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+/* The module page's photo grid: the picture first, then the name, meanings and the label, then Practice. */
+.sign-grid.is-tiles {
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+}
+
+article.sign-tile {
+  display: grid;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: var(--sp-3);
+  box-shadow: none;
+}
+
+.sign-tile .sign-media {
+  order: -1;
+}
+
+.sign-tile .sign-media figure {
+  margin: 0;
+  border: 0;
+}
+
+.sign-tile .sign-media img,
+.sign-tile .sign-media video {
+  width: 100%;
+  border-radius: var(--radius-small);
+}
+
+.sign-tile .sign-media figcaption {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 0.6875rem;
+  line-height: 1.35;
+}
+
+.sign-tile .sign-meanings {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 10px;
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+
+.sign-tile .sign-meanings dt {
+  color: var(--muted);
+}
+
+.sign-tile .sign-meanings dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.sign-tile .prototype-badge {
+  font-size: 0.6875rem;
+}
+
+.sign-tile .fine-print {
+  margin: 0;
+  font-size: var(--fs-xs);
+}
+
+.sign-tile button {
+  width: 100%;
+}

@@ -11,6 +11,8 @@ export type RestorePreview =
 export interface ProgressPort {
   /** Streak, mastered and due counts over the signs the catalog shows now. */
   getSummary(): ProgressSummary;
+  /** This sign reached full mastery on this device (the "mastered" tick on sign cards). */
+  isSignMastered(signId: string): boolean;
   isModuleCleared(moduleSlug: string): boolean;
   /** The best letters signed in one Speedrun, per timing mode (0 before any). */
   speedrunBest(relaxed: boolean): number;

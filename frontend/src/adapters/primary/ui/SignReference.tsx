@@ -1,3 +1,4 @@
+import { CircleCheck } from 'lucide-react';
 import type { FslSignItem, ReferenceMedia } from '../../../domain/content/catalog.types';
 
 const PROTOTYPE_BADGE = 'Prototype reference — pending FSL educator review';
@@ -10,15 +11,18 @@ interface SignCardProps {
   practiceButtonRef?: (el: HTMLButtonElement | null) => void;
   /**
    * "intro": a lesson's new sign, centred (the design): name, large picture, meanings, then provenance. "compact": the
-   * same without the picture (Try it shows it beside the camera instead).
+   * same without the picture (Try it shows it beside the camera instead). "tile": the module page's photo grid (the
+   * long reference note stays in the Sign Dictionary's card).
    */
-  variant?: 'card' | 'intro' | 'compact';
+  variant?: 'card' | 'intro' | 'compact' | 'tile';
+  /** The sign reached full mastery on this device: a "Mastered" tick (icon and word, never colour alone). */
+  mastered?: boolean;
 }
 
-export function SignCard({ sign, onPractice, practiceButtonRef, variant = 'card' }: SignCardProps) {
+export function SignCard({ sign, onPractice, practiceButtonRef, variant = 'card', mastered = false }: SignCardProps) {
   const headingId = `sign-${sign.id}`;
   const credit = sign.creditSource;
-  const intro = variant !== 'card';
+  const intro = variant === 'intro' || variant === 'compact';
   // Synthetic placeholder media say so in their own caption; real signer media must not be labelled synthetic.
   const badge = credit.verificationStatus === 'PROTOTYPE_SEED' && (
     <p className="prototype-badge">
@@ -34,30 +38,53 @@ export function SignCard({ sign, onPractice, practiceButtonRef, variant = 'card'
     </dl>
   );
   const media = sign.referenceMedia.map((m) => <MediaFigure key={m.src} media={m} />);
+  // The long reference note opens on request (user decision, Nov 29); the label and the source stay visible.
+  const about = sign.fslUsageNote && (
+    <details className="about-reference">
+      <summary>About this reference</summary>
+      <p>{sign.fslUsageNote}</p>
+    </details>
+  );
   return (
-    <article aria-labelledby={headingId} className={intro ? `sign-intro${variant === 'compact' ? ' is-compact' : ''}` : undefined}>
+    <article
+      aria-labelledby={headingId}
+      className={intro ? `sign-intro${variant === 'compact' ? ' is-compact' : ''}` : variant === 'tile' ? 'sign-tile' : 'sign-card'}
+    >
       {intro && (
         <p className="sign-kicker" aria-hidden="true">
           New sign
         </p>
       )}
-      <h3 id={headingId}>{sign.fslGloss}</h3>
+      <div className="sign-card-head">
+        <h3 id={headingId}>{sign.fslGloss}</h3>
+        {mastered && (
+          <span className="mastered-tick">
+            <CircleCheck aria-hidden="true" size={14} /> Mastered
+          </span>
+        )}
+      </div>
       {intro ? (
         <>
           {variant === 'intro' && <div className="sign-media">{media}</div>}
           {meanings}
           {badge}
-          {sign.fslUsageNote && <p className="fine-print">{sign.fslUsageNote}</p>}
+          {about}
+        </>
+      ) : variant === 'tile' ? (
+        <>
+          <div className="sign-media">{media}</div>
+          {meanings}
+          {badge}
         </>
       ) : (
         <>
           {badge}
           {meanings}
-          {sign.fslUsageNote && <p>{sign.fslUsageNote}</p>}
           {media}
+          {about}
         </>
       )}
-      <p className={intro ? 'fine-print' : undefined}>
+      <p className="fine-print">
         Source:{' '}
         {credit.url ? <a href={credit.url}>{credit.title}</a> : credit.title}
         {credit.verificationStatus === 'REVIEWED' && ` — reviewed by ${credit.reviewedBy} on ${credit.reviewedOn}`}

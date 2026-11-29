@@ -128,6 +128,8 @@ export interface ModuleDetailProps {
   onBack: () => void;
   onPractice: (signId: string) => void;
   practiceButtonRef: (signId: string, el: HTMLButtonElement | null) => void;
+  /** A sign reached full mastery on this device. */
+  isMastered: (signId: string) => boolean;
 }
 
 const setRef = (ref: RefObject<HTMLButtonElement | null>) => (el: HTMLButtonElement | null) => void (ref.current = el);
@@ -135,7 +137,7 @@ const setRef = (ref: RefObject<HTMLButtonElement | null>) => (el: HTMLButtonElem
 /** A module: its header, the module tabs, one winding path of stops on the page, then every sign's reference card. */
 export function ModuleDetail(props: ModuleDetailProps) {
   const { module, nickname, tone, lessons, onStartLesson, lessonButtonRef, quizAvailable, onStartQuiz, quizButtonRef, bossAvailable, cleared, onStartBoss, bossButtonRef, finale } = props;
-  const { headingRef, modules, onSwitch, onBack, onPractice, practiceButtonRef } = props;
+  const { headingRef, modules, onSwitch, onBack, onPractice, practiceButtonRef, isMastered } = props;
   const current = lessons.find((l) => l.available && !l.completed)?.number;
   const alphabet = module.signs.some((s) => s.category === 'ALPHABET');
   /** "Letters F, G, H, I" for the alphabet, the signs' meanings elsewhere. */
@@ -275,10 +277,22 @@ export function ModuleDetail(props: ModuleDetailProps) {
         </ol>
       </div>
       <div className="module-signs">
-        <h3>All signs</h3>
-        <div className="sign-grid">
+        <div className="section-head">
+          <h3>All signs</h3>
+          <p className="fine-print">
+            {module.signs.filter((s) => isMastered(s.id)).length} of {module.signs.length} mastered · Full notes on each reference are in the Sign Dictionary.
+          </p>
+        </div>
+        <div className="sign-grid is-tiles">
           {module.signs.map((sign) => (
-            <SignCard key={sign.id} sign={sign} onPractice={() => onPractice(sign.id)} practiceButtonRef={(el) => practiceButtonRef(sign.id, el)} />
+            <SignCard
+              key={sign.id}
+              sign={sign}
+              variant="tile"
+              mastered={isMastered(sign.id)}
+              onPractice={() => onPractice(sign.id)}
+              practiceButtonRef={(el) => practiceButtonRef(sign.id, el)}
+            />
           ))}
         </div>
       </div>
