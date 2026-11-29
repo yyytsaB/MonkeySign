@@ -12,6 +12,8 @@ import { LessonCamera, type CameraTarget } from './LessonCamera';
 import { CameraConsentDialog, useCameraChoice } from './CameraChoice';
 import { CameraHelp } from './CameraHelp';
 import { isCameraScorable } from '../../../domain/lesson/lessonSteps';
+import { BossMascot } from './Mascot';
+import { bossDisplayFor } from './bossMascot';
 
 export interface BossFightViewProps {
   boss: BossFightPort;
@@ -70,10 +72,13 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
 
   // Store boosters to use in the next fight (only owned ones are offered; each is used up when the fight starts).
   const [chosen, setChosen] = useState<readonly StoreItemId[]>([]);
+  // Stable per-fight roll for choosing the turtle boss's win/lose banter line (12 = lcm(3, 4)).
+  const [outcomeRoll, setOutcomeRoll] = useState(() => Math.floor(Math.random() * 12));
   const toggleBooster = (id: StoreItemId, on: boolean) => setChosen((c) => (on ? [...c, id] : c.filter((x) => x !== id)));
   const start = () => {
     setSigningAt(null);
     setCardPickAt(null);
+    setOutcomeRoll(Math.floor(Math.random() * 12));
     setRun(boss.startBossFight(module.slug, { relaxed, boosters: chosen }) ?? null);
     setChosen([]);
   };
@@ -108,10 +113,12 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
     if (fighting) setRun(boss.setBossTimerPaused(waiting));
   }, [fighting, waiting, answered, boss]);
   const cameraTarget: CameraTarget | null = signing && run?.sign ? { sign: run.sign, purpose: 'SIGN_IT' } : null;
+  const bossDisplay = bossDisplayFor(run, tone, { signing, waiting, outcomeRoll });
 
   return (
-    <section aria-labelledby="boss-heading" className="lesson-screen">
-      <ActivityTopBar large
+    <section aria-labelledby="boss-heading" className="lesson-screen boss-page">
+      <ActivityTopBar
+        large
         headingId="boss-heading"
         headingRef={heading}
         title={`Boss Fight — ${module.titleEnglish}`}
@@ -119,6 +126,27 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
         onLeave={onBack}
         progress={fighting && run.prompt ? <progress className="boss-hp" aria-label="Boss HP" value={run.hp} max={run.maxHp} /> : undefined}
       />
+      <div className={`boss-stage is-${bossDisplay.reaction}`} data-boss-reaction={bossDisplay.reaction}>
+        <span key={`${run?.outcome ?? 'intro'}-${answered}`} className="boss-sprite">
+          <BossMascot pose={bossDisplay.pose} size={fighting ? 112 : 128} />
+        </span>
+        <div className="boss-stage-body">
+          <p className="mon-bubble boss-bubble">{bossDisplay.line}</p>
+          {fighting && run.prompt && (
+            <div className="boss-hud">
+              <p className="boss-stats">
+                Boss HP: {run.hp} of {run.maxHp} · Lives: {run.lives} of {run.maxLives}
+              </p>
+              {run.boosters.length > 0 && <p>Boosters: {run.boosters.map(boosterName).join(', ')}</p>}
+              {run.remainingMs !== null && (
+                <p>
+                  Time left: {Math.ceil(run.remainingMs / 1000)} s{run.timerPaused ? ' — paused until the camera sees your hand' : ''}
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
       {!fighting && (
         <>
           {/* The design (Nov 29): Mon ready to fight, the rules as three cards, the options, then Start. */}
@@ -169,15 +197,6 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
       )}
       {fighting && run.prompt && (
         <>
-          <p className="boss-stats">
-            Boss HP: {run.hp} of {run.maxHp} · Lives: {run.lives} of {run.maxLives}
-          </p>
-          {run.boosters.length > 0 && <p>Boosters: {run.boosters.map(boosterName).join(', ')}</p>}
-          {run.remainingMs !== null && (
-            <p>
-              Time left: {Math.ceil(run.remainingMs / 1000)} s{run.timerPaused ? ' — paused until the camera sees your hand' : ''}
-            </p>
-          )}
           {signItByCamera && run.sign ? (
             <div role="group" aria-labelledby="exercise-prompt">
               <h3 id="exercise-prompt" ref={prompt} tabIndex={-1}>

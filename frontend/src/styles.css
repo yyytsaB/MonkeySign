@@ -317,6 +317,25 @@ input[type='radio'] {
   min-width: 0;
 }
 
+.brand-home {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 2px 6px 2px 2px;
+  border-radius: var(--radius-small);
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.brand-home:hover {
+  background: var(--soft);
+}
+
+.brand-home:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
 .app-header h1,
 .app-header p {
   margin: 0;
@@ -3213,4 +3232,111 @@ fieldset.booster-cards legend {
 
 button.boss-start {
   min-width: 220px;
+}
+
+/* ---------- Boss Fight stage (grumpy turtle boss) ---------- */
+
+.boss-stage {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-4);
+  margin-block: var(--sp-4);
+  padding: var(--sp-4);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--soft);
+  box-shadow: var(--shadow-subtle);
+}
+
+.boss-sprite {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.boss-stage.is-hit .boss-sprite {
+  animation: boss-hit 0.36s ease-in-out;
+}
+
+.boss-stage.is-taunt .boss-sprite {
+  animation: boss-taunt 0.38s ease-out;
+}
+
+.boss-stage-body {
+  display: grid;
+  gap: var(--sp-2);
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.boss-bubble {
+  margin: 0;
+  max-width: 40ch;
+}
+
+.boss-hud {
+  display: grid;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+.boss-hud p {
+  margin: 0;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.boss-hp-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-width: 0;
+}
+
+.boss-hp-row progress {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.boss-avatar {
+  border-radius: 10px;
+}
+
+@media (max-width: 480px) {
+  .boss-stage {
+    justify-content: center;
+    padding: var(--sp-3);
+  }
+
+  .boss-stage-body {
+    flex-basis: 100%;
+  }
+}
+
+@keyframes boss-hit {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  25% {
+    translate: -6px 0;
+  }
+  50% {
+    translate: 6px 0;
+  }
+  75% {
+    translate: -3px 0;
+  }
+}
+
+@keyframes boss-taunt {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  40% {
+    translate: 0 -6px;
+  }
 }

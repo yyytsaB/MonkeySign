@@ -271,6 +271,10 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
     else return;
     navFocus.current = false;
   };
+  const goHome = () => {
+    setWelcomeOpen(false);
+    navigate('HOME');
+  };
   /** A lesson node on the home path: opens its module and starts it (leaving the lesson shows the module page). */
   const startLessonFromPath = (slug: string, n: number) => {
     returnFocusTo.current = slug;
@@ -672,12 +676,19 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
       {welcomeOpen ? (
         // The welcome screens' plain header (the design): the name, and High contrast from the very first screen.
         <header className="app-header">
-          <div className="brand">
+          <a
+            href="/"
+            className="brand brand-home"
+            onClick={(e) => {
+              e.preventDefault();
+              goHome();
+            }}
+          >
             <Mascot pose="avatar" size={32} />
             <h1 className="brand-name">
               HandsOn<span className="visually-hidden"> — Learn Filipino Sign Language</span>
             </h1>
-          </div>
+          </a>
           <div className="header-tools">
             <button type="button" aria-pressed={theme === 'high-contrast'} onClick={toggleTheme}>
               <Contrast aria-hidden="true" size={18} /> <span className="tool-label">High contrast</span>
@@ -686,13 +697,20 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
         </header>
       ) : (
       <header className="app-header">
-        <div className="brand">
+        <a
+          href="/"
+          className="brand brand-home"
+          onClick={(e) => {
+            e.preventDefault();
+            goHome();
+          }}
+        >
           <Mascot pose="avatar" size={40} />
           <div>
             <p>Filipino Sign Language (FSL)</p>
             <h1>Learn Filipino Sign Language</h1>
           </div>
-        </div>
+        </a>
         <div className="header-tools">
           {/* The design's stat corner. Hidden in lessons and games: nothing to leave them for. */}
           {!focusMode && (
