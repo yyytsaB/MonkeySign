@@ -150,4 +150,21 @@ test.describe('home learning path', () => {
     await page.keyboard.press('Escape');
     await expect(button(page, 'Start Lesson 1')).toBeFocused();
   });
+
+  test('each unit is a dropdown: only the current one starts open, and Jump to current lesson opens it again', async ({ page }) => {
+    await page.goto('/');
+    const am = button(page, 'FSL Alphabet: A–M');
+    const nz = button(page, 'FSL Alphabet: N–Z');
+    await expect(am).toHaveAttribute('aria-expanded', 'true');
+    await expect(nz).toHaveAttribute('aria-expanded', 'false');
+    await expect(button(page, 'Lesson 1 of FSL Alphabet: N–Z')).toBeHidden();
+    await nz.click();
+    await expect(nz).toHaveAttribute('aria-expanded', 'true');
+    await expect(button(page, 'Lesson 1 of FSL Alphabet: N–Z')).toBeVisible();
+    await am.click();
+    await expect(button(page, 'Lesson 1 of FSL Alphabet: A–M')).toBeHidden();
+    await button(page, 'Jump to current lesson').click();
+    await expect(am).toHaveAttribute('aria-expanded', 'true');
+    await expect(button(page, 'Lesson 1 of FSL Alphabet: A–M')).toBeFocused();
+  });
 });

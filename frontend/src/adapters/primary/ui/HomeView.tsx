@@ -1,4 +1,6 @@
-import { ArrowDown, Award, BookOpen, Check, ChevronRight, Clock, Lock, Play, Search, Star, Trophy, Zap } from 'lucide-react';
+import { ArrowDown, Award, BookOpen, Check, ChevronDown, ChevronRight, Clock, Lock, Play, Search, Star, Trophy, Zap } from 'lucide-react';
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import type { LessonModule } from '../../../domain/content/catalog.types';
 import type { LessonSummary } from '../../../ports/inbound/lessonQuizPort';
 import type { ProgressSummary } from '../../../domain/progress/review';
@@ -77,6 +79,87 @@ const CHEERS: Record<MascotTone, readonly string[]> = {
 
 const nodeId = (slug: string, n: number) => `path-${slug}-${n}`;
 
+type Point = readonly [number, number];
+/** A smooth line through the points: each step leaves and arrives vertically (the trail's S-curve). */
+const curve = (points: readonly Point[]) =>
+  points
+    .map(([x, y], i) => {
+      if (i === 0) return `M ${x} ${y}`;
+      const [px, py] = points[i - 1];
+      const h = (y - py) / 2;
+      return `C ${px} ${py + h}, ${x} ${y - h}, ${x} ${y}`;
+    })
+    .join(' ');
+
+interface UnitTrailProps {
+  id: string;
+  label: string;
+  hidden: boolean;
+  /** The learner just opened the unit: the line traces in and the nodes fade in one by one. */
+  entering: boolean;
+  /** The line is green up to this node (the current lesson, or the last finished one); -1 for none. */
+  doneUpTo: number;
+  children: ReactNode;
+}
+
+/**
+ * A unit's lessons on their trail (the design): a dotted line through the nodes, green up to where the learner is.
+ * Measured from the nodes themselves, so it follows the S-curve at every width. The opening animation plays only when
+ * the learner opens a unit, never on first paint (and not at all under reduced motion).
+ */
+function UnitTrail({ id, label, hidden, entering, doneUpTo, children }: UnitTrailProps) {
+  const wrap = useRef<HTMLDivElement>(null);
+  const [trail, setTrail] = useState({ all: '', done: '', length: 0, width: 0, height: 0 });
+  useLayoutEffect(() => {
+    const el = wrap.current;
+    if (!el || hidden) return;
+    const measure = () => {
+      const box = el.getBoundingClientRect();
+      const points = [...el.querySelectorAll('.path .node')].map((node): Point => {
+        const r = node.getBoundingClientRect();
+        return [r.left - box.left + r.width / 2, r.top - box.top + r.height / 2];
+      });
+      const all = curve(points);
+      const probe = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      probe.setAttribute('d', all);
+      setTrail({
+        all,
+        done: doneUpTo > 0 ? curve(points.slice(0, doneUpTo + 1)) : '',
+        length: points.length > 1 ? Math.ceil(probe.getTotalLength()) : 0,
+        width: box.width,
+        height: box.height,
+      });
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [hidden, doneUpTo]);
+  return (
+    <div className={`path-wrap${entering ? ' is-entering' : ''}`} id={id} hidden={hidden} ref={wrap}>
+      <svg
+        className="path-trail"
+        aria-hidden="true"
+        viewBox={`0 0 ${trail.width} ${trail.height}`}
+        style={{ '--trail-length': trail.length } as CSSProperties}
+      >
+        <defs>
+          <mask id={`${id}-mask`} maskUnits="userSpaceOnUse">
+            <path className="trail-tracer" d={trail.all} strokeDasharray={trail.length} />
+          </mask>
+        </defs>
+        <g mask={`url(#${id}-mask)`}>
+          <path className="trail-line" d={trail.all} />
+          {trail.done && <path className="trail-line is-done" d={trail.done} />}
+        </g>
+      </svg>
+      <ol className="path" aria-label={label}>
+        {children}
+      </ol>
+    </div>
+  );
+}
+
 /**
  * The home learning path: one unit per module (banner with its lessons-done count and Open button), then its
  * lessons as round nodes on a winding trail. The first open lesson not yet done carries the START cue.
@@ -87,6 +170,15 @@ export function LearningPath({ modules, lessonsOf, isCleared, onOpenModule, open
   const current = units
     .flatMap(({ module, lessons }) => lessons.filter((l) => l.available && !l.completed).map((l) => ({ slug: module.slug, number: l.number })))
     .at(0);
+  // Each unit is a dropdown (user decision, Nov 30): only the current unit starts open, and nothing is remembered.
+  const [openUnits, setOpenUnits] = useState<ReadonlySet<string>>(() => new Set([current?.slug ?? modules.at(-1)?.slug ?? '']));
+  const [entering, setEntering] = useState<ReadonlySet<string>>(() => new Set());
+  const toggleUnit = (slug: string) => {
+    const open = !openUnits.has(slug);
+    const next = (set: ReadonlySet<string>) => (open ? new Set([...set, slug]) : new Set([...set].filter((u) => u !== slug)));
+    setOpenUnits(next);
+    setEntering(next);
+  };
   let nodeCount = 0;
   return (
     <section aria-labelledby="modules-heading" className="dashboard-modules">
@@ -99,6 +191,7 @@ export function LearningPath({ modules, lessonsOf, isCleared, onOpenModule, open
             type="button"
             className="quiet"
             onClick={() => {
+              if (!openUnits.has(current.slug)) flushSync(() => toggleUnit(current.slug));
               const node = document.getElementById(nodeId(current.slug, current.number));
               node?.scrollIntoView({ block: 'center' });
               node?.focus();
@@ -122,16 +215,31 @@ export function LearningPath({ modules, lessonsOf, isCleared, onOpenModule, open
           const path = lessons.filter((l) => !l.bonus);
           const done = path.filter((l) => l.completed).length;
           const cleared = isCleared(m.slug);
+          const open = openUnits.has(m.slug);
+          const trailId = `trail-${m.slug}`;
+          const currentAt = lessons.findIndex((l) => current?.slug === m.slug && current.number === l.number);
+          const doneUpTo = currentAt >= 0 ? currentAt : lessons.reduce((last, l, i) => (l.completed ? i : last), -1);
           return (
-            <li key={m.slug} className="unit">
+            <li key={m.slug} className={`unit${open ? ' is-open' : ''}`}>
               <div className="unit-banner">
                 <div>
                   <p className="unit-kicker">
                     Unit {unitIndex + 1} · {done} of {path.length} {path.length === 1 ? 'lesson' : 'lessons'} done
                     {cleared && <span> · Cleared</span>}
                   </p>
-                  <h3>{m.titleEnglish}</h3>
+                  {/* The unit's name opens and closes its lessons; the whole banner is its click area. */}
+                  <h3>
+                    <button type="button" className="unit-toggle" aria-expanded={open} aria-controls={trailId} onClick={() => toggleUnit(m.slug)}>
+                      {m.titleEnglish}
+                      <span className="unit-chevron" aria-hidden="true">
+                        <ChevronDown size={18} strokeWidth={2.6} />
+                      </span>
+                    </button>
+                  </h3>
                   <p lang="fil">{m.titleFilipino}</p>
+                  <span className="unit-progress" aria-hidden="true">
+                    <span style={{ width: `${path.length ? (done / path.length) * 100 : 0}%` }} />
+                  </span>
                 </div>
                 <button type="button" ref={(el) => openButtonRef(m.slug, el)} onClick={() => onOpenModule(m.slug)}>
                   <BookOpen aria-hidden="true" size={18} /> Open {m.titleEnglish}
@@ -142,18 +250,15 @@ export function LearningPath({ modules, lessonsOf, isCleared, onOpenModule, open
                   </span>
                 )}
               </div>
-              <p className="unit-divider" aria-hidden="true">
-                <span>{m.titleEnglish}</span>
-              </p>
-              <ol className="path" aria-label={`${m.titleEnglish} lessons`}>
-                {lessons.map((l) => {
+              <UnitTrail id={trailId} label={`${m.titleEnglish} lessons`} hidden={!open} entering={entering.has(m.slug)} doneUpTo={doneUpTo}>
+                {lessons.map((l, i) => {
                   nodeCount += 1;
                   const isCurrent = current?.slug === m.slug && current.number === l.number;
                   const state = l.completed ? 'done' : isCurrent ? 'current' : l.available ? 'open' : 'locked';
                   const tipId = `${nodeId(m.slug, l.number)}-tip`;
                   const Icon = l.completed ? Check : !l.available ? Lock : l.bonus ? Star : Play;
                   return (
-                    <li key={l.number} className={`path-node is-${state}`}>
+                    <li key={l.number} className={`path-node is-${state}`} style={{ '--i': i } as CSSProperties}>
                       {isCurrent && (
                         <span className="start-cue" aria-hidden="true">
                           START
@@ -191,7 +296,7 @@ export function LearningPath({ modules, lessonsOf, isCleared, onOpenModule, open
                     </li>
                   );
                 })}
-              </ol>
+              </UnitTrail>
               {finale && unitIndex === lastAlphabet && <FinaleStop finale={finale} />}
             </li>
           );
