@@ -15,7 +15,7 @@ import type { Theme, ThemeStoragePort } from '../../../ports/outbound/themeStora
 import type { ToneStoragePort } from '../../../ports/outbound/toneStoragePort';
 import type { DevRecorder } from './PoseRecorder';
 import { SignCard } from './SignReference';
-import { Check, ClipboardCheck, Coins, Contrast, Flame, GraduationCap, Lock, Play, Star, Swords, Trophy } from 'lucide-react';
+import { Check, CircleCheck, ClipboardCheck, Coins, Contrast, Flame, GraduationCap, Lock, Play, Star, Swords, Trophy } from 'lucide-react';
 import type { WelcomeStoragePort } from '../../../ports/outbound/welcomeStoragePort';
 import { welcomeLine, type WelcomeAnswers } from '../../../domain/welcome/welcome';
 import { AppNav, type NavDestination } from './AppNav';
@@ -125,6 +125,8 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
   // The Daily Review was open: return focus to Start Daily Review.
   const reviewOpener = useRef(false);
   const storeButton = useRef<HTMLButtonElement | null>(null);
+  const storeChip = useRef<HTMLButtonElement | null>(null);
+  const storeFrom = useRef<'CARD' | 'CHIP'>('CARD');
   // The Sign Dictionary was open: return focus to its button on the home page.
   const dictionaryButton = useRef<HTMLButtonElement | null>(null);
   const dictionaryOpener = useRef(false);
@@ -191,8 +193,10 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
     setReviewOpen(true);
   };
   const closeReview = () => setReviewOpen(false);
-  const openStore = () => {
+  /** From the home page's store card, or from the Barya chip in the header (focus returns to whichever was used). */
+  const openStore = (from: 'CARD' | 'CHIP' = 'CARD') => {
     storeOpener.current = true;
+    storeFrom.current = from;
     setStoreOpen(true);
   };
   const closeStore = () => setStoreOpen(false);
@@ -211,11 +215,12 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
     nicknameOpener.current = true;
     setNicknameOpen(true);
   };
-  /** From the summary of the lesson that finished the alphabet: the screen opens over the home page. */
+  /** From the lesson that finished the alphabet: the screen opens over Settings, where the Nickname line lives. */
   const chooseNicknameFromLesson = () => {
     lessonOpener.current = null;
     setLessonNumber(null);
     setSelectedSlug(null);
+    setPage('SETTINGS');
     openNickname();
   };
   const closeNickname = () => setNicknameOpen(false);
@@ -405,7 +410,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
       reviewButton.current?.focus();
     } else if (storeOpener.current) {
       storeOpener.current = false;
-      storeButton.current?.focus();
+      (storeFrom.current === 'CHIP' ? storeChip : storeButton).current?.focus();
     } else if (navFocus.current) {
       navFocus.current = false;
       (pageHeading.current ?? mainRef.current)?.focus();
@@ -597,6 +602,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
           progress.clearProgress();
           setProgressVersion((v) => v + 1);
         }}
+        offlineReady={offline.ready}
       />
     );
   } else if (page === 'GAMES') {
@@ -634,14 +640,6 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
           reviewButtonRef={reviewButton}
           onOpenStore={openStore}
           storeButtonRef={storeButton}
-          onClear={() => {
-            progress.clearProgress();
-            setProgressVersion((v) => v + 1);
-          }}
-          backup={progress}
-          onRestored={() => setProgressVersion((v) => v + 1)}
-          offlineReady={offline.ready}
-          nickname={nicknameLine}
         />
         <LearningPath
           modules={modules}
@@ -652,6 +650,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
           onStartLesson={startLessonFromPath}
           onOpenDictionary={openDictionary}
           dictionaryButtonRef={dictionaryButton}
+          tone={tone}
         />
         {(speedrunAvailable || finaleAvailability === 'OPEN') && (
           <GamesPanel
@@ -696,12 +695,21 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
           </div>
         </div>
         <div className="header-tools">
-          <span className="chip chip-streak" role="img" aria-label={`Streak ${days(summary.streak)}`}>
-            <Flame aria-hidden="true" size={16} /> {summary.streak}d
-          </span>
-          <span className="chip chip-barya" role="img" aria-label={`${summary.barya} Barya`}>
-            <Coins aria-hidden="true" size={16} /> {summary.barya}
-          </span>
+          {/* The design's stat corner. Hidden in lessons and games: nothing to leave them for. */}
+          {!focusMode && (
+            <>
+              <span className="chip chip-streak" role="img" aria-label={`Streak: ${days(summary.streak)} · Best: ${summary.bestStreak}`}>
+                <Flame aria-hidden="true" size={16} /> {summary.streak}
+              </span>
+              <button type="button" ref={storeChip} className="chip chip-barya" aria-label={`${summary.barya} Barya — open the Sari-Sari Store`} onClick={() => openStore('CHIP')}>
+                <Coins aria-hidden="true" size={16} /> {summary.barya}
+              </button>
+              <span className="chip chip-mastered" role="img" aria-label={`Signs mastered: ${summary.mastered} of ${summary.total}`}>
+                <CircleCheck aria-hidden="true" size={16} /> {summary.mastered}/{summary.total}
+              </span>
+              <span className="tools-divider" aria-hidden="true" />
+            </>
+          )}
           <button type="button" aria-pressed={tone === 'CLASSROOM'} onClick={toggleTone}>
             <GraduationCap aria-hidden="true" size={18} /> <span className="tool-label">Classroom Mode</span>
           </button>{' '}
@@ -713,7 +721,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
       )}
       {offline.ready && !offline.online && <p className="offline-line">You are offline. Lessons and saved progress still work.</p>}
       <div className={`app-body${focusMode ? ' focus' : ''}${welcomeOpen ? ' is-welcome' : ''}`}>
-        {!focusMode && <AppNav current={navCurrent} onNavigate={navigate} learner={progress.getNickname()} />}
+        {!focusMode && <AppNav current={navCurrent} onNavigate={navigate} learner={progress.getNickname()} week={summary.week} />}
         <main ref={mainRef} tabIndex={-1} className={wide ? 'wide' : 'activity'}>
           {view}
         </main>

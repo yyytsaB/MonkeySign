@@ -1,5 +1,5 @@
 /** Mon's poses, as named in the design (one image each in public/media/mascot/). */
-export type MascotPose = 'wave' | 'sign' | 'cheer' | 'think' | 'thumbs-up' | 'worried' | 'fierce' | 'avatar';
+export type MascotPose = 'wave' | 'sign' | 'cheer' | 'think' | 'thumbs-up' | 'worried' | 'fierce' | 'avatar' | 'hanging' | 'peek';
 
 /**
  * Mon, the salakot-wearing monkey. Decorative only: every mascot message is also written as text. The images are

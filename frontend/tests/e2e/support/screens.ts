@@ -197,6 +197,7 @@ export const SCREENS: Screen[] = [
     name: 'Clear Device Progress (confirm)',
     open: async (p) => {
       await p.goto('/');
+      await button(p, 'Settings').click(); // device progress lives in Settings
       await button(p, 'Clear Device Progress').click();
       await expect(button(p, 'Yes, clear it')).toBeVisible();
     },

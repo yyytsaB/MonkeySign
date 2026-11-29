@@ -16,10 +16,12 @@ interface SettingsViewProps {
   backup: ProgressPort;
   onRestored: () => void;
   onClear: () => void;
+  /** The site now opens on this device without internet. */
+  offlineReady: boolean;
 }
 
 /** Every setting in one place. All of it stays in this browser; nothing about the learner is collected. */
-export function SettingsView({ headingRef, classroom, onToggleClassroom, highContrast, onToggleContrast, nickname, onOpenWelcome, welcomeButtonRef, backup, onRestored, onClear }: SettingsViewProps) {
+export function SettingsView({ headingRef, classroom, onToggleClassroom, highContrast, onToggleContrast, nickname, onOpenWelcome, welcomeButtonRef, backup, onRestored, onClear, offlineReady }: SettingsViewProps) {
   return (
     <section aria-labelledby="settings-heading" className="panel settings">
       <h2 id="settings-heading" ref={headingRef} tabIndex={-1}>
@@ -74,6 +76,7 @@ export function SettingsView({ headingRef, classroom, onToggleClassroom, highCon
             <Trash aria-hidden="true" size={18} /> Device progress
           </h3>
           <p>Move your progress with a file, or reset completed lessons, streaks, Barya and store items on this device.</p>
+          {offlineReady && <p>This site now works offline on this device.</p>}
         </div>
         <div>
           <ProgressBackup progress={backup} onRestored={onRestored} />

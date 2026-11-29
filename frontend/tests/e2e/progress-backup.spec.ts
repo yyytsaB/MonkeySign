@@ -25,6 +25,7 @@ const stored = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getIt
 const message = (page: Page) => page.locator('#backup-message');
 const NOT_A_BACKUP = 'This file is not a HandsOn progress backup, or it is damaged. Nothing was changed.';
 
+/** Seeds the record and opens Settings, where Download, Restore and Clear live (the home page stays uncluttered). */
 async function openHome(page: Page, theme: 'standard' | 'high-contrast' = 'standard') {
   await page.clock.setFixedTime(new Date(`${TODAY}T09:00:00`));
   await page.addInitScript(
@@ -37,6 +38,7 @@ async function openHome(page: Page, theme: 'standard' | 'high-contrast' = 'stand
     [RECORD, theme] as const,
   );
   await page.goto('/');
+  await button(page, 'Settings').click();
 }
 async function download(page: Page) {
   const started = page.waitForEvent('download');
@@ -52,13 +54,13 @@ async function choose(page: Page, file: { name: string; text: string }) {
 async function clearAll(page: Page) {
   await button(page, 'Clear Device Progress').click();
   await button(page, 'Yes, clear it').click();
-  await expect(page.getByText('Streak: 0 days · Best: 0')).toBeVisible();
+  await expect(page.getByText('Progress cleared on this device', { exact: true })).toBeVisible();
 }
 
 test.describe('progress backup', () => {
   test('download, clear, then restore brings everything back after a confirm', async ({ page }) => {
     await openHome(page);
-    await expect(page.getByText('Download it to move it to another device.', { exact: false })).toBeVisible();
+    await expect(page.getByText('Move your progress with a file', { exact: false })).toBeVisible();
     const file = await download(page);
     expect(file.name).toBe(`handson-progress-${TODAY}.json`);
     expect(JSON.parse(file.text)).toEqual({ app: 'handson', kind: 'progress-backup', v: 1, savedOn: TODAY, progress: { ...RECORD, nickname: null } });
@@ -74,7 +76,8 @@ test.describe('progress backup', () => {
 
     await expect(message(page)).toHaveText(`Progress restored from the backup of ${TODAY}.`);
     await expect(button(page, 'Restore progress')).toBeFocused();
-    await expect(page.getByText('Streak: 3 days · Best: 4')).toBeVisible();
+    await button(page, 'Home').click();
+    await expect(page.getByText('Streak: 3 days · Best: 4', { exact: false })).toBeVisible();
     await expect(page.getByText('Signs mastered: 2 of 36', { exact: false })).toBeVisible();
     expect(await stored(page)).toEqual({ ...RECORD, nickname: null });
   });
@@ -88,10 +91,11 @@ test.describe('progress backup', () => {
     await expect(button(page, 'Restore progress')).toBeFocused();
     await choose(page, file);
     await expect(button(page, 'Yes, restore it')).toBeVisible(); // the question is up before Escape
-    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape'); // answers the question only: the Settings page stays
     await expect(button(page, 'Restore progress')).toBeFocused();
-    await expect(page.getByText('Streak: 0 days · Best: 0')).toBeVisible();
     expect(await stored(page)).toBeNull();
+    await button(page, 'Home').click();
+    await expect(page.getByText('Streak: 0 days · Best: 0', { exact: false })).toBeVisible();
   });
 
   test('a file that is not a backup, a damaged backup, or a huge file is refused and changes nothing', async ({ page }) => {

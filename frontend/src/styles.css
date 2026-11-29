@@ -37,6 +37,22 @@
   --radius: 18px;
   --radius-small: 12px;
   --font-head: 'Outfit Variable', 'Segoe UI', system-ui, sans-serif;
+  /* One type scale and one spacing scale for every screen (premium pass). */
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.875rem;
+  --fs-md: 1rem;
+  --fs-lg: 1.25rem;
+  --fs-xl: 1.5rem;
+  --fs-2xl: 2rem;
+  --fs-3xl: 2.75rem;
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-12: 48px;
+  --shadow-subtle: 0 1px 2px rgba(9, 20, 16, 0.04), 0 4px 12px rgba(115, 69, 45, 0.05);
   --font-body: 'Inter Variable', 'Segoe UI', system-ui, sans-serif;
   background: var(--page);
   color: var(--text);
@@ -74,6 +90,7 @@
   --focus: #ece29d;
   --link: #ece29d;
   --shadow: none;
+  --shadow-subtle: none;
 }
 
 *,
@@ -324,21 +341,49 @@ input[type='radio'] {
 .chip {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 4px 10px;
-  border: 1px solid var(--border-strong);
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1.5px solid var(--border);
   border-radius: 999px;
-  font: 700 0.8125rem/1.2 var(--font-head);
+  background: var(--surface);
+  color: var(--text);
+  font: 700 var(--fs-sm)/1.2 var(--font-head);
+  font-variant-numeric: tabular-nums;
 }
 
 .chip-streak {
+  border-color: #f0cfa6;
   background: var(--chip-flame-bg);
   color: var(--chip-flame-text);
 }
 
-.chip-barya {
+/* The Barya chip is a button: it opens the Sari-Sari Store. */
+button.chip-barya,
+button.chip-barya:hover:not(:disabled) {
+  border: 1.5px solid var(--sunlight-dark);
+  border-bottom-width: 3px;
   background: var(--sunlight);
   color: var(--on-sunlight);
+}
+
+.chip-mastered {
+  background: var(--soft);
+}
+
+.chip-mastered svg {
+  color: var(--leaf);
+}
+
+.tools-divider {
+  width: 1px;
+  height: 24px;
+  margin-inline: var(--sp-1);
+  background: var(--border);
+}
+
+:root[data-theme='high-contrast'] .chip-streak {
+  border-color: var(--border-strong);
 }
 
 .offline-line {
@@ -390,6 +435,75 @@ main.activity {
   margin: 4px 8px 16px;
   color: var(--mahogany);
   font: 800 1.25rem/1.2 var(--font-head);
+}
+
+.nav-foot {
+  display: grid;
+  gap: var(--sp-4);
+}
+
+.weekly-head {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 0 var(--sp-3);
+  font: 700 0.8125rem/1.2 var(--font-head);
+}
+
+.weekly-head span + span {
+  color: var(--muted);
+  font: 600 var(--fs-xs) var(--font-body);
+}
+
+main .weekly-days,
+.weekly-days {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.weekly-days::before {
+  content: '';
+  position: absolute;
+  top: 7px;
+  left: calc(100% / 14);
+  right: calc(100% / 14);
+  height: 2px;
+  background: var(--track);
+}
+
+main .weekly-days li,
+.weekly-days li {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.625rem;
+}
+
+.weekly-days .is-active {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.weekly-dot {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--border-strong);
+  border-radius: 50%;
+  background: var(--surface);
+}
+
+.weekly-days .is-active .weekly-dot {
+  border-color: var(--leaf);
+  background: var(--leaf);
+  color: var(--on-leaf);
 }
 
 .nav-learner {
@@ -462,7 +576,9 @@ main.activity {
     display: flex;
     flex-direction: column;
     gap: 4px;
-    height: 100vh;
+    /* The viewport less the header, so the foot (week, learner) is on screen; scrolls if a window is very short. */
+    height: calc(100vh - 66px);
+    overflow-y: auto;
     padding: 20px 14px;
     background: var(--surface);
     border-right: 1px solid var(--border);
@@ -478,9 +594,11 @@ main.activity {
     padding-inline: 14px;
   }
 
-  /* The learner card sits at the foot of the sidebar. */
-  .nav-learner {
+  /* Weekly activity and the learner card sit at the foot of the sidebar. */
+  .nav-foot {
     margin-top: auto;
+    padding-top: var(--sp-4);
+    border-top: 1px solid var(--border);
   }
 
   .app-body:not(.focus) main.wide {
@@ -912,30 +1030,32 @@ canvas {
   grid-template-areas: 'banner' 'modules' 'progress' 'games';
 }
 
+/* The greeting sits on the page itself: one heading level, no box competing with the unit banner. */
 .welcome-banner {
   grid-area: banner;
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 16px 20px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-  box-shadow: var(--shadow);
+  gap: var(--sp-4);
+  padding: var(--sp-2) 0;
 }
 
 .welcome-banner p {
   margin: 0;
+  color: var(--muted);
 }
 
-.banner-title {
-  font: 800 1.5rem/1.25 var(--font-head);
+.welcome-banner .banner-title {
+  margin-bottom: 4px;
+  color: var(--text);
+  font: 800 var(--fs-2xl)/1.15 var(--font-head);
+  letter-spacing: -0.025em;
 }
 
 .dashboard-progress {
   grid-area: progress;
+  display: grid;
+  gap: var(--sp-6);
   margin: 0;
-  background: var(--soft);
 }
 
 .dashboard-modules {
@@ -974,8 +1094,42 @@ canvas {
   margin: 0;
 }
 
-.dictionary-line {
+.dashboard-modules h2 {
+  font-size: var(--fs-lg);
+}
+
+/* The Sign Dictionary as a slim search row. */
+button.dictionary-row {
+  display: flex;
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 46px;
+  margin-top: var(--sp-3);
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-small);
+  background: var(--soft);
+  font-weight: 400;
+  text-align: left;
+}
+
+button.dictionary-row:hover:not(:disabled) {
+  border-color: var(--border-strong);
+}
+
+.dictionary-row svg {
+  flex-shrink: 0;
+  color: var(--mahogany);
+}
+
+.dictionary-row strong {
+  font: 700 var(--fs-sm) var(--font-head);
+}
+
+.dictionary-row span {
+  flex: 1;
   color: var(--muted);
+  font: 400 var(--fs-sm) var(--font-body);
 }
 
 /* The learning path: unit banners, then lesson nodes on a winding trail. */
@@ -1030,10 +1184,24 @@ main .unit-list > .unit {
   margin: 0;
 }
 
+.unit-banner {
+  position: relative;
+}
+
+/* Mon hangs from the first unit banner's lower edge (decoration). */
+.banner-hanger {
+  position: absolute;
+  right: 28px;
+  bottom: -62px;
+  z-index: 2;
+  pointer-events: none;
+}
+
 .unit-banner .unit-kicker {
-  color: var(--on-mahogany-muted);
-  font-size: 0.8125rem;
-  font-weight: 600;
+  color: var(--sunlight);
+  font: 700 var(--fs-xs)/1.4 var(--font-head);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .unit-banner button {
@@ -1263,8 +1431,35 @@ main .path > .path-node {
 /* ...and Mon cheers from the right of the trail, as in the design. */
 .path-mascot {
   position: absolute;
-  top: 0;
-  left: calc(100% + 120px);
+  top: -8px;
+  right: calc(100% + 110px);
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+
+.path-mascot.is-right {
+  right: auto;
+  left: calc(100% + 110px);
+}
+
+.path-mascot .mon-bubble {
+  white-space: nowrap;
+}
+
+/* Each node's name under it (the current one has its open bubble instead). */
+.node-caption {
+  margin-top: 6px;
+  color: var(--muted);
+  font: 700 var(--fs-xs) var(--font-head);
+}
+
+.node-caption.is-done {
+  color: var(--leaf-dark);
+}
+
+:root[data-theme='high-contrast'] .node-caption.is-done {
+  color: var(--leaf);
 }
 
 @media (max-width: 640px) {
@@ -1284,164 +1479,134 @@ main .path > .path-node {
   }
 }
 
-/* The progress rail. */
-.rail-glance {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  margin-bottom: 8px;
-}
-
-.rail-glance p {
-  margin: 0;
-}
-
-.glance-big {
-  font: 700 1.25rem/1.2 var(--font-head);
-}
-
-.glance-small {
-  margin-bottom: 6px !important;
-  color: var(--muted);
-  font-size: 0.8125rem;
-}
-
-.goal-track,
-.goal-fill {
-  fill: none;
-  stroke-width: 8;
-}
-
-.goal-track {
-  stroke: var(--track);
-}
-
-.goal-fill {
-  stroke: var(--leaf);
-  stroke-linecap: round;
-}
-
-.goal-number {
-  fill: var(--text);
-  font: 800 22px var(--font-head);
-}
-
-.goal-label {
-  fill: var(--muted);
-  font: 600 10px var(--font-body);
-}
-
-.stat-grid {
+/* The home page's right column: two cards (Daily Review, Sari-Sari Store), then the privacy line. */
+.home-card {
   display: grid;
-  gap: 10px;
-  margin-bottom: 12px;
-}
-
-/* The rail's lines are plain text, as in the design; the buttons carry the weight. */
-.stat {
-  margin: 0;
-  font-size: 0.875rem;
-}
-
-.stat .stat-note {
-  display: block;
-  margin-top: 6px;
-  color: var(--muted);
-  font-size: 0.8125rem;
-}
-
-.dashboard-progress h2 {
-  font-size: 1.25rem;
-}
-
-/* The streak ring: the number, "days", then a small flame inside. */
-.goal-ring {
-  position: relative;
-  display: inline-grid;
-  flex-shrink: 0;
-}
-
-.goal-flame {
-  position: absolute;
-  bottom: 17px;
-  left: 50%;
-  color: var(--chip-flame-text);
-  translate: -50% 0;
-}
-
-/* A tile's action goes on its own line under its numbers. */
-.stat button {
-  display: flex;
-  width: 100%;
-  margin-top: 10px;
-}
-
-.week {
-  margin: 14px 0;
-  padding: 12px 14px 10px;
+  gap: var(--sp-3);
+  padding: var(--sp-6);
   border: 1px solid var(--border);
-  border-radius: var(--radius-small);
+  border-radius: var(--radius);
   background: var(--surface);
+  box-shadow: var(--shadow-subtle);
 }
 
-.week-title {
-  margin: 0 0 8px;
-  font: 700 0.9375rem var(--font-head);
+.home-card h3 {
+  margin: 0;
+  font-size: var(--fs-lg);
 }
 
-/* The week as dots on one line (the design's activity line). */
-main .week-days {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
+.home-card p {
   margin: 0;
 }
 
-main .week-days::before {
-  content: '';
-  position: absolute;
-  top: 6px;
-  left: calc(100% / 14);
-  right: calc(100% / 14);
-  border-top: 2px solid var(--border-strong);
+.home-card button {
+  width: 100%;
 }
 
-main .week-days li {
-  display: grid;
-  justify-items: center;
-  gap: 4px;
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.6875rem;
-}
-
-.week-dot {
-  position: relative;
-  width: 14px;
-  height: 14px;
-  border: 3px solid var(--surface);
-  border-radius: 50%;
-  background: var(--border-strong);
-}
-
-.week-days .is-active .week-dot {
-  border-color: var(--leaf-dark);
-  background: var(--leaf);
-}
-
-.dashboard-progress > p {
-  margin-block: 8px;
-  font-size: 0.875rem;
-}
-
-.mascot-note {
+.card-head {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--sp-3);
 }
 
-.clear-line {
-  margin-top: 12px;
+.card-head p {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.due-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 6px;
+  padding: 4px 12px;
+  border: 1px solid #f0cfa6;
+  border-radius: 999px;
+  background: var(--chip-flame-bg);
+  color: var(--chip-flame-text);
+  font: 700 var(--fs-xs) var(--font-head);
+}
+
+:root[data-theme='high-contrast'] .due-pill {
+  border-color: var(--border-strong);
+}
+
+.card-meta,
+.card-note {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+/* Mon's speech: a bubble, its tail pointing back at him. */
+.mon-bubble {
+  position: relative;
+  justify-self: start;
+  padding: 8px 12px;
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow-subtle);
+  color: var(--text);
+  font: 700 0.8125rem/1.3 var(--font-head);
+}
+
+.store-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: var(--sp-3);
+  border: 1.5px dashed var(--border-strong);
+  border-radius: var(--radius-small);
+  background: var(--soft);
+}
+
+.placeholder-tag {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--muted);
+  font: 700 0.625rem var(--font-head);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.store-awning { fill: var(--sunlight); stroke: var(--mahogany); stroke-width: 2; }
+.store-awning-stripe { fill: var(--surface); }
+.store-wall { fill: var(--surface); stroke: var(--mahogany); stroke-width: 2; }
+.store-window { fill: var(--soft); stroke: var(--mahogany); stroke-width: 1.5; }
+.store-dot { fill: var(--sunlight-dark); }
+.store-dot-leaf { fill: var(--leaf); }
+.store-door { fill: var(--sand); stroke: var(--mahogany); stroke-width: 1.5; }
+
+.callout {
+  margin: 0;
+  padding: var(--sp-3) var(--sp-4);
+  border-left: 4px solid var(--mahogany);
+  border-radius: var(--radius-small);
+  background: var(--soft);
+}
+
+.callout-warn {
+  border-left-color: var(--danger);
+}
+
+/* Phones have no sidebar: the week shows inside the Daily Review card instead. */
+.phone-only {
+  display: none;
+}
+
+@media (max-width: 899px) {
+  .phone-only {
+    display: block;
+  }
+
+  .app-nav .weekly {
+    display: none;
+  }
 }
 
 /* Games. */

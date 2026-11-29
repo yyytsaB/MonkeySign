@@ -15,11 +15,16 @@ const hostedOnly = (testInfo: TestInfo) => test.skip(testInfo.project.name !== '
 
 const cacheNames = (page: Page) => page.evaluate(() => caches.keys());
 const storageKeys = (page: Page) => page.evaluate(() => Object.keys(localStorage));
+/** "Works offline" is reported in Settings (device progress); the offline line itself shows on every page. */
+const readyLine = async (page: Page) => {
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  return page.getByText(READY, { exact: true });
+};
 
 /** First visit with internet: waits until the worker has cached the site and controls the page. */
 async function visitOnline(page: Page, path = '/') {
   await page.goto(path);
-  await expect(page.getByText(READY, { exact: true })).toBeVisible();
+  await expect(await readyLine(page)).toBeVisible();
   await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
 }
 
@@ -70,7 +75,7 @@ test.describe('hosted visibility: works offline', () => {
 
     await context.setOffline(false);
     await page.reload();
-    await expect(page.getByText(READY, { exact: true })).toBeVisible();
+    await expect(await readyLine(page)).toBeVisible();
     await expect(page.getByText(OFFLINE, { exact: true })).toHaveCount(0);
   });
 
@@ -127,7 +132,7 @@ test.describe('hosted visibility: works offline', () => {
       const fresh = await context.newPage();
       await fresh.goto('/');
       await expect.poll(() => cacheNames(fresh)).toEqual([next]);
-      await expect(fresh.getByText(READY, { exact: true })).toBeVisible();
+      await expect(await readyLine(fresh)).toBeVisible();
     } finally {
       writeFileSync(worker, original);
     }

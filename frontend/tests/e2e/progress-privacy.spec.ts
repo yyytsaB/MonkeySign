@@ -61,7 +61,7 @@ test('after lessons, a quiz, both games and a review, the record holds only allo
 });
 
 for (const theme of ['standard', 'high-contrast'] as const) {
-  test(`keyboard only (${theme}): home progress -> Daily Review -> Escape -> Clear Device Progress`, async ({ page }) => {
+  test(`keyboard only (${theme}): home progress -> Daily Review -> Escape -> Settings -> Clear Device Progress`, async ({ page }) => {
     await page.goto('/?module=everyday-greetings');
     await finishLesson(page, 1); // setup; the keyboard part follows
     await page.goto('/');
@@ -80,6 +80,8 @@ for (const theme of ['standard', 'high-contrast'] as const) {
     await expect(status(page)).toHaveText('Correct');
     await page.keyboard.press('Escape');
     await expect(button(page, 'Start Daily Review')).toBeFocused();
+    await tabTo(page, button(page, 'Settings'));
+    await page.keyboard.press('Enter');
     await tabTo(page, button(page, 'Clear Device Progress'));
     await page.keyboard.press('Enter');
     await expect(button(page, 'Cancel')).toBeFocused();
@@ -88,6 +90,8 @@ for (const theme of ['standard', 'high-contrast'] as const) {
     await page.keyboard.press('Enter');
     await expect(button(page, 'Clear Device Progress')).toBeFocused();
     await expect(page.getByText('Progress cleared on this device', { exact: true })).toBeVisible();
+    await tabTo(page, button(page, 'Home'));
+    await page.keyboard.press('Enter');
     await expect(button(page, 'Start Daily Review')).toBeDisabled();
     expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe(theme);
   });

@@ -4,6 +4,8 @@ import { finishLesson, start } from './support/lessonSteps';
 // Clear Device Progress (shared school computers): removes handson.progress only; theme and Classroom Mode stay.
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const keys = (page: Page) => page.evaluate(() => Object.keys(window.localStorage).sort());
+/** Clear Device Progress lives in Settings (the home page stays uncluttered). */
+const toSettings = (page: Page) => button(page, 'Settings').click();
 
 async function withProgress(page: Page) {
   await page.goto('/?module=alphabet-a-m');
@@ -17,6 +19,7 @@ async function withProgress(page: Page) {
 test.describe('Clear Device Progress', () => {
   test('asks first; Cancel keeps everything and returns focus', async ({ page }) => {
     await withProgress(page);
+    await toSettings(page);
     await button(page, 'Clear Device Progress').click();
     await expect(page.getByText("This deletes this device's HandsOn progress, including your nickname. Theme and Classroom Mode stay.")).toBeVisible();
     await expect(button(page, 'Cancel')).toBeFocused();
@@ -28,6 +31,7 @@ test.describe('Clear Device Progress', () => {
   test('Escape cancels the question like Cancel: nothing is cleared and focus returns to Clear Device Progress', async ({ page }) => {
     await withProgress(page);
     const before = await page.evaluate(() => localStorage.getItem('handson.progress'));
+    await toSettings(page);
     await button(page, 'Clear Device Progress').click();
     await expect(button(page, 'Cancel')).toBeFocused();
     await page.keyboard.press('Escape');
@@ -49,12 +53,14 @@ test.describe('Clear Device Progress', () => {
 
   test('confirming deletes the progress record only: lessons lock again, settings stay', async ({ page }) => {
     await withProgress(page);
+    await toSettings(page);
     await button(page, 'Clear Device Progress').click();
     await page.keyboard.press('Shift+Tab'); // back to "Yes, clear it" by keyboard
     await page.keyboard.press('Enter');
     await expect(page.getByRole('status').filter({ hasText: 'Progress cleared on this device' })).toBeVisible();
     await expect(button(page, 'Clear Device Progress')).toBeFocused();
     expect(await keys(page)).toEqual(['handson.theme', 'handson.tone', 'handson.welcome']); // settings and the welcome answers stay
+    await button(page, 'Home').click();
     await expect(page.getByRole('region', { name: 'Your progress' })).toContainText('Streak: 0 days · Best: 0');
     await button(page, 'Open FSL Alphabet: A–M').click();
     await expect(start(page, 2)).toBeDisabled();
@@ -77,9 +83,11 @@ test.describe('Clear Device Progress', () => {
     await page.goto('/');
     const home = page.getByRole('region', { name: 'Your progress' });
     await expect(home).toContainText('Barya: 100 (play coins, no real money) · Brownout Passes: 1');
+    await toSettings(page);
     await button(page, 'Clear Device Progress').click();
     await button(page, 'Yes, clear it').click();
     await expect(page.getByRole('status').filter({ hasText: 'Progress cleared on this device' })).toBeVisible();
+    await button(page, 'Home').click();
     await expect(home).toContainText('Barya: 0 (play coins, no real money) · Earned today: 0 of 50');
     await expect(home).not.toContainText('Brownout Passes');
     await button(page, 'Open Sari-Sari Store').click();

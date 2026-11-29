@@ -259,6 +259,7 @@ test.describe('hosted visibility: isolation from development tools', () => {
     await page.getByRole('button', { name: 'Open Sari-Sari Store', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Buy Brownout Pass for 50 Barya', exact: true })).toBeDisabled();
     await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Settings', exact: true }).click(); // device progress lives in Settings
     await page.getByRole('button', { name: 'Clear Device Progress', exact: true }).click();
     await page.getByRole('button', { name: 'Yes, clear it', exact: true }).click();
     expect(await effects()).toEqual({ camera: 0, storage: [] }); // looking and clearing write nothing
@@ -278,6 +279,7 @@ test.describe('hosted visibility: isolation from development tools', () => {
       expect(await effects()).toEqual({ camera: 0, storage: [] });
       return;
     }
+    await page.getByRole('button', { name: 'Settings', exact: true }).click(); // device progress lives in Settings
     const started = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Download my progress', exact: true }).click();
     const file = await started;

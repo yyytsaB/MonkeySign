@@ -1,11 +1,9 @@
-import { ArrowDown, BookOpen, Check, Flame, Lock, Play, Star, Trophy, Zap } from 'lucide-react';
+import { ArrowDown, BookOpen, Check, ChevronRight, Clock, Lock, Play, Search, Star, Trophy, Zap } from 'lucide-react';
 import type { LessonModule } from '../../../domain/content/catalog.types';
 import type { LessonSummary } from '../../../ports/inbound/lessonQuizPort';
-import type { ProgressPort } from '../../../ports/inbound/progressPort';
 import type { ProgressSummary } from '../../../domain/progress/review';
 import { DAILY_BARYA_CAP } from '../../../domain/progress/store';
-import { ProgressBackup } from './ProgressBackup';
-import { ClearProgress, NicknameLineView, type NicknameLine } from './ProgressControls';
+import { WeeklyActivity } from './AppNav';
 import { Mascot } from './Mascot';
 import type { MascotTone } from '../../../domain/lesson/mascotLines';
 
@@ -14,7 +12,7 @@ export function WelcomeBanner({ nickname, tone, line }: { nickname: string | nul
   const greeting = !nickname ? 'Welcome to HandsOn!' : tone === 'CLASSROOM' ? `Welcome back, ${nickname}.` : `Kumusta, ${nickname}!`;
   return (
     <div className="welcome-banner">
-      <Mascot pose="wave" size={64} />
+      <Mascot pose="wave" size={76} />
       <div>
         <p className="banner-title">{greeting}</p>
         <p>{line}</p>
@@ -32,7 +30,15 @@ interface LearningPathProps {
   onStartLesson: (slug: string, lessonNumber: number) => void;
   onOpenDictionary: () => void;
   dictionaryButtonRef: React.RefObject<HTMLButtonElement | null>;
+  /** Mon's cheers along the path follow the learner's tone. */
+  tone: MascotTone;
 }
+
+/** Mon's short cheers beside the path (decoration: nothing here is information). */
+const CHEERS: Record<MascotTone, readonly string[]> = {
+  PINOY: ['Galing!', 'Tara na!', "Kaya mo 'yan!"],
+  CLASSROOM: ['Well done!', "Let's go!", 'You can do it!'],
+};
 
 const nodeId = (slug: string, n: number) => `path-${slug}-${n}`;
 
@@ -40,7 +46,7 @@ const nodeId = (slug: string, n: number) => `path-${slug}-${n}`;
  * The home learning path: one unit per module (banner with its lessons-done count and Open button), then its
  * lessons as round nodes on a winding trail. The first open lesson not yet done carries the START cue.
  */
-export function LearningPath({ modules, lessonsOf, isCleared, onOpenModule, openButtonRef, onStartLesson, onOpenDictionary, dictionaryButtonRef }: LearningPathProps) {
+export function LearningPath({ modules, lessonsOf, isCleared, onOpenModule, openButtonRef, onStartLesson, onOpenDictionary, dictionaryButtonRef, tone }: LearningPathProps) {
   const units = modules.map((m) => ({ module: m, lessons: lessonsOf(m.slug) }));
   const current = units
     .flatMap(({ module, lessons }) => lessons.filter((l) => l.available && !l.completed).map((l) => ({ slug: module.slug, number: l.number })))
@@ -66,12 +72,12 @@ export function LearningPath({ modules, lessonsOf, isCleared, onOpenModule, open
           </button>
         )}
       </div>
-      <p className="dictionary-line">
-        <button type="button" ref={dictionaryButtonRef} onClick={onOpenDictionary}>
-          Sign Dictionary
-        </button>{' '}
-        Look up any sign by its Filipino or English word.
-      </p>
+      <button type="button" className="dictionary-row" ref={dictionaryButtonRef} aria-label="Sign Dictionary" aria-describedby="dictionary-desc" onClick={onOpenDictionary}>
+        <Search aria-hidden="true" size={18} />
+        <strong>Sign Dictionary</strong>
+        <span id="dictionary-desc">Look up any sign by its Filipino or English word.</span>
+        <ChevronRight aria-hidden="true" size={18} />
+      </button>
       <ol className="unit-list">
         {units.map(({ module: m, lessons }, unitIndex) => {
           const path = lessons.filter((l) => !l.bonus);
@@ -91,6 +97,11 @@ export function LearningPath({ modules, lessonsOf, isCleared, onOpenModule, open
                 <button type="button" ref={(el) => openButtonRef(m.slug, el)} onClick={() => onOpenModule(m.slug)}>
                   <BookOpen aria-hidden="true" size={18} /> Open {m.titleEnglish}
                 </button>
+                {unitIndex === 0 && (
+                  <span className="banner-hanger" aria-hidden="true">
+                    <Mascot pose="hanging" size={84} />
+                  </span>
+                )}
               </div>
               <p className="unit-divider" aria-hidden="true">
                 <span>{m.titleEnglish}</span>
@@ -120,14 +131,22 @@ export function LearningPath({ modules, lessonsOf, isCleared, onOpenModule, open
                         <Icon aria-hidden="true" size={26} fill={isCurrent ? 'currentColor' : 'none'} />
                         <span className="visually-hidden">{l.bonus ? `Bonus round of ${m.titleEnglish}` : `Lesson ${l.number} of ${m.titleEnglish}`}</span>
                       </button>
+                      {!isCurrent && (
+                        <span className={`node-caption${l.completed ? ' is-done' : ''}`} aria-hidden="true">
+                          {l.bonus ? 'Bonus' : `Lesson ${l.number}`}
+                          {l.completed ? ' · Done' : ''}
+                        </span>
+                      )}
                       <span id={tipId} role="tooltip" className="node-tip">
                         <strong>{l.bonus ? 'Bonus round' : `Lesson ${l.number}`}</strong>{' '}
                         {l.bonus ? `Spell ${l.signCount} slang words.` : `Learn and practice ${l.signCount} signs in ${m.titleEnglish}.`}{' '}
                         <em>{l.completed ? 'Done' : l.available ? 'Ready to start' : `Locked — finish Lesson ${l.number - 1} first`}</em>
                       </span>
-                      {nodeCount % 5 === 0 && (
-                        <span className="path-mascot" aria-hidden="true">
-                          <Mascot pose={nodeCount % 10 === 0 ? 'cheer' : 'thumbs-up'} size={72} />
+                      {/* Mon cheers beside the 2nd node, then every 5th, alternating sides of the trail. */}
+                      {nodeCount % 5 === 2 && (
+                        <span className={`path-mascot${nodeCount % 10 === 7 ? ' is-right' : ''}`} aria-hidden="true">
+                          <span className="mon-bubble">{CHEERS[tone][Math.floor(nodeCount / 5) % CHEERS[tone].length]}</span>
+                          <Mascot pose={nodeCount % 10 === 7 ? 'cheer' : 'thumbs-up'} size={76} />
                         </span>
                       )}
                     </li>
@@ -143,9 +162,27 @@ export function LearningPath({ modules, lessonsOf, isCleared, onOpenModule, open
 }
 
 const days = (n: number) => `${n} day${n === 1 ? '' : 's'}`;
-const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
-/** This device's progress: streak, mastery and due counts, the bored mascot after days away, and where it is kept. */
+/** A placeholder drawing of a sari-sari store (the real illustration is not delivered yet). */
+function StoreArt() {
+  return (
+    <div className="store-art" aria-hidden="true">
+      <span className="placeholder-tag">Placeholder</span>
+      <svg viewBox="0 0 160 84" width="160" height="84">
+        <path d="M20 26 h120 l-8 -16 h-104 z" className="store-awning" />
+        <path d="M28 26 h16 v8 h-16 z M60 26 h16 v8 h-16 z M92 26 h16 v8 h-16 z M124 26 h8 v8 h-8 z" className="store-awning-stripe" />
+        <rect x="28" y="34" width="104" height="44" rx="6" className="store-wall" />
+        <rect x="38" y="44" width="48" height="16" rx="8" className="store-window" />
+        <circle cx="50" cy="52" r="4" className="store-dot" />
+        <circle cx="62" cy="52" r="4" className="store-dot store-dot-leaf" />
+        <circle cx="74" cy="52" r="4" className="store-dot" />
+        <rect x="100" y="44" width="22" height="34" rx="3" className="store-door" />
+      </svg>
+    </div>
+  );
+}
+
+/** The home page's right column: the Daily Review (with the streak) and the Sari-Sari Store, as two cards. */
 interface ProgressRailProps {
   summary: ProgressSummary;
   saved: boolean;
@@ -155,94 +192,57 @@ interface ProgressRailProps {
   reviewButtonRef: React.RefObject<HTMLButtonElement | null>;
   onOpenStore: () => void;
   storeButtonRef: React.RefObject<HTMLButtonElement | null>;
-  onClear: () => void;
-  /** Download my progress / Restore progress. */
-  backup: ProgressPort;
-  onRestored: () => void;
-  /** The site now opens on this device without internet. */
-  offlineReady: boolean;
-  /** The optional nickname line (absent where there is no alphabet to spell it with). */
-  nickname?: NicknameLine;
 }
 
-export function ProgressRail({ summary, saved, awayLine, reviewAvailable, onStartReview, reviewButtonRef, onOpenStore, storeButtonRef, onClear, backup, onRestored, offlineReady, nickname }: ProgressRailProps) {
-  const goal = Math.min(1, summary.baryaToday / DAILY_BARYA_CAP);
-  const ring = 2 * Math.PI * 34;
-  const activeDays = WEEKDAYS.filter((_, i) => summary.week[i]);
+export function ProgressRail({ summary, saved, awayLine, reviewAvailable, onStartReview, reviewButtonRef, onOpenStore, storeButtonRef }: ProgressRailProps) {
   return (
-    <section aria-labelledby="progress-heading" className="panel dashboard-progress">
-      <h2 id="progress-heading">Your progress</h2>
-      {summary.bored && (
-        <p className="mascot-note">
-          <Mascot pose="worried" size={40} /> Mascot: {awayLine}
-        </p>
-      )}
-      {/* At a glance (the same numbers are written out below for screen readers). */}
-      <div className="rail-glance" aria-hidden="true">
-        <span className="goal-ring">
-          <svg viewBox="0 0 80 80" width="88" height="88">
-            <circle cx="40" cy="40" r="34" className="goal-track" />
-            {goal > 0 && <circle cx="40" cy="40" r="34" className="goal-fill" strokeDasharray={`${goal * ring} ${ring}`} transform="rotate(-90 40 40)" />}
-            <text x="40" y="36" textAnchor="middle" className="goal-number">
-              {summary.streak}
-            </text>
-            <text x="40" y="49" textAnchor="middle" className="goal-label">
-              {summary.streak === 1 ? 'day' : 'days'}
-            </text>
-          </svg>
-          <Flame className="goal-flame" size={14} />
-        </span>
-        <div>
-          <p className="glance-big">{summary.barya} Barya</p>
-          <p className="glance-small">
-            Earned today: {summary.baryaToday} of {DAILY_BARYA_CAP}
-          </p>
-          <p className="glance-big">
-            {summary.mastered}/{summary.total}
-          </p>
-          <p className="glance-small">Signs mastered</p>
+    <section aria-labelledby="progress-heading" className="dashboard-progress">
+      <h2 id="progress-heading" className="visually-hidden">
+        Your progress
+      </h2>
+      {!saved && <p className="callout callout-warn">This browser can&apos;t save progress: it lasts until you close this page.</p>}
+      <div className="home-card daily-card">
+        <div className="card-head">
+          <Mascot pose={summary.bored ? 'worried' : 'think'} size={64} />
+          <div>
+            <h3>Daily Review</h3>
+            <p>Keep learned signs fresh with a quick check.</p>
+          </div>
         </div>
+        {summary.bored && (
+          <p className="mon-bubble">
+            <span className="visually-hidden">Mascot: </span>
+            {awayLine}
+          </p>
+        )}
+        <p className="due-pill">
+          <Clock aria-hidden="true" size={14} /> Due for review today: {summary.due}
+        </p>
+        <p className="card-meta">
+          Streak: {days(summary.streak)} · Best: {summary.bestStreak} · Signs mastered: {summary.mastered} of {summary.total}
+        </p>
+        {/* Phones have no sidebar: the week shows here instead. */}
+        <WeeklyActivity week={summary.week} className="phone-only" />
+        <button type="button" className="primary" ref={reviewButtonRef} disabled={!reviewAvailable} onClick={onStartReview}>
+          Start Daily Review
+        </button>
+        {!reviewAvailable && <p className="card-note">Nothing to review yet — finish a lesson first</p>}
       </div>
-      <div className="stat-grid">
-        <p className="stat">
-          Streak: {days(summary.streak)} · Best: {summary.bestStreak}
+      <div className="home-card store-card">
+        <StoreArt />
+        <h3>Sari-Sari Store</h3>
+        <p className="card-meta">
+          Barya: {summary.barya} (play coins, no real money){summary.brownoutPasses > 0 ? ` · Brownout Passes: ${summary.brownoutPasses}` : ''} · Earned today: {summary.baryaToday} of {DAILY_BARYA_CAP}
         </p>
-        <p className="stat">
-          Signs mastered: {summary.mastered} of {summary.total} · Due for review today: {summary.due}{' '}
-          <button type="button" className="primary" ref={reviewButtonRef} disabled={!reviewAvailable} onClick={onStartReview}>
-            Start Daily Review
-          </button>
-          {!reviewAvailable && <span className="stat-note"> Nothing to review yet — finish a lesson first</span>}
-        </p>
-        <p className="stat">
-          Barya: {summary.barya} (play coins, no real money){summary.brownoutPasses > 0 ? ` · Brownout Passes: ${summary.brownoutPasses}` : ''} · Earned today: {summary.baryaToday} of {DAILY_BARYA_CAP}{' '}
-          <button type="button" className="sunlight" ref={storeButtonRef} onClick={onOpenStore}>
-            Open Sari-Sari Store
-          </button>
-        </p>
-      </div>
-      <div className="week" role="img" aria-label={`Weekly activity: ${activeDays.length ? `streak days this week: ${activeDays.join(', ')}` : 'no streak days yet this week'}`}>
-        <p className="week-title" aria-hidden="true">
-          Weekly activity
-        </p>
-        <ol className="week-days" aria-hidden="true">
-          {WEEKDAYS.map((d, i) => (
-            <li key={d} className={summary.week[i] ? 'is-active' : undefined}>
-              <span className="week-dot" />
-              {d}
-            </li>
-          ))}
-        </ol>
+        <button type="button" className="sunlight" ref={storeButtonRef} onClick={() => onOpenStore()}>
+          Open Sari-Sari Store
+        </button>
       </div>
       <p className="fine-print">
         {saved
-          ? 'Progress is saved in this browser on this device only. Nothing about you is collected. Download it to move it to another device.'
-          : "This browser can't save progress: it lasts until you close this page."}
+          ? 'Progress is saved in this browser on this device only. Nothing about you is collected. To move it to another device, download it in Settings.'
+          : 'Nothing about you is collected.'}
       </p>
-      {nickname && <NicknameLineView line={nickname} />}
-      {offlineReady && <p>This site now works offline on this device.</p>}
-      <ProgressBackup progress={backup} onRestored={onRestored} />
-      <ClearProgress onClear={onClear} />
     </section>
   );
 }
