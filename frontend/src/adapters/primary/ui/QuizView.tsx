@@ -1,4 +1,4 @@
-import { Check, X } from 'lucide-react';
+import { CalendarCheck, Check, X } from 'lucide-react';
 import { ActivityTopBar } from './ActivityTopBar';
 import { Mascot } from './Mascot';
 import { StatusText } from './StatusText';
@@ -39,6 +39,8 @@ export interface QuizViewProps {
   camera?: { off: boolean; onOffChange: (off: boolean) => void };
   /** Mon's line after an answer (the lessons' mascot lines, in the chosen tone). */
   say?: (correct: boolean) => string;
+  /** The Daily Review: Mon's line at the start, behind the camera question (Neon pass 4). */
+  greeting?: string;
 }
 
 const noop = () => {};
@@ -48,7 +50,7 @@ const feedback = ({ answer, sign }: ReviewRun) =>
 
 /** A quiz: one card-pick question per sign (or the camera, where it can score), then the score and signs to review. */
 export default function QuizView(props: QuizViewProps) {
-  const { source, title, unavailableText, backLabel, retryLabel, resultLabel, practice, cameraVideo, tone, onBack, onReview, camera, say } = props;
+  const { source, title, unavailableText, backLabel, retryLabel, resultLabel, practice, cameraVideo, tone, onBack, onReview, camera, say, greeting } = props;
   const heading = useRef<HTMLHeadingElement>(null);
   const prompt = useRef<HTMLHeadingElement>(null);
   const continueButton = useRef<HTMLButtonElement>(null);
@@ -121,6 +123,28 @@ export default function QuizView(props: QuizViewProps) {
         />
       )}
       </ActivityTopBar>
+      {/* Behind the camera question (Neon pass 4): what this review is, before its first question. */}
+      {choosing && greeting && run && (
+        <div className="review-intro">
+          <p className="review-kicker">
+            <CalendarCheck aria-hidden="true" size={15} /> {title}
+          </p>
+          <p className="review-bubble">
+            <span className="visually-hidden">Mascot: </span>
+            {greeting}
+          </p>
+          <Mascot pose="sign" size={136} />
+          <p className="review-count">
+            {run.count} sign{run.count === 1 ? '' : 's'} due today
+          </p>
+          <p className="review-lead">Keep learned signs fresh with a quick check.</p>
+          <ol className="review-steps" aria-hidden="true">
+            {Array.from({ length: run.count }, (_, i) => (
+              <li key={i}>{i + 1}</li>
+            ))}
+          </ol>
+        </div>
+      )}
       {!choosing && run?.question && run.sign && (
         <div className="lesson-stage">
           {/* The design (Nov 29): the quiz's name as a small kicker over the question (the bar's title is hidden). */}

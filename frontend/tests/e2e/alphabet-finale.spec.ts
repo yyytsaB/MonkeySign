@@ -90,6 +90,21 @@ test.describe('Alphabet Finale', () => {
     await expect(button(page, 'Start Alphabet Finale')).toBeFocused();
   });
 
+  test('the start screen (Neon pass 4): three rules, a No cue cards card, Enable camera in the bar, all in 1366 × 840', async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 840 });
+    await openOn(page, '/');
+    await button(page, 'Open Alphabet Finale').click();
+    for (const rule of ['Hold each 2 seconds', 'Short pause between', 'Skip if stuck']) {
+      await expect(page.getByText(rule, { exact: true })).toBeVisible();
+    }
+    const cue = page.getByLabel('No cue cards');
+    await expect(cue).toHaveAccessibleDescription('Sign from memory: hide the reference photo and the target hand outline.');
+    await page.getByText('Sign from memory: hide the reference photo and the target hand outline.').click(); // the whole card toggles it
+    await expect(cue).toBeChecked();
+    const enable = (await button(page, 'Enable camera').boundingBox())!;
+    expect(enable.y + enable.height).toBeLessThanOrEqual(840);
+  });
+
   test('with cue cards the reference photo shows; a held letter moves on; Skip letter lists the letter', async ({ page }) => {
     await injectLandmarks(page, hold('A'));
     await openOn(page, '/');
@@ -97,6 +112,7 @@ test.describe('Alphabet Finale', () => {
     await enableCamera(page);
     await expect(position(page, 1, 'A')).toBeVisible();
     await expect(reference(page, 'A')).toBeVisible();
+    await expect(page.getByRole('progressbar', { name: 'Hold progress' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Minor & Guardian Privacy Notice' })).toHaveCount(0);
 
     await expect(position(page, 2, 'B')).toBeVisible({ timeout: 10_000 });

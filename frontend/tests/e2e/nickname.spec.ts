@@ -93,6 +93,26 @@ test.describe('nickname', () => {
     await expect(button(page, 'Choose a nickname')).toBeFocused();
   });
 
+  test('the screen (Neon pass 4): a letter count, 26 tiles in rows of nine, the actions in a bar at the bottom', async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 840 });
+    await openHome(page, { lessons: ALL_DONE });
+    await toSettings(page);
+    await button(page, 'Choose a nickname').click();
+    await expect(page.getByText('0 / 12 letters', { exact: true })).toBeVisible();
+    await button(page, 'J').click();
+    await button(page, 'U').click();
+    await expect(page.getByText('2 / 12 letters', { exact: true })).toBeVisible();
+    const tiles = page.getByRole('group', { name: 'Letter tiles' }).getByRole('button');
+    await expect(tiles).toHaveCount(26);
+    const tops = await tiles.evaluateAll((all) => all.map((t) => Math.round(t.getBoundingClientRect().top)));
+    expect(new Set(tops).size).toBe(3); // rows of nine
+    const done = (await button(page, 'Done').boundingBox())!;
+    expect(done.y + done.height).toBeLessThanOrEqual(840); // everything fits the window
+    expect(done.y).toBeGreaterThan(840 - 100); // in the bar along the bottom
+    const last = (await tiles.last().boundingBox())!;
+    expect(last.y + last.height).toBeLessThan(done.y);
+  });
+
   test('tiles spell a nickname with Undo, limits, a confirm, and a greeting in both tones', async ({ page }) => {
     await openHome(page, { lessons: ALL_DONE });
     await toSettings(page);

@@ -18,7 +18,9 @@ export type MascotEvent =
   | { kind: 'STORE_THANKS' }
   /** Beside the Games page title, and on the first welcome screen. */
   | { kind: 'GAMES_HELLO' }
-  | { kind: 'WELCOME_HELLO' };
+  | { kind: 'WELCOME_HELLO' }
+  /** At the start of the Daily Review, behind the camera question. */
+  | { kind: 'REVIEW_HELLO' };
 
 type Key = EnvironmentCode | Exclude<MascotEvent['kind'], 'ENVIRONMENT'>;
 
@@ -58,6 +60,7 @@ const LINES: Record<Key, Record<MascotTone, string>> = {
   STORE_THANKS: { PINOY: 'Salamat po!', CLASSROOM: 'Thank you for your purchase.' },
   GAMES_HELLO: { PINOY: 'Tara, laro tayo!', CLASSROOM: 'Choose an activity to practise.' },
   WELCOME_HELLO: { PINOY: 'Kumusta! Ready to sign?', CLASSROOM: 'Welcome! Ready to sign?' },
+  REVIEW_HELLO: { PINOY: 'Handa ka na?', CLASSROOM: 'Ready to begin?' },
 };
 
 /** The mascot's one line for an event, in the chosen tone. */
