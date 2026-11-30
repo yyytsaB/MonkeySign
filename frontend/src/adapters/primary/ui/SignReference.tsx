@@ -1,4 +1,4 @@
-import { CircleCheck, Plus } from 'lucide-react';
+import { Check, CircleCheck, Plus } from 'lucide-react';
 import type { FslSignItem, ReferenceMedia } from '../../../domain/content/catalog.types';
 
 const PROTOTYPE_BADGE = 'Prototype reference — pending FSL educator review';
@@ -12,14 +12,17 @@ interface SignCardProps {
   /**
    * "intro": a lesson's new sign, centred (the design): name, large picture, meanings, then provenance. "compact": Try
    * it's one-line header (the picture is beside the camera instead). "tile": the module page's photo grid (the long
-   * reference note stays in the Sign Dictionary's card).
+   * reference note stays in the Sign Dictionary's card). "dictionary": the Sign Dictionary's tile (picture, name,
+   * meanings; the note and the source behind About this reference). "reference": Practice's reference card, and the
+   * Dictionary's one result (`featured`: picture beside the words).
    */
-  variant?: 'card' | 'intro' | 'compact' | 'tile';
+  variant?: 'card' | 'intro' | 'compact' | 'tile' | 'dictionary' | 'reference';
+  featured?: boolean;
   /** The sign reached full mastery on this device: a "Mastered" tick (icon and word, never colour alone). */
   mastered?: boolean;
 }
 
-export function SignCard({ sign, onPractice, practiceButtonRef, variant = 'card', mastered = false }: SignCardProps) {
+export function SignCard({ sign, onPractice, practiceButtonRef, variant = 'card', mastered = false, featured = false }: SignCardProps) {
   const headingId = `sign-${sign.id}`;
   const credit = sign.creditSource;
   const intro = variant === 'intro';
@@ -45,6 +48,96 @@ export function SignCard({ sign, onPractice, practiceButtonRef, variant = 'card'
       <p>{sign.fslUsageNote}</p>
     </details>
   );
+  const source = (
+    <>
+      Source: {credit.url ? <a href={credit.url}>{credit.title}</a> : credit.title}
+      {credit.verificationStatus === 'REVIEWED' && ` — reviewed by ${credit.reviewedBy} on ${credit.reviewedOn}`}
+    </>
+  );
+  const video = (m: Extract<ReferenceMedia, { type: 'VIDEO' }>, label?: string) => (
+    <video controls preload="metadata" src={m.src} aria-label={label}>
+      <track default kind="captions" src={m.captions.src} srcLang={m.captions.language} label="Captions" />
+    </video>
+  );
+  if (variant === 'dictionary')
+    // The Sign Dictionary (Neon pass 4): a light tile. The page says once that the references are prototypes; each
+    // tile's long note and source open on request, and its picture's description (alt text) says what it is.
+    return (
+      <article aria-labelledby={headingId} className="sign-tile is-dictionary">
+        {sign.referenceMedia.map((m) =>
+          m.type === 'VIDEO' ? (
+            <div key={m.src} className="tile-video">
+              {video(m, m.description)}
+            </div>
+          ) : (
+            <img key={m.src} className="tile-thumb" src={m.src} alt={m.description} width={180} height={180} />
+          ),
+        )}
+        <div className="tile-head">
+          <h3 id={headingId}>{sign.fslGloss}</h3>
+          {mastered && (
+            <span className="tile-mastered" title="Mastered">
+              <Check aria-hidden="true" size={13} strokeWidth={3} />
+              <span className="visually-hidden">Mastered</span>
+            </span>
+          )}
+        </div>
+        <p className="tile-meanings">
+          <strong lang="fil">{sign.filipinoMeaning}</strong> · {sign.englishMeaning}
+        </p>
+        <details className="about-reference">
+          <summary>About this reference</summary>
+          {sign.fslUsageNote && <p>{sign.fslUsageNote}</p>}
+          <p>{source}</p>
+        </details>
+        {onPractice && (
+          <button type="button" className="tile-practice" ref={practiceButtonRef} aria-label={`Practice ${sign.englishMeaning}`} onClick={onPractice}>
+            Practice
+          </button>
+        )}
+      </article>
+    );
+  if (variant === 'reference')
+    // Practice's reference card (Neon pass 4): name and label, the picture or captioned video, the two meanings as
+    // rows, the note on request, the source. Featured (the Dictionary's one result): the picture beside the words.
+    return (
+      <article aria-labelledby={headingId} className={featured ? 'sign-reference is-featured' : 'sign-reference'}>
+        <div className="ref-head">
+          <h3 id={headingId} className={sign.fslGloss.length > 3 ? 'is-phrase' : undefined}>
+            {sign.fslGloss}
+          </h3>
+          {mastered && (
+            <span className="mastered-tick">
+              <CircleCheck aria-hidden="true" size={14} /> Mastered
+            </span>
+          )}
+          {credit.verificationStatus === 'PROTOTYPE_SEED' && <span className="proto-pill">{PROTOTYPE_BADGE}</span>}
+        </div>
+        {sign.referenceMedia.map((m) => (
+          <figure key={m.src} className="ref-figure">
+            {m.type === 'VIDEO' ? video(m) : <img className="ref-photo" src={m.src} alt={m.description} width={248} height={248} />}
+            <figcaption>{m.description}</figcaption>
+          </figure>
+        ))}
+        <dl className="meanings-list">
+          <div>
+            <dt>Filipino</dt>
+            <dd lang="fil">{sign.filipinoMeaning}</dd>
+          </div>
+          <div>
+            <dt>English</dt>
+            <dd>{sign.englishMeaning}</dd>
+          </div>
+        </dl>
+        {about}
+        <p className="fine-print">{source}</p>
+        {onPractice && (
+          <button type="button" className="primary" ref={practiceButtonRef} onClick={onPractice}>
+            Practice {sign.englishMeaning}
+          </button>
+        )}
+      </article>
+    );
   if (variant === 'compact')
     // Try it (the design, Nov 29): a one-line header over the photo and the camera: kicker, the name beside its two
     // meanings. The step's full card (provenance, About) was shown just before Try it; the camera repeats the label.

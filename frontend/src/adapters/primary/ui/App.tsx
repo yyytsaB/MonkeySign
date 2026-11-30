@@ -444,7 +444,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
       : undefined;
   const focusMode = welcomeOpen || nicknameOpen || finaleOpen || reviewOpen || speedrunOpen || Boolean(practiceId) || Boolean(lessonNumber) || bossOpen || quizOpen;
   const navCurrent: NavDestination = storeOpen ? 'STORE' : dictionaryOpen || selected ? 'LESSONS' : page;
-  const wide = !(welcomeOpen || nicknameOpen || dictionaryOpen || finaleOpen || storeOpen || reviewOpen || speedrunOpen || practiceId || lessonNumber || bossOpen || quizOpen);
+  const wide = !(welcomeOpen || nicknameOpen || finaleOpen || storeOpen || reviewOpen || speedrunOpen || practiceId || lessonNumber || bossOpen || quizOpen);
   let view;
   if (welcomeOpen) {
     view = <WelcomeFlow initial={welcome} greeting={lessons.mascotLine({ kind: 'WELCOME_HELLO' }, tone)} replay={welcome !== null} onDone={finishWelcome} />;

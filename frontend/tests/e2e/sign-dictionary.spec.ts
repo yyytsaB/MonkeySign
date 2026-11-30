@@ -45,6 +45,38 @@ test.describe('Sign Dictionary', () => {
     await expect(page.getByRole('heading', { level: 2, name: 'Sign Dictionary' })).toBeVisible();
   });
 
+  test('the signs are a light grid of tiles (Neon pass 4): picture, name, meanings; the source waits behind About', async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 840 });
+    await open(page);
+    await expect(page.getByText('Prototype references — pending FSL educator review', { exact: true })).toBeVisible(); // once, for all
+    await expect(page.getByText('Prototype reference — pending FSL educator review', { exact: true })).toHaveCount(0); // not on every tile
+    const a = page.getByRole('article', { name: 'A', exact: true });
+    await expect(a.getByRole('img', { name: /Letter A/ })).toBeVisible();
+    await expect(a).toContainText('Titik A · Letter A');
+    await expect(a.getByRole('link', { name: /FSL Alphabet dataset/ })).toBeHidden();
+    await a.getByText('About this reference', { exact: true }).click();
+    await expect(a.getByRole('link', { name: /FSL Alphabet dataset/ })).toBeVisible();
+    const tops = await page.getByRole('article').evaluateAll((tiles) => tiles.slice(0, 5).map((t) => Math.round(t.getBoundingClientRect().top)));
+    expect(new Set(tops).size).toBe(1); // five tiles to a row at 1366 px
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  });
+
+  test('one result opens as a larger card: its captioned video and its reference notes, with Practice', async ({ page }) => {
+    await open(page);
+    await search(page).fill('salamat');
+    const card = page.getByRole('article', { name: 'THANK-YOU', exact: true });
+    await expect(card.locator('video track[kind="captions"]')).toHaveCount(1);
+    await expect(card.getByRole('link', { name: /FSL-105 dataset/ })).toBeVisible();
+    await expect(card.getByRole('button', { name: 'Practice Thank you', exact: true })).toBeVisible();
+  });
+
+  test('no result: Mon and a hint', async ({ page }) => {
+    await open(page);
+    await search(page).fill('zzz');
+    await expect(page.getByText('No signs match. Try the English or Filipino word, or one letter.')).toBeVisible();
+    await expect(page.locator('.dictionary-empty img.mascot')).toBeVisible();
+  });
+
   test('lists every sign, then narrows by word and by module', async ({ page }) => {
     await open(page);
     await expect(count(page)).toHaveText('36 signs');
