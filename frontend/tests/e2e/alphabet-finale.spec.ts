@@ -152,7 +152,9 @@ test.describe('Alphabet Finale', () => {
 
     await page.keyboard.press('Escape');
     await expect(button(page, 'Open Alphabet Finale')).toBeFocused();
-    await expect(page.getByText(/Alphabet complete\. Best time with no cue cards: \d+:\d\d\./)).toBeVisible();
+    const card = page.getByRole('article', { name: 'Alphabet Finale' });
+    await expect(card).toContainText('Alphabet complete');
+    await expect(card.getByText(/^Best \(no cue cards\): \d+:\d\d$/)).toBeVisible();
     await page.goto('/');
     await expect(page.getByText('Completed — alphabet complete')).toBeVisible(); // its stop on the home path
   });
