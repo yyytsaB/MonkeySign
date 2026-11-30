@@ -2440,21 +2440,6 @@ article.sign-intro {
   font: 700 var(--fs-md) var(--font-head);
 }
 
-.loading-mon {
-  display: block;
-  transform-origin: 70% 0;
-  animation: mon-swing 1.6s ease-in-out infinite alternate;
-}
-
-@keyframes mon-swing {
-  from {
-    rotate: -6deg;
-  }
-  to {
-    rotate: 6deg;
-  }
-}
-
 /* ---------- Camera check (lessons, quizzes, games): the design's Nov 29 pass ---------- */
 
 /* Centred: the photo and the camera side by side first, then one status row. */
@@ -8416,5 +8401,279 @@ article.sign-reference {
   }
   60% {
     transform: scale(0.82) rotate(10deg);
+  }
+}
+
+/* ---------- Mon in motion across the site (user's mockup, Dec 1) ---------- */
+
+/* Only transform and opacity move; every loop stops within about 5 s (WCAG 2.2.2) except the loading swing, and the
+   reduced-motion rule above stops them all. */
+
+/* Waving: two stacked frames, swapped by the component (eight times, ending on the first), with a small bob. */
+/* Never wider than its place: on a small phone Mon shrinks with the column (square, by aspect ratio). */
+.waving-mon {
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+  width: min(var(--mon-size), 100%);
+  aspect-ratio: 1;
+  animation: mon-bob 2.2s ease-in-out 2;
+}
+
+.waving-mon .mascot,
+.peek-mon .mascot {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.waving-mon .mascot:last-child,
+.waving-mon.is-alt .mascot:first-child {
+  opacity: 0;
+}
+
+.waving-mon.is-alt .mascot:last-child {
+  opacity: 1;
+}
+
+/* Peeking: Mon covers his eyes; while the camera's button is hovered or focused he looks through his fingers. */
+.peek-mon {
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+  width: min(var(--mon-size), 100%);
+  aspect-ratio: 1;
+}
+
+.peek-mon > .mascot,
+.peek-mon .is-open {
+  transition: opacity 160ms ease-out;
+}
+
+.peek-mon .is-open {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
+.camera-dialog:has(.dialog-actions .primary:is(:hover, :focus-visible)) .peek-mon .is-open,
+.stage-card:has(.stage-actions .primary:is(:hover, :focus-visible)) .peek-mon .is-open {
+  opacity: 1;
+}
+
+.camera-dialog:has(.dialog-actions .primary:is(:hover, :focus-visible)) .peek-mon > .mascot,
+.stage-card:has(.stage-actions .primary:is(:hover, :focus-visible)) .peek-mon > .mascot {
+  opacity: 0;
+}
+
+/* Hanging from his vine: a pendulum from the vine's top. It swings a few times and settles; a jolt replays it. */
+.vine-mon {
+  position: relative;
+  display: block;
+  width: var(--mon-size);
+  transform-origin: 54% 0;
+  animation: vine-swing 1.2s ease-in-out 4 alternate;
+}
+
+.vine-mon.is-jolt {
+  animation:
+    vine-jolt 850ms ease-out,
+    vine-swing 1.2s ease-in-out 850ms 3 alternate;
+}
+
+.vine-mon.is-looping {
+  animation: vine-swing 1.6s ease-in-out infinite alternate;
+}
+
+.vine-mon .vine-img {
+  position: relative;
+  z-index: 0;
+  display: block;
+  width: calc(var(--mon-size) * 0.62);
+  max-width: none;
+  height: auto;
+  margin: 0 auto calc(var(--mon-size) * -0.6);
+  border-radius: 0;
+  pointer-events: none;
+}
+
+/* Mon grips the vine: he is drawn over it. */
+.vine-mon .mascot {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: var(--mon-size);
+  height: var(--mon-size);
+}
+
+/* The first unit's Mon keeps his place at the banner's corner; his vine reaches up into the banner, under its Open
+   button (the button stays on top). */
+.unit-banner .banner-hanger {
+  z-index: 0;
+}
+
+@media (max-width: 599px) {
+  .banner-hanger .vine-mon {
+    --mon-size: 64px;
+  }
+}
+
+.loading .vine-mon {
+  margin-inline: auto;
+}
+
+/* Along the path: Mon floats a little, and does a double hop after a lesson. */
+.path-mascot .mascot,
+.stop-mon:not(.is-boss) .mascot {
+  animation: mon-float 2.4s ease-in-out 2;
+}
+
+.path-mascot.is-celebrate .mascot,
+.stop-mon.is-celebrate .mascot {
+  animation: mon-hop 520ms cubic-bezier(0.34, 1.56, 0.64, 1) 2;
+}
+
+/* The Daily Review card: Mon thinks (a slow tilt), or droops when he is bored. */
+.card-mon {
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.card-mon .mascot {
+  display: block;
+}
+
+.card-mon.is-think .mascot {
+  transform-origin: 50% 85%;
+  animation: mon-think 3.4s ease-in-out;
+}
+
+.card-mon.is-droop .mascot {
+  transform-origin: 50% 90%;
+  animation: mon-droop 2.5s ease-in-out 2;
+}
+
+/* The lessons' and quizzes' bottom bar: a spring pop for a right answer, a shiver for a wrong one. */
+.step-mon-art {
+  display: block;
+  flex-shrink: 0;
+}
+
+.step-mon-art.is-pop {
+  animation: mon-pop 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.step-mon-art.is-shiver {
+  animation: mon-shiver 420ms ease-out;
+}
+
+@keyframes mon-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes vine-swing {
+  from {
+    rotate: -6.5deg;
+  }
+  to {
+    rotate: 6.5deg;
+  }
+}
+
+@keyframes vine-jolt {
+  0% {
+    rotate: 0deg;
+  }
+  25% {
+    rotate: 12deg;
+  }
+  55% {
+    rotate: -9deg;
+  }
+  80% {
+    rotate: 5deg;
+  }
+  100% {
+    rotate: -3deg;
+  }
+}
+
+@keyframes mon-float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-5px) rotate(1.5deg);
+  }
+}
+
+@keyframes mon-hop {
+  0%,
+  100% {
+    transform: translateY(0) scaleY(1);
+  }
+  40% {
+    transform: translateY(-18px) scaleY(1.06);
+  }
+  70% {
+    transform: translateY(0) scaleY(0.94);
+  }
+}
+
+@keyframes mon-think {
+  0%,
+  100% {
+    transform: rotate(-3deg);
+  }
+  50% {
+    transform: rotate(3.5deg);
+  }
+}
+
+@keyframes mon-droop {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(3px) rotate(-2.5deg) scaleY(0.97);
+  }
+}
+
+@keyframes mon-pop {
+  0% {
+    transform: scale(0.88) translateY(8px);
+  }
+  65% {
+    transform: scale(1.06) translateY(-4px);
+  }
+  100% {
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes mon-shiver {
+  0% {
+    transform: translateX(0) rotate(0deg);
+  }
+  20% {
+    transform: translate(-10px, -4px) rotate(-6deg);
+  }
+  55% {
+    transform: translateX(-5px) rotate(-3deg);
+  }
+  80% {
+    transform: translateX(3px) rotate(1.5deg);
+  }
+  100% {
+    transform: translateX(0) rotate(0deg);
   }
 }

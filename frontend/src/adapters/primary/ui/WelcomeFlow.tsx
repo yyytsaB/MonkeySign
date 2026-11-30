@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Accessibility, ArrowRight, BookOpen, Check, Compass, Globe, GraduationCap, Hand, Heart, BadgeQuestionMark, ShieldCheck, Users, type LucideIcon } from 'lucide-react';
 import type { Experience, Motivation, WelcomeAnswers } from '../../../domain/welcome/welcome';
-import { Mascot } from './Mascot';
+import { Mascot, WavingMon } from './Mascot';
 
 const MOTIVATION_CHOICES: { id: Motivation; label: string; icon: LucideIcon }[] = [
   { id: 'FAMILY', label: 'Connect with family & friends', icon: Heart },
@@ -75,7 +75,7 @@ export function WelcomeFlow({ initial, greeting, onDone, replay = false }: Welco
         <div className="welcome-hero" aria-hidden="true">
           <div className="welcome-hero-mon">
             <p className="welcome-bubble">{greeting}</p>
-            <Mascot pose="wave" size={224} />
+            <WavingMon size={224} />
           </div>
           <div className="welcome-preview">
             {PREVIEW.map((letter) => (

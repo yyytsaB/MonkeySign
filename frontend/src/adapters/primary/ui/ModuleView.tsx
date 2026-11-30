@@ -88,9 +88,9 @@ function BadgePlaceholder({ earned, label }: { earned: boolean; label: string })
 }
 
 /** Mascot beside the trail with a short cheer or boss taunt (decoration: nothing here is information). */
-function Companion({ pose, line, side, boss = false }: { pose: 'cheer' | 'fierce'; line: string; side: 'left' | 'right'; boss?: boolean }) {
+function Companion({ pose, line, side, boss = false, celebrate = false }: { pose: 'cheer' | 'fierce'; line: string; side: 'left' | 'right'; boss?: boolean; celebrate?: boolean }) {
   return (
-    <span className={`stop-mon is-${side}`} aria-hidden="true">
+    <span className={`stop-mon is-${side}${boss ? ' is-boss' : ''}${celebrate ? ' is-celebrate' : ''}`} aria-hidden="true">
       <span className="mon-bubble">{line}</span>
       {boss ? <BossMascot pose={pose} size={84} /> : <Mascot pose={pose} size={84} />}
     </span>
@@ -104,6 +104,8 @@ const CHEERS: Record<MascotTone, { start: string; boss: string }> = {
 
 export interface ModuleDetailProps {
   module: LessonModule;
+  /** A lesson just finished: Mon beside the trail does a double hop. */
+  celebrate?: boolean;
   /** The learner's nickname (display form), for the greeting under the title. */
   nickname: string | null;
   tone: MascotTone;
@@ -133,7 +135,7 @@ const setRef = (ref: RefObject<HTMLButtonElement | null>) => (el: HTMLButtonElem
 
 /** A module: its header, the module tabs, one winding path of stops on the page, then every sign's reference card. */
 export function ModuleDetail(props: ModuleDetailProps) {
-  const { module, nickname, tone, lessons, onStartLesson, lessonButtonRef, quizAvailable, onStartQuiz, quizButtonRef, bossAvailable, cleared, onStartBoss, bossButtonRef } = props;
+  const { module, nickname, tone, lessons, celebrate = false, onStartLesson, lessonButtonRef, quizAvailable, onStartQuiz, quizButtonRef, bossAvailable, cleared, onStartBoss, bossButtonRef } = props;
   const { headingRef, modules, onSwitch, onBack, onPractice, practiceButtonRef, isMastered } = props;
   const current = lessons.find((l) => l.available && !l.completed)?.number;
   const alphabet = module.signs.some((s) => s.category === 'ALPHABET');
@@ -220,7 +222,7 @@ export function ModuleDetail(props: ModuleDetailProps) {
                 label={label}
                 onStart={() => onStartLesson(l.number)}
                 buttonRef={(el) => lessonButtonRef(l.number, el)}
-                companion={i === 1 ? <Companion pose="cheer" line={cheers.start} side="left" /> : undefined}
+                companion={i === 1 ? <Companion pose="cheer" line={cheers.start} side="left" celebrate={celebrate} /> : undefined}
               />
             );
           })}
