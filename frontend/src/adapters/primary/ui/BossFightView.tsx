@@ -1,5 +1,6 @@
 import { ArrowRight, Clock, Coffee, HeartPlus, Heart, Info, Shield, Swords, Zap, type LucideIcon } from 'lucide-react';
-import { BossMascot, Mascot } from './Mascot';
+import { BossMascot } from './Mascot';
+import { BossArena } from './BossArena';
 import { StatusText } from './StatusText';
 import { ActivityTopBar } from './ActivityTopBar';
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
@@ -60,8 +61,12 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
   const answered = run ? run.hits + run.misses : 0;
 
   useEffect(() => heading.current?.focus(), []);
+  // Each prompt starts at the top of the screen, so the arena (and the beat of the last answer) is in view: on a phone
+  // the learner scrolled down to Start Boss Fight. Focus then shows the prompt, scrolling only if it is still hidden.
   useEffect(() => {
-    if (fighting) prompt.current?.focus();
+    if (!fighting) return;
+    window.scrollTo({ top: 0 });
+    prompt.current?.focus();
   }, [fighting, answered]);
   useEffect(() => {
     if (run && !fighting) endHeading.current?.focus();
@@ -118,6 +123,10 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
   }, [fighting, waiting, answered, boss]);
   const cameraTarget: CameraTarget | null = signing && run?.sign ? { sign: run.sign, purpose: 'SIGN_IT' } : null;
   const bossDisplay = bossDisplayFor(run, tone, { signing, waiting, outcomeRoll });
+  // The arena (the user's mockup, Dec 1): Mon and the turtle over the prompt, and at the end of a fight.
+  const arena = run && <BossArena run={run} tone={tone} display={bossDisplay} answered={answered} signing={signing} />;
+  // The heart a miss just emptied cracks (once per answer).
+  const lostHeart = run?.last && !run.last.correct ? run.lives : -1;
   // The grumpy turtle boss and his line (the codev's design, Nov 30): in the hero before and after a fight, over the
   // prompt during it. Decoration: every fight state is also written as text.
   const bossStage = (
@@ -163,7 +172,11 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
           <>
             <span className="hud-chip" aria-hidden="true">
               {Array.from({ length: run.maxLives }, (_, i) => (
-                <Heart key={i} size={16} className={i < run.lives ? 'heart is-full' : 'heart'} />
+                <Heart
+                  key={`${i}-${answered}`}
+                  size={16}
+                  className={i < run.lives ? 'heart is-full' : i === lostHeart ? 'heart is-lost' : 'heart'}
+                />
               ))}{' '}
               {run.lives} / {run.maxLives} lives
             </span>
@@ -179,8 +192,10 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
         <>
           {/* The design (Nov 29): one centred column: the boss beside the title, three rule chips, the options, then Start. */}
           <div className="boss-setup">
+          {/* After a fight the arena shows how it ended (Mon cheering or drooping); before one, the turtle waves. */}
+          {arena}
           <div className="boss-intro">
-            {bossStage}
+            {!run && bossStage}
             <div>
               <p className="boss-kicker">
                 <Swords aria-hidden="true" size={13} strokeWidth={2.4} /> Boss Fight
@@ -276,7 +291,7 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
       )}
       {fighting && run.prompt && (
         <div className="lesson-stage boss-fight-stage">
-          {bossStage}
+          {arena}
           <p className="boss-stats visually-hidden">
             Boss HP: {run.hp} of {run.maxHp} · Lives: {run.lives} of {run.maxLives}
           </p>
@@ -382,11 +397,8 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
         </h3>
       )}
       {run && (
-        // The lessons' bottom bar: Mon ready to fight; green after a hit, red after a miss (the words say it too).
+        // The lessons' bottom bar: green after a hit, red after a miss (the words say it too). Mon fights in the arena.
         <div className={`step-actions${fighting && run.last ? (run.last.correct ? ' is-correct' : ' is-wrong') : ''}`}>
-          <div className="step-mon">
-            <Mascot pose={fighting ? 'fierce' : run.outcome === 'CLEARED' ? 'cheer' : 'worried'} size={120} />
-          </div>
           <p role="status">
             <StatusText text={fighting ? lastLine(run) : endLine(run)} />
           </p>

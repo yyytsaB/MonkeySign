@@ -1,8 +1,23 @@
 /** Mon's poses, as named in the design (one image each in public/media/mascot/). */
-export type MascotPose = 'wave' | 'sign' | 'cheer' | 'think' | 'thumbs-up' | 'worried' | 'fierce' | 'avatar' | 'hanging' | 'peek';
+export type MascotPose =
+  | 'wave'
+  | 'sign'
+  | 'cheer'
+  | 'think'
+  | 'thumbs-up'
+  | 'worried'
+  | 'fierce'
+  | 'avatar'
+  | 'hanging'
+  | 'peek'
+  /** Animation frames and the Boss Fight arena (team art, Dec 1): wave's other frame, peek with one eye open. */
+  | 'wave-alt'
+  | 'peek-open'
+  | 'attack'
+  | 'hurt';
 
 /** The grumpy turtle boss's poses (one image each in public/media/boss/). */
-export type BossPose = 'wave' | 'sign' | 'cheer' | 'think' | 'thumbs-up' | 'worried' | 'fierce' | 'avatar';
+export type BossPose = 'wave' | 'sign' | 'cheer' | 'think' | 'thumbs-up' | 'worried' | 'fierce' | 'avatar' | 'smirk' | 'laugh' | 'attack' | 'hit';
 
 /**
  * Mon, the salakot-wearing monkey. Decorative only: every mascot message is also written as text. The images are
