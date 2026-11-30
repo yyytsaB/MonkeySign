@@ -6829,3 +6829,611 @@ button.danger:hover:not(:disabled) {
 :root[data-theme='high-contrast'] .settings-card {
   border-width: 2px;
 }
+
+/* ---------- Neon pass 4: Sign Dictionary and Practice ---------- */
+
+/* Sign Dictionary: search and module side by side, one line of count, then a light grid of tiles. */
+.dictionary-page {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-width: 1020px;
+  margin: 8px auto 0;
+}
+
+.dictionary-page .page-head {
+  align-items: flex-start;
+}
+
+.dictionary-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 14px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.field.is-search {
+  flex: 1 1 280px;
+}
+
+.field.is-module {
+  flex: 0 1 250px;
+}
+
+.field label {
+  color: var(--muted);
+  font: 700 0.78125rem var(--font-body);
+  letter-spacing: 0.01em;
+}
+
+.field-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.field-box svg {
+  position: absolute;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.field.is-search .field-box svg {
+  left: 14px;
+}
+
+.field.is-module .field-box svg {
+  right: 12px;
+}
+
+.field-box input,
+.field-box select {
+  width: 100%;
+  min-height: 46px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--radius-small);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.field-box input {
+  padding: 0 14px 0 42px;
+  font: 400 0.9375rem var(--font-body);
+}
+
+.field-box select {
+  padding: 0 38px 0 14px;
+  font: 600 0.90625rem var(--font-head);
+  appearance: none;
+}
+
+.dictionary-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+}
+
+#dictionary-count {
+  margin: 0;
+  font: 700 0.90625rem var(--font-head);
+  font-variant-numeric: tabular-nums;
+}
+
+.proto-strip,
+.proto-pill {
+  margin: 0;
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--muted);
+  font: 600 0.75rem/1.3 var(--font-head);
+}
+
+.sign-grid.is-dictionary {
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 14px;
+  align-items: stretch;
+}
+
+@media (min-width: 900px) {
+  .sign-grid.is-dictionary {
+    grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+  }
+}
+
+article.sign-tile.is-dictionary {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+
+article.sign-tile.is-dictionary:hover {
+  border-color: var(--border-strong);
+}
+
+.tile-thumb {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 11px;
+  background: var(--soft);
+  object-fit: cover;
+}
+
+.tile-video {
+  display: flex;
+  align-items: center;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  border-radius: 11px;
+  background: #1a1715;
+}
+
+.tile-video video {
+  width: 100%;
+  border-radius: 0;
+}
+
+.tile-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 0 2px;
+}
+
+.sign-tile.is-dictionary h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.tile-mastered {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--leaf);
+  color: var(--on-leaf);
+}
+
+.tile-meanings {
+  margin: 0;
+  padding: 0 2px;
+  color: var(--muted);
+  font-size: 0.78125rem;
+  line-height: 1.35;
+}
+
+.tile-meanings strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.sign-tile.is-dictionary .about-reference {
+  margin: 0;
+  padding: 0 2px;
+}
+
+.sign-tile.is-dictionary .about-reference summary {
+  min-height: 32px;
+  font-size: 0.75rem;
+}
+
+.sign-tile.is-dictionary .about-reference p {
+  margin: 4px 0 6px;
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
+
+button.tile-practice {
+  width: 100%;
+  margin-top: auto;
+  padding-inline: 10px;
+  border-width: 1.5px 1.5px 3px;
+  border-color: var(--border) var(--border) var(--border-strong);
+  border-radius: 10px;
+  background: var(--soft);
+  color: var(--mahogany-dark);
+  font-size: 0.84375rem;
+  font-weight: 700;
+}
+
+button.tile-practice:hover:not(:disabled) {
+  border-color: var(--mahogany);
+  background: var(--sunlight);
+}
+
+/* No match: Mon thinking, and what to try. */
+.dictionary-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 48px 24px;
+  text-align: center;
+}
+
+.dictionary-empty h3 {
+  margin: 0;
+  font-size: 1.375rem;
+  font-weight: 800;
+}
+
+.dictionary-empty p {
+  max-width: 420px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+/* A sign's reference card (Practice, and the Dictionary's one result). */
+article.sign-reference {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0;
+  padding: 24px 26px;
+  border-radius: 22px;
+}
+
+.ref-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.sign-reference h3 {
+  margin: 0;
+  font-size: var(--fs-2xl);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+}
+
+.sign-reference h3.is-phrase {
+  font-size: 1.5rem;
+}
+
+.sign-reference .proto-pill {
+  font-size: 0.71875rem;
+  font-weight: 700;
+}
+
+.ref-figure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  border: 0;
+}
+
+.ref-photo {
+  display: block;
+  width: 248px;
+  height: 248px;
+  border: 1.5px solid var(--border);
+  border-radius: 16px;
+  background: var(--soft);
+  object-fit: cover;
+}
+
+.ref-figure video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 1.5px solid var(--mahogany-dark);
+  border-radius: 16px;
+  background: #1a1715;
+}
+
+.ref-figure figcaption {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.78125rem;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.meanings-list {
+  display: block;
+  margin: 0;
+  border-block: 1px solid var(--border);
+}
+
+.meanings-list > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 2px;
+  border-bottom: 1px solid var(--border);
+}
+
+.meanings-list > div:last-child {
+  border-bottom: 0;
+}
+
+.meanings-list dt {
+  color: var(--muted);
+  font-size: 0.84375rem;
+}
+
+.meanings-list dd {
+  margin: 0;
+  font: 700 1.0625rem var(--font-head);
+  text-align: right;
+}
+
+.sign-reference .about-reference {
+  margin: 0;
+}
+
+.sign-reference .fine-print {
+  margin: 0;
+  font-size: 0.8125rem;
+}
+
+/* The Dictionary's one result: the picture or video beside the words. */
+.dictionary-one {
+  max-width: 640px;
+}
+
+@media (min-width: 640px) {
+  article.sign-reference.is-featured {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    align-items: start;
+    gap: 12px 22px;
+  }
+
+  .sign-reference.is-featured > * {
+    grid-column: 2;
+  }
+
+  .sign-reference.is-featured > .ref-figure {
+    grid-row: 1 / span 6;
+    grid-column: 1;
+  }
+
+  .sign-reference.is-featured .ref-photo {
+    width: 240px;
+    height: 240px;
+  }
+}
+
+/* Practice: the camera stage and the reference side by side (with no camera: the reference first). */
+.practice-page .practice-status {
+  max-width: 1080px;
+  margin: 0 auto 8px;
+  color: var(--text);
+  font: 600 0.90625rem var(--font-head);
+}
+
+.practice-page .practice-status:empty {
+  margin: 0;
+}
+
+.practice-page .practice-split {
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  gap: 28px;
+  padding: 16px 0 36px;
+}
+
+@media (max-width: 599px) {
+  .stage-card,
+  article.sign-reference {
+    padding: 18px;
+  }
+}
+
+@media (min-width: 900px) {
+  .practice-page .practice-split {
+    grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.82fr);
+  }
+
+  .practice-page .practice-split.is-self-check {
+    grid-template-columns: minmax(0, 1.16fr) minmax(0, 0.84fr);
+  }
+}
+
+.stage-card {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 26px;
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.stage-card p {
+  margin: 0;
+}
+
+.stage-lead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 0.90625rem;
+}
+
+.stage-lead svg {
+  flex-shrink: 0;
+  color: var(--leaf);
+}
+
+/* The camera (or, before it runs, Mon over a dashed 4:3 box) fills the card's width. */
+.practice-page .camera-stage {
+  display: block;
+  width: 100%;
+  min-height: min(356px, 56vw);
+  aspect-ratio: 4 / 3;
+  max-height: 356px;
+  overflow: hidden;
+  border-radius: 16px;
+}
+
+.practice-page .camera-stage video:not([hidden]) {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #1a1715;
+}
+
+.practice-page .camera-placeholder {
+  gap: 12px;
+  border: 2px dashed var(--border-strong);
+  border-radius: 16px;
+  color: var(--mahogany-dark);
+  font-size: 0.96875rem;
+  font-weight: 700;
+}
+
+.guide-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--page);
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.hand-status {
+  color: var(--mahogany-dark);
+  font: 700 0.78125rem var(--font-head);
+  white-space: nowrap;
+}
+
+.practice-live {
+  display: grid;
+  gap: 6px;
+}
+
+.practice-live h3 {
+  margin: 0;
+}
+
+.stage-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.stage-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+/* Camera help reads as a quiet link at the end of the row; its list opens under the row. */
+.stage-foot .camera-help {
+  display: contents;
+}
+
+.stage-foot .camera-help > button,
+.stage-foot .camera-help > button:hover:not(:disabled) {
+  padding: 0 6px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 4px;
+}
+
+.stage-foot .camera-help > ul {
+  flex-basis: 100%;
+  margin: 0;
+  padding: 12px 16px 12px 28px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--page);
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+/* With no camera: what this mode is, one step to follow, then the two ratings. */
+.self-check-kicker {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--mahogany-dark);
+  font: 700 0.78125rem var(--font-head);
+}
+
+.self-check-card h3 {
+  margin: 0;
+  font-size: 1.375rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.self-check-card > p {
+  color: var(--muted);
+  font-size: 0.9375rem;
+  line-height: 1.55;
+}
+
+.self-check-card > p.self-check-step {
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--page);
+  color: var(--text);
+  font-weight: 500;
+}
+
+.self-check-rating {
+  display: grid;
+  gap: 10px;
+}
+
+.self-check-rating button {
+  min-height: 48px;
+}
+
+:root[data-theme='high-contrast'] :is(.proto-strip, .proto-pill, .self-check-kicker, .hand-status) {
+  color: var(--text);
+}

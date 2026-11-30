@@ -364,3 +364,22 @@ test.describe('status line placement', () => {
     await expect(page.getByRole('button', { name: 'Enable camera', exact: true })).toBeVisible();
   });
 });
+
+test.describe('practice layout (Neon pass 4)', () => {
+  test('a camera sign: the camera stage leads, its reference beside it; a phrase: the video first, the self-check beside it', async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 840 });
+    await page.goto('/?module=alphabet-a-m&practice=alphabet-a');
+    const stage = page.getByRole('region', { name: 'Camera practice' });
+    const reference = page.getByRole('article', { name: 'A', exact: true });
+    await expect(stage.getByText('Your camera shows here once you turn it on.')).toBeVisible();
+    await expect(stage.getByRole('button', { name: 'Enable camera', exact: true })).toBeVisible();
+    await expect(stage.getByRole('button', { name: 'Practice with left hand', exact: true })).toBeVisible();
+    expect((await stage.boundingBox())!.x).toBeLessThan((await reference.boundingBox())!.x);
+
+    await page.goto('/?module=everyday-greetings&practice=good-morning');
+    const video = page.getByRole('article', { name: 'GOOD-MORNING', exact: true });
+    const selfCheck = page.getByRole('region', { name: 'Camera-Free Self-Check Mode' });
+    await expect(selfCheck.getByRole('button', { name: 'I practiced this reference', exact: true })).toBeVisible();
+    expect((await video.boundingBox())!.x).toBeLessThan((await selfCheck.boundingBox())!.x);
+  });
+});

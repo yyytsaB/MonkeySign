@@ -15,12 +15,18 @@ export const bossCameraOffer = (page: Page) => page.getByRole('dialog', { name: 
 /** The consent that follows an Enable camera click (camera steps, Practice, the Finale). */
 export const cameraConsent = (page: Page) => page.getByRole('dialog', { name: 'Turn on the camera?' });
 
-/** A dialog rule's answer; tolerant, because a test's own helper may have answered the same dialog a moment ago. */
+/**
+ * A dialog rule's answer; tolerant, because a test's own helper may have answered the same dialog a moment ago. On a
+ * slow, long run one press can miss (the dialog still opening): press again while it is still open, since Playwright
+ * then waits for the dialog to close and never runs the rule a second time by itself.
+ */
 const click = (name: string) => async (dialog: import('@playwright/test').Locator) => {
-  await dialog
-    .getByRole('button', { name, exact: true })
-    .click({ timeout: 1000 })
-    .catch(() => undefined);
+  for (let tries = 0; tries < 3 && (await dialog.isVisible()); tries++) {
+    await dialog
+      .getByRole('button', { name, exact: true })
+      .click({ timeout: 2000 })
+      .catch(() => undefined);
+  }
 };
 
 export const test = base.extend<{ cameraDialogsAnswered: void }>({
