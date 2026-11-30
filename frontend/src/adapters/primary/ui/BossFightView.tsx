@@ -1,4 +1,4 @@
-import { ArrowRight, Clock, Coffee, HeartPlus, Heart, Info, Shield, Swords, Zap, type LucideIcon } from 'lucide-react';
+import { ArrowRight, Check, Clock, Coffee, HeartPlus, Heart, Info, Shield, Swords, X, Zap, type LucideIcon } from 'lucide-react';
 import { BossMascot } from './Mascot';
 import { BossArena } from './BossArena';
 import { StatusText } from './StatusText';
@@ -397,8 +397,14 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
         </h3>
       )}
       {run && (
-        // The lessons' bottom bar: green after a hit, red after a miss (the words say it too). Mon fights in the arena.
+        // The lessons' bottom bar: green after a hit, red after a miss, with the lessons' ✓ or ✗ (never colour alone);
+        // centred, since Mon fights in the arena instead.
         <div className={`step-actions${fighting && run.last ? (run.last.correct ? ' is-correct' : ' is-wrong') : ''}`}>
+          {fighting && run.last && (
+            <span className="feedback-icon" aria-hidden="true">
+              {run.last.correct ? <Check size={22} strokeWidth={3} /> : <X size={22} strokeWidth={3} />}
+            </span>
+          )}
           <p role="status">
             <StatusText text={fighting ? lastLine(run) : endLine(run)} />
           </p>
