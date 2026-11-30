@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BossRun } from '../../../ports/inbound/bossFightPort';
-import { BOSS_LOSE_LINES_PINOY, BOSS_WIN_LINES_PINOY, bossDisplayFor } from './bossMascot';
+import { arenaFor, BOSS_IDLE_TAUNTS_PINOY, BOSS_LOSE_LINES_PINOY, BOSS_WIN_LINES_PINOY, bossDisplayFor } from './bossMascot';
 
 const baseRun = (overrides: Partial<BossRun> = {}): BossRun => ({
   moduleSlug: 'everyday-greetings',
@@ -79,5 +79,56 @@ describe('bossDisplayFor', () => {
     ]);
     for (const d of seen) expect(d.pose).toBe('cheer');
     expect(bossDisplayFor(lost, 'CLASSROOM').pose).toBe('cheer');
+  });
+});
+
+// The arena (user's Pagong at Matsing mockup, Dec 1): what Mon and the turtle show for each beat of the choreography.
+describe('arenaFor', () => {
+  const at = (run: BossRun | null, beat: Parameters<typeof arenaFor>[2], tone: 'PINOY' | 'CLASSROOM' = 'PINOY') =>
+    arenaFor(run, tone, beat, bossDisplayFor(run, tone, { outcomeRoll: 0 }));
+
+  it('settles on the fight pose the turtle already has (Mon ready, both breathing)', () => {
+    expect(at(baseRun(), 'SETTLED')).toEqual({ mon: 'fierce', monMotion: 'breathe', boss: 'fierce', bossMotion: 'breathe', damage: null });
+    const afterHit = baseRun({ hp: 90, hits: 1, last: { correct: true, timedOut: false, answer: null } });
+    expect(at(afterHit, 'SETTLED')).toMatchObject({ boss: 'worried', bossMotion: 'breathe' });
+  });
+
+  it('a hit: Mon attacks, the turtle recoils, and the damage shows (with ! when doubled)', () => {
+    const hit = baseRun({ hp: 90, hits: 1, last: { correct: true, timedOut: false, answer: null } });
+    expect(at(hit, 'BOSS_HIT')).toEqual({ mon: 'attack', monMotion: 'lunge', boss: 'hit', bossMotion: 'hit', damage: '-10' });
+    expect(at({ ...hit, damage: 20 }, 'BOSS_HIT').damage).toBe('-20!');
+  });
+
+  it('a miss: the turtle attacks and Mon is hurt; in the Pinoy tone the turtle gloats after', () => {
+    const miss = baseRun({ lives: 2, misses: 1, last: { correct: false, timedOut: false, answer: null } });
+    expect(at(miss, 'PLAYER_HIT')).toEqual({ mon: 'hurt', monMotion: 'hurt', boss: 'attack', bossMotion: 'lunge', damage: null });
+    expect(at(miss, 'GLOAT')).toMatchObject({ mon: 'fierce', boss: 'laugh', bossMotion: 'laugh' });
+  });
+
+  it('low on HP the turtle shivers, worried', () => {
+    const low = baseRun({ hp: 30, hits: 7, last: { correct: true, timedOut: false, answer: null } });
+    expect(at(low, 'SETTLED')).toMatchObject({ boss: 'worried', bossMotion: 'shiver' });
+  });
+
+  it('idle personality: a smirk or a laugh, with a cheeky line of its own', () => {
+    expect(at(baseRun(), 'SMIRK')).toMatchObject({ boss: 'smirk', bossMotion: 'smirk' });
+    expect(at(baseRun(), 'LAUGH')).toMatchObject({ boss: 'laugh', bossMotion: 'laugh' });
+    expect(BOSS_IDLE_TAUNTS_PINOY.SMIRK.trim()).not.toBe('');
+    expect(BOSS_IDLE_TAUNTS_PINOY.LAUGH.trim()).not.toBe('');
+  });
+
+  it('Classroom Mode never gloats, smirks or laughs: those beats stay settled', () => {
+    const miss = baseRun({ lives: 2, misses: 1, last: { correct: false, timedOut: false, answer: null } });
+    for (const beat of ['GLOAT', 'SMIRK', 'LAUGH'] as const) {
+      expect(at(miss, beat, 'CLASSROOM')).toEqual(at(miss, 'SETTLED', 'CLASSROOM'));
+    }
+  });
+
+  it('the end: Mon cheers over a wobbling turtle, or droops while the turtle laughs', () => {
+    const cleared = baseRun({ hp: 0, hits: 10, outcome: 'CLEARED', last: { correct: true, timedOut: false, answer: null } });
+    expect(at(cleared, 'SETTLED')).toMatchObject({ mon: 'cheer', monMotion: 'hop', boss: bossDisplayFor(cleared, 'PINOY', { outcomeRoll: 0 }).pose, bossMotion: 'wobble' });
+    const lost = baseRun({ lives: 0, misses: 3, outcome: 'LOST', last: { correct: false, timedOut: true, answer: null } });
+    expect(at(lost, 'SETTLED')).toMatchObject({ mon: 'worried', monMotion: 'droop', boss: 'laugh', bossMotion: 'laugh' });
+    expect(at(lost, 'SETTLED', 'CLASSROOM')).toMatchObject({ mon: 'worried', boss: 'cheer', bossMotion: 'breathe' });
   });
 });

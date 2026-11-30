@@ -28,6 +28,84 @@ async function unlockGreetings(page: Page) {
   await expect(page.getByRole('heading', { level: 2, name: 'Boss Fight — Everyday Greetings' })).toBeFocused();
 }
 
+// The arena (user's Pagong at Matsing mockup, Dec 1). The page's fake clock is paused so each beat can be checked.
+const pauseClock = async (page: Page) => page.clock.pauseAt((await page.evaluate(() => Date.now())) + 100);
+const arena = (page: Page) => page.locator('.boss-arena');
+const monInArena = (page: Page) => arena(page).locator('[data-pose]');
+const bossInArena = (page: Page) => arena(page).locator('[data-boss-pose]');
+
+test.describe('Boss Fight arena', () => {
+  test('Mon and the turtle face off over the prompt; a hit plays the attack and the damage, then both settle', async ({ page }) => {
+    await unlockGreetings(page);
+    await page.getByLabel('Relaxed timing (no timer)').check();
+    await startBoss(page).click();
+    await expect(arena(page).locator('img[src$="/media/boss/arena-bg.webp"]')).toBeVisible();
+    await expect(monInArena(page)).toHaveAttribute('data-pose', 'fierce');
+    await expect(page.locator('.step-actions .step-mon')).toHaveCount(0); // Mon fights in the arena, not in the bar
+    expect((await arena(page).boundingBox())!.y).toBeLessThan((await prompt(page).boundingBox())!.y);
+    await pauseClock(page);
+    await pick(page, true);
+    await expect(monInArena(page)).toHaveAttribute('data-pose', 'attack');
+    await expect(bossInArena(page)).toHaveAttribute('data-boss-pose', 'hit');
+    await expect(arena(page).getByText('-10', { exact: true })).toBeVisible();
+    await page.clock.runFor(800);
+    await expect(monInArena(page)).toHaveAttribute('data-pose', 'fierce');
+    await expect(bossInArena(page)).toHaveAttribute('data-boss-pose', 'worried');
+    await expect(arena(page).getByText('-10', { exact: true })).toHaveCount(0);
+  });
+
+  test('a miss: the turtle attacks, Mon is hurt, the lost heart cracks; then the turtle gloats and settles', async ({ page }) => {
+    await unlockGreetings(page);
+    await page.getByLabel('Relaxed timing (no timer)').check();
+    await startBoss(page).click();
+    await expect(prompt(page)).toBeVisible();
+    await pauseClock(page);
+    await pick(page, false);
+    await expect(monInArena(page)).toHaveAttribute('data-pose', 'hurt');
+    await expect(bossInArena(page)).toHaveAttribute('data-boss-pose', 'attack');
+    await expect(page.locator('.heart.is-lost')).toHaveCount(1);
+    await page.clock.runFor(700);
+    await expect(bossInArena(page)).toHaveAttribute('data-boss-pose', 'laugh');
+    await page.clock.runFor(1200);
+    await expect(bossInArena(page)).toHaveAttribute('data-boss-pose', 'cheer');
+    await expect(monInArena(page)).toHaveAttribute('data-pose', 'fierce');
+  });
+
+  test('waiting on a prompt, the turtle smirks or laughs once, with a line of his own; never in Classroom Mode', async ({ page }) => {
+    await unlockGreetings(page);
+    await page.getByLabel('Relaxed timing (no timer)').check();
+    await startBoss(page).click();
+    await expect(prompt(page)).toBeVisible();
+    await pauseClock(page);
+    await page.clock.runFor(7000);
+    await expect(bossInArena(page)).toHaveAttribute('data-boss-pose', /^(smirk|laugh)$/);
+    await expect(arena(page).locator('.arena-bubble')).toHaveText(/kinakabahan|tagal/);
+    await page.clock.runFor(2500);
+    await expect(bossInArena(page)).toHaveAttribute('data-boss-pose', 'fierce');
+    await page.clock.runFor(9000);
+    await expect(bossInArena(page)).toHaveAttribute('data-boss-pose', 'fierce'); // once per prompt
+    await page.getByRole('button', { name: 'Classroom Mode', exact: true }).click();
+    await pick(page, true);
+    await page.clock.runFor(9000);
+    await expect(bossInArena(page)).toHaveAttribute('data-boss-pose', 'worried'); // calm: no smirk or laugh
+  });
+
+  test('with reduced motion the arena shows the settled poses only: no beats, no damage number, no waiting taunt', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await unlockGreetings(page);
+    await page.getByLabel('Relaxed timing (no timer)').check();
+    await startBoss(page).click();
+    await expect(prompt(page)).toBeVisible();
+    await pauseClock(page);
+    await pick(page, true);
+    await expect(bossInArena(page)).toHaveAttribute('data-boss-pose', 'worried');
+    await expect(monInArena(page)).toHaveAttribute('data-pose', 'fierce');
+    await expect(arena(page).getByText('-10', { exact: true })).toHaveCount(0);
+    await page.clock.runFor(9000);
+    await expect(bossInArena(page)).toHaveAttribute('data-boss-pose', 'worried');
+  });
+});
+
 test.describe('Boss Fight (card pick)', () => {
   test('unlocks after every lesson; ten right answers defeat the boss, by keyboard focus order', async ({ page }) => {
     await unlockGreetings(page);

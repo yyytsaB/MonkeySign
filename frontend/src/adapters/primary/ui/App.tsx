@@ -168,8 +168,11 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
     setPracticeId(signId);
   };
   const closePractice = () => setPracticeId(null);
+  // A lesson just finished: Mon beside the trail does a double hop on the next path he appears on (Dec 1 motion pass).
+  const [celebrate, setCelebrate] = useState(false);
   const openLesson = (n: number) => {
     lessonOpener.current = n;
+    setCelebrate(false);
     setLessonNumber(n);
   };
   const closeLesson = () => setLessonNumber(null);
@@ -280,6 +283,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
   const startLessonFromPath = (slug: string, n: number) => {
     returnFocusTo.current = slug;
     lessonOpener.current = n;
+    setCelebrate(false);
     setSelectedSlug(slug);
     setLessonNumber(n);
   };
@@ -537,6 +541,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
           cameraOff={lessonCameraOff}
           onCameraOffChange={setLessonCameraOff}
           onBack={closeLesson}
+          onFinished={() => setCelebrate(true)}
           onChooseNickname={alphabetLetters.length > 0 ? chooseNicknameFromLesson : undefined}
         />
       </Suspense>
@@ -570,6 +575,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
     view = (
       <ModuleDetail
         module={selected}
+        celebrate={celebrate}
         nickname={progress.getNickname()}
         tone={tone}
         lessons={lessons.listLessons(selected.slug)}
@@ -649,6 +655,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
         />
         <LearningPath
           modules={modules}
+          celebrate={celebrate}
           lessonsOf={(slug) => lessons.listLessons(slug)}
           isCleared={(slug) => progress.isModuleCleared(slug)}
           onOpenModule={openModule}

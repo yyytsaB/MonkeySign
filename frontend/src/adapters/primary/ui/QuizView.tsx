@@ -95,6 +95,8 @@ export default function QuizView(props: QuizViewProps) {
   useEffect(() => {
     if (run?.finished) resultHeading.current?.focus();
   }, [run?.finished]);
+  const quizMonPose = run?.result ? 'cheer' : run?.answer ? (run.answer.correct ? 'thumbs-up' : 'worried') : 'sign';
+  const quizMonMotion = cameraTarget ? '' : quizMonPose === 'cheer' || quizMonPose === 'thumbs-up' ? ' is-pop' : quizMonPose === 'worried' ? ' is-shiver' : '';
 
   return (
     <section aria-labelledby="quiz-heading" className="lesson-screen">
@@ -225,7 +227,10 @@ export default function QuizView(props: QuizViewProps) {
         // icon and the words say it too (never colour alone).
         <div className={`step-actions${run.answer && !run.finished ? (run.answer.correct ? ' is-correct' : ' is-wrong') : ''}`}>
           <div className="step-mon">
-            <Mascot pose={run.result ? 'cheer' : run.answer ? (run.answer.correct ? 'thumbs-up' : 'worried') : 'sign'} size={120} />
+            {/* A spring pop for a right answer or the result, a shiver for a wrong one; still while the camera checks. */}
+            <span key={`${quizMonPose}-${run.index}`} className={`step-mon-art${quizMonMotion}`}>
+              <Mascot pose={quizMonPose} size={120} />
+            </span>
             <p className="mascot-line mon-bubble" aria-live="polite">
               {run.answer && !run.finished && say ? (
                 <>

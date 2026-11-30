@@ -1,5 +1,5 @@
 import { Camera, Check, EyeOff, Hand, RotateCcw, ShieldCheck } from 'lucide-react';
-import { Mascot } from './Mascot';
+import { PeekMon } from './Mascot';
 import { ActivityTopBar } from './ActivityTopBar';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { FslSignItem, HandednessMode } from '../../../domain/content/catalog.types';
@@ -211,7 +211,7 @@ export default function PracticeView({ practice, sign, cameraVideo, devRecorder,
             {/* Before the camera runs: Mon covers his eyes over the empty guide (decoration; the button says it). */}
             {!running && (
               <span className="camera-placeholder" aria-hidden="true">
-                <Mascot pose="peek" size={96} />
+                <PeekMon size={96} />
                 <span>Your camera shows here once you turn it on.</span>
               </span>
             )}

@@ -2440,21 +2440,6 @@ article.sign-intro {
   font: 700 var(--fs-md) var(--font-head);
 }
 
-.loading-mon {
-  display: block;
-  transform-origin: 70% 0;
-  animation: mon-swing 1.6s ease-in-out infinite alternate;
-}
-
-@keyframes mon-swing {
-  from {
-    rotate: -6deg;
-  }
-  to {
-    rotate: 6deg;
-  }
-}
-
 /* ---------- Camera check (lessons, quizzes, games): the design's Nov 29 pass ---------- */
 
 /* Centred: the photo and the camera side by side first, then one status row. */
@@ -2985,23 +2970,6 @@ button.boss-start {
   rotate: 45deg;
 }
 
-.boss-fight-stage .boss-turtle {
-  flex-direction: row-reverse;
-  gap: 14px;
-}
-
-.boss-fight-stage .boss-turtle .boss-bubble {
-  max-width: 300px;
-  text-align: left;
-}
-
-.boss-fight-stage .boss-turtle .boss-bubble::after {
-  top: calc(50% - 5px);
-  bottom: auto;
-  left: -6px;
-  rotate: 135deg;
-}
-
 @keyframes boss-hit {
   0%,
   100% {
@@ -3028,15 +2996,11 @@ button.boss-start {
   }
 }
 
-/* Narrow screens: the hero stacks (the boss and his line over the title); the fight bubble shrinks beside him. */
+/* Narrow screens: the hero stacks (the boss and his line over the title). */
 @media (max-width: 560px) {
   .boss-intro {
     flex-direction: column;
     text-align: center;
-  }
-
-  .boss-fight-stage .boss-turtle .boss-bubble {
-    max-width: calc(100vw - 150px);
   }
 }
 
@@ -7897,4 +7861,819 @@ article.sign-reference {
 
 :root[data-theme='high-contrast'] :is(.review-kicker, .finale-banner.is-win, .cue-card:has(input:checked) span span) {
   color: var(--on-sunlight);
+}
+
+/* ---------- Boss Fight arena: Pagong at Matsing (user's mockup, Dec 1) ---------- */
+
+/* The riverbank: Mon on the left, the turtle on the right, the turtle's line in the open sky. Animations move only
+   transform and opacity, run a few times then rest (nothing loops for more than ~5 s), and stop with reduced motion. */
+.boss-arena {
+  --fighter: clamp(96px, 15vw, 132px);
+  --travel: calc(74cqw - var(--fighter) * 1.3);
+  position: relative;
+  container-type: inline-size;
+  width: 100%;
+  height: clamp(190px, 26vw, 240px);
+  margin: 0 0 16px;
+  overflow: hidden;
+  border: 2px solid var(--border-strong);
+  border-bottom-width: 4px;
+  border-radius: 18px;
+  background: #f5dfae;
+  user-select: none;
+}
+
+.boss-arena .arena-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  border-radius: 0;
+  object-fit: cover;
+  object-position: center 74%;
+}
+
+/* High contrast: the riverbank dims so Mon, the turtle and the line stay clear. */
+:root[data-theme='high-contrast'] .boss-arena .arena-bg {
+  filter: brightness(0.42) contrast(1.15) saturate(0.75);
+}
+
+.arena-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.boss-arena.is-boss-hit .arena-flash {
+  background: radial-gradient(circle at 76% 65%, rgba(255, 243, 148, 0.6) 0%, transparent 55%);
+  animation: arena-flash 420ms ease-out;
+}
+
+.boss-arena.is-player-hit .arena-flash {
+  background: radial-gradient(circle at center, transparent 40%, rgba(210, 42, 30, 0.52) 100%);
+  animation: arena-flash 460ms ease-out;
+}
+
+.boss-arena.is-boss-hit,
+.boss-arena.is-player-hit {
+  animation: arena-shake 340ms ease-out;
+}
+
+.arena-bubble {
+  position: absolute;
+  top: 10%;
+  right: 26%;
+  z-index: 5;
+  max-width: min(330px, 54%);
+  margin: 0;
+  padding: 8px 13px;
+  border: 2px solid var(--border-strong);
+  border-bottom-width: 3px;
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: 0 4px 12px rgba(31, 24, 18, 0.12);
+  color: var(--text);
+  font: 700 0.8125rem/1.3 var(--font-head);
+  animation: arena-bubble-pop 240ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Its tail points right, at the turtle. */
+.arena-bubble::after {
+  content: '';
+  position: absolute;
+  right: -7px;
+  bottom: 12px;
+  width: 11px;
+  height: 11px;
+  border-right: 2px solid var(--border-strong);
+  border-bottom: 2px solid var(--border-strong);
+  background: var(--surface);
+  rotate: -45deg;
+}
+
+.fighter {
+  position: absolute;
+  bottom: 10%;
+  z-index: 3;
+  width: var(--fighter);
+  height: var(--fighter);
+  transform-origin: 50% 90%;
+}
+
+.fighter img {
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  border-radius: 0;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 4px rgba(31, 24, 18, 0.24));
+  pointer-events: none;
+}
+
+.fighter-mon {
+  left: 13%;
+}
+
+.fighter-boss {
+  right: 13%;
+}
+
+/* Idle: both breathe a little (twice, then rest until the next beat). */
+.fighter.is-breathe {
+  animation: arena-breathe 2.4s ease-in-out 2;
+}
+
+.fighter-boss.is-breathe {
+  animation-duration: 2.6s;
+  animation-direction: reverse;
+}
+
+.fighter.is-shiver {
+  animation: arena-shiver 0.9s ease-in-out 5;
+}
+
+.fighter-mon.is-lunge {
+  animation: arena-mon-lunge 520ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.fighter-boss.is-lunge {
+  animation: arena-boss-lunge 520ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.fighter.is-hurt {
+  animation: arena-mon-hurt 540ms ease-out;
+}
+
+.fighter.is-hit {
+  animation: arena-boss-hit 520ms ease-out;
+}
+
+.fighter.is-smirk {
+  animation: arena-smirk 1.6s ease-in-out;
+}
+
+.fighter.is-laugh {
+  animation: arena-laugh 420ms ease-in-out 4;
+}
+
+.fighter.is-hop {
+  animation: arena-hop 700ms cubic-bezier(0.34, 1.56, 0.64, 1) 3;
+}
+
+.fighter.is-droop {
+  animation: arena-droop 2.2s ease-in-out 2;
+}
+
+.fighter.is-wobble {
+  animation: arena-wobble 2.2s ease-in-out 2;
+}
+
+/* Mon's golden signing bolt flies right; the turtle's banana-leaf slash flies left; the damage number rises. */
+.fx-bolt,
+.fx-slash {
+  position: absolute;
+  bottom: 34%;
+  z-index: 5;
+  width: 56px;
+  height: 56px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.fx-bolt {
+  left: calc(13% + var(--fighter) * 0.75);
+  animation: arena-bolt 380ms cubic-bezier(0.22, 0.85, 0.36, 1) forwards;
+}
+
+.fx-bolt.is-boosted {
+  width: 78px;
+  height: 78px;
+}
+
+.fx-slash {
+  right: calc(13% + var(--fighter) * 0.75);
+  width: 66px;
+  height: 66px;
+  animation: arena-slash 380ms cubic-bezier(0.22, 0.85, 0.36, 1) forwards;
+}
+
+.fx-damage {
+  position: absolute;
+  right: calc(13% + var(--fighter) * 0.25);
+  bottom: 58%;
+  z-index: 7;
+  color: #fff394;
+  font: 900 1.625rem/1 var(--font-head);
+  letter-spacing: -0.02em;
+  text-shadow:
+    -2px -2px 0 #3b1c0e,
+    2px -2px 0 #3b1c0e,
+    -2px 2px 0 #3b1c0e,
+    2px 2px 0 #3b1c0e,
+    0 4px 10px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+  animation: arena-damage 760ms ease-out forwards;
+}
+
+.fx-damage.is-crit {
+  color: #ffcf40;
+  font-size: 2rem;
+}
+
+/* The heart a miss just emptied cracks in the top bar. */
+.hud-chip .heart.is-lost {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: arena-heart 460ms ease-out;
+}
+
+.boss-setup > .boss-arena {
+  margin-bottom: 4px;
+}
+
+/* The Boss HP keeps a readable width: on phones the lives, the timer and the two toggles wrap to a second row. */
+.boss-page .lesson-topbar-main {
+  flex: 1 1 200px;
+}
+
+/* Phones: a compact arena, the fighters at the edges, the line across the top of the sky (never over a head). */
+@media (max-width: 640px) {
+  .boss-arena {
+    --fighter: 84px;
+    --travel: calc(100cqw - 20px - var(--fighter) * 1.6);
+    height: 174px;
+  }
+
+  .boss-arena .arena-bg {
+    object-position: center 78%;
+  }
+
+  .fighter {
+    bottom: 8%;
+  }
+
+  .fighter-mon {
+    left: 10px;
+  }
+
+  .fighter-boss {
+    right: 10px;
+  }
+
+  .arena-bubble {
+    top: 8px;
+    right: 10px;
+    left: 10px;
+    max-width: none;
+    font-size: 0.75rem;
+    text-align: center;
+  }
+
+  .arena-bubble::after {
+    display: none;
+  }
+
+  .fx-bolt {
+    left: calc(10px + var(--fighter) * 0.75);
+  }
+
+  .fx-slash {
+    right: calc(10px + var(--fighter) * 0.75);
+  }
+
+  .fx-damage {
+    right: calc(10px + var(--fighter) * 0.2);
+  }
+}
+
+@keyframes arena-breathe {
+  0%,
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+  50% {
+    transform: translateY(-4px) scale(0.98, 1.03);
+  }
+}
+
+@keyframes arena-shiver {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  25% {
+    transform: translate(-2px, -2px) rotate(-1.5deg);
+  }
+  75% {
+    transform: translate(2px, -1px) rotate(1.5deg);
+  }
+}
+
+@keyframes arena-mon-lunge {
+  0% {
+    transform: translateX(0) scale(1);
+  }
+  28% {
+    transform: translate(62px, -10px) scale(1.09) rotate(4deg);
+  }
+  60% {
+    transform: translate(48px, -4px) scale(1.05);
+  }
+  100% {
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes arena-boss-lunge {
+  0% {
+    transform: translateX(0) scale(1);
+  }
+  30% {
+    transform: translate(-64px, -10px) scale(1.09) rotate(-5deg);
+  }
+  62% {
+    transform: translate(-46px, -3px) scale(1.04);
+  }
+  100% {
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes arena-mon-hurt {
+  0% {
+    transform: translateX(0) rotate(0deg);
+  }
+  20% {
+    transform: translate(-24px, -8px) rotate(-10deg);
+  }
+  55% {
+    transform: translateX(-14px) rotate(-6deg);
+  }
+  80% {
+    transform: translateX(4px) rotate(2deg);
+  }
+  100% {
+    transform: translateX(0) rotate(0deg);
+  }
+}
+
+@keyframes arena-boss-hit {
+  0% {
+    transform: translateX(0) rotate(0deg);
+  }
+  18% {
+    transform: translate(26px, -12px) rotate(11deg) scale(1.06);
+  }
+  45% {
+    transform: translate(18px, -4px) rotate(7deg);
+  }
+  75% {
+    transform: translateX(-5px) rotate(-2deg);
+  }
+  100% {
+    transform: translateX(0) rotate(0deg);
+  }
+}
+
+@keyframes arena-smirk {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  30%,
+  70% {
+    transform: translateY(-3px) rotate(-4deg) scale(1.03);
+  }
+}
+
+@keyframes arena-laugh {
+  0%,
+  100% {
+    transform: translateY(0) scaleY(1);
+  }
+  35% {
+    transform: translateY(-8px) scaleY(1.05) rotate(2deg);
+  }
+  70% {
+    transform: translateY(-2px) scaleY(0.96) rotate(-2deg);
+  }
+}
+
+@keyframes arena-hop {
+  0%,
+  100% {
+    transform: translateY(0) scaleY(1);
+  }
+  40% {
+    transform: translateY(-18px) scaleY(1.06);
+  }
+  70% {
+    transform: translateY(0) scaleY(0.94);
+  }
+}
+
+@keyframes arena-droop {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(3px) rotate(-2.5deg) scaleY(0.97);
+  }
+}
+
+@keyframes arena-wobble {
+  0%,
+  100% {
+    transform: rotate(-3deg) translateY(2px);
+  }
+  50% {
+    transform: rotate(3deg) translateY(0);
+  }
+}
+
+@keyframes arena-bolt {
+  0% {
+    transform: translateX(0) scale(0.55);
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  85% {
+    transform: translateX(var(--travel)) scale(1.22);
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(calc(var(--travel) + 30px)) scale(1.55);
+    opacity: 0;
+  }
+}
+
+@keyframes arena-slash {
+  0% {
+    transform: translateX(0) scale(0.6) rotate(12deg);
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  85% {
+    transform: translateX(calc(var(--travel) * -1)) scale(1.2) rotate(-14deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(calc(var(--travel) * -1 - 30px)) scale(1.45);
+    opacity: 0;
+  }
+}
+
+@keyframes arena-damage {
+  0% {
+    transform: translateY(10px) scale(0.75);
+    opacity: 0;
+  }
+  20% {
+    transform: translateY(-10px) scale(1.16);
+    opacity: 1;
+  }
+  75% {
+    transform: translateY(-28px) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-42px) scale(0.92);
+    opacity: 0;
+  }
+}
+
+@keyframes arena-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-6px);
+  }
+  45% {
+    transform: translateX(6px);
+  }
+  70% {
+    transform: translateX(-3px);
+  }
+}
+
+@keyframes arena-flash {
+  0% {
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes arena-bubble-pop {
+  0% {
+    transform: scale(0.92);
+  }
+  60% {
+    transform: scale(1.04);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes arena-heart {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  25% {
+    transform: scale(1.35) rotate(-12deg);
+  }
+  60% {
+    transform: scale(0.82) rotate(10deg);
+  }
+}
+
+/* ---------- Mon in motion across the site (user's mockup, Dec 1) ---------- */
+
+/* Only transform and opacity move; every loop stops within about 5 s (WCAG 2.2.2) except the loading swing, and the
+   reduced-motion rule above stops them all. */
+
+/* Waving: two stacked frames, swapped by the component (eight times, ending on the first), with a small bob. */
+/* Never wider than its place: on a small phone Mon shrinks with the column (square, by aspect ratio). */
+.waving-mon {
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+  width: min(var(--mon-size), 100%);
+  aspect-ratio: 1;
+  animation: mon-bob 2.2s ease-in-out 2;
+}
+
+.waving-mon .mascot,
+.peek-mon .mascot {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.waving-mon .mascot:last-child,
+.waving-mon.is-alt .mascot:first-child {
+  opacity: 0;
+}
+
+.waving-mon.is-alt .mascot:last-child {
+  opacity: 1;
+}
+
+/* Peeking: Mon covers his eyes; while the camera's button is hovered or focused he looks through his fingers. */
+.peek-mon {
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+  width: min(var(--mon-size), 100%);
+  aspect-ratio: 1;
+}
+
+.peek-mon > .mascot,
+.peek-mon .is-open {
+  transition: opacity 160ms ease-out;
+}
+
+.peek-mon .is-open {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
+.camera-dialog:has(.dialog-actions .primary:is(:hover, :focus-visible)) .peek-mon .is-open,
+.stage-card:has(.stage-actions .primary:is(:hover, :focus-visible)) .peek-mon .is-open {
+  opacity: 1;
+}
+
+.camera-dialog:has(.dialog-actions .primary:is(:hover, :focus-visible)) .peek-mon > .mascot,
+.stage-card:has(.stage-actions .primary:is(:hover, :focus-visible)) .peek-mon > .mascot {
+  opacity: 0;
+}
+
+/* Hanging from his vine: a pendulum from the vine's top. It swings a few times and settles; a jolt replays it. */
+.vine-mon {
+  position: relative;
+  display: block;
+  width: var(--mon-size);
+  transform-origin: 54% 0;
+  animation: vine-swing 1.2s ease-in-out 4 alternate;
+}
+
+.vine-mon.is-jolt {
+  animation:
+    vine-jolt 850ms ease-out,
+    vine-swing 1.2s ease-in-out 850ms 3 alternate;
+}
+
+.vine-mon.is-looping {
+  animation: vine-swing 1.6s ease-in-out infinite alternate;
+}
+
+.vine-mon .vine-img {
+  position: relative;
+  z-index: 0;
+  display: block;
+  width: calc(var(--mon-size) * 0.62);
+  max-width: none;
+  height: auto;
+  margin: 0 auto calc(var(--mon-size) * -0.6);
+  border-radius: 0;
+  pointer-events: none;
+}
+
+/* Mon grips the vine: he is drawn over it. */
+.vine-mon .mascot {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: var(--mon-size);
+  height: var(--mon-size);
+}
+
+/* The first unit's Mon keeps his place at the banner's corner; his vine reaches up into the banner, under its Open
+   button (the button stays on top). */
+.unit-banner .banner-hanger {
+  z-index: 0;
+}
+
+@media (max-width: 599px) {
+  .banner-hanger .vine-mon {
+    --mon-size: 64px;
+  }
+}
+
+.loading .vine-mon {
+  margin-inline: auto;
+}
+
+/* Along the path: Mon floats a little, and does a double hop after a lesson. */
+.path-mascot .mascot,
+.stop-mon:not(.is-boss) .mascot {
+  animation: mon-float 2.4s ease-in-out 2;
+}
+
+.path-mascot.is-celebrate .mascot,
+.stop-mon.is-celebrate .mascot {
+  animation: mon-hop 520ms cubic-bezier(0.34, 1.56, 0.64, 1) 2;
+}
+
+/* The Daily Review card: Mon thinks (a slow tilt), or droops when he is bored. */
+.card-mon {
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.card-mon .mascot {
+  display: block;
+}
+
+.card-mon.is-think .mascot {
+  transform-origin: 50% 85%;
+  animation: mon-think 3.4s ease-in-out;
+}
+
+.card-mon.is-droop .mascot {
+  transform-origin: 50% 90%;
+  animation: mon-droop 2.5s ease-in-out 2;
+}
+
+/* The lessons' and quizzes' bottom bar: a spring pop for a right answer, a shiver for a wrong one. */
+.step-mon-art {
+  display: block;
+  flex-shrink: 0;
+}
+
+.step-mon-art.is-pop {
+  animation: mon-pop 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.step-mon-art.is-shiver {
+  animation: mon-shiver 420ms ease-out;
+}
+
+@keyframes mon-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes vine-swing {
+  from {
+    rotate: -6.5deg;
+  }
+  to {
+    rotate: 6.5deg;
+  }
+}
+
+@keyframes vine-jolt {
+  0% {
+    rotate: 0deg;
+  }
+  25% {
+    rotate: 12deg;
+  }
+  55% {
+    rotate: -9deg;
+  }
+  80% {
+    rotate: 5deg;
+  }
+  100% {
+    rotate: -3deg;
+  }
+}
+
+@keyframes mon-float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-5px) rotate(1.5deg);
+  }
+}
+
+@keyframes mon-hop {
+  0%,
+  100% {
+    transform: translateY(0) scaleY(1);
+  }
+  40% {
+    transform: translateY(-18px) scaleY(1.06);
+  }
+  70% {
+    transform: translateY(0) scaleY(0.94);
+  }
+}
+
+@keyframes mon-think {
+  0%,
+  100% {
+    transform: rotate(-3deg);
+  }
+  50% {
+    transform: rotate(3.5deg);
+  }
+}
+
+@keyframes mon-droop {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(3px) rotate(-2.5deg) scaleY(0.97);
+  }
+}
+
+@keyframes mon-pop {
+  0% {
+    transform: scale(0.88) translateY(8px);
+  }
+  65% {
+    transform: scale(1.06) translateY(-4px);
+  }
+  100% {
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes mon-shiver {
+  0% {
+    transform: translateX(0) rotate(0deg);
+  }
+  20% {
+    transform: translate(-10px, -4px) rotate(-6deg);
+  }
+  55% {
+    transform: translateX(-5px) rotate(-3deg);
+  }
+  80% {
+    transform: translateX(3px) rotate(1.5deg);
+  }
+  100% {
+    transform: translateX(0) rotate(0deg);
+  }
 }

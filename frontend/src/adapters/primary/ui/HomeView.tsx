@@ -6,7 +6,7 @@ import type { LessonSummary } from '../../../ports/inbound/lessonQuizPort';
 import type { ProgressSummary } from '../../../domain/progress/review';
 import { DAILY_BARYA_CAP } from '../../../domain/progress/store';
 import { WeeklyActivity } from './AppNav';
-import { Mascot } from './Mascot';
+import { HangingMon, Mascot, WavingMon } from './Mascot';
 import type { MascotTone } from '../../../domain/lesson/mascotLines';
 
 /** Mon's greeting at the top of the home page, in the learner's tone (decorative mascot; the words are plain text). */
@@ -14,7 +14,7 @@ export function WelcomeBanner({ nickname, tone, line }: { nickname: string | nul
   const greeting = !nickname ? 'Welcome to MonkeySign!' : tone === 'CLASSROOM' ? `Welcome back, ${nickname}.` : `Kumusta, ${nickname}!`;
   return (
     <div className="welcome-banner">
-      <Mascot pose="wave" size={76} />
+      <WavingMon size={76} />
       <div>
         <p className="banner-title">{greeting}</p>
         <p>{line}</p>
@@ -67,6 +67,8 @@ interface LearningPathProps {
   dictionaryButtonRef: React.RefObject<HTMLButtonElement | null>;
   /** Mon's cheers along the path follow the learner's tone. */
   tone: MascotTone;
+  /** A lesson just finished: Mon beside the trail does a double hop. */
+  celebrate?: boolean;
   /** The Alphabet Finale, a trophy stop after the last alphabet unit (absent in builds without it). */
   finale?: { open: boolean; done: boolean; onStart: () => void; buttonRef: React.RefObject<HTMLButtonElement | null> };
 }
@@ -164,7 +166,7 @@ function UnitTrail({ id, label, hidden, entering, doneUpTo, children }: UnitTrai
  * The home learning path: one unit per module (banner with its lessons-done count and Open button), then its
  * lessons as round nodes on a winding trail. The first open lesson not yet done carries the START cue.
  */
-export function LearningPath({ modules, lessonsOf, isCleared, onOpenModule, openButtonRef, onStartLesson, onOpenDictionary, dictionaryButtonRef, tone, finale }: LearningPathProps) {
+export function LearningPath({ modules, lessonsOf, isCleared, onOpenModule, openButtonRef, onStartLesson, onOpenDictionary, dictionaryButtonRef, tone, finale, celebrate = false }: LearningPathProps) {
   const lastAlphabet = modules.reduce((last, m, i) => (m.signs.some((s) => s.category === 'ALPHABET') ? i : last), -1);
   const units = modules.map((m) => ({ module: m, lessons: lessonsOf(m.slug) }));
   const current = units
@@ -173,7 +175,10 @@ export function LearningPath({ modules, lessonsOf, isCleared, onOpenModule, open
   // Each unit is a dropdown (user decision, Nov 30): only the current unit starts open, and nothing is remembered.
   const [openUnits, setOpenUnits] = useState<ReadonlySet<string>>(() => new Set([current?.slug ?? modules.at(-1)?.slug ?? '']));
   const [entering, setEntering] = useState<ReadonlySet<string>>(() => new Set());
+  // Opening or closing the first unit gives Mon's vine a jolt (a new key replays it).
+  const [vineJolt, setVineJolt] = useState(0);
   const toggleUnit = (slug: string) => {
+    if (slug === modules[0]?.slug) setVineJolt((j) => j + 1);
     const open = !openUnits.has(slug);
     const next = (set: ReadonlySet<string>) => (open ? new Set([...set, slug]) : new Set([...set].filter((u) => u !== slug)));
     setOpenUnits(next);
@@ -246,7 +251,7 @@ export function LearningPath({ modules, lessonsOf, isCleared, onOpenModule, open
                 </button>
                 {unitIndex === 0 && (
                   <span className="banner-hanger" aria-hidden="true">
-                    <Mascot pose="hanging" size={84} />
+                    <HangingMon size={84} jolt={vineJolt} />
                   </span>
                 )}
               </div>
@@ -288,7 +293,7 @@ export function LearningPath({ modules, lessonsOf, isCleared, onOpenModule, open
                       </span>
                       {/* Mon cheers beside the 2nd node, then every 5th, alternating sides of the trail. */}
                       {nodeCount % 5 === 2 && (
-                        <span className={`path-mascot${nodeCount % 10 === 7 ? ' is-right' : ''}`} aria-hidden="true">
+                        <span className={`path-mascot${nodeCount % 10 === 7 ? ' is-right' : ''}${celebrate ? ' is-celebrate' : ''}`} aria-hidden="true">
                           <span className="mon-bubble">{CHEERS[tone][Math.floor(nodeCount / 5) % CHEERS[tone].length]}</span>
                           <Mascot pose={nodeCount % 10 === 7 ? 'cheer' : 'thumbs-up'} size={76} />
                         </span>
@@ -329,7 +334,9 @@ export function ProgressRail({ summary, saved, awayLine, reviewAvailable, onStar
       {!saved && <p className="callout callout-warn">This browser can&apos;t save progress: it lasts until you close this page.</p>}
       <div className="home-card daily-card">
         <div className="card-head">
-          <Mascot pose={summary.bored ? 'worried' : 'think'} size={64} />
+          <span className={summary.bored ? 'card-mon is-droop' : 'card-mon is-think'}>
+            <Mascot pose={summary.bored ? 'worried' : 'think'} size={64} />
+          </span>
           <div>
             <h3>Daily Review</h3>
             <p>Keep learned signs fresh with a quick check.</p>
