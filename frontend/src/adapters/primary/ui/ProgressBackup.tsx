@@ -1,3 +1,4 @@
+import { Download, Upload } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { BackupError } from '../../../domain/progress/backup';
 import type { ProgressSummary } from '../../../domain/progress/review';
@@ -93,12 +94,12 @@ export function ProgressBackup({ progress, onRestored }: { progress: ProgressPor
           </button>
         </div>
       ) : (
-        <p>
-          <button type="button" onClick={download}>
-            Download my progress
-          </button>{' '}
+        <p className="backup-buttons">
+          <button type="button" className="primary" onClick={download}>
+            <Download aria-hidden="true" size={16} /> Download my progress
+          </button>
           <button type="button" ref={restoreButton} onClick={() => picker.current?.click()}>
-            Restore progress
+            <Upload aria-hidden="true" size={16} /> Restore progress
           </button>
           <input
             ref={picker}

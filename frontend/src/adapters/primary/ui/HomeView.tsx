@@ -1,4 +1,4 @@
-import { ArrowDown, Award, BookOpen, Check, ChevronDown, ChevronRight, Clock, Lock, Play, Search, Star, Trophy, Zap } from 'lucide-react';
+import { ArrowDown, ArrowRight, Award, BookOpen, Check, ChevronDown, ChevronRight, Clock, Lock, Play, Search, Star, Trophy, Zap } from 'lucide-react';
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import type { LessonModule } from '../../../domain/content/catalog.types';
@@ -378,7 +378,11 @@ interface GamesPanelProps {
   speedrunAvailable: boolean;
   onOpenSpeedrun: () => void;
   speedrunButtonRef: React.RefObject<HTMLButtonElement | null>;
+  /** The learner's best Speedrun (letters, timed), or 0. */
+  speedrunBest?: number;
   finaleOpen: boolean;
+  /** The Games page shows the Finale before it opens too, with how to unlock it. */
+  finaleLocked?: boolean;
   finaleDone: boolean;
   /** Best no-cue-card time, or null. */
   finaleBest: string | null;
@@ -386,37 +390,104 @@ interface GamesPanelProps {
   finaleButtonRef: React.RefObject<HTMLButtonElement | null>;
   /** On the Games page the heading takes focus when the page opens. */
   headingRef?: React.RefObject<HTMLHeadingElement | null>;
+  /** On the Games page: Mon's line beside the title (and the page's one-line lead). */
+  mascotLine?: string;
 }
 
-/** The games: the Fingerspell Speedrun and (once unlocked) the Alphabet Finale. */
-export function GamesPanel({ speedrunAvailable, onOpenSpeedrun, speedrunButtonRef, finaleOpen, finaleDone, finaleBest, onOpenFinale, finaleButtonRef, headingRef }: GamesPanelProps) {
+/** The games (the Neon pass 4 design): the Fingerspell Speedrun and the Alphabet Finale, as two cards. */
+export function GamesPanel({ speedrunAvailable, onOpenSpeedrun, speedrunButtonRef, speedrunBest = 0, finaleOpen, finaleLocked = false, finaleDone, finaleBest, onOpenFinale, finaleButtonRef, headingRef, mascotLine }: GamesPanelProps) {
   return (
     <section aria-labelledby="games-heading" className="dashboard-games">
-      <h2 id="games-heading" ref={headingRef} tabIndex={headingRef ? -1 : undefined}>
-        Games
-      </h2>
-      <div className="game-grid">
-        {speedrunAvailable && (
-          <div className="game-card">
-            <Zap aria-hidden="true" size={28} />
-            <p>Fingerspell as many letters as you can in 60 seconds, with picture tiles or the camera.</p>
-            <button type="button" className="primary" ref={speedrunButtonRef} onClick={onOpenSpeedrun}>
-              Open Fingerspell Speedrun
-            </button>
+      <div className="games-head">
+        <div>
+          <h2 id="games-heading" ref={headingRef} tabIndex={headingRef ? -1 : undefined}>
+            Games
+          </h2>
+          {mascotLine && <p className="page-lead">Sharpen your FSL fingerspelling speed and alphabet recall.</p>}
+        </div>
+        {mascotLine && (
+          <div className="games-mon">
+            <p className="games-bubble">
+              <span className="visually-hidden">Mascot: </span>
+              {mascotLine}
+            </p>
+            <Mascot pose="cheer" size={84} />
           </div>
         )}
-        {finaleOpen && (
-          <div className="game-card">
-            <Trophy aria-hidden="true" size={28} />
-            <p>
-              Alphabet Finale — sign all 26 letters in a row with the camera.
-              {finaleDone ? ' Alphabet complete.' : ''}
-              {finaleBest ? ` Best time with no cue cards: ${finaleBest}.` : ''}
+      </div>
+      <div className="game-grid">
+        {speedrunAvailable && (
+          <article className="game-card" aria-labelledby="game-speedrun">
+            <div className="game-card-top">
+              <span className="game-emblem is-speed" aria-hidden="true">
+                <Zap size={28} />
+              </span>
+              <span className="mode-badge">
+                <Clock aria-hidden="true" size={14} /> 60 seconds
+              </span>
+            </div>
+            <div>
+              <h3 id="game-speedrun">Fingerspell Speedrun</h3>
+              <p className="game-desc">Fingerspell as many letters as you can in 60 seconds, with picture tiles or the camera.</p>
+            </div>
+            <p className="game-meta">
+              <span className="meta-pill">Tiles or camera</span>
+              {speedrunBest > 0 && <span className="meta-pill is-best">Best: {speedrunBest} letters</span>}
             </p>
-            <button type="button" className="primary" ref={finaleButtonRef} onClick={onOpenFinale}>
-              Open Alphabet Finale
-            </button>
-          </div>
+            <div className="game-card-foot">
+              <button type="button" className="primary" ref={speedrunButtonRef} onClick={onOpenSpeedrun}>
+                Open Fingerspell Speedrun <ArrowRight aria-hidden="true" size={18} />
+              </button>
+            </div>
+          </article>
+        )}
+        {(finaleOpen || finaleLocked) && (
+          <article className={finaleOpen ? 'game-card' : 'game-card is-locked'} aria-labelledby="game-finale">
+            <div className="game-card-top">
+              <span className={finaleOpen ? 'game-emblem is-finale' : 'game-emblem is-locked'} aria-hidden="true">
+                {finaleOpen ? <Trophy size={28} /> : <Lock size={26} />}
+              </span>
+              {!finaleOpen ? (
+                <span className="mode-badge is-locked">
+                  <Lock aria-hidden="true" size={14} /> Locked
+                </span>
+              ) : (
+                finaleDone && (
+                  <span className="mode-badge">
+                    <Check aria-hidden="true" size={14} /> Alphabet complete
+                  </span>
+                )
+              )}
+            </div>
+            <div>
+              <h3 id="game-finale">Alphabet Finale</h3>
+              <p className="game-desc">Sign all 26 letters in a row with the camera.</p>
+            </div>
+            {finaleOpen ? (
+              <p className="game-meta">
+                <span className="meta-pill">Camera · A to Z</span>
+                {finaleBest && <span className="meta-pill is-best">Best (no cue cards): {finaleBest}</span>}
+              </p>
+            ) : (
+              <p className="lock-note">
+                <Lock aria-hidden="true" size={16} />
+                <span>
+                  <strong>How to unlock:</strong> Beat both alphabet Boss Fights to unlock it.
+                </span>
+              </p>
+            )}
+            <div className="game-card-foot">
+              {finaleOpen ? (
+                <button type="button" className="sunlight" ref={finaleButtonRef} onClick={onOpenFinale}>
+                  Open Alphabet Finale <ArrowRight aria-hidden="true" size={18} />
+                </button>
+              ) : (
+                <p className="game-locked">
+                  <Lock aria-hidden="true" size={16} /> Locked
+                </p>
+              )}
+            </div>
+          </article>
         )}
       </div>
     </section>
