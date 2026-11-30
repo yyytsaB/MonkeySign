@@ -477,7 +477,13 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
   } else if (storeOpen) {
     view = (
       <Suspense fallback={<Loading label="Loading the store…" />}>
-        <StoreView store={store} onBack={closeStore} />
+        <StoreView
+          store={store}
+          greeting={lessons.mascotLine({ kind: 'STORE_HELLO' }, tone)}
+          thanks={lessons.mascotLine({ kind: 'STORE_THANKS' }, tone)}
+          onBought={() => setProgressVersion((v) => v + 1)}
+          onBack={closeStore}
+        />
       </Suspense>
     );
   } else if (reviewOpen) {

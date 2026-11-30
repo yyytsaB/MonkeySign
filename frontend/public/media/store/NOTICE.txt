@@ -1,0 +1,6 @@
+Mon's Sari-Sari Store (store-scene, store-card, item-kape, item-brownout-pass, item-pamato, item-pandesal)
+
+Source: the MonkeySign team's store illustration (Nov 2026), made with an AI image tool (Google Gemini) from the
+team's own prompts: the store with Mon behind the counter, and the four store items drawn on a plain green background.
+Changes made by MonkeySign: each item was cut out and its green background made transparent; the scene was resized;
+store-card is the scene with its items, its white margins cut, for the home page's store card.

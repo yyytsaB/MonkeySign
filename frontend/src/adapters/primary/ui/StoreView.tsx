@@ -1,71 +1,234 @@
-import { useEffect, useRef, useState } from 'react';
+import { CircleAlert, CircleCheck, Coins, Lock } from 'lucide-react';
+import { useEffect, useRef, useState, type FocusEvent, type MouseEvent } from 'react';
 import type { StoreItemId } from '../../../domain/progress/progress';
-import type { StorePort, StoreState } from '../../../ports/inbound/storePort';
+import type { StorePort, StoreShelfItem, StoreState } from '../../../ports/inbound/storePort';
 
 export interface StoreViewProps {
   store: StorePort;
+  /** Mon's greeting, and his thanks after a purchase (in the chosen tone). */
+  greeting: string;
+  thanks: string;
+  /** After a purchase, so the header's Barya chip follows. */
+  onBought?: () => void;
   onBack: () => void;
 }
 
 const SHELF_OPENS = { 1: 'Opens when you clear 1 module', 2: 'Opens when you clear 2 modules', 3: 'Opens when you clear every module' } as const;
 
-/** The Sari-Sari Store: Barya (play coins) buy single-use helpers; shelves open as modules are cleared. */
-export default function StoreView({ store, onBack }: StoreViewProps) {
+/** Where each item sits in Mon's store (percent of the picture) and the side its card opens on. */
+const SPOTS: Record<StoreItemId, { art: string; left: number; top: number; width: number }> = {
+  BROWNOUT_PASS: { art: 'item-brownout-pass', left: 7.8, top: 59, width: 13.2 },
+  KAPE: { art: 'item-kape', left: 27.2, top: 12.2, width: 5.5 },
+  PAMATO: { art: 'item-pamato', left: 54.3, top: 66, width: 9.5 },
+  PANDESAL: { art: 'item-pandesal', left: 74.8, top: 59.6, width: 9.8 },
+};
+/** Left to right along the counter: the keyboard order. */
+const COUNTER: readonly StoreItemId[] = ['BROWNOUT_PASS', 'KAPE', 'PAMATO', 'PANDESAL'];
+
+const artUrl = (id: StoreItemId) => `/media/store/${SPOTS[id].art}.webp`;
+const lookOf = (item: StoreShelfItem) => (!item.open ? 'locked' : item.affordable ? 'buyable' : 'short');
+const shortBy = (item: StoreShelfItem, barya: number) => `You need ${item.price - barya} more Barya`;
+const stateOf = (item: StoreShelfItem, barya: number) =>
+  !item.open ? SHELF_OPENS[item.shelf] : item.affordable ? 'Ready to buy' : shortBy(item, barya);
+
+/**
+ * The Sari-Sari Store (user's design, Nov 30, 2026): the items sit on Mon's counter, glow when they can be bought, and
+ * hop and show their card on hover, focus or tap. Phones show the picture only; the list under it is how you buy.
+ * Barya are play coins; shelves open as modules are cleared; every item is used up once.
+ */
+export default function StoreView({ store, greeting, thanks, onBought, onBack }: StoreViewProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   const balance = useRef<HTMLParagraphElement>(null);
+  const spots = useRef(new Map<StoreItemId, HTMLDivElement>());
   const [state, setState] = useState<StoreState>(() => store.getStore());
   const [line, setLine] = useState('');
+  const [said, setSaid] = useState(greeting);
+  const [openId, setOpenId] = useState<StoreItemId | null>(null);
   useEffect(() => heading.current?.focus(), []);
+
+  // Escape closes an open card first (also one opened by hovering), and only then the store.
+  useEffect(() => {
+    if (!openId) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.stopPropagation();
+      const spot = spots.current.get(openId);
+      if (spot?.contains(document.activeElement)) spot.querySelector<HTMLButtonElement>('.store-spot-button')?.focus();
+      setOpenId(null);
+    };
+    document.addEventListener('keydown', onKey, true);
+    return () => document.removeEventListener('keydown', onKey, true);
+  }, [openId]);
+
+  const close = (id: StoreItemId) => setOpenId((current) => (current === id ? null : current));
+  // Phones hide the item buttons (the picture is only a picture there): hovering does nothing.
+  const usable = (spot: HTMLElement) => (spot.querySelector<HTMLButtonElement>('.store-spot-button')?.offsetWidth ?? 0) > 0;
 
   const buy = (id: StoreItemId, name: string) => {
     const next = store.buy(id);
     setState(next);
     setLine(`Bought ${name}. Barya left: ${next.barya}`);
+    setSaid(thanks);
+    onBought?.();
     // The pressed button may now be disabled (not enough Barya left): keep focus on the page, on the balance.
     const still = next.items.find((i) => i.id === id);
     if (!still?.open || !still.affordable) balance.current?.focus();
   };
 
+  const details = (item: StoreShelfItem) => (
+    <>
+      <div className="store-item-top">
+        <h3>{item.name}</h3>
+        <span className="store-item-price">{item.price} Barya</span>
+      </div>
+      <p className="store-item-desc">{item.effect}</p>
+      <p className="store-item-owned">You have {item.owned}</p>
+      {!item.open ? (
+        <p className="store-item-notice is-locked">
+          <Lock aria-hidden="true" size={14} /> {SHELF_OPENS[item.shelf]}
+        </p>
+      ) : (
+        !item.affordable && (
+          <p className="store-item-notice is-short">
+            <CircleAlert aria-hidden="true" size={14} /> {shortBy(item, state.barya)}
+          </p>
+        )
+      )}
+      <button type="button" className="store-buy" disabled={!item.open || !item.affordable} onClick={() => buy(item.id, item.name)}>
+        Buy {item.name} for {item.price} Barya
+      </button>
+    </>
+  );
+
+  const badges = (item: StoreShelfItem) => (
+    <>
+      {item.open && <span className={`store-tag is-${lookOf(item)}`}>{item.price}</span>}
+      {item.owned > 0 && <span className="store-owned">×{item.owned}</span>}
+      {!item.open && (
+        <span className="store-lock">
+          <Lock size={12} />
+        </span>
+      )}
+    </>
+  );
+
+  const items = COUNTER.map((id) => state.items.find((i) => i.id === id)).filter((i): i is StoreShelfItem => Boolean(i));
+
   return (
     <section aria-labelledby="store-heading" className="store-page">
-      <div className="section-head">
-        <h2 id="store-heading" ref={heading} tabIndex={-1}>
-          Sari-Sari Store
-        </h2>
-        <button type="button" onClick={onBack}>
-          Back to home
-        </button>
-      </div>
-      <div className="store-summary">
-        <p ref={balance} tabIndex={-1} className="store-balance">
-          Barya: {state.barya}
-        </p>
-        <p>
-          Barya are play coins you earn by learning; there is no real money here. Every item is used up once. Modules
-          cleared: {state.modulesCleared} of {state.moduleCount}.
-        </p>
-      </div>
-      {([1, 2, 3] as const).map((shelf) => (
-        <div key={shelf} role="group" aria-labelledby={`shelf-${shelf}`}>
-          <h3 id={`shelf-${shelf}`}>Shelf {shelf}</h3>
-          {shelf > state.shelvesOpen && <p>{SHELF_OPENS[shelf]}</p>}
-          <ul>
-            {state.items
-              .filter((item) => item.shelf === shelf)
-              .map((item) => (
-                <li key={item.id}>
-                  <span>
-                    <strong>{item.name}</strong> — {item.effect} {item.price} Barya. You have {item.owned}.
-                  </span>{' '}
-                  <button type="button" disabled={!item.open || !item.affordable} onClick={() => buy(item.id, item.name)}>
-                    Buy {item.name} for {item.price} Barya
-                  </button>
-                </li>
-              ))}
-          </ul>
+      <div className="store-head">
+        <div>
+          <h2 id="store-heading" ref={heading} tabIndex={-1}>
+            Sari-Sari Store
+          </h2>
+          <p className="store-rule">Barya are play coins you earn by learning; there is no real money here. Every item is used up once.</p>
         </div>
-      ))}
-      <p role="status">{line}</p>
+        <div className="store-head-meta">
+          <p ref={balance} tabIndex={-1} className="store-pill store-balance">
+            <Coins aria-hidden="true" size={16} />
+            Barya: {state.barya}
+          </p>
+          <p className="store-pill">
+            <CircleCheck aria-hidden="true" size={16} />
+            Modules cleared: {state.modulesCleared} of {state.moduleCount}
+          </p>
+          <button type="button" onClick={onBack}>
+            Back to home
+          </button>
+        </div>
+      </div>
+
+      <div className="store-scene">
+        <img className="store-scene-art" src="/media/store/store-scene.webp" alt="" width={1600} height={1192} />
+        <p className={said === thanks ? 'store-bubble is-thanks' : 'store-bubble'}>
+          <span className="visually-hidden">Mascot: </span>
+          {said}
+        </p>
+        {items.map((item) => {
+          const spot = SPOTS[item.id];
+          const isOpen = openId === item.id;
+          const key = item.id.toLowerCase();
+          return (
+            <div
+              key={item.id}
+              ref={(el) => {
+                if (el) spots.current.set(item.id, el);
+                else spots.current.delete(item.id);
+              }}
+              className={`store-spot store-spot-${key}`}
+              data-look={lookOf(item)}
+              data-open={isOpen || undefined}
+              style={{ left: `${spot.left}%`, top: `${spot.top}%`, width: `${spot.width}%` }}
+              onMouseEnter={(event: MouseEvent<HTMLDivElement>) => usable(event.currentTarget) && setOpenId(item.id)}
+              onMouseLeave={(event: MouseEvent<HTMLDivElement>) => !event.currentTarget.contains(document.activeElement) && close(item.id)}
+              onFocus={(event: FocusEvent<HTMLDivElement>) => !event.currentTarget.contains(event.relatedTarget) && setOpenId(item.id)}
+              onBlur={(event: FocusEvent<HTMLDivElement>) =>
+                !event.currentTarget.contains(event.relatedTarget) && !event.currentTarget.matches(':hover') && close(item.id)
+              }
+            >
+              <span className="store-spot-lift">
+                <img className="store-spot-art" src={artUrl(item.id)} alt="" />
+              </span>
+              <span aria-hidden="true">{badges(item)}</span>
+              <button
+                type="button"
+                className="store-spot-button"
+                aria-label={item.name}
+                aria-expanded={isOpen}
+                aria-controls={isOpen ? `store-card-${key}` : undefined}
+                aria-describedby={`store-spot-${key}-state`}
+                onClick={() => setOpenId(item.id)}
+              />
+              <span id={`store-spot-${key}-state`} hidden>
+                {`${item.price} Barya. ${stateOf(item, state.barya)}. You have ${item.owned}.`}
+              </span>
+              {isOpen && (
+                <div id={`store-card-${key}`} role="group" aria-label={item.name} className="store-item-card">
+                  {details(item)}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      <div className={line ? 'store-foot is-done' : 'store-foot'}>
+        <div className="store-foot-text">
+          <p role="status" className="store-status">
+            {line && <CircleCheck aria-hidden="true" size={16} />}
+            {line}
+          </p>
+          {!line && <p className="store-hint">Hover, focus or click an item on the counter to see it and buy it.</p>}
+        </div>
+        <ul className="store-legend" aria-hidden="true">
+          <li>
+            <span className="store-legend-glow" /> Ready to buy
+          </li>
+          <li>
+            <span className="store-owned">×1</span> Owned
+          </li>
+          <li>
+            <Lock size={13} /> Locked
+          </li>
+        </ul>
+      </div>
+
+      <ul className="store-list">
+        {state.items.map((item) => (
+          <li key={item.id} className="store-list-item" data-look={lookOf(item)}>
+            <span className="store-list-thumb" aria-hidden="true">
+              <img src={artUrl(item.id)} alt="" />
+              {item.owned > 0 && <span className="store-owned">×{item.owned}</span>}
+              {!item.open && (
+                <span className="store-lock">
+                  <Lock size={12} />
+                </span>
+              )}
+            </span>
+            <div className="store-list-body">{details(item)}</div>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

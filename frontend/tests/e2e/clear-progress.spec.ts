@@ -92,15 +92,17 @@ test.describe('Clear Device Progress', () => {
     await expect(home).not.toContainText('Brownout Passes');
     await button(page, 'Open Sari-Sari Store').click();
     await expect(page.getByText('Barya: 0', { exact: true })).toBeVisible();
-    await expect(page.getByText('Modules cleared: 0 of 4.')).toBeVisible();
-    await expect(page.getByText('Opens when you clear 1 module', { exact: true })).toBeVisible();
-    await expect(page.getByText('Opens when you clear 2 modules', { exact: true })).toBeVisible();
-    await expect(page.getByText('Opens when you clear every module', { exact: true })).toBeVisible();
-    const buys = page.getByRole('button', { name: /^Buy / });
-    await expect(buys).toHaveCount(4);
-    for (const buy of await buys.all()) await expect(buy).toBeDisabled();
-    for (const name of ['Brownout Pass', 'Kape', 'Pandesal', 'Pamato']) {
-      await expect(page.getByRole('listitem').filter({ hasText: name })).toContainText('You have 0.');
+    await expect(page.getByText('Modules cleared: 0 of 4', { exact: true })).toBeVisible();
+    const items = [
+      ['Brownout Pass', '50 Barya. Opens when you clear 1 module. You have 0.'],
+      ['3-in-1 Kape', '40 Barya. Opens when you clear 2 modules. You have 0.'],
+      ['Pandesal', '40 Barya. Opens when you clear 2 modules. You have 0.'],
+      ['Pamato', '60 Barya. Opens when you clear every module. You have 0.'],
+    ];
+    for (const [name, state] of items) {
+      await expect(button(page, name)).toHaveAccessibleDescription(state);
+      await button(page, name).click(); // its card: nothing to buy
+      await expect(button(page, `Buy ${name} for ${state.split(' ')[0]} Barya`)).toBeDisabled();
     }
     expect(await keys(page)).not.toContain('handson.progress');
   });
