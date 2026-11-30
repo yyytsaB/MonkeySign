@@ -52,6 +52,11 @@ test.describe('Boss Fight arena', () => {
     await expect(monInArena(page)).toHaveAttribute('data-pose', 'fierce');
     await expect(bossInArena(page)).toHaveAttribute('data-boss-pose', 'worried');
     await expect(arena(page).getByText('-10', { exact: true })).toHaveCount(0);
+    // The bottom bar (no Mon now): the line centred with its ✓, never colour alone.
+    const bar = page.locator('.step-actions');
+    await expect(bar.locator('.feedback-icon')).toBeVisible();
+    const middle = (box: { x: number; width: number } | null) => box!.x + box!.width / 2;
+    expect(Math.abs(middle(await status(page).boundingBox()) - middle(await bar.boundingBox()))).toBeLessThan(40);
   });
 
   test('a miss: the turtle attacks, Mon is hurt, the lost heart cracks; then the turtle gloats and settles', async ({ page }) => {

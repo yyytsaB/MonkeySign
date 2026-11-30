@@ -8095,6 +8095,15 @@ article.sign-reference {
   margin-bottom: 4px;
 }
 
+/* The bottom bar has no Mon here (he fights in the arena): its ✓ or ✗ and line sit centred as one group. */
+.boss-page .step-actions {
+  justify-content: center;
+}
+
+.boss-page .step-actions > p {
+  flex: 0 1 auto;
+}
+
 /* The Boss HP keeps a readable width: on phones the lives, the timer and the two toggles wrap to a second row. */
 .boss-page .lesson-topbar-main {
   flex: 1 1 200px;
