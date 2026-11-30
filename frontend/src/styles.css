@@ -2491,13 +2491,13 @@ article.sign-intro {
   font-weight: 500;
 }
 
-.lesson-camera .compare img,
+.lesson-camera .compare-item > img,
 .lesson-camera .camera-stage video:not([hidden]) {
   width: 280px;
   border-radius: var(--radius);
 }
 
-.lesson-camera .compare img {
+.lesson-camera .compare-item > img {
   border: 6px solid var(--surface);
   box-shadow: var(--shadow);
 }
@@ -4549,7 +4549,7 @@ article.sign-intro.is-compact {
   font-weight: 400;
 }
 
-.lesson-camera .compare img {
+.lesson-camera .compare-item > img {
   width: 300px;
   height: 300px;
   padding: 10px;
@@ -4733,7 +4733,7 @@ article.sign-intro.is-compact {
 }
 
 @media (max-width: 760px) {
-  .lesson-camera .compare img {
+  .lesson-camera .compare-item > img {
     width: min(300px, 100%);
     height: auto;
     aspect-ratio: 1;
@@ -7505,6 +7505,70 @@ article.sign-reference {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
+}
+
+/* The nickname's camera (Dec 1): no tiles to pick; the camera under the slots, and Mon's quick check under it when
+   look-alike letters are too close to call. */
+.nickname-screen .nickname-camera {
+  gap: 12px;
+  margin: 0 0 16px;
+}
+
+.nickname-camera .camera-instruction {
+  max-width: 560px;
+  font-size: var(--fs-sm);
+}
+
+.nickname-camera.lesson-camera .camera-stage video:not([hidden]) {
+  width: min(320px, calc(100vw - 36px));
+}
+
+.nickname-camera .compare {
+  align-items: center;
+  justify-content: center;
+}
+
+.read-check {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  max-width: 340px;
+}
+
+.read-check-ask {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.read-check-ask p {
+  margin: 0;
+  padding: 8px 14px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+  font: 700 1rem var(--font-head);
+}
+
+.read-check .choices.letter-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  max-width: none;
+  margin: 0;
+}
+
+.read-check .choices.letter-tiles button {
+  width: 88px;
+}
+
+.read-check .choices.letter-tiles .read-check-neither {
+  width: auto;
+  min-height: 44px;
+  padding-inline: 18px;
+  font: 700 0.9375rem var(--font-head);
 }
 
 /* Alphabet Finale: a briefing card (what, three rules, the No cue cards choice), then the run and its result. */

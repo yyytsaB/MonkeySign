@@ -230,16 +230,21 @@ for (const { theme, normal, large } of [
   });
 }
 
-// Signing each letter: pick it, then sign it; the camera checks that one known letter (look-alikes stay lenient).
+// Signing each letter (user decision, Dec 1): no tiles to pick. The camera reads whichever letter is held; letters too
+// close to call are asked about; a double letter is signed again after the hand drops.
 const targetOf = (letter: string) =>
   (signs.find((s) => s.englishMeaning === `Letter ${letter}`) as unknown as { targetPose: { frame: Frame } }).targetPose.frame;
 let clock = 0;
+const push = (page: Page, records: unknown[]) =>
+  page.evaluate((r) => (window as unknown as { __HANDSON_TEST_LANDMARKS__: unknown[] }).__HANDSON_TEST_LANDMARKS__.push(...r), records);
+const seen = (frame: Frame | null) => ({ timestampMs: (clock += 80), inferenceMs: 20, frame, handedness: frame ? 'RIGHT' : null, luminance: { meanLuminance: 0.6 } });
 /** 16 READY observations 80 ms apart: the lessons' 1.2 s hold. */
-const holdLive = (page: Page, frame: Frame, count = 16) =>
-  page.evaluate(
-    (records) => (window as unknown as { __HANDSON_TEST_LANDMARKS__: unknown[] }).__HANDSON_TEST_LANDMARKS__.push(...records),
-    Array.from({ length: count }, () => ({ timestampMs: (clock += 80), inferenceMs: 20, frame, handedness: 'RIGHT', luminance: { meanLuminance: 0.6 } })),
-  );
+const holdLive = (page: Page, frame: Frame, count = 16) => push(page, Array.from({ length: count }, () => seen(frame)));
+/** No hand in view for 400 ms: the letter just read can count again. */
+const dropHand = (page: Page) => push(page, Array.from({ length: 6 }, () => seen(null)));
+/** Waits until the fixture tracker has handed out everything queued. */
+const drained = (page: Page) =>
+  expect.poll(() => page.evaluate(() => (window as unknown as { __HANDSON_TEST_LANDMARKS__: unknown[] }).__HANDSON_TEST_LANDMARKS__.length)).toBe(0);
 const BUSY = 'Another app is using the camera (Zoom, Meet, Messenger…). Close it and try again';
 
 async function startCamera(page: Page) {
@@ -248,33 +253,59 @@ async function startCamera(page: Page) {
   await button(page, 'Sign the letters with the camera').click();
   await expect(page.getByRole('heading', { name: 'Minor & Guardian Privacy Notice' })).toBeVisible();
   await button(page, 'Use the camera').click();
-  await expect(page.getByRole('heading', { name: 'Pick the next letter, then sign it' })).toBeFocused();
+  await expect(page.getByRole('heading', { name: 'Sign each letter' })).toBeFocused();
 }
 
 test.describe('nickname by camera', () => {
-  test('pick a letter, sign it: added; double letters are two checks; a wrong sign adds nothing', async ({ page }) => {
+  test('the camera shows at once and reads each held letter, with no tiles to pick; a double letter needs the hand dropped', async ({ page }) => {
     await injectLandmarks(page, []);
     await openHome(page, { lessons: ALL_DONE });
     await startCamera(page);
-    await button(page, 'A').click();
-    await expect(page.getByText('Now sign A to the camera.')).toBeVisible();
+    await expect(page.getByText('Your camera')).toBeVisible();
+    await expect(page.getByRole('group', { name: 'Letter tiles' })).toHaveCount(0);
+    for (const letter of 'EL') await holdLive(page, targetOf(letter));
+    await expect(word(page)).toHaveText('Your nickname so far: E · L');
+    await holdLive(page, targetOf('L')); // still held: not a second L
+    await drained(page);
+    await expect(word(page)).toHaveText('Your nickname so far: E · L');
+    await expect(page.getByText('Added L. Sign the next letter.')).toBeVisible();
+    await dropHand(page);
+    await holdLive(page, targetOf('L'));
     await holdLive(page, targetOf('A'));
-    await expect(word(page)).toHaveText('Your nickname so far: A');
-    for (const letter of 'NN') {
-      await button(page, letter).click();
-      await holdLive(page, targetOf(letter));
-      await expect(page.getByText('Now sign N to the camera.')).toHaveCount(0);
-    }
-    await expect(word(page)).toHaveText('Your nickname so far: A · N · N');
-    await button(page, 'L').click();
-    await holdLive(page, targetOf('B'), 30); // a flat B is not an L
-    await page.waitForTimeout(500);
-    await expect(word(page)).toHaveText('Your nickname so far: A · N · N');
-    await expect(page.getByText('Now sign L to the camera.')).toBeVisible();
-    // Pick the letters instead: tiles add directly again.
+    await expect(word(page)).toHaveText('Your nickname so far: E · L · L · A');
+    await button(page, 'Undo last letter').click();
+    await expect(word(page)).toHaveText('Your nickname so far: E · L · L');
+    // Pick the letters instead: the camera stops and the tiles add letters again.
     await button(page, 'Pick the letters instead').click();
+    await expect(page.getByText('Your camera')).toBeHidden();
     await button(page, 'A').click();
-    await expect(word(page)).toHaveText('Your nickname so far: A · N · N · A');
+    await expect(word(page)).toHaveText('Your nickname so far: E · L · L · A');
+  });
+
+  test('letters too close to call: Mon asks which one, and Neither adds nothing', async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 840 });
+    await injectLandmarks(page, []);
+    await openHome(page, { lessons: ALL_DONE });
+    await startCamera(page);
+    await holdLive(page, targetOf('N'));
+    const question = page.getByText('Was that N or M?');
+    await expect(question).toBeFocused();
+    const choices = page.getByRole('group', { name: 'Was that N or M?' });
+    await expect(choices.getByRole('button')).toHaveText(['N', 'M', 'Neither']);
+    expect((await smallTargets(page, 44)).failures).toEqual([]);
+    expect((await lowContrast(page, 4.5, 3)).failures).toEqual([]);
+    await choices.getByRole('button', { name: 'N', exact: true }).click();
+    await expect(word(page)).toHaveText('Your nickname so far: N');
+    await expect(question).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Sign each letter' })).toBeFocused();
+
+    await dropHand(page);
+    await holdLive(page, targetOf('M'));
+    await page.getByRole('group', { name: 'Was that M or N?' }).getByRole('button', { name: 'Neither' }).click();
+    await expect(word(page)).toHaveText('Your nickname so far: N');
+    const done = (await button(page, 'Done').boundingBox())!;
+    expect(done.y + done.height).toBeLessThanOrEqual(840); // the bar stays in the window
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   });
 
   test('the camera starts only on the click after the notice, and leaving the screen stops it', async ({ page }) => {
@@ -285,7 +316,8 @@ test.describe('nickname by camera', () => {
     await button(page, 'Sign the letters with the camera').click();
     expect((await stub(page)).gumCalls).toHaveLength(0);
     await button(page, 'Use the camera').click();
-    await button(page, 'A').click();
+    await expect(word(page)).toHaveText('Your nickname so far: A'); // read with no tile picked, once though held
+    await page.waitForTimeout(1500);
     await expect(word(page)).toHaveText('Your nickname so far: A');
     expect((await stub(page)).liveTracks).toBe(1);
     await page.keyboard.press('Escape');
