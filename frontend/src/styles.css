@@ -6092,6 +6092,11 @@ button.danger-outline:hover:not(:disabled) {
   background: var(--danger-soft);
 }
 
+/* Stacked, the question keeps its natural height (its 280 px basis is for the side-by-side row). */
+.danger-card.is-confirming .danger-info {
+  flex: none;
+}
+
 .danger-card.is-confirming h3 {
   font-size: 1.0625rem;
   font-weight: 800;

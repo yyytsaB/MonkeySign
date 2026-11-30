@@ -158,6 +158,8 @@ test.describe('navigation', () => {
     await danger.getByRole('button', { name: 'Clear Device Progress', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Clear Device Progress?', exact: true })).toBeVisible();
     await expect(button(page, 'Cancel')).toBeFocused();
+    const gap = (await button(page, 'Cancel').boundingBox())!.y - (await page.locator('#clear-warning').evaluate((p) => p.getBoundingClientRect().bottom));
+    expect(gap).toBeLessThan(40); // the answers sit right under the question, not below an empty band
     await page.keyboard.press('Escape');
     await expect(button(page, 'Clear Device Progress')).toBeFocused();
   });
