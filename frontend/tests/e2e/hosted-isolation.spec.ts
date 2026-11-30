@@ -259,7 +259,9 @@ test.describe('hosted visibility: isolation from development tools', () => {
     }
     await expect(page.getByRole('region', { name: 'Your progress' })).toContainText('Progress is saved in this browser on this device only');
     await page.getByRole('button', { name: 'Open Sari-Sari Store', exact: true }).click();
+    await page.getByRole('button', { name: 'Brownout Pass', exact: true }).click(); // its card in the store picture
     await expect(page.getByRole('button', { name: 'Buy Brownout Pass for 50 Barya', exact: true })).toBeDisabled();
+    await page.keyboard.press('Escape'); // closes the card
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Settings', exact: true }).click(); // device progress lives in Settings
     await page.getByRole('button', { name: 'Clear Device Progress', exact: true }).click();

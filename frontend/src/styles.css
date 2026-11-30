@@ -1684,38 +1684,6 @@ main .path > .path-node {
   font: 700 0.8125rem/1.3 var(--font-head);
 }
 
-.store-art {
-  position: relative;
-  display: grid;
-  place-items: center;
-  padding: var(--sp-3);
-  border: 1.5px dashed var(--border-strong);
-  border-radius: var(--radius-small);
-  background: var(--soft);
-}
-
-.placeholder-tag {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  padding: 2px 8px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--surface);
-  color: var(--muted);
-  font: 700 0.625rem var(--font-head);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.store-awning { fill: var(--sunlight); stroke: var(--mahogany); stroke-width: 2; }
-.store-awning-stripe { fill: var(--surface); }
-.store-wall { fill: var(--surface); stroke: var(--mahogany); stroke-width: 2; }
-.store-window { fill: var(--soft); stroke: var(--mahogany); stroke-width: 1.5; }
-.store-dot { fill: var(--sunlight-dark); }
-.store-dot-leaf { fill: var(--leaf); }
-.store-door { fill: var(--sand); stroke: var(--mahogany); stroke-width: 1.5; }
-
 .callout {
   margin: 0;
   padding: var(--sp-3) var(--sp-4);
@@ -2141,66 +2109,7 @@ button.stop-node {
   font-size: var(--fs-lg);
 }
 
-/* ---------- Store, Settings ---------- */
-
-.store-page > .section-head {
-  margin-bottom: 4px;
-}
-
-/* The balance card at the top of the store (the design's Barya summary). */
-.store-summary {
-  margin-block: 14px;
-  padding: 16px 18px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
-  background: var(--soft);
-}
-
-.store-summary p {
-  margin: 4px 0 0;
-  color: var(--muted);
-}
-
-.store-summary .store-balance {
-  margin: 0;
-  color: var(--text);
-  font: 800 1.25rem/1.3 var(--font-head);
-}
-
-section[aria-labelledby='store-heading'] > [role='group'] {
-  margin-block: 14px;
-  padding: 16px 18px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-  box-shadow: var(--shadow);
-}
-
-section[aria-labelledby='store-heading'] [role='group'] h3 {
-  margin: 0;
-}
-
-section[aria-labelledby='store-heading'] [role='group'] h3 + p {
-  margin: 2px 0 10px;
-  color: var(--muted);
-}
-
-/* One item per row: what it does on the left, its Buy button on the right (wrapping under it on phones). */
-main section[aria-labelledby='store-heading'] li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px 16px;
-  padding: 12px 14px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-small);
-  background: var(--soft);
-}
-
-main section[aria-labelledby='store-heading'] li > span {
-  flex: 1 1 260px;
-}
+/* ---------- Settings ---------- */
 
 .settings {
   max-width: none;
@@ -5441,4 +5350,652 @@ article.sign-intro.is-compact {
   from {
     opacity: 0;
   }
+}
+
+/* ---------- Sari-Sari Store: Mon's counter (user's design, Nov 30; Neon pass 3) ---------- */
+
+.store-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 16px;
+  margin-bottom: 12px;
+}
+
+.store-head h2 {
+  margin: 0 0 2px;
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+}
+
+.store-head > div:first-child {
+  flex: 1 1 300px;
+}
+
+.store-rule {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.84375rem;
+}
+
+.store-head-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.store-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+  margin: 0;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--mahogany-dark);
+  font: 700 0.8125rem var(--font-head);
+  white-space: nowrap;
+}
+
+.store-pill svg {
+  color: var(--leaf);
+}
+
+.store-pill.store-balance {
+  border-color: var(--sunlight-dark);
+  background: var(--sunlight);
+  color: var(--on-sunlight);
+}
+
+.store-pill.store-balance svg {
+  color: currentColor;
+}
+
+/* The picture: 1600 × 1192, at most 790 px wide; the items sit on it at their places (percent of the picture). */
+.store-scene {
+  position: relative;
+  width: min(100%, 790px);
+  margin-inline: auto;
+  aspect-ratio: 1600 / 1192;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: #ffffff;
+  box-shadow: var(--shadow);
+}
+
+.store-scene-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: calc(var(--radius) - 1px);
+  pointer-events: none;
+  user-select: none;
+}
+
+.store-bubble {
+  position: absolute;
+  top: 17.5%;
+  left: 52.5%;
+  z-index: 3;
+  margin: 0;
+  padding: 8px 16px;
+  border: 2px solid var(--mahogany);
+  border-bottom-width: 3px;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: var(--shadow-subtle);
+  color: var(--mahogany-dark);
+  font: 800 0.875rem/1.3 var(--font-head);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.store-bubble::after {
+  content: '';
+  position: absolute;
+  bottom: -7px;
+  left: 20px;
+  width: 11px;
+  height: 11px;
+  border-right: 2px solid var(--mahogany);
+  border-bottom: 2px solid var(--mahogany);
+  background: inherit;
+  rotate: 45deg;
+}
+
+.store-bubble.is-thanks {
+  background: var(--sunlight);
+  color: var(--on-sunlight);
+}
+
+.store-spot {
+  position: absolute;
+  z-index: 2;
+}
+
+.store-spot[data-open] {
+  z-index: 10;
+}
+
+.store-spot-lift {
+  display: block;
+}
+
+.store-spot-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Can buy it: a warm glow that hugs the item's shape, gently pulsing (still under reduced motion). */
+.store-spot[data-look='buyable'] .store-spot-art {
+  filter: drop-shadow(0 0 3px #fff59e) drop-shadow(0 0 9px rgba(255, 245, 158, 0.95)) drop-shadow(0 0 14px rgba(217, 201, 79, 0.72));
+  animation: store-glow 2.4s ease-in-out infinite;
+}
+
+@keyframes store-glow {
+  50% {
+    filter: drop-shadow(0 0 4px #fff59e) drop-shadow(0 0 12px rgba(255, 245, 158, 1)) drop-shadow(0 0 20px rgba(217, 201, 79, 0.92));
+  }
+}
+
+.store-spot[data-look='locked'] .store-spot-art {
+  opacity: 0.56;
+  filter: grayscale(1) contrast(0.92) brightness(0.95);
+}
+
+/* Opening its card makes an item hop (locked items stay put). */
+.store-spot[data-open]:not([data-look='locked']) .store-spot-lift {
+  animation: store-hop 250ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes store-hop {
+  45% {
+    transform: translateY(-8px);
+  }
+}
+
+/* The item's button lies over its picture: at least 44 × 44 px, centred on it. */
+.store-spot-button,
+.store-spot-button:hover:not(:disabled) {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 2;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  translate: -50% -50%;
+}
+
+.store-spot-button:active:not(:disabled) {
+  transform: none;
+}
+
+/* Price, owned count and padlock: the glow is never the only sign. */
+.store-tag,
+.store-owned,
+.store-lock {
+  position: absolute;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  box-shadow: 0 2px 6px rgba(9, 20, 16, 0.16);
+  font: 800 0.6875rem/1.25 var(--font-head);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.store-tag {
+  bottom: -10px;
+  left: 50%;
+  translate: -50% 0;
+}
+
+.store-spot-brownout_pass .store-tag {
+  left: 72%;
+}
+
+.store-tag.is-buyable {
+  border: 1.5px solid var(--mahogany);
+  background: var(--sunlight);
+  color: var(--on-sunlight);
+}
+
+.store-tag.is-short {
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--muted);
+}
+
+.store-owned {
+  top: -8px;
+  right: -8px;
+  border: 2px solid var(--surface);
+  background: var(--mahogany);
+  color: var(--on-mahogany);
+}
+
+.store-lock {
+  top: 50%;
+  left: 50%;
+  padding: 4px 8px;
+  border: 1.5px solid var(--mahogany);
+  background: var(--surface);
+  color: var(--mahogany-dark);
+  translate: -50% -50%;
+}
+
+/* The item's card: next to it, never over Mon's face or his speech bubble. */
+.store-item-card {
+  position: absolute;
+  bottom: -10px;
+  left: calc(100% + 14px);
+  z-index: 5;
+  display: grid;
+  gap: 10px;
+  width: 268px;
+  padding: 15px 16px;
+  border: 1.5px solid var(--mahogany);
+  border-bottom: 4px solid var(--mahogany-dark);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: 0 4px 12px rgba(9, 20, 16, 0.08), 0 18px 40px rgba(79, 47, 31, 0.16);
+}
+
+/* A bridge for the pointer: moving from the item to its card never closes the card. */
+.store-item-card::after {
+  content: '';
+  position: absolute;
+  inset: -16px;
+  z-index: -1;
+}
+
+.store-item-card::before {
+  content: '';
+  position: absolute;
+  bottom: 34px;
+  left: -7px;
+  width: 12px;
+  height: 12px;
+  border-bottom: 1.5px solid var(--mahogany);
+  border-left: 1.5px solid var(--mahogany);
+  background: var(--surface);
+  rotate: 45deg;
+}
+
+/* The items on the right of the counter open their card above them. */
+.store-spot-pamato .store-item-card,
+.store-spot-pandesal .store-item-card {
+  right: -12px;
+  bottom: calc(100% + 14px);
+  left: auto;
+}
+
+.store-spot-pamato .store-item-card::before,
+.store-spot-pandesal .store-item-card::before {
+  right: 40px;
+  bottom: -7px;
+  left: auto;
+  border-top: 0;
+  border-right: 1.5px solid var(--mahogany);
+  border-bottom: 1.5px solid var(--mahogany);
+  border-left: 0;
+}
+
+/* Wide screens have room beside the picture: Kape's card opens to its left, Pamato's to its right. */
+@media (min-width: 1180px) {
+  .store-spot-kape .store-item-card {
+    top: -6px;
+    right: calc(100% + 14px);
+    bottom: auto;
+    left: auto;
+  }
+
+  .store-spot-kape .store-item-card::before {
+    top: 28px;
+    right: -7px;
+    bottom: auto;
+    left: auto;
+    border-top: 1.5px solid var(--mahogany);
+    border-right: 1.5px solid var(--mahogany);
+    border-bottom: 0;
+    border-left: 0;
+  }
+
+  .store-spot-pamato .store-item-card {
+    right: auto;
+    bottom: -10px;
+    left: calc(100% + 14px);
+  }
+
+  .store-spot-pamato .store-item-card::before {
+    right: auto;
+    bottom: 34px;
+    left: -7px;
+    border-right: 0;
+    border-bottom: 1.5px solid var(--mahogany);
+    border-left: 1.5px solid var(--mahogany);
+  }
+}
+
+.store-item-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.store-item-card h3,
+.store-list h3 {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+
+.store-item-price {
+  flex-shrink: 0;
+  padding: 3px 9px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--mahogany-dark);
+  font: 800 0.75rem var(--font-head);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.store-item-desc {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.84375rem;
+  line-height: 1.4;
+}
+
+.store-item-owned {
+  margin: 0;
+  color: var(--text);
+  font: 700 0.78125rem var(--font-head);
+}
+
+.store-item-notice {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  padding: 7px 10px;
+  border-radius: 9px;
+  font: 700 0.78125rem/1.3 var(--font-head);
+}
+
+.store-item-notice.is-short {
+  border: 1px solid #f0cfa6;
+  background: var(--chip-flame-bg);
+  color: var(--chip-flame-text);
+}
+
+.store-item-notice.is-locked {
+  border: 1px solid var(--border-strong);
+  background: var(--soft);
+  color: var(--mahogany-dark);
+}
+
+button.store-buy,
+button.store-buy:hover:not(:disabled) {
+  width: 100%;
+  border-color: var(--sunlight-dark);
+  background: var(--sunlight);
+  color: var(--on-sunlight);
+  font-weight: 800;
+}
+
+button.store-buy:disabled,
+button.store-buy:disabled:hover {
+  border-color: var(--border);
+  background: var(--disabled-bg);
+  color: var(--disabled-text);
+}
+
+/* Under the picture: what just happened, and a key to the signs. */
+.store-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  width: min(100%, 790px);
+  min-height: 46px;
+  margin: 12px auto 0;
+  padding: 8px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-small);
+  background: var(--surface);
+}
+
+.store-foot.is-done {
+  border-color: #8ec7a3;
+  background: #edf7f0;
+}
+
+.store-foot-text {
+  flex: 1 1 auto;
+}
+
+.store-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--leaf-dark);
+  font: 700 0.84375rem var(--font-head);
+}
+
+.store-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.84375rem;
+}
+
+.store-legend {
+  display: flex;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  list-style: none;
+}
+
+.store-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.store-legend-glow {
+  width: 11px;
+  height: 11px;
+  border: 1.5px solid var(--mahogany);
+  border-radius: 50%;
+  background: var(--sunlight);
+  box-shadow: 0 0 6px rgba(217, 201, 79, 0.9);
+}
+
+.store-legend .store-owned,
+.store-list-thumb .store-owned {
+  position: static;
+  padding: 1px 6px;
+  border: 0;
+  box-shadow: none;
+  font-size: 0.625rem;
+}
+
+/* Phones: the picture is only a picture; this list is how you buy. */
+.store-list {
+  display: none;
+}
+
+.store-list-item {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-items: start;
+  gap: 8px 14px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.store-list-thumb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--soft);
+}
+
+.store-list-thumb img {
+  max-width: 52px;
+  max-height: 52px;
+}
+
+.store-list-thumb .store-owned {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+}
+
+.store-list-thumb .store-lock {
+  top: auto;
+  right: -6px;
+  bottom: -6px;
+  left: auto;
+  translate: none;
+}
+
+.store-list-item[data-look='locked'] .store-list-thumb img {
+  opacity: 0.56;
+  filter: grayscale(1);
+}
+
+/* The details sit beside the picture; the notice and the Buy button take the card's full width. */
+.store-list-thumb {
+  grid-row: 1 / span 3;
+}
+
+.store-list-body {
+  display: contents;
+}
+
+.store-list-body > * {
+  grid-column: 2;
+}
+
+.store-list-body > :is(.store-item-notice, .store-buy) {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 899px) {
+  .store-spot-button,
+  .store-item-card,
+  .store-hint,
+  .store-legend {
+    display: none;
+  }
+
+  .store-list {
+    display: grid;
+    gap: 12px;
+    margin: 16px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* No key or hint on phones: the bar under the picture shows only what was just bought. */
+  .store-foot:not(.is-done) {
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+
+  .store-bubble {
+    padding: 5px 10px;
+    border-width: 1.5px;
+    font-size: 0.6875rem;
+  }
+}
+
+/* High contrast: a solid outline instead of the glow, and every label in full-contrast text. */
+:root[data-theme='high-contrast'] .store-spot[data-look='buyable'] .store-spot-art {
+  filter: none;
+  animation: none;
+}
+
+:root[data-theme='high-contrast'] .store-spot[data-look='buyable'] .store-spot-button {
+  outline: 3px solid var(--sunlight);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px var(--page);
+}
+
+:root[data-theme='high-contrast'] .store-spot-button:focus-visible {
+  outline: 5px solid var(--focus);
+  outline-offset: 6px;
+  box-shadow: 0 0 0 6px var(--page);
+}
+
+:root[data-theme='high-contrast'] :is(.store-pill, .store-bubble, .store-item-price, .store-lock, .store-item-notice.is-locked) {
+  color: var(--text);
+}
+
+:root[data-theme='high-contrast'] :is(.store-pill.store-balance, .store-bubble.is-thanks, .store-tag.is-buyable) {
+  color: var(--on-sunlight);
+}
+
+:root[data-theme='high-contrast'] .store-foot.is-done {
+  border-color: var(--leaf);
+  background: var(--surface);
+}
+
+:root[data-theme='high-contrast'] .store-status {
+  color: var(--leaf);
+}
+
+:root[data-theme='high-contrast'] .store-item-notice.is-short {
+  border-color: var(--border-strong);
+}
+
+/* The home page's store card: the store, with its items, in place of the placeholder. */
+.store-card-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-small);
+  background: #ffffff;
 }

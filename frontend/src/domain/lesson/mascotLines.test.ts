@@ -11,6 +11,8 @@ const events: MascotEvent[] = [
   { kind: 'WRONG' },
   { kind: 'COMPLETED' },
   { kind: 'AWAY' },
+  { kind: 'STORE_HELLO' },
+  { kind: 'STORE_THANKS' },
 ];
 const tones: MascotTone[] = ['PINOY', 'CLASSROOM'];
 // Tagalog/Taglish banter from the Pinoy lines; none of it may leak into the formal tone.
@@ -35,5 +37,12 @@ describe('mascotLine', () => {
       'The room is too dark. Please move to a brighter area.',
     );
     expect(mascotLine({ kind: 'CORRECT' }, 'CLASSROOM')).toBe('Correct.');
+  });
+
+  it("greets in the Sari-Sari Store and thanks you for buying (Mon's speech bubble in the store)", () => {
+    expect(mascotLine({ kind: 'STORE_HELLO' }, 'PINOY')).toBe("Ano'ng bibilhin mo?");
+    expect(mascotLine({ kind: 'STORE_HELLO' }, 'CLASSROOM')).toBe('What would you like to buy?');
+    expect(mascotLine({ kind: 'STORE_THANKS' }, 'PINOY')).toBe('Salamat po!');
+    expect(mascotLine({ kind: 'STORE_THANKS' }, 'CLASSROOM')).toBe('Thank you for your purchase.');
   });
 });

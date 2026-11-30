@@ -308,25 +308,6 @@ export function LearningPath({ modules, lessonsOf, isCleared, onOpenModule, open
 
 const days = (n: number) => `${n} day${n === 1 ? '' : 's'}`;
 
-/** A placeholder drawing of a sari-sari store (the real illustration is not delivered yet). */
-function StoreArt() {
-  return (
-    <div className="store-art" aria-hidden="true">
-      <span className="placeholder-tag">Placeholder</span>
-      <svg viewBox="0 0 160 84" width="160" height="84">
-        <path d="M20 26 h120 l-8 -16 h-104 z" className="store-awning" />
-        <path d="M28 26 h16 v8 h-16 z M60 26 h16 v8 h-16 z M92 26 h16 v8 h-16 z M124 26 h8 v8 h-8 z" className="store-awning-stripe" />
-        <rect x="28" y="34" width="104" height="44" rx="6" className="store-wall" />
-        <rect x="38" y="44" width="48" height="16" rx="8" className="store-window" />
-        <circle cx="50" cy="52" r="4" className="store-dot" />
-        <circle cx="62" cy="52" r="4" className="store-dot store-dot-leaf" />
-        <circle cx="74" cy="52" r="4" className="store-dot" />
-        <rect x="100" y="44" width="22" height="34" rx="3" className="store-door" />
-      </svg>
-    </div>
-  );
-}
-
 /** The home page's right column: the Daily Review (with the streak) and the Sari-Sari Store, as two cards. */
 interface ProgressRailProps {
   summary: ProgressSummary;
@@ -375,7 +356,7 @@ export function ProgressRail({ summary, saved, awayLine, reviewAvailable, onStar
         {!reviewAvailable && <p className="card-note">Nothing to review yet — finish a lesson first</p>}
       </div>
       <div className="home-card store-card">
-        <StoreArt />
+        <img className="store-card-art" src="/media/store/store-card.webp" alt="" width={640} height={498} />
         <h3>Sari-Sari Store</h3>
         <p className="card-meta">
           Barya: {summary.barya} (play coins, no real money){summary.brownoutPasses > 0 ? ` · Brownout Passes: ${summary.brownoutPasses}` : ''} · Earned today: {summary.baryaToday} of {DAILY_BARYA_CAP}

@@ -152,6 +152,19 @@ export const SCREENS: Screen[] = [
     primary: (p) => button(p, 'Back to home'),
   },
   {
+    name: 'Sari-Sari Store (an item card open)',
+    open: async (p) => {
+      await p.goto('/');
+      await button(p, 'Open Sari-Sari Store').click();
+      await expect(p.getByRole('heading', { level: 2, name: 'Sari-Sari Store' })).toBeVisible();
+      if (await button(p, 'Pandesal').isVisible()) {
+        await button(p, 'Pandesal').focus();
+        await expect(p.getByRole('group', { name: 'Pandesal', exact: true })).toBeVisible();
+      }
+    },
+    primary: (p) => button(p, 'Back to home'),
+  },
+  {
     name: 'Settings page',
     open: async (p) => {
       await p.goto('/');
