@@ -18,6 +18,13 @@ export interface TargetPoseSpec {
   handedness: HandednessMode;
 }
 
+/** One stroke of a multi-stroke movement (for example the three strokes of a Z), in canonical RIGHT-hand palm units. */
+export interface MotionSegmentSpec {
+  expectedDisplacement: { dx: number; dy: number; dz: number };
+  minDisplacementPalmUnits: number;
+  directionToleranceCosine: number;
+}
+
 /** Keyframe + trajectory spec. Displacement is in canonical RIGHT-hand palm units. */
 export interface MotionTrajectorySpec {
   startPose: TargetPoseSpec;
@@ -28,6 +35,11 @@ export interface MotionTrajectorySpec {
   directionToleranceCosine: number;
   minDurationMs: number;
   maxDurationMs: number;
+  /**
+   * Optional ordered strokes (at least 2). When present, each stroke must be done in turn and the net
+   * `expectedDisplacement` check is not used (it still drives the movement arrow). Without it: one movement, as before.
+   */
+  segments?: readonly MotionSegmentSpec[];
 }
 
 export type SourceCredit = { title: string } & (
