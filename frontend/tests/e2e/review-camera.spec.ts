@@ -38,6 +38,18 @@ async function seedTenLetters(page: Page) {
 test.describe('Daily Review with the camera', () => {
   test.beforeEach(({ page }) => answerCameraOfferMyself(page));
 
+  test('behind the camera offer: Mon, how many signs are due, and the steps to come (Neon pass 4)', async ({ page }) => {
+    await seedTenLetters(page);
+    await page.goto('/');
+    await button(page, 'Start Daily Review').click();
+    await expect(offer(page)).toBeVisible();
+    await expect(page.getByText('10 signs due today', { exact: true })).toBeVisible();
+    await expect(page.getByText('Handa ka na?')).toBeVisible();
+    await button(page, 'Continue without the camera').click();
+    await expect(page.getByText('10 signs due today', { exact: true })).toHaveCount(0); // the first question takes its place
+    await expect(page.getByText('Question 1 of 10', { exact: true })).toBeVisible();
+  });
+
   test('without the camera every question is a card pick, "sign it" included', async ({ page }) => {
     await seedTenLetters(page);
     await page.goto('/');

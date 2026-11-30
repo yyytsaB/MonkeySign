@@ -1,4 +1,6 @@
+import { Camera, Check, Undo2 } from 'lucide-react';
 import { ActivityTopBar } from './ActivityTopBar';
+import { Mascot } from './Mascot';
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import type { FslSignItem } from '../../../domain/content/catalog.types';
 import { displayNickname, NICKNAME_MAX, NICKNAME_MIN } from '../../../domain/progress/nickname';
@@ -99,28 +101,26 @@ export default function NicknameView({ letters, practice, cameraVideo, onSave, o
         </div>
       ) : (
         <>
-          <p>
+          <p className="nickname-intro">
             Fingerspell a nickname for Mon to greet you by, one letter at a time ({NICKNAME_MIN} to {NICKNAME_MAX}{' '}
             letters). It is saved only on this device, never sent anywhere.
           </p>
-          <LetterSlots word={word} done={word.length} total={Math.min(NICKNAME_MAX, word.length + 1)} />
+          {/* The Neon pass 4 design: Mon beside the letter slots and a count of letters. */}
+          <div className="nickname-slots">
+            <Mascot pose="sign" size={68} />
+            <LetterSlots word={word} done={word.length} total={Math.min(NICKNAME_MAX, word.length + 2)} />
+            <span className="nickname-count">
+              {word.length} / {NICKNAME_MAX} letters
+            </span>
+          </div>
           <p role="status" className="visually-hidden">
             Your nickname so far: {word ? word.split('').join(' · ') : 'nothing yet'}
           </p>
           {full && <p>{NICKNAME_MAX} letters is the most.</p>}
-          {camera === 'OFF' && (
+          {camera === 'OFF' && cameraNote && (
             <>
-              {cameraNote && (
-                <>
-                  <p>{cameraNote}</p>
-                  <CameraHelp open />
-                </>
-              )}
-              <p>
-                <button type="button" onClick={() => setCamera('ASK')}>
-                  Sign the letters with the camera
-                </button>
-              </p>
+              <p>{cameraNote}</p>
+              <CameraHelp open />
             </>
           )}
           {(camera === 'ASK' || camera === 'STARTING') && (
@@ -146,7 +146,7 @@ export default function NicknameView({ letters, practice, cameraVideo, onSave, o
               </button>
             </>
           )}
-          <div className="choices" role="group" aria-label={signing ? 'Letter to sign' : 'Letter tiles'}>
+          <div className="choices letter-tiles" role="group" aria-label={signing ? 'Letter to sign' : 'Letter tiles'}>
             {letters.map((sign) => {
               const picture = photoOf(sign);
               return (
@@ -163,21 +163,34 @@ export default function NicknameView({ letters, practice, cameraVideo, onSave, o
               );
             })}
           </div>
-          <p>
-            <button type="button" disabled={!word} onClick={() => setWord(word.slice(0, -1))}>
-              Undo last letter
-            </button>{' '}
-            <button
-              type="button"
-              disabled={word.length < NICKNAME_MIN}
-              onClick={() => {
-                useTiles(); // the confirm question closes the camera; Start over begins with the tiles
-                setConfirming(true);
-              }}
-            >
-              Done
-            </button>
-          </p>
+          {/* The actions in a bar along the bottom (the design): the camera on the left, Undo and Done on the right. */}
+          <div className="nickname-bar">
+            <div className="nickname-bar-inner">
+              {camera === 'OFF' ? (
+                <button type="button" onClick={() => setCamera('ASK')}>
+                  <Camera aria-hidden="true" size={18} /> Sign the letters with the camera
+                </button>
+              ) : (
+                <span />
+              )}
+              <span className="nickname-bar-actions">
+                <button type="button" disabled={!word} onClick={() => setWord(word.slice(0, -1))}>
+                  <Undo2 aria-hidden="true" size={18} /> Undo last letter
+                </button>
+                <button
+                  type="button"
+                  className="primary"
+                  disabled={word.length < NICKNAME_MIN}
+                  onClick={() => {
+                    useTiles(); // the confirm question closes the camera; Start over begins with the tiles
+                    setConfirming(true);
+                  }}
+                >
+                  <Check aria-hidden="true" size={18} /> Done
+                </button>
+              </span>
+            </div>
+          </div>
         </>
       )}
       {/* Mounted for the whole screen (it closes the camera when it unmounts); it checks a letter only while signing. */}

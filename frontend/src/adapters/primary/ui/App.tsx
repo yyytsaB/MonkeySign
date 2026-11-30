@@ -491,6 +491,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
       <Suspense fallback={<Loading label="Loading Daily Review…" />}>
         <QuizView
           source={reviewSource}
+          greeting={lessons.mascotLine({ kind: 'REVIEW_HELLO' }, tone)}
           title="Daily Review"
           unavailableText="Nothing to review yet: finish a lesson first."
           backLabel="Back to home"
