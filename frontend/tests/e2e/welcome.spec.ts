@@ -25,7 +25,7 @@ test.describe('first visit', () => {
     await button(page, 'Continue').click();
 
     await expect(heading(page, 'Do you have any experience in sign language?')).toBeFocused();
-    await expect(page.getByRole('textbox')).toHaveCount(0); // no name field: Mod learns a fingerspelled nickname later
+    await expect(page.getByRole('textbox')).toHaveCount(0); // no name field: Mon learns a fingerspelled nickname later
     await page.getByRole('button', { name: /I'm a beginner at signing/ }).click();
     await button(page, 'Start learning FSL').click();
 

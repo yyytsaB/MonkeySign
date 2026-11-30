@@ -37,7 +37,7 @@ export interface QuizViewProps {
   onReview?: (signId: string) => void;
   /** The Daily Review offers the camera once at the start ("without" is remembered for this visit). */
   camera?: { off: boolean; onOffChange: (off: boolean) => void };
-  /** Mod's line after an answer (the lessons' mascot lines, in the chosen tone). */
+  /** Mon's line after an answer (the lessons' mascot lines, in the chosen tone). */
   say?: (correct: boolean) => string;
 }
 
@@ -197,7 +197,7 @@ export default function QuizView(props: QuizViewProps) {
         </>
       )}
       {run && (
-        // The lessons' bottom bar (the design): green after a right answer, red after a wrong one, Mod on the left; the
+        // The lessons' bottom bar (the design): green after a right answer, red after a wrong one, Mon on the left; the
         // icon and the words say it too (never colour alone).
         <div className={`step-actions${run.answer && !run.finished ? (run.answer.correct ? ' is-correct' : ' is-wrong') : ''}`}>
           <div className="step-mon">

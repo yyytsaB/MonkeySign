@@ -13,7 +13,7 @@ export const ShellSettings = createContext<ShellSettingsValue | null>(null);
 
 /**
  * The two settings as compact buttons (icon, the full name for screen readers and as a tooltip): High contrast stays one
- * click away on every screen (an accessibility rule), Classroom Mode changes Mod's lines mid-lesson.
+ * click away on every screen (an accessibility rule), Classroom Mode changes Mon's lines mid-lesson.
  */
 export function ShellToggles() {
   const shell = useContext(ShellSettings);

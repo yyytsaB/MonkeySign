@@ -27,7 +27,7 @@ interface PathStopProps {
   cardTitle?: string;
   /** A badge under the note (placeholder art for now). */
   badge?: ReactNode;
-  /** Mod beside the trail with a short cheer (decoration). */
+  /** Mon beside the trail with a short cheer (decoration). */
   companion?: ReactNode;
   big?: boolean;
 }
