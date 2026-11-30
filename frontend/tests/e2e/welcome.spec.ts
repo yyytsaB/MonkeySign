@@ -36,6 +36,19 @@ test.describe('first visit', () => {
     await expect(heading(page, 'Your progress')).toBeVisible();
   });
 
+  test('the landing sits on one surface right under the header, with nothing to scroll (1366 x 840)', async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 840 });
+    await page.goto('/');
+    await expect(heading(page, 'Looking for a SIGN to learn FSL?')).toBeVisible();
+    const layout = await page.evaluate(() => {
+      const header = document.querySelector('header')!.getBoundingClientRect();
+      const surface = document.querySelector('main')!.parentElement!.getBoundingClientRect();
+      return { gap: surface.top - header.bottom, overflow: document.documentElement.scrollHeight - innerHeight };
+    });
+    expect(layout.gap).toBe(0); // the surface colour starts at the header, not below a band of the page colour
+    expect(layout.overflow).toBeLessThanOrEqual(0);
+  });
+
   test('"I already have progress here" goes straight home without answers', async ({ page }) => {
     await page.goto('/');
     await button(page, 'I already have progress here').click();
