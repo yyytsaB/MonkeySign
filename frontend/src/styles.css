@@ -997,9 +997,11 @@ canvas {
   font: 800 1.25rem/1.2 var(--font-head);
 }
 
-/* The welcome screens sit on the plain surface colour, like the design. */
+/* The welcome screens sit on the plain surface colour, like the design. Its own block (flow-root) keeps the screen's
+   top margin inside, so the surface starts right under the 72 px header instead of below a band of page colour. */
 .app-body.is-welcome {
-  min-height: calc(100vh - 64px);
+  display: flow-root;
+  min-height: calc(100vh - 72px);
   background: var(--surface);
 }
 
