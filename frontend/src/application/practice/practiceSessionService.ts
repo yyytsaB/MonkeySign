@@ -1,5 +1,6 @@
 import type { FslSignItem, HandednessMode, RawLandmarkFrame } from '../../domain/content/catalog.types';
 import { advanceCadenceWatchdog, INITIAL_CADENCE_WATCHDOG, type CadenceWatchdogState } from '../../domain/pose/cadenceWatchdog';
+import { advanceLetterReader, continueLetterReader, INITIAL_LETTER_READER, matchLetters, type LetterReaderState, type LetterTarget } from '../../domain/pose/letterReader';
 import { evaluateFrameQuality } from '../../domain/pose/environmentCheck';
 import { advanceMotionState, INITIAL_MOTION_STATE, isReadyToMove, type MotionMachineState } from '../../domain/pose/motionScorer';
 import { advanceHoldState, INITIAL_HOLD_STATE, type HoldConfig, type HoldMachineState } from '../../domain/pose/poseHoldMachine';
@@ -40,7 +41,7 @@ const toFailure = (error: unknown): TrackerStartFailure => {
   return FAILURES.find((f) => f === message) ?? 'UNSUPPORTED';
 };
 
-const INITIAL_ATTEMPT = { slowDevice: false, intervalMs: 80, holdProgress: 0 } as const;
+const INITIAL_ATTEMPT = { slowDevice: false, intervalMs: 80, holdProgress: 0, reading: null } as const;
 
 /** Tier chosen when an attempt starts: motion if calibrated, else static, else self-check. */
 function initialSnapshot(sign: FslSignItem): PracticeSnapshot {
@@ -77,6 +78,8 @@ export function createPracticeSessionService(
   let motion: MotionMachineState = INITIAL_MOTION_STATE;
   let lastTimestampMs: number | null = null;
   let cadence: CadenceWatchdogState = INITIAL_CADENCE_WATCHDOG;
+  // Reading any of these letters (readLetters) instead of checking the active sign; null otherwise.
+  let reader: { letters: LetterTarget[]; state: LetterReaderState } | null = null;
 
   const current = (): PracticeSnapshot => {
     if (!snapshot) throw new Error('NO_ACTIVE_PRACTICE');
@@ -108,6 +111,13 @@ export function createPracticeSessionService(
     // Static modes restart timing after any refused sample; motion keeps it so the M1 loss grace can apply.
     lastTimestampMs = continuous && (live || motionMode) ? o.timestampMs : null;
 
+    if (reader) {
+      const letters = reader.letters;
+      const match = continuous && live ? safely(() => matchLetters(live.pose, letters)) : null;
+      reader.state = advanceLetterReader(reader.state, match, deltaMs, o.timestampMs, holdConfig);
+      const { hold: readHold, read } = reader.state;
+      return update({ phase: readHold.phase, handMismatch, holdProgress: readHold.matchingMs / holdConfig.holdDurationMs, reading: { read } });
+    }
     const targetMotion = sign?.targetMotion;
     if (motionMode && targetMotion) {
       motion = continuous
@@ -154,6 +164,7 @@ export function createPracticeSessionService(
 
   /** Fresh hold, motion, timing baseline and watchdog window for a new attempt, hand, or sign. */
   function resetAttempt() {
+    if (reader) reader.state = INITIAL_LETTER_READER;
     hold = INITIAL_HOLD_STATE;
     motion = INITIAL_MOTION_STATE;
     lastTimestampMs = null;
@@ -165,7 +176,8 @@ export function createPracticeSessionService(
     if (current().completed) return update({ camera: 'STOPPED' });
     resetAttempt();
     const { practiceHand, sourceSize } = current();
-    return (snapshot = { ...initialSnapshot(activeSign()), camera: 'STOPPED', practiceHand, sourceSize });
+    const reading = reader ? { read: null } : null; // reading carries on once the camera is enabled again
+    return (snapshot = { ...initialSnapshot(activeSign()), camera: 'STOPPED', practiceHand, sourceSize, reading });
   }
 
   // The filtered catalog is the only lookup, so reviewed-only builds cannot reach prototypes.
@@ -173,6 +185,7 @@ export function createPracticeSessionService(
 
   /** Makes `next` the active sign: reference pose normalized once, with its own recorded handedness. */
   function select(next: FslSignItem | undefined) {
+    reader = null;
     sign = next;
     targetPose = next?.targetPose ? normalizeLandmarks(next.targetPose.frame, next.targetPose.handedness) : null;
     resetAttempt();
@@ -229,7 +242,8 @@ export function createPracticeSessionService(
     setPracticeHand(practiceHand) {
       resetAttempt();
       const { slowDevice, intervalMs, holdProgress } = INITIAL_ATTEMPT;
-      return update({ practiceHand, phase: 'IDLE', detectedHand: null, handMismatch: false, failedMotionAttempts: 0, readyToMove: false, completed: false, slowDevice, intervalMs, holdProgress });
+      const reading = reader ? { read: null } : null;
+      return update({ practiceHand, phase: 'IDLE', detectedHand: null, handMismatch: false, failedMotionAttempts: 0, readyToMove: false, completed: false, slowDevice, intervalMs, holdProgress, reading });
     },
     useStaticFallback() {
       if (current().mode !== 'MOTION') throw new Error('NOT_IN_MOTION');
@@ -247,6 +261,7 @@ export function createPracticeSessionService(
       // A self-check attempt stays camera-free; any other attempt restarts at its initial tier.
       const { mode, camera, practiceHand } = current();
       if (mode === 'SELF_CHECK') return update({ selfRating: null, completed: false });
+      reader = null; // a retry checks the open sign again
       resetAttempt();
       return (snapshot = { ...initialSnapshot(activeSign()), camera, practiceHand });
     },
@@ -270,6 +285,21 @@ export function createPracticeSessionService(
         return (snapshot = { ...fresh, camera: 'RUNNING', cameraFailure: null, sourceSize: liveSourceSize, practiceHand });
       }
       return (snapshot = { ...fresh, camera, cameraFailure, sourceSize, practiceHand });
+    },
+    readLetters(signIds) {
+      const letters = signIds.flatMap((id) => {
+        const target = findSign(id)?.targetPose;
+        return target ? [{ id, pose: normalizeLandmarks(target.frame, target.handedness) }] : [];
+      });
+      current(); // throws NO_ACTIVE_PRACTICE before anything changes
+      reader = { letters, state: INITIAL_LETTER_READER };
+      resetAttempt();
+      return update({ phase: 'IDLE', completed: false, handMismatch: false, holdProgress: 0, reading: { read: null } });
+    },
+    continueReading() {
+      if (!reader) throw new Error('NOT_READING');
+      reader.state = continueLetterReader(reader.state);
+      return update({ phase: 'IDLE', holdProgress: 0, reading: { read: null } });
     },
     close() {
       disposeTracker();

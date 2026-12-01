@@ -90,6 +90,7 @@ describe('PracticeSessionPort — opening and camera-free self-check', () => {
       slowDevice: false,
       intervalMs: 80,
       holdProgress: 0,
+      reading: null,
     });
   });
 
@@ -781,5 +782,77 @@ describe('PracticeSessionPort — camera starting state', () => {
     const practice = createPracticeSessionService(catalog(), () => fake.tracker);
     practice.open('static-a');
     expect(await practice.enableCamera()).toMatchObject({ camera: 'FAILED', cameraFailure: 'PERMISSION_DENIED' });
+  });
+});
+
+describe('PracticeSessionPort — reading any letter (the nickname)', () => {
+  // SYNTHETIC_TEST_ONLY: static-b's thumb points down (static-a's pose never matches it); twin shares static-a's pose.
+  const thumbDown = mapFrame(frame, (p, i) =>
+    i >= 1 && i <= 4 ? { x: frame.landmarks[0].x, y: frame.landmarks[0].y + i * 0.045, z: 0 } : p,
+  );
+  const letters = () =>
+    catalog([
+      { ...base('static-b'), scoringMode: 'STATIC_POSE', targetPose: { handedness: 'RIGHT', frame: thumbDown } },
+      { ...base('twin'), scoringMode: 'STATIC_POSE', targetPose: { handedness: 'RIGHT', frame } },
+    ]);
+  const at = (from: number, count: number, f: RawLandmarkFrame | null = frame) =>
+    Array.from({ length: count }, (_, i) => seen(from + i * 80, f));
+
+  it('reads whichever letter is held, keeps the camera running, and reads it again only after the hand drops', async () => {
+    const { tracker, calls, queue } = fakeTracker(at(0, 6));
+    const practice = createPracticeSessionService(letters(), () => tracker);
+    practice.open('static-a');
+    await practice.enableCamera();
+    expect(practice.readLetters(['static-a', 'static-b'])).toMatchObject({ reading: { read: null }, camera: 'RUNNING' });
+    expect(drain(practice, queue)).toMatchObject({ reading: { read: ['static-a'] }, completed: false, holdProgress: 1 });
+    expect(practice.continueReading()).toMatchObject({ reading: { read: null }, holdProgress: 0 });
+
+    queue.push(...at(480, 12)); // still held: not a second letter
+    expect(drain(practice, queue)).toMatchObject({ reading: { read: null }, holdProgress: 0 });
+    queue.push(...at(1440, 5, null), ...at(1840, 6)); // dropped for 320 ms, then signed again
+    expect(drain(practice, queue)).toMatchObject({ reading: { read: ['static-a'] } });
+    queue.push(...at(2320, 6, thumbDown)); // a latched read takes nothing more
+    expect(drain(practice, queue)).toMatchObject({ reading: { read: ['static-a'] } });
+    practice.continueReading();
+    queue.push(...at(2800, 6, thumbDown)); // another letter needs no drop
+    expect(drain(practice, queue)).toMatchObject({ reading: { read: ['static-b'] } });
+    expect(calls).toEqual({ start: 1, dispose: 0 });
+  });
+
+  it('reads letters too close to call together, and only the given letters', async () => {
+    const { tracker, queue } = fakeTracker(at(0, 6));
+    const practice = createPracticeSessionService(letters(), () => tracker);
+    practice.open('static-a');
+    await practice.enableCamera();
+    practice.readLetters(['twin', 'static-a', 'static-b']);
+    expect(drain(practice, queue)).toMatchObject({ reading: { read: ['twin', 'static-a'] } });
+    practice.readLetters(['static-b']);
+    queue.push(...at(480, 12));
+    expect(drain(practice, queue)).toMatchObject({ reading: { read: null } });
+  });
+
+  it('keeps reading through a change of hand and a paused camera', async () => {
+    const { tracker, queue } = fakeTracker();
+    const practice = createPracticeSessionService(letters(), () => tracker);
+    practice.open('static-a');
+    await practice.enableCamera();
+    practice.readLetters(['static-a', 'static-b']);
+    expect(practice.setPracticeHand('LEFT')).toMatchObject({ practiceHand: 'LEFT', reading: { read: null } });
+    queue.push(...Array.from({ length: 6 }, (_, i) => seen(i * 80, mirrored(frame), 'LEFT')));
+    expect(drain(practice, queue)).toMatchObject({ reading: { read: ['static-a'] } });
+    expect(practice.interrupt()).toMatchObject({ camera: 'STOPPED', reading: { read: null } });
+    await practice.enableCamera();
+    queue.push(...Array.from({ length: 6 }, (_, i) => seen(1000 + i * 80, mirrored(thumbDown), 'LEFT')));
+    expect(drain(practice, queue)).toMatchObject({ reading: { read: ['static-b'] } });
+  });
+
+  it('a sign opened afterwards is checked as usual, and continuing needs a reading', async () => {
+    const { tracker } = fakeTracker();
+    const practice = createPracticeSessionService(letters(), () => tracker);
+    expect(practice.open('static-a')).toMatchObject({ reading: null });
+    expect(() => practice.continueReading()).toThrow('NOT_READING');
+    await practice.enableCamera();
+    practice.readLetters(['static-a']);
+    expect(practice.continueWith('static-b')).toMatchObject({ reading: null, signId: 'static-b' });
   });
 });
