@@ -6206,12 +6206,6 @@ button.danger:hover:not(:disabled) {
   box-shadow: none;
 }
 
-.game-card-top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 14px;
-}
 
 .game-emblem {
   display: flex;
@@ -11142,4 +11136,90 @@ main .module-tabs ul {
   border-color: var(--sunlight-dark);
   background: var(--sunlight);
   color: var(--on-sunlight);
+}
+
+/* Games (user, Dec 2): the page starts at the top like the others, and each game is one wide row (its icon, its words
+   and details, then its button), so more games simply stack and no card keeps empty space to match a fixed height.
+   The home page's Games section keeps its compact cards. */
+.game-card-body {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.game-card-body h3,
+.game-card-body p {
+  margin: 0;
+}
+
+.game-card-body .game-meta,
+.game-card-body .lock-note {
+  margin-top: 6px;
+}
+
+@media (min-width: 900px) {
+  .games-page {
+    justify-content: flex-start;
+    min-height: 0;
+  }
+}
+
+.games-page .dashboard-games {
+  max-width: 1040px;
+}
+
+.games-page .game-grid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.games-page .game-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px 28px;
+  min-height: 0;
+  padding: 24px 28px;
+}
+
+.games-page .game-card-foot {
+  margin-top: 0;
+  padding-top: 0;
+}
+
+.games-page .game-card-foot button,
+.games-page .game-locked {
+  width: auto;
+  min-width: 260px;
+}
+
+@media (max-width: 720px) {
+  .games-page .game-card {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    padding: 20px;
+  }
+
+  .games-page .game-card-foot {
+    grid-column: 1 / -1;
+  }
+
+  .games-page .game-card-foot button,
+  .games-page .game-locked {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+.games-page .game-emblem svg {
+  width: 36px;
+  height: 36px;
+}
+
+.game-card > .game-emblem {
+  align-self: flex-start;
+}
+
+.games-page .game-card > .game-emblem {
+  align-self: center;
 }
