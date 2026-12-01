@@ -1,5 +1,6 @@
 import type { FslCatalog } from '../../domain/content/catalog.types';
 import { validateFslCatalogSchema } from '../../domain/content/catalogValidator';
+import { searchSigns } from '../../domain/content/signSearch';
 import type { CatalogQueryPort } from '../../ports/inbound/catalogQueryPort';
 import type { CatalogRepositoryPort } from '../../ports/outbound/catalogRepositoryPort';
 
@@ -40,5 +41,6 @@ export function createCatalogService(
   return {
     loadFslCatalog,
     getModuleBySlug: (slug) => loadFslCatalog().modules.find((m) => m.slug === slug),
+    searchSigns: (query, moduleSlug) => searchSigns(loadFslCatalog().modules, query, moduleSlug),
   };
 }

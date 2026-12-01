@@ -62,6 +62,91 @@ describe('ProgressService', () => {
     expect(progress.state()).toEqual(emptyProgress());
   });
 
+  it('isSignMastered: true only at full mastery, for one sign (the "mastered" tick on sign cards)', () => {
+    const sign = (m: number) => ({ m, seen: '2026-11-20', due: '2026-12-01' });
+    const { progress } = setup({ ...emptyProgress(), signs: { 'alphabet-a': sign(5), 'alphabet-b': sign(4) } });
+    expect(progress.isSignMastered('alphabet-a')).toBe(true);
+    expect(progress.isSignMastered('alphabet-b')).toBe(false);
+    expect(progress.isSignMastered('alphabet-c')).toBe(false); // never seen
+    expect(progress.getSummary().mastered).toBe(1); // the same rule as the count
+  });
+
+  describe('nickname', () => {
+    it('is none at first; a valid one is saved in the record, shown with a capital first letter, and can be removed', () => {
+      const { box, progress } = setup();
+      expect(progress.getNickname()).toBeNull();
+      expect(progress.setNickname('anna')).toBe(false);
+      expect(progress.setNickname('A')).toBe(false);
+      expect(box.writes).toBe(0);
+      expect(progress.setNickname('ANNA')).toBe(true);
+      expect(progress.getNickname()).toBe('Anna');
+      expect(box.stored).toMatchObject({ nickname: 'ANNA' });
+      progress.removeNickname();
+      expect(progress.getNickname()).toBeNull();
+      expect(box.stored).toMatchObject({ nickname: null });
+    });
+
+    it('goes with Clear Device Progress, travels in a backup, and is replaced by a restore', () => {
+      const { progress } = setup();
+      progress.setNickname('ANNA');
+      expect(JSON.parse(progress.backup().text).progress.nickname).toBe('ANNA');
+      const withoutOne = progress.backup().text.replace('"ANNA"', 'null');
+      progress.setNickname('ELLA');
+      expect(progress.restore(progress.backup().text.replace('"ELLA"', '"JESSA"'))).toEqual({ ok: true });
+      expect(progress.getNickname()).toBe('Jessa');
+      progress.restore(withoutOne);
+      expect(progress.getNickname()).toBeNull();
+      progress.setNickname('ANNA');
+      progress.clearProgress();
+      expect(progress.getNickname()).toBeNull();
+    });
+  });
+
+  describe('backup and restore', () => {
+    const backed = { ...emptyProgress(), lessons: { 'alphabet-a-m': [1] }, barya: 40, streak: { current: 3, best: 3, last: '2026-11-22' } };
+    const fileFor = (progress: ProgressState, savedOn = '2026-11-20') =>
+      JSON.stringify({ app: 'handson', kind: 'progress-backup', v: 1, savedOn, progress });
+
+    it('backup() gives a dated file of this device record, which restore() accepts', () => {
+      const { progress } = setup(backed);
+      const file = progress.backup();
+      expect(file.fileName).toBe('monkeysign-progress-2026-11-23.json');
+      expect(JSON.parse(file.text)).toEqual({ app: 'handson', kind: 'progress-backup', v: 1, savedOn: '2026-11-23', progress: backed });
+    });
+
+    it('previewRestore() compares the backup with this device and changes nothing', () => {
+      const { box, progress } = setup();
+      progress.lessonDone('alphabet-a-m', 2); // this device: streak 1, 15 Barya (lesson + new day)
+      const writes = box.writes;
+      expect(progress.previewRestore(fileFor(backed))).toMatchObject({
+        ok: true,
+        savedOn: '2026-11-20',
+        backup: { streak: 3, barya: 40, mastered: 0 },
+        device: { streak: 1, barya: 15 },
+      });
+      expect(progress.previewRestore('not json')).toEqual({ ok: false, error: 'NOT_JSON' });
+      expect(box.writes).toBe(writes);
+      expect(progress.completedLessons('alphabet-a-m')).toEqual([2]);
+    });
+
+    it('restore() replaces this device record with the backup and saves it', () => {
+      const { box, progress } = setup();
+      progress.lessonDone('alphabet-a-m', 2);
+      expect(progress.restore(fileFor(backed))).toEqual({ ok: true });
+      expect(progress.state()).toEqual(backed);
+      expect(box.stored).toEqual(backed);
+      expect(progress.getSummary()).toMatchObject({ streak: 3, barya: 40 });
+    });
+
+    it('a bad file restores nothing', () => {
+      const { box, progress } = setup(backed);
+      const writes = box.writes;
+      expect(progress.restore(fileFor({ v: 1 } as unknown as ProgressState))).toEqual({ ok: false, error: 'NOT_A_BACKUP' });
+      expect(progress.state()).toEqual(backed);
+      expect(box.writes).toBe(writes);
+    });
+  });
+
   it('summarises over the catalog signs, with the streak from the injected day', () => {
     const { clock, progress } = setup();
     progress.signAnswered('alphabet-a', 'CAMERA', true);
@@ -71,6 +156,27 @@ describe('ProgressService', () => {
     expect(progress.speedrunBest(true)).toBe(0);
     clock.today = '2026-11-26';
     expect(progress.getSummary()).toMatchObject({ streak: 0, bored: true, due: 1 });
+  });
+
+  it('records the Alphabet Finale: streak, letter pay, the 20 bonus only on the first clear, done and best time', () => {
+    const { progress } = setup();
+    progress.alphabetFinaleFinished({ signed: 20, cueCards: true, cleared: false, timeMs: 120_000, bestTimeCounts: false });
+    expect(progress.state().streak.current).toBe(1);
+    expect(progress.getSummary().barya).toBe(5 + 10); // new day + 20 letters halved
+    expect(progress.alphabetFinale()).toEqual({ done: false, bestMs: 0 });
+    progress.alphabetFinaleFinished({ signed: 24, cueCards: true, cleared: true, timeMs: 110_000, bestTimeCounts: false });
+    expect(progress.getSummary().barya).toBe(15 + 12 + 20); // first clear
+    expect(progress.alphabetFinale()).toEqual({ done: true, bestMs: 0 });
+  });
+
+  it('pays the Alphabet Finale bonus once and keeps the daily cap', () => {
+    const { progress, clock } = setup();
+    progress.alphabetFinaleFinished({ signed: 26, cueCards: false, cleared: true, timeMs: 90_000, bestTimeCounts: true });
+    expect(progress.getSummary().barya).toBe(50); // 5 + 26 + 20 = 51, capped at 50
+    clock.today = '2026-11-24';
+    progress.alphabetFinaleFinished({ signed: 26, cueCards: false, cleared: true, timeMs: 80_000, bestTimeCounts: true });
+    expect(progress.getSummary().barya).toBe(50 + 5 + 26); // no second bonus
+    expect(progress.alphabetFinale()).toEqual({ done: true, bestMs: 80_000 });
   });
 
   it('earns Barya: 10 a lesson, 1 per right quiz answer, 5 a review, 1 per Speedrun letter (half relaxed), 30 a win, +5 a new day', () => {

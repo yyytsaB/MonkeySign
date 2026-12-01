@@ -15,10 +15,16 @@ export const BARYA = {
   BOSS_WIN: 30,
   BOSS_REWIN: 10,
   NEW_DAY: NEW_DAY_BARYA,
+  /** Alphabet Finale, once, on top of the letter pay (user decision, Nov 25, 2026). */
+  FINALE_FIRST_CLEAR: 20,
 } as const;
 
 /** 1 Barya per letter; Relaxed timing (twice the time) earns half, rounded down (decision 8). */
 export const speedrunBarya = (letters: number, relaxed: boolean): number => (relaxed ? Math.floor(letters / 2) : letters);
+
+/** Alphabet Finale: 1 per letter with no cue cards, half (rounded down) with them, plus the first-clear bonus once. */
+export const finaleBarya = (letters: number, cueCards: boolean, firstClear: boolean): number =>
+  (cueCards ? Math.floor(letters / 2) : letters) + (firstClear ? BARYA.FINALE_FIRST_CLEAR : 0);
 
 export interface StoreItem {
   id: StoreItemId;

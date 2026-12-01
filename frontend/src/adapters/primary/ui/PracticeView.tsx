@@ -1,12 +1,16 @@
+import { Camera, Check, EyeOff, Hand, RotateCcw, ShieldCheck } from 'lucide-react';
+import { PeekMon } from './Mascot';
+import { ActivityTopBar } from './ActivityTopBar';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { FslSignItem, HandednessMode } from '../../../domain/content/catalog.types';
 import type { PracticeSessionPort, PracticeSnapshot, SelfRating } from '../../../ports/inbound/practiceSessionPort';
-import type { TrackerStartFailure } from '../../../ports/outbound/handTrackerPort';
 import { drawGhostHand, GhostHandCanvas } from './GhostHandCanvas';
 import { guideLegend } from './ghostHandGeometry';
 import { MotionFallbackControls } from './MotionFallbackControls';
 import { PoseRecorder, type DevRecorder } from './PoseRecorder';
-import { PrivacyNotice } from './PrivacyNotice';
+import { CameraConsentDialog } from './CameraChoice';
+import { CameraHelp } from './CameraHelp';
+import { CAMERA_PAUSED, cameraAdvice } from './CameraHelp';
 import { SignCard } from './SignReference';
 
 export interface PracticeViewProps {
@@ -24,7 +28,6 @@ const NON_MANUAL_NOTE =
   'This sign relies on facial expressions and other non-manual grammar, which are not automatically scored. Compare yourself with the captioned reference instead.';
 const SELF_CHECK_DONE = 'Self-check attempt complete — self-reported';
 const PROTOTYPE_MATCH = 'Prototype match complete — not a verified FSL result';
-const CAMERA_PAUSED = 'Camera paused. Select Enable camera to continue.';
 const EXPERIMENTAL_MATCH = 'Experimental pose match complete';
 const FALLBACK_NOTICE: Record<PracticeSnapshot['fallbackReason'], string> = {
   NONE: '',
@@ -41,19 +44,11 @@ function statusText(snapshot: PracticeSnapshot | undefined, sign: FslSignItem): 
     // The result stays latched, but the learner still needs to know the camera stopped.
     return snapshot.camera === 'STOPPED' ? `${match}. ${CAMERA_PAUSED}` : match;
   }
-  if (snapshot.camera === 'FAILED') return CAMERA_ADVICE[snapshot.cameraFailure ?? 'UNSUPPORTED'];
+  if (snapshot.camera === 'FAILED') return cameraAdvice(snapshot.cameraFailure, 'use Camera-Free Self-Check Mode');
   if (snapshot.camera === 'STOPPED') return CAMERA_PAUSED;
   if (snapshot.handMismatch) return 'Use the selected hand or change the practice hand';
   return FALLBACK_NOTICE[snapshot.fallbackReason];
 }
-
-const CAMERA_ADVICE: Record<TrackerStartFailure, string> = {
-  PERMISSION_DENIED: 'Camera permission was denied. Allow camera access for this site and try again, or use Camera-Free Self-Check Mode.',
-  NO_CAMERA: 'No camera was found. Connect a camera and try again, or use Camera-Free Self-Check Mode.',
-  UNSUPPORTED: 'This browser cannot use a camera here. Try another browser, or use Camera-Free Self-Check Mode.',
-  PLAYBACK_FAILED: 'The camera video could not start playing. Try again, or use Camera-Free Self-Check Mode.',
-  MODEL_FAILED: 'Hand tracking could not run on this device. Try again, or use Camera-Free Self-Check Mode.',
-};
 
 /** Non-blocking watchdog notice; never claims a scored result. */
 const slowNotice = (s: PracticeSnapshot) =>
@@ -147,7 +142,17 @@ export default function PracticeView({ practice, sign, cameraVideo, devRecorder,
   const switchToSelfCheck = () => act(practice.switchToSelfCheck(), selfCheckHeading);
   const rate = (rating: SelfRating) => act(practice.rateSelfCheck(rating), retryButton);
   const retry = () => act(practice.retry(), snapshot?.mode === 'SELF_CHECK' ? selfCheckHeading : modeHeading);
+  // The privacy notice is read once, in the consent dialog, before the first permission request.
+  const [consented, setConsented] = useState(false);
+  const [asking, setAsking] = useState(false);
+  // The hand tracker downloads while the learner looks at the page (S1: ready by the time the camera starts).
+  const cameraSign = Boolean(snapshot && snapshot.mode !== 'SELF_CHECK' && snapshot.cameraEligible !== false);
+  useEffect(() => {
+    if (cameraSign) practice.prepareCamera(); // never for a self-check sign: no camera is offered there
+  }, [practice, cameraSign]);
   const enableCamera = async () => {
+    setAsking(false);
+    setConsented(true);
     setStarting(true); // one start at a time: the button waits for this one to finish
     try {
       const next = await practice.enableCamera();
@@ -161,47 +166,62 @@ export default function PracticeView({ practice, sign, cameraVideo, devRecorder,
 
   if (!sign) {
     return (
-      <section aria-labelledby="practice-heading">
-        <h2 id="practice-heading" ref={heading} tabIndex={-1}>
-          Practice unavailable
-        </h2>
+      <section aria-labelledby="practice-heading" className="lesson-screen">
+        <ActivityTopBar large headingId="practice-heading" headingRef={heading} title="Practice unavailable" leaveLabel="Back to references" onLeave={onBack} />
         <p>This sign is not available for practice.</p>
-        <button type="button" onClick={onBack}>
-          Back to references
-        </button>
       </section>
     );
   }
 
   const selfCheck = snapshot?.mode === 'SELF_CHECK';
+  const reference = <SignCard sign={sign} variant="reference" />;
   return (
-    <section aria-labelledby="practice-heading">
-      <h2 id="practice-heading" ref={heading} tabIndex={-1}>
-        Practice {sign.englishMeaning}
-      </h2>
-      <button type="button" onClick={onBack}>
-        Back to references
-      </button>
+    <section aria-labelledby="practice-heading" className="practice-page lesson-screen">
+      <ActivityTopBar large headingId="practice-heading" headingRef={heading} title={`Practice ${sign.englishMeaning}`} leaveLabel="Back to references" onLeave={onBack} />
       {/* Near the top so results, advice and "Camera paused" stay visible on small or zoomed screens. */}
-      <p role="status">{statusText(snapshot, sign)}</p>
+      <p role="status" className="practice-status">
+        {statusText(snapshot, sign)}
+      </p>
 
+      {/* The Neon pass 4 split: the camera stage first and the reference beside it; with no camera, the reference
+          (often a captioned video) first and the self-check beside it: watch, practise, rate. */}
+      <div className={selfCheck ? 'practice-split is-self-check' : 'practice-split'}>
+      {selfCheck && reference}
       {snapshot && !selfCheck && (
-        <>
-          <PrivacyNotice />
-          {!running && (
-            <button type="button" onClick={enableCamera} disabled={starting}>
-              {starting ? 'Starting camera…' : snapshot.camera === 'FAILED' ? 'Try camera again' : 'Enable camera'}
-            </button>
-          )}{' '}
-          <button type="button" onClick={switchToSelfCheck}>
-            Switch to Self-Check Mode (No Camera)
-          </button>{' '}
-          <button type="button" aria-pressed={snapshot.practiceHand === 'LEFT'} onClick={toggleLeftHand}>
-            Practice with left hand
-          </button>
-          <p>Selected practice hand: {handName(snapshot.practiceHand)}</p>
+        <section aria-label="Camera practice" className="stage-card">
+          <p className="stage-lead">
+            <ShieldCheck aria-hidden="true" size={16} /> The camera checks your sign in this browser. Nothing is recorded or saved.
+          </p>
+          {asking && (
+            <CameraConsentDialog
+              title="Turn on the camera?"
+              lead="It checks your signing here. Nothing is recorded or saved."
+              confirmLabel="Use the camera"
+              declineLabel="Not now"
+              starting={starting}
+              onConfirm={enableCamera}
+              onDecline={() => setAsking(false)}
+              onShow={practice.prepareCamera}
+            />
+          )}
+          <div className="camera-stage">
+            {/* Present before Enable so the camera adapter has its element; shown only while running. */}
+            <video ref={cameraVideo} className="mirrored-preview" hidden={!running} autoPlay muted playsInline />
+            <GhostHandCanvas ref={canvas} />
+            {/* Before the camera runs: Mon covers his eyes over the empty guide (decoration; the button says it). */}
+            {!running && (
+              <span className="camera-placeholder" aria-hidden="true">
+                <PeekMon size={96} />
+                <span>Your camera shows here once you turn it on.</span>
+              </span>
+            )}
+          </div>
+          <p className="guide-bar">
+            <span>{guideLegend(snapshot.mode)}</span>
+            <span className="hand-status">Selected practice hand: {handName(snapshot.practiceHand)}</span>
+          </p>
           {running && (
-            <>
+            <div className="practice-live">
               <h3 ref={modeHeading} tabIndex={-1}>
                 {modeLabel(snapshot)}
               </h3>
@@ -216,46 +236,59 @@ export default function PracticeView({ practice, sign, cameraVideo, devRecorder,
                   Retry
                 </button>
               )}
-            </>
+            </div>
           )}
-          {/* Before the camera runs this is an empty 320x240 guide; it draws once frames arrive. */}
-          <p>{guideLegend(snapshot.mode)}</p>
-          <div className="camera-stage">
-            {/* Present before Enable so the camera adapter has its element; shown only while running. */}
-            <video ref={cameraVideo} className="mirrored-preview" hidden={!running} autoPlay muted playsInline />
-            <GhostHandCanvas ref={canvas} />
+          <div className="stage-actions">
+            {!running && (
+              <button type="button" className="primary" onClick={() => (consented ? enableCamera() : setAsking(true))} disabled={starting}>
+                <Camera aria-hidden="true" size={18} />
+                {starting ? 'Starting camera…' : snapshot.camera === 'FAILED' ? 'Try camera again' : 'Enable camera'}
+              </button>
+            )}
+            <button type="button" aria-pressed={snapshot.practiceHand === 'LEFT'} onClick={toggleLeftHand}>
+              <Hand aria-hidden="true" size={18} /> Practice with left hand
+            </button>
           </div>
-        </>
+          <div className="stage-foot">
+            <button type="button" onClick={switchToSelfCheck}>
+              Switch to Self-Check Mode (No Camera)
+            </button>
+            <CameraHelp open={snapshot.camera === 'FAILED'} />
+          </div>
+        </section>
       )}
 
       {snapshot && selfCheck && (
-        <>
-          <h3 ref={selfCheckHeading} tabIndex={-1}>
+        <section aria-labelledby="self-check-heading" className="stage-card self-check-card">
+          <p className="self-check-kicker">
+            <EyeOff aria-hidden="true" size={15} /> Self-check · No camera required
+          </p>
+          <h3 id="self-check-heading" ref={selfCheckHeading} tabIndex={-1}>
             Camera-Free Self-Check Mode
           </h3>
           {!snapshot.cameraEligible && <p>{NON_MANUAL_NOTE}</p>}
-          <p>Watch the captioned reference below, practice the sign, then rate your attempt.</p>
+          <p className="self-check-step">Watch the captioned reference, practice the sign, then rate your attempt.</p>
           {snapshot.completed ? (
             <button type="button" ref={retryButton} onClick={retry}>
               Retry
             </button>
           ) : (
-            <>
-              <button type="button" onClick={() => rate('PRACTICED')}>
-                I practiced this reference
-              </button>{' '}
-              <button type="button" onClick={() => rate('NEEDS_PRACTICE')}>
-                I need more practice
+            <div className="self-check-rating">
+              <button type="button" className="success" onClick={() => rate('PRACTICED')}>
+                <Check aria-hidden="true" size={18} /> I practiced this reference
               </button>
-            </>
+              <button type="button" onClick={() => rate('NEEDS_PRACTICE')}>
+                <RotateCcw aria-hidden="true" size={18} /> I need more practice
+              </button>
+            </div>
           )}
-        </>
+        </section>
       )}
+      {!selfCheck && reference}
+      </div>
 
       {/* The literal DEV check keeps the recorder out of production bundles. */}
       {import.meta.env.DEV && devRecorder && <PoseRecorder recorder={devRecorder} sign={sign} snapshot={snapshot} latest={() => latest.current} />}
-
-      <SignCard sign={sign} />
     </section>
   );
 }

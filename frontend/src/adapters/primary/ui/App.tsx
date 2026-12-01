@@ -1,21 +1,30 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import type { LessonModule } from '../../../domain/content/catalog.types';
 import type { CatalogQueryPort } from '../../../ports/inbound/catalogQueryPort';
-import type { LessonQuizPort, LessonSummary } from '../../../ports/inbound/lessonQuizPort';
+import type { LessonQuizPort } from '../../../ports/inbound/lessonQuizPort';
 import type { PracticeSessionPort } from '../../../ports/inbound/practiceSessionPort';
 import type { SpeedrunPort } from '../../../ports/inbound/speedrunPort';
 import type { BossFightPort } from '../../../ports/inbound/bossFightPort';
 import type { ProgressPort } from '../../../ports/inbound/progressPort';
 import type { DailyReviewPort } from '../../../ports/inbound/dailyReviewPort';
 import type { StorePort } from '../../../ports/inbound/storePort';
+import type { AlphabetFinalePort } from '../../../ports/inbound/alphabetFinalePort';
 import type { QuizSource } from './QuizView';
-import type { ProgressSummary } from '../../../domain/progress/review';
-import { DAILY_BARYA_CAP } from '../../../domain/progress/store';
 import type { MascotTone } from '../../../domain/lesson/mascotLines';
 import type { Theme, ThemeStoragePort } from '../../../ports/outbound/themeStoragePort';
 import type { ToneStoragePort } from '../../../ports/outbound/toneStoragePort';
 import type { DevRecorder } from './PoseRecorder';
-import { SignCard } from './SignReference';
+import { CircleCheck, Coins, Contrast, Flame, GraduationCap } from 'lucide-react';
+import type { WelcomeStoragePort } from '../../../ports/outbound/welcomeStoragePort';
+import { welcomeLine, type WelcomeAnswers } from '../../../domain/welcome/welcome';
+import { AppNav, type NavDestination } from './AppNav';
+import { GamesPanel, LearningPath, ProgressRail, WelcomeBanner } from './HomeView';
+import { ModuleDetail } from './ModuleView';
+import { Loading, Mascot } from './Mascot';
+import { ShellSettings } from './ShellSettings';
+import { SettingsView } from './SettingsView';
+import { WelcomeFlow } from './WelcomeFlow';
+import { useOfflineStatus } from './useOfflineStatus';
+import type { DictionarySearch } from './SignDictionaryView';
 
 // Practice code loads only when a learner opens practice; the MediaPipe SDK only on Enable camera.
 const PracticeView = lazy(() => import('./PracticeView'));
@@ -24,6 +33,9 @@ const QuizView = lazy(() => import('./QuizView'));
 const StoreView = lazy(() => import('./StoreView'));
 const SpeedrunView = lazy(() => import('./SpeedrunView'));
 const BossFightView = lazy(() => import('./BossFightView'));
+const AlphabetFinaleView = lazy(() => import('./AlphabetFinaleView'));
+const SignDictionaryView = lazy(() => import('./SignDictionaryView'));
+const NicknameView = lazy(() => import('./NicknameView'));
 
 export interface AppProps {
   catalog: CatalogQueryPort;
@@ -41,6 +53,10 @@ export interface AppProps {
   review: DailyReviewPort;
   /** The Sari-Sari Store (Barya, single-use items). */
   store: StorePort;
+  /** The Alphabet Finale (A to Z with the camera; opens once every alphabet Boss Fight is won). */
+  finale: AlphabetFinalePort;
+  /** Camera checks in the Alphabet Finale (a 2 s lock-in hold). */
+  finalePractice: PracticeSessionPort;
   /** Filled by the practice view with its live camera <video> for the camera adapter. */
   cameraVideo: RefObject<HTMLVideoElement | null>;
   /** DEV + ?devRecord=1 only. */
@@ -48,14 +64,19 @@ export interface AppProps {
   themeStorage: ThemeStoragePort;
   /** Remembers Classroom Mode (the mascot's formal tone) on this device. */
   toneStorage: ToneStoragePort;
+  /** The optional welcome answers (first-visit screens), on this device only. */
+  welcomeStorage: WelcomeStoragePort;
   initialModuleSlug?: string;
   initialPracticeId?: string;
+  /** This page came from the offline cache: there was no internet when it loaded. */
+  startedOffline?: boolean;
 }
 
 const NO_REVIEWED = 'Reviewed teaching references are not available yet';
 
-export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss, progress, review, store, cameraVideo, devRecorder, themeStorage, toneStorage, initialModuleSlug, initialPracticeId }: AppProps) {
+export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss, progress, review, store, finale, finalePractice, cameraVideo, devRecorder, themeStorage, toneStorage, welcomeStorage, initialModuleSlug, initialPracticeId, startedOffline = false }: AppProps) {
   const [theme, setTheme] = useState<Theme>(() => themeStorage.readTheme());
+  const offline = useOfflineStatus(startedOffline);
   const [tone, setTone] = useState<MascotTone>(() => toneStorage.readTone());
   const modules = useMemo(() => catalog.loadFslCatalog().modules, [catalog]);
   const [selectedSlug, setSelectedSlug] = useState(() =>
@@ -68,12 +89,29 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
   const [bossOpen, setBossOpen] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
   const [storeOpen, setStoreOpen] = useState(false);
+  const [finaleOpen, setFinaleOpen] = useState(false);
+  const [dictionaryOpen, setDictionaryOpen] = useState(false);
+  const [nicknameOpen, setNicknameOpen] = useState(false);
+  // Top-level pages from the navigation (Home holds the learning path; the others are their own pages).
+  const [page, setPage] = useState<'HOME' | 'GAMES' | 'SETTINGS'>('HOME');
+  const [welcome, setWelcome] = useState<WelcomeAnswers | null>(() => welcomeStorage.readWelcome());
+  // First visit only: no answers saved, no progress yet, and not a direct link into a module.
+  const [welcomeOpen, setWelcomeOpen] = useState(() => {
+    if (welcome !== null || initialModuleSlug) return false;
+    const s = progress.getSummary();
+    return s.seen === 0 && s.bestStreak === 0 && s.barya === 0;
+  });
+  // The search survives a sign's practice; `dictionaryReturn` is the sign whose Practice button left the dictionary.
+  const [dictionarySearch, setDictionarySearch] = useState<DictionarySearch>({ query: '', moduleSlug: '' });
+  const [dictionaryReturn, setDictionaryReturn] = useState<string | null>(null);
   // "Continue without the camera" in a lesson holds for this visit only (kept in memory, never stored).
   const [lessonCameraOff, setLessonCameraOff] = useState(false);
   // Bumped after Clear Device Progress so the home page re-reads the (now empty) progress.
   const [, setProgressVersion] = useState(0);
   const speedrunAvailable = useMemo(() => speedrun.isSpeedrunAvailable(), [speedrun]);
   const selected = modules.find((m) => m.slug === selectedSlug);
+  // The nickname is spelled in FSL letters, so it exists only where the alphabet does (not in reviewed-only builds).
+  const alphabetLetters = useMemo(() => modules.flatMap((m) => m.signs.filter((s) => s.category === 'ALPHABET')), [modules]);
   const practiceSign = selected?.signs.find((s) => s.id === practiceId);
 
   const detailHeading = useRef<HTMLHeadingElement>(null);
@@ -87,6 +125,24 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
   // The Daily Review was open: return focus to Start Daily Review.
   const reviewOpener = useRef(false);
   const storeButton = useRef<HTMLButtonElement | null>(null);
+  const storeChip = useRef<HTMLButtonElement | null>(null);
+  const storeFrom = useRef<'CARD' | 'CHIP'>('CARD');
+  // The Sign Dictionary was open: return focus to its button on the home page.
+  const dictionaryButton = useRef<HTMLButtonElement | null>(null);
+  const dictionaryOpener = useRef(false);
+  // The nickname screen was open: return focus to the Nickname line's button.
+  const nicknameButton = useRef<HTMLButtonElement | null>(null);
+  const nicknameOpener = useRef(false);
+  // The welcome screens were opened from Settings.
+  const welcomeButton = useRef<HTMLButtonElement | null>(null);
+  // A navigation click: focus goes to the new page's heading (or the main area).
+  const navFocus = useRef(false);
+  const mainRef = useRef<HTMLElement>(null);
+  const pageHeading = useRef<HTMLHeadingElement>(null);
+  // The Alphabet Finale opens from its stop on the home path or the Games panel: focus returns to the button used.
+  const finalePathButton = useRef<HTMLButtonElement | null>(null);
+  const finaleGamesButton = useRef<HTMLButtonElement | null>(null);
+  const finaleOpener = useRef<'PATH' | 'GAMES' | null>(null);
   // The store was open: return focus to Open Sari-Sari Store.
   const storeOpener = useRef(false);
   // The Boss Fight was open: return focus to Start Boss Fight.
@@ -112,9 +168,23 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
     setPracticeId(signId);
   };
   const closePractice = () => setPracticeId(null);
+  // A lesson just finished: Mon beside the trail does a double hop on the next path he appears on (Dec 1 motion pass).
+  const [celebrate, setCelebrate] = useState(false);
+  // The lesson that opens a module's Boss Fight plays its unlock show once, on that module's page (the animation pass,
+  // Dec 1): whether the fight was open is noted when a lesson starts. Kept in memory only.
+  const bossWasOpen = useRef(true);
+  const [bossUnlock, setBossUnlock] = useState<string | null>(null);
   const openLesson = (n: number) => {
     lessonOpener.current = n;
+    bossWasOpen.current = selectedSlug === null || boss.isBossFightAvailable(selectedSlug);
+    setCelebrate(false);
     setLessonNumber(n);
+  };
+  const lessonFinished = (slug: string) => {
+    setCelebrate(true);
+    if (bossWasOpen.current || !boss.isBossFightAvailable(slug)) return;
+    bossWasOpen.current = true;
+    setBossUnlock(slug);
   };
   const closeLesson = () => setLessonNumber(null);
   const openQuiz = () => {
@@ -137,11 +207,106 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
     setReviewOpen(true);
   };
   const closeReview = () => setReviewOpen(false);
-  const openStore = () => {
+  /** From the home page's store card, or from the Barya chip in the header (focus returns to whichever was used). */
+  const openStore = (from: 'CARD' | 'CHIP' = 'CARD') => {
     storeOpener.current = true;
+    storeFrom.current = from;
     setStoreOpen(true);
   };
   const closeStore = () => setStoreOpen(false);
+  const openFinale = (from: 'PATH' | 'GAMES') => {
+    finaleOpener.current = from;
+    setFinaleOpen(true);
+  };
+  const closeFinale = () => setFinaleOpen(false);
+  const openDictionary = () => {
+    dictionaryOpener.current = true;
+    setDictionaryReturn(null);
+    setDictionaryOpen(true);
+  };
+  const closeDictionary = () => setDictionaryOpen(false);
+  const openNickname = () => {
+    nicknameOpener.current = true;
+    setNicknameOpen(true);
+  };
+  /** From the lesson that finished the alphabet: the screen opens over Settings, where the Nickname line lives. */
+  const chooseNicknameFromLesson = () => {
+    lessonOpener.current = null;
+    setLessonNumber(null);
+    setSelectedSlug(null);
+    setPage('SETTINGS');
+    openNickname();
+  };
+  const closeNickname = () => setNicknameOpen(false);
+  const saveNickname = (letters: string) => {
+    progress.setNickname(letters);
+    setNicknameOpen(false);
+  };
+  /** A result's Practice: the sign's own practice page; leaving it comes back to the dictionary (see the focus effect). */
+  const practiseFromDictionary = (moduleSlug: string, signId: string) => {
+    setDictionaryReturn(signId);
+    setDictionaryOpen(false);
+    setSelectedSlug(moduleSlug);
+    setPracticeId(signId);
+  };
+  const finaleAvailability = finale.availability();
+  /** The module to continue: the first one with an open lesson not done yet (else the first module). */
+  const currentModule = () =>
+    modules.find((m) => lessons.listLessons(m.slug).some((l) => l.available && !l.completed))?.slug ?? modules[0]?.slug;
+  const navigate = (to: NavDestination) => {
+    setNicknameOpen(false);
+    setDictionaryOpen(false);
+    setDictionaryReturn(null);
+    setFinaleOpen(false);
+    setStoreOpen(false);
+    setReviewOpen(false);
+    setSpeedrunOpen(false);
+    setPracticeId(null);
+    setLessonNumber(null);
+    setQuizOpen(false);
+    setBossOpen(false);
+    setSelectedSlug(null);
+    practiceOpener.current = null;
+    lessonOpener.current = null;
+    quizOpener.current = false;
+    bossOpener.current = false;
+    speedrunOpener.current = false;
+    reviewOpener.current = false;
+    storeOpener.current = false;
+    dictionaryOpener.current = false;
+    nicknameOpener.current = false;
+    finaleOpener.current = null;
+    returnFocusTo.current = null;
+    navFocus.current = true;
+    setPage(to === 'GAMES' ? 'GAMES' : to === 'SETTINGS' ? 'SETTINGS' : 'HOME');
+    const slug = currentModule();
+    if (to === 'LESSONS' && slug) openModule(slug);
+    else if (to === 'DAILY') openReview();
+    else if (to === 'STORE') openStore();
+    else return;
+    navFocus.current = false;
+  };
+  const goHome = () => {
+    setWelcomeOpen(false);
+    navigate('HOME');
+  };
+  /** A lesson node on the home path: opens its module and starts it (leaving the lesson shows the module page). */
+  const startLessonFromPath = (slug: string, n: number) => {
+    returnFocusTo.current = slug;
+    lessonOpener.current = n;
+    bossWasOpen.current = boss.isBossFightAvailable(slug);
+    setCelebrate(false);
+    setSelectedSlug(slug);
+    setLessonNumber(n);
+  };
+  const finishWelcome = (answers: WelcomeAnswers) => {
+    welcomeStorage.writeWelcome(answers);
+    setWelcome(answers);
+    setWelcomeOpen(false);
+    navFocus.current = true;
+    setPage('HOME');
+  };
+  const finaleRecord = finale.record();
   const quizSource = useMemo<QuizSource | null>(
     () =>
       selectedSlug
@@ -188,9 +353,13 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
 
   // Focus follows the view; Escape closes only the innermost open view.
   useEffect(() => {
-    if (speedrunOpen || reviewOpen || storeOpen) {
+    if (welcomeOpen) return; // the welcome screens move focus themselves
+    if (speedrunOpen || reviewOpen || storeOpen || finaleOpen || dictionaryOpen || nicknameOpen) {
       const onKey = (event: KeyboardEvent) => {
         if (event.key !== 'Escape') return;
+        setNicknameOpen(false);
+        setFinaleOpen(false);
+        setDictionaryOpen(false);
         setSpeedrunOpen(false);
         setReviewOpen(false);
         setStoreOpen(false);
@@ -209,6 +378,12 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
       const onKey = (event: KeyboardEvent) => event.key === 'Escape' && close();
       document.addEventListener('keydown', onKey);
       return () => document.removeEventListener('keydown', onKey);
+    }
+    // Practice opened from the Sign Dictionary goes back to it (same search; focus on that sign's Practice button).
+    if (selectedSlug && dictionaryReturn) {
+      setSelectedSlug(null);
+      setDictionaryOpen(true);
+      return;
     }
     if (selectedSlug) {
       const opener = practiceOpener.current;
@@ -233,7 +408,18 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
       document.addEventListener('keydown', onKey);
       return () => document.removeEventListener('keydown', onKey);
     }
-    if (speedrunOpener.current) {
+    if (nicknameOpener.current) {
+      nicknameOpener.current = false;
+      nicknameButton.current?.focus();
+    } else if (dictionaryOpener.current) {
+      dictionaryOpener.current = false;
+      setDictionaryReturn(null);
+      dictionaryButton.current?.focus();
+    } else if (finaleOpener.current) {
+      const from = finaleOpener.current;
+      finaleOpener.current = null;
+      (from === 'GAMES' ? finaleGamesButton : finalePathButton).current?.focus();
+    } else if (speedrunOpener.current) {
       speedrunOpener.current = false;
       speedrunButton.current?.focus();
     } else if (reviewOpener.current) {
@@ -241,23 +427,87 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
       reviewButton.current?.focus();
     } else if (storeOpener.current) {
       storeOpener.current = false;
-      storeButton.current?.focus();
-    } else if (returnFocusTo.current) openButtons.current[returnFocusTo.current]?.focus();
-  }, [selectedSlug, practiceId, lessonNumber, quizOpen, speedrunOpen, bossOpen, reviewOpen, storeOpen]);
+      (storeFrom.current === 'CHIP' ? storeChip : storeButton).current?.focus();
+    } else if (navFocus.current) {
+      navFocus.current = false;
+      (pageHeading.current ?? mainRef.current)?.focus();
+    } else if (page === 'HOME' && returnFocusTo.current) openButtons.current[returnFocusTo.current]?.focus();
+    // Escape on the Games or Settings page goes back home (an open question answers Escape first).
+    if (page !== 'HOME') {
+      const onKey = (event: KeyboardEvent) => {
+        if (event.key !== 'Escape' || document.querySelector('.confirm, .danger-card.is-confirming')) return;
+        navFocus.current = true;
+        setPage('HOME');
+      };
+      document.addEventListener('keydown', onKey);
+      return () => document.removeEventListener('keydown', onKey);
+    }
+  }, [selectedSlug, practiceId, lessonNumber, quizOpen, speedrunOpen, bossOpen, reviewOpen, storeOpen, finaleOpen, dictionaryOpen, dictionaryReturn, nicknameOpen, page, welcomeOpen]);
 
-  const wide = !(storeOpen || reviewOpen || speedrunOpen || practiceId || lessonNumber || bossOpen || quizOpen);
+  const summary = progress.getSummary();
+  const nicknameLine =
+    alphabetLetters.length > 0
+      ? {
+          name: progress.getNickname(),
+          unlocked: lessons.alphabetLessonsDone(),
+          onChoose: openNickname,
+          buttonRef: nicknameButton,
+          onRemove: () => {
+            progress.removeNickname();
+            setProgressVersion((v) => v + 1);
+          },
+        }
+      : undefined;
+  const focusMode = welcomeOpen || nicknameOpen || finaleOpen || reviewOpen || speedrunOpen || Boolean(practiceId) || Boolean(lessonNumber) || bossOpen || quizOpen;
+  const navCurrent: NavDestination = storeOpen ? 'STORE' : dictionaryOpen || selected ? 'LESSONS' : page;
+  const wide = !(welcomeOpen || nicknameOpen || finaleOpen || storeOpen || reviewOpen || speedrunOpen || practiceId || lessonNumber || bossOpen || quizOpen);
   let view;
-  if (storeOpen) {
+  if (welcomeOpen) {
+    view = <WelcomeFlow initial={welcome} greeting={lessons.mascotLine({ kind: 'WELCOME_HELLO' }, tone)} replay={welcome !== null} onDone={finishWelcome} />;
+  } else if (nicknameOpen) {
     view = (
-      <Suspense fallback={<p>Loading the store…</p>}>
-        <StoreView store={store} onBack={closeStore} />
+      <Suspense fallback={<Loading label="Loading the nickname screen…" />}>
+        <NicknameView letters={alphabetLetters} practice={lessonPractice} cameraVideo={cameraVideo} onSave={saveNickname} onBack={closeNickname} />
+      </Suspense>
+    );
+  } else if (dictionaryOpen) {
+    view = (
+      <Suspense fallback={<Loading label="Loading the Sign Dictionary…" />}>
+        <SignDictionaryView
+          catalog={catalog}
+          search={dictionarySearch}
+          onSearchChange={setDictionarySearch}
+          onPractice={practiseFromDictionary}
+          returnTo={dictionaryReturn}
+          onBack={closeDictionary}
+          isMastered={(id) => progress.isSignMastered(id)}
+        />
+      </Suspense>
+    );
+  } else if (finaleOpen) {
+    view = (
+      <Suspense fallback={<Loading label="Loading Alphabet Finale…" />}>
+        <AlphabetFinaleView finale={finale} practice={finalePractice} cameraVideo={cameraVideo} onBack={closeFinale} />
+      </Suspense>
+    );
+  } else if (storeOpen) {
+    view = (
+      <Suspense fallback={<Loading label="Loading the store…" />}>
+        <StoreView
+          store={store}
+          greeting={lessons.mascotLine({ kind: 'STORE_HELLO' }, tone)}
+          thanks={lessons.mascotLine({ kind: 'STORE_THANKS' }, tone)}
+          onBought={() => setProgressVersion((v) => v + 1)}
+          onBack={closeStore}
+        />
       </Suspense>
     );
   } else if (reviewOpen) {
     view = (
-      <Suspense fallback={<p>Loading Daily Review…</p>}>
+      <Suspense fallback={<Loading label="Loading Daily Review…" />}>
         <QuizView
           source={reviewSource}
+          greeting={lessons.mascotLine({ kind: 'REVIEW_HELLO' }, tone)}
           title="Daily Review"
           unavailableText="Nothing to review yet: finish a lesson first."
           backLabel="Back to home"
@@ -266,6 +516,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
           practice={lessonPractice}
           cameraVideo={cameraVideo}
           tone={tone}
+          say={(correct) => lessons.mascotLine({ kind: correct ? 'CORRECT' : 'WRONG' }, tone)}
           onBack={closeReview}
           camera={{ off: lessonCameraOff, onOffChange: setLessonCameraOff }}
         />
@@ -273,13 +524,13 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
     );
   } else if (speedrunOpen) {
     view = (
-      <Suspense fallback={<p>Loading Speedrun…</p>}>
+      <Suspense fallback={<Loading label="Loading Speedrun…" />}>
         <SpeedrunView speedrun={speedrun} practice={lessonPractice} cameraVideo={cameraVideo} onBack={closeSpeedrun} />
       </Suspense>
     );
   } else if (selected && practiceId) {
     view = (
-      <Suspense fallback={<p>Loading practice…</p>}>
+      <Suspense fallback={<Loading label="Loading practice…" />}>
         <PracticeView
           practice={practice}
           sign={practiceSign}
@@ -291,7 +542,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
     );
   } else if (selected && lessonNumber) {
     view = (
-      <Suspense fallback={<p>Loading lesson…</p>}>
+      <Suspense fallback={<Loading label="Loading lesson…" />}>
         <LessonView
           lessons={lessons}
           practice={lessonPractice}
@@ -302,18 +553,20 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
           cameraOff={lessonCameraOff}
           onCameraOffChange={setLessonCameraOff}
           onBack={closeLesson}
+          onFinished={() => lessonFinished(selected.slug)}
+          onChooseNickname={alphabetLetters.length > 0 ? chooseNicknameFromLesson : undefined}
         />
       </Suspense>
     );
   } else if (selected && bossOpen) {
     view = (
-      <Suspense fallback={<p>Loading Boss Fight…</p>}>
+      <Suspense fallback={<Loading label="Loading Boss Fight…" />}>
         <BossFightView boss={boss} practice={lessonPractice} cameraVideo={cameraVideo} module={selected} tone={tone} onBack={closeBoss} />
       </Suspense>
     );
   } else if (selected && quizOpen && quizSource) {
     view = (
-      <Suspense fallback={<p>Loading quiz…</p>}>
+      <Suspense fallback={<Loading label="Loading quiz…" />}>
         <QuizView
           source={quizSource}
           title={`Module quiz — ${selected.titleEnglish}`}
@@ -324,6 +577,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
           practice={lessonPractice}
           cameraVideo={cameraVideo}
           tone={tone}
+          say={(correct) => lessons.mascotLine({ kind: correct ? 'CORRECT' : 'WRONG' }, tone)}
           onBack={closeQuiz}
           onReview={reviewSign}
         />
@@ -333,6 +587,9 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
     view = (
       <ModuleDetail
         module={selected}
+        celebrate={celebrate}
+        nickname={progress.getNickname()}
+        tone={tone}
         lessons={lessons.listLessons(selected.slug)}
         quizAvailable={lessons.isQuizAvailable(selected.slug)}
         onStartQuiz={openQuiz}
@@ -344,263 +601,189 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
         onStartLesson={openLesson}
         lessonButtonRef={(n, el) => void (lessonButtons.current[n] = el)}
         headingRef={detailHeading}
+        modules={modules}
+        onSwitch={openModule}
         onBack={backToModules}
         onPractice={openPractice}
         practiceButtonRef={(id, el) => void (practiceButtons.current[id] = el)}
+        isMastered={(id) => progress.isSignMastered(id)}
+        bossUnlock={bossUnlock === selected.slug ? { onDone: () => setBossUnlock(null) } : undefined}
       />
     );
   } else if (modules.length === 0) {
     view = <p>{NO_REVIEWED}</p>;
-  } else {
+  } else if (page === 'SETTINGS') {
     view = (
-      <div className="dashboard">
-      <ProgressSummaryView
-        summary={progress.getSummary()}
-        saved={progress.isSaved()}
-        awayLine={lessons.mascotLine({ kind: 'AWAY' }, tone)}
-        reviewAvailable={review.isDailyReviewAvailable()}
-        onStartReview={openReview}
-        reviewButtonRef={reviewButton}
-        onOpenStore={openStore}
-        storeButtonRef={storeButton}
+      <SettingsView
+        headingRef={pageHeading}
+        classroom={tone === 'CLASSROOM'}
+        onToggleClassroom={toggleTone}
+        highContrast={theme === 'high-contrast'}
+        onToggleContrast={toggleTheme}
+        nickname={nicknameLine}
+        onOpenWelcome={() => setWelcomeOpen(true)}
+        welcomeButtonRef={welcomeButton}
+        backup={progress}
+        onRestored={() => setProgressVersion((v) => v + 1)}
         onClear={() => {
           progress.clearProgress();
           setProgressVersion((v) => v + 1);
         }}
+        offlineReady={offline.ready}
       />
-      <section aria-labelledby="modules-heading" className="panel dashboard-modules">
-        <h2 id="modules-heading">Modules</h2>
-        <ul className="card-grid">
-          {modules.map((m) => {
-            const path = lessons.listLessons(m.slug).filter((l) => !l.bonus);
-            const done = path.filter((l) => l.completed).length;
-            return (
-              <li key={m.slug} className="card">
-                <h3>{m.titleEnglish}</h3>
-                <p lang="fil">{m.titleFilipino}</p>
-                <p>
-                  Lessons done: {done} of {path.length}
-                  {progress.isModuleCleared(m.slug) && <span> · Cleared</span>}
-                </p>
-                <progress aria-label={`${m.titleEnglish} lessons done`} value={done} max={Math.max(1, path.length)} />
-                <button type="button" ref={(el) => void (openButtons.current[m.slug] = el)} onClick={() => openModule(m.slug)}>
-                  Open {m.titleEnglish}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
-      {speedrunAvailable && (
-        <section aria-labelledby="games-heading" className="panel dashboard-games">
-          <h2 id="games-heading">Games</h2>
-          <p>Fingerspell as many letters as you can in 60 seconds, with picture tiles or the camera.</p>
-          <button type="button" ref={speedrunButton} onClick={openSpeedrun}>
-            Open Fingerspell Speedrun
-          </button>
-        </section>
-      )}
+    );
+  } else if (page === 'GAMES') {
+    view = (
+      <div className="games-page">
+        <GamesPanel
+          headingRef={pageHeading}
+          mascotLine={lessons.mascotLine({ kind: 'GAMES_HELLO' }, tone)}
+          speedrunAvailable={speedrunAvailable}
+          onOpenSpeedrun={openSpeedrun}
+          speedrunButtonRef={speedrunButton}
+          speedrunBest={progress.speedrunBest(false)}
+          finaleOpen={finaleAvailability === 'OPEN'}
+          finaleLocked={finaleAvailability === 'LOCKED'}
+          finaleDone={finaleRecord.done}
+          finaleBest={finaleRecord.bestMs > 0 ? clockTime(finaleRecord.bestMs) : null}
+          onOpenFinale={() => openFinale('GAMES')}
+          finaleButtonRef={finaleGamesButton}
+        />
+        {!speedrunAvailable && finaleAvailability === 'HIDDEN' && <p>No games in this version yet.</p>}
+      </div>
+    );
+  } else {
+    view = (
+      <div className="dashboard">
+        <WelcomeBanner nickname={progress.getNickname()} tone={tone} line={welcomeLine(welcome ?? { motivation: null, experience: null })} />
+        <ProgressRail
+          summary={summary}
+          saved={progress.isSaved()}
+          awayLine={lessons.mascotLine({ kind: 'AWAY' }, tone)}
+          reviewAvailable={review.isDailyReviewAvailable()}
+          onStartReview={openReview}
+          reviewButtonRef={reviewButton}
+          onOpenStore={openStore}
+          storeButtonRef={storeButton}
+        />
+        <LearningPath
+          modules={modules}
+          celebrate={celebrate}
+          lessonsOf={(slug) => lessons.listLessons(slug)}
+          isCleared={(slug) => progress.isModuleCleared(slug)}
+          onOpenModule={openModule}
+          openButtonRef={(slug, el) => void (openButtons.current[slug] = el)}
+          onStartLesson={startLessonFromPath}
+          onOpenDictionary={openDictionary}
+          dictionaryButtonRef={dictionaryButton}
+          tone={tone}
+          finale={
+            finaleAvailability === 'HIDDEN'
+              ? undefined
+              : { open: finaleAvailability === 'OPEN', done: finaleRecord.done, onStart: () => openFinale('PATH'), buttonRef: finalePathButton }
+          }
+        />
+        {(speedrunAvailable || finaleAvailability === 'OPEN') && (
+          <GamesPanel
+            speedrunAvailable={speedrunAvailable}
+            onOpenSpeedrun={openSpeedrun}
+            speedrunButtonRef={speedrunButton}
+            speedrunBest={progress.speedrunBest(false)}
+            finaleOpen={finaleAvailability === 'OPEN'}
+            finaleDone={finaleRecord.done}
+            finaleBest={finaleRecord.bestMs > 0 ? clockTime(finaleRecord.bestMs) : null}
+            onOpenFinale={() => openFinale('GAMES')}
+            finaleButtonRef={finaleGamesButton}
+          />
+        )}
       </div>
     );
   }
 
   return (
     <>
+      {welcomeOpen ? (
+        // The welcome screens' plain header (the design): the name, and High contrast from the very first screen.
+        <header className="app-header">
+          <a
+            href="/"
+            className="brand brand-home"
+            onClick={(e) => {
+              e.preventDefault();
+              goHome();
+            }}
+          >
+            <Mascot pose="avatar" size={32} />
+            <h1 className="brand-name">
+              MonkeySign<span className="visually-hidden"> — Learn Filipino Sign Language</span>
+            </h1>
+          </a>
+          <div className="header-tools">
+            <button type="button" aria-pressed={theme === 'high-contrast'} onClick={toggleTheme}>
+              <Contrast aria-hidden="true" size={18} /> <span className="tool-label">High contrast</span>
+            </button>
+          </div>
+        </header>
+      ) : focusMode ? null : (
       <header className="app-header">
-        <div>
-          <p>Filipino Sign Language (FSL)</p>
-          <h1>Learn Filipino Sign Language</h1>
-        </div>
-        <div>
+        <a
+          href="/"
+          className="brand brand-home"
+          onClick={(e) => {
+            e.preventDefault();
+            goHome();
+          }}
+        >
+          <Mascot pose="avatar" size={40} />
+          <div>
+            <p>Filipino Sign Language (FSL)</p>
+            <h1>Learn Filipino Sign Language</h1>
+          </div>
+        </a>
+        <div className="header-tools">
+          {/* The design's stat corner. Hidden in lessons and games: nothing to leave them for. */}
+          {!focusMode && (
+            <>
+              <span className="chip chip-streak" role="img" aria-label={`Streak: ${days(summary.streak)} · Best: ${summary.bestStreak}`}>
+                <Flame aria-hidden="true" size={16} /> {summary.streak}
+              </span>
+              <button type="button" ref={storeChip} className="chip chip-barya" aria-label={`${summary.barya} Barya — open the Sari-Sari Store`} onClick={() => openStore('CHIP')}>
+                <Coins aria-hidden="true" size={16} /> {summary.barya}
+              </button>
+              <span className="chip chip-mastered" role="img" aria-label={`Signs mastered: ${summary.mastered} of ${summary.total}`}>
+                <CircleCheck aria-hidden="true" size={16} /> {summary.mastered}/{summary.total}
+              </span>
+              <span className="tools-divider" aria-hidden="true" />
+            </>
+          )}
           <button type="button" aria-pressed={tone === 'CLASSROOM'} onClick={toggleTone}>
-            Classroom Mode
+            <GraduationCap aria-hidden="true" size={18} /> <span className="tool-label">Classroom Mode</span>
           </button>{' '}
           <button type="button" aria-pressed={theme === 'high-contrast'} onClick={toggleTheme}>
-            High contrast
+            <Contrast aria-hidden="true" size={18} /> <span className="tool-label">High contrast</span>
           </button>
         </div>
       </header>
-      <main className={wide ? 'wide' : 'activity'}>{view}</main>
+      )}
+      {offline.ready && !offline.online && <p className="offline-line">You are offline. Lessons and saved progress still work.</p>}
+      <div className={`app-body${focusMode ? ' focus' : ''}${welcomeOpen ? ' is-welcome' : ''}`}>
+        {!focusMode && <AppNav current={navCurrent} onNavigate={navigate} learner={progress.getNickname()} week={summary.week} />}
+        <main ref={mainRef} tabIndex={-1} className={wide ? 'wide' : focusMode ? 'focus-main' : 'activity'}>
+          <ShellSettings.Provider
+            value={{ classroom: tone === 'CLASSROOM', highContrast: theme === 'high-contrast', onToggleClassroom: toggleTone, onToggleContrast: toggleTheme }}
+          >
+            {view}
+          </ShellSettings.Provider>
+        </main>
+      </div>
     </>
   );
 }
 
+const clockTime = (ms: number) => {
+  const seconds = Math.round(ms / 1000);
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+};
+
 const days = (n: number) => `${n} day${n === 1 ? '' : 's'}`;
 
-/** This device's progress: streak, mastery and due counts, the bored mascot after days away, and where it is kept. */
-interface ProgressSummaryProps {
-  summary: ProgressSummary;
-  saved: boolean;
-  awayLine: string;
-  reviewAvailable: boolean;
-  onStartReview: () => void;
-  reviewButtonRef: React.RefObject<HTMLButtonElement | null>;
-  onOpenStore: () => void;
-  storeButtonRef: React.RefObject<HTMLButtonElement | null>;
-  onClear: () => void;
-}
-
-function ProgressSummaryView({ summary, saved, awayLine, reviewAvailable, onStartReview, reviewButtonRef, onOpenStore, storeButtonRef, onClear }: ProgressSummaryProps) {
-  const [confirming, setConfirming] = useState(false);
-  const [cleared, setCleared] = useState(false);
-  const clearButton = useRef<HTMLButtonElement>(null);
-  const cancelButton = useRef<HTMLButtonElement>(null);
-  // Focus moves to Cancel when the confirm step opens, and back to the Clear button when it closes.
-  const wasConfirming = useRef(false);
-  useEffect(() => {
-    if (confirming) cancelButton.current?.focus();
-    else if (wasConfirming.current) clearButton.current?.focus();
-    wasConfirming.current = confirming;
-  }, [confirming]);
-  // Escape answers the question like Cancel, and only while it is open.
-  useEffect(() => {
-    if (!confirming) return;
-    const onKey = (event: KeyboardEvent) => event.key === 'Escape' && setConfirming(false);
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [confirming]);
-  const done = (didClear: boolean) => {
-    if (didClear) onClear();
-    setCleared(didClear);
-    setConfirming(false);
-  };
-  return (
-    <section aria-labelledby="progress-heading" className="panel dashboard-progress">
-      <h2 id="progress-heading">Your progress</h2>
-      {summary.bored && <p>Mascot: {awayLine}</p>}
-      <div className="stat-grid">
-      <p className="stat">
-        Streak: {days(summary.streak)} · Best: {summary.bestStreak}
-      </p>
-      <p className="stat">
-        Signs mastered: {summary.mastered} of {summary.total} · Due for review today: {summary.due}{' '}
-        <button type="button" ref={reviewButtonRef} disabled={!reviewAvailable} onClick={onStartReview}>
-          Start Daily Review
-        </button>
-        {!reviewAvailable && <span> Nothing to review yet — finish a lesson first</span>}
-      </p>
-      <p className="stat">
-        Barya: {summary.barya} (play coins, no real money){summary.brownoutPasses > 0 ? ` · Brownout Passes: ${summary.brownoutPasses}` : ''} · Earned today: {summary.baryaToday} of {DAILY_BARYA_CAP}{' '}
-        <button type="button" ref={storeButtonRef} onClick={onOpenStore}>
-          Open Sari-Sari Store
-        </button>
-      </p>
-      </div>
-      <p>
-        {saved
-          ? 'Progress is saved in this browser on this device only. Nothing about you is collected.'
-          : "This browser can't save progress: it lasts until you close this page."}
-      </p>
-      {confirming ? (
-        <div role="group" aria-labelledby="clear-warning">
-          <p id="clear-warning">This deletes this device's HandsOn progress. Theme and Classroom Mode stay.</p>
-          <button type="button" onClick={() => done(true)}>
-            Yes, clear it
-          </button>{' '}
-          <button type="button" ref={cancelButton} onClick={() => done(false)}>
-            Cancel
-          </button>
-        </div>
-      ) : (
-        <p>
-          <button type="button" ref={clearButton} onClick={() => setConfirming(true)}>
-            Clear Device Progress
-          </button>{' '}
-          <span role="status">{cleared ? 'Progress cleared on this device' : ''}</span>
-        </p>
-      )}
-    </section>
-  );
-}
-
-interface ModuleDetailProps {
-  module: LessonModule;
-  lessons: readonly LessonSummary[];
-  onStartLesson: (lessonNumber: number) => void;
-  lessonButtonRef: (lessonNumber: number, el: HTMLButtonElement | null) => void;
-  quizAvailable: boolean;
-  onStartQuiz: () => void;
-  quizButtonRef: React.RefObject<HTMLButtonElement | null>;
-  bossAvailable: boolean;
-  /** The Boss Fight was won on this device. */
-  cleared: boolean;
-  onStartBoss: () => void;
-  bossButtonRef: React.RefObject<HTMLButtonElement | null>;
-  headingRef: React.RefObject<HTMLHeadingElement | null>;
-  onBack: () => void;
-  onPractice: (signId: string) => void;
-  practiceButtonRef: (signId: string, el: HTMLButtonElement | null) => void;
-}
-
-function ModuleDetail({ module, lessons, onStartLesson, lessonButtonRef, quizAvailable, onStartQuiz, quizButtonRef, bossAvailable, cleared, onStartBoss, bossButtonRef, headingRef, onBack, onPractice, practiceButtonRef }: ModuleDetailProps) {
-  return (
-    <section aria-labelledby="module-heading" className="module-page">
-      <div className="module-intro">
-      <h2 id="module-heading" ref={headingRef} tabIndex={-1}>
-        {module.titleEnglish}
-      </h2>
-      <p lang="fil">{module.titleFilipino}</p>
-      {module.notes.map((note) => (
-        <p key={note}>{note}</p>
-      ))}
-      <button type="button" onClick={onBack}>
-        Back to modules
-      </button>
-      </div>
-      <div className="panel module-lessons">
-      <h3>Lessons</h3>
-      <ol className="lesson-path">
-        {lessons.map((l) => (
-          <li key={l.number}>
-            <span>{l.bonus ? `Bonus · ${l.signCount} slang words to spell` : `Lesson ${l.number} · ${l.signCount} signs`}</span>{' '}
-            <button
-              type="button"
-              ref={(el) => lessonButtonRef(l.number, el)}
-              disabled={!l.available}
-              onClick={() => onStartLesson(l.number)}
-            >
-              {l.bonus ? 'Start Bonus round' : `Start Lesson ${l.number}`}
-            </button>{' '}
-            {l.completed && <span>Done</span>}
-            {!l.available && <span>Locked — finish Lesson {l.number - 1} first</span>}
-          </li>
-        ))}
-      </ol>
-      </div>
-      <div className="module-side">
-      <div className="panel">
-      <h3>Module quiz</h3>
-      <p>
-        <button type="button" ref={quizButtonRef} disabled={!quizAvailable} onClick={onStartQuiz}>
-          Start Module quiz
-        </button>{' '}
-        {!quizAvailable && <span>Locked — finish a lesson first</span>}
-      </p>
-      </div>
-      <div className="panel">
-      <h3>Boss Fight</h3>
-      <p>
-        <button type="button" ref={bossButtonRef} disabled={!bossAvailable} onClick={onStartBoss}>
-          Start Boss Fight
-        </button>{' '}
-        {!bossAvailable && <span>Locked — finish every lesson of this module first</span>}
-        {cleared && <span>Cleared — boss defeated</span>}
-      </p>
-      </div>
-      </div>
-      <div className="module-signs">
-      <h3>All signs</h3>
-      <div className="sign-grid">
-      {module.signs.map((sign) => (
-        <SignCard
-          key={sign.id}
-          sign={sign}
-          onPractice={() => onPractice(sign.id)}
-          practiceButtonRef={(el) => practiceButtonRef(sign.id, el)}
-        />
-      ))}
-      </div>
-      </div>
-    </section>
-  );
-}

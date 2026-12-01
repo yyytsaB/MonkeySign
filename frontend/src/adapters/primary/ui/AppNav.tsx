@@ -1,0 +1,86 @@
+import { BookOpen, CalendarCheck, Check, Gamepad2, House, Settings, Store, type LucideIcon } from 'lucide-react';
+import { Mascot } from './Mascot';
+
+export type NavDestination = 'HOME' | 'LESSONS' | 'DAILY' | 'GAMES' | 'STORE' | 'SETTINGS';
+
+const ITEMS: { id: NavDestination; label: string; icon: LucideIcon }[] = [
+  { id: 'HOME', label: 'Home', icon: House },
+  { id: 'LESSONS', label: 'Lessons', icon: BookOpen },
+  { id: 'DAILY', label: 'Daily', icon: CalendarCheck },
+  { id: 'GAMES', label: 'Games', icon: Gamepad2 },
+  { id: 'STORE', label: 'Store', icon: Store },
+  { id: 'SETTINGS', label: 'Settings', icon: Settings },
+];
+
+const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+/** This week's streak days as dots on a line (Monday to Sunday); one text alternative for screen readers. */
+export function WeeklyActivity({ week, className = '' }: { week: readonly boolean[]; className?: string }) {
+  const active = WEEKDAYS.filter((_, i) => week[i]);
+  return (
+    <div
+      className={`weekly ${className}`}
+      role="img"
+      aria-label={`Weekly activity: ${active.length ? `streak days this week: ${active.join(', ')}` : 'no streak days yet this week'}`}
+    >
+      <p className="weekly-head" aria-hidden="true">
+        <span>Weekly activity</span>
+        <span>{active.length} / 7</span>
+      </p>
+      <ol className="weekly-days" aria-hidden="true">
+        {WEEKDAYS.map((d, i) => (
+          <li key={d} className={week[i] ? 'is-active' : undefined}>
+            <span className="weekly-dot">{week[i] && <Check size={10} strokeWidth={3.5} />}</span>
+            {d}
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+/**
+ * The main navigation: a sidebar on wide screens (weekly activity and the learner at its foot), a bottom tab bar on
+ * phones (same buttons, one landmark).
+ */
+export function AppNav({
+  current,
+  onNavigate,
+  learner,
+  week,
+}: {
+  current: NavDestination | null;
+  onNavigate: (to: NavDestination) => void;
+  learner: string | null;
+  week: readonly boolean[];
+}) {
+  return (
+    <nav aria-label="Main" className="app-nav">
+      <div className="nav-inner">
+        <p className="nav-brand" aria-hidden="true">
+          MonkeySign
+        </p>
+        <ul>
+          {ITEMS.map(({ id, label, icon: Icon }) => (
+            <li key={id}>
+              <button type="button" aria-current={current === id ? 'page' : undefined} onClick={() => onNavigate(id)}>
+                <Icon aria-hidden="true" size={20} />
+                <span>{label}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        <div className="nav-foot">
+          <WeeklyActivity week={week} />
+          <p className="nav-learner">
+            <Mascot pose="avatar" size={38} />
+            <span>
+              <strong>{learner ?? 'Learner'}</strong>
+              <span>On this device</span>
+            </span>
+          </p>
+        </div>
+      </div>
+    </nav>
+  );
+}

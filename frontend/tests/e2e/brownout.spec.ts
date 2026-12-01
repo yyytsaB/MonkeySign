@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './support/fixtures';
 import { finishLesson } from './support/lessonSteps';
 
 // Brownout Pass across days (fake clock, seeded record): one pass covers one missed day, passes bought after the
@@ -63,8 +63,10 @@ test.describe('Brownout Pass across days', () => {
     await expect(home(page)).toContainText('Streak: 0 days · Best: 5');
     await expect(home(page)).not.toContainText('Brownout Passes');
     await button(page, 'Open Sari-Sari Store').click();
+    await button(page, 'Brownout Pass').click(); // its card in the store picture
     await button(page, 'Buy Brownout Pass for 50 Barya').click();
     await expect(page.getByRole('status')).toHaveText('Bought Brownout Pass. Barya left: 50');
+    await page.keyboard.press('Escape'); // closes the card
     await page.keyboard.press('Escape');
     await expect(home(page)).toContainText('Streak: 0 days · Best: 5'); // buying did not bring the streak back
     await expect(home(page)).toContainText('Brownout Passes: 1');

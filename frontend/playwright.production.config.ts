@@ -11,6 +11,8 @@ const builds = [
 export default defineConfig({
   ...baseConfig,
   grep: /hosted visibility/,
+  // The offline worker is off except in offline.spec.ts, so the other hosted checks see the network as before.
+  use: { ...baseConfig.use, serviceWorkers: 'block' },
   projects: builds.map(({ name, port }) => ({ name, use: { baseURL: `http://127.0.0.1:${port}` } })),
   webServer: builds.map(({ name, flag, port }) => ({
     command: `npx vite build --outDir .e2e-build/${name} && npx vite preview --host 127.0.0.1 --port ${port} --strictPort --outDir .e2e-build/${name}`,

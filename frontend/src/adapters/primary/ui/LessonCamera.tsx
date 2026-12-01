@@ -1,3 +1,4 @@
+import { Info, ShieldCheck } from 'lucide-react';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { FslSignItem } from '../../../domain/content/catalog.types';
 import type { MascotEvent } from '../../../domain/lesson/mascotLines';
@@ -5,7 +6,8 @@ import type { PracticeSessionPort, PracticeSnapshot } from '../../../ports/inbou
 import { drawGhostHand, GhostHandCanvas } from './GhostHandCanvas';
 import { MotionFallbackControls } from './MotionFallbackControls';
 import { guideLegend } from './ghostHandGeometry';
-import { PrivacyNotice } from './PrivacyNotice';
+import { CAMERA_PAUSED, CameraHelp, cameraAdvice } from './CameraHelp';
+import { CameraConsentDialog } from './CameraChoice';
 
 /** What the camera checks now: an intro's optional "Try it", or a scored "sign it" step. */
 export interface CameraTarget {
@@ -21,6 +23,8 @@ export interface LessonCameraProps {
   target: CameraTarget | null;
   /** The reference photo beside the camera, with the target hand on the guide (Try it, or "sign it" after Show me). */
   reference: { src: string; alt: string } | null;
+  /** The honest "prototype reference" label under the camera's status (Try it of an unreviewed sign). */
+  prototypeNote?: boolean;
   /** A "sign it" target was matched. */
   onMatched: () => void;
   /** The mascot's line for a camera event, in the learner's tone (none in module quizzes). */
@@ -31,12 +35,15 @@ export interface LessonCameraProps {
   alreadyOpen?: boolean;
   /** Told whether the camera is running (shown or not). */
   onRunningChange?: (running: boolean) => void;
+  /**
+   * Where the activity shows Mon (a lesson's bottom bar): the camera hands its mascot line up instead of writing its
+   * own, so Mon speaks from one place (user audit, Nov 29). Null when he has nothing to say.
+   */
+  onMascotLine?: (line: string | null) => void;
 }
 
 export const TRY_DONE = 'Matched — practice only, not scored (prototype target)';
 const SELF_CHECK_DONE = 'Self-check — self-reported, not scored';
-const CAMERA_FAILED = 'The camera could not start. Allow camera access for this site and try again.';
-const CAMERA_PAUSED = 'Camera paused. Select Enable camera to continue.';
 /** The mascot waits this long before teasing a handshape that does not match: the learner may still be forming it. */
 const MISMATCH_DELAY_MS = 3000;
 
@@ -84,7 +91,7 @@ function cameraLine(s: PracticeSnapshot, purpose: CameraTarget['purpose']) {
  * Signs the camera cannot score get a self-rating instead (practice only).
  */
 export function LessonCamera(props: LessonCameraProps) {
-  const { practice, cameraVideo, target, reference, onMatched, mascotLine, onReadyChange, alreadyOpen = false, onRunningChange } = props;
+  const { practice, cameraVideo, target, reference, onMatched, mascotLine, onReadyChange, alreadyOpen = false, onRunningChange, onMascotLine, prototypeNote = false } = props;
   const [snapshot, setSnapshot] = useState<PracticeSnapshot | undefined>();
   const [starting, setStarting] = useState(false);
   const opened = useRef(false);
@@ -165,7 +172,12 @@ export function LessonCamera(props: LessonCameraProps) {
     return () => cancelAnimationFrame(frameId);
   }, [checking, practice, sign, purpose]);
 
+  // The privacy notice is read once per screen, in the consent dialog, before the first permission request.
+  const [consented, setConsented] = useState(alreadyOpen);
+  const [asking, setAsking] = useState(false);
   const enableCamera = async () => {
+    setAsking(false);
+    setConsented(true);
     setStarting(true);
     try {
       const next = await practice.enableCamera();
@@ -188,6 +200,11 @@ export function LessonCamera(props: LessonCameraProps) {
     return () => clearTimeout(timer);
   }, [mismatching, signId]);
   const reaction = mismatching && !mismatchShown ? null : event;
+  const monLine = target && running && reaction && mascotLine ? mascotLine(reaction) : null;
+  useEffect(() => {
+    onMascotLine?.(monLine);
+  }, [monLine, onMascotLine]);
+  useEffect(() => () => onMascotLine?.(null), [onMascotLine]);
   return (
     <div className="lesson-camera" hidden={!target}>
       {target && snapshot && selfCheck && (
@@ -213,72 +230,130 @@ export function LessonCamera(props: LessonCameraProps) {
       )}
       {target && snapshot && !selfCheck && (
         <>
-          <h3 ref={heading} tabIndex={-1}>
+          {/* While the camera runs, the design shows only the frames: the heading (the focus target) and Try it's
+              instruction stay for screen readers; "sign it" keeps its instruction visible under the prompt. */}
+          <h3 ref={heading} tabIndex={-1} className={running ? 'visually-hidden' : undefined}>
             Camera check
           </h3>
-          <p>
+          <p className={`camera-instruction${running && target.purpose === 'TRY' ? ' visually-hidden' : ''}`}>
             {INSTRUCTION[target.purpose === 'TRY' ? 'TRY' : 'SIGN'][snapshot.mode === 'MOTION' ? 'MOTION' : 'HOLD']}
           </p>
           {!running && (
-            <>
-              {snapshot.camera === 'FAILED' && <p>{CAMERA_FAILED}</p>}
+            <div className="camera-enable">
+              {snapshot.camera === 'FAILED' && <p>{cameraAdvice(snapshot.cameraFailure)}</p>}
               {snapshot.camera === 'STOPPED' && <p>{CAMERA_PAUSED}</p>}
-              <PrivacyNotice />
-              <button type="button" onClick={enableCamera} disabled={starting}>
+              <button type="button" className="primary" onClick={() => (consented ? enableCamera() : setAsking(true))} disabled={starting}>
                 {starting ? 'Starting camera…' : snapshot.camera === 'FAILED' ? 'Try camera again' : 'Enable camera'}
               </button>
-            </>
-          )}
-          {running && (
-            <>
-              <p id="camera-status" aria-live="polite">
-                {cameraLine(snapshot, target.purpose)}
-              </p>
-              <p className="mascot-line" aria-live="polite">
-                {reaction && mascotLine ? `Mascot: ${mascotLine(reaction)}` : ''}
-              </p>
-              {!snapshot.completed && snapshot.mode !== 'MOTION' && <p>Hold progress: {Math.round(snapshot.holdProgress * 100)}%</p>}
-              {snapshot.slowDevice && snapshot.mode === 'MOTION' && !snapshot.completed && (
-                <p aria-live="polite">This device is processing slowly. If the movement is hard to complete, use Static Pose Fallback.</p>
+              <CameraHelp open={snapshot.camera === 'FAILED'} />
+              {asking && (
+                <CameraConsentDialog
+                  title="Turn on the camera?"
+                  lead="It checks your signing here. Nothing is recorded or saved."
+                  confirmLabel="Use the camera"
+                  declineLabel="Not now"
+                  starting={starting}
+                  onConfirm={enableCamera}
+                  onDecline={() => setAsking(false)}
+                  onShow={practice.prepareCamera}
+                />
               )}
-              <MotionFallbackControls
-                snapshot={snapshot}
-                onUseStaticFallback={() => setSnapshot(practice.useStaticFallback())}
-                onBackToMotion={() => setSnapshot(practice.retry())}
-              />{' '}
-              <button
-                type="button"
-                aria-pressed={snapshot.practiceHand === 'LEFT'}
-                onClick={() => setSnapshot(practice.setPracticeHand(snapshot.practiceHand === 'LEFT' ? 'RIGHT' : 'LEFT'))}
-              >
-                Practice with left hand
-              </button>
-              {target.purpose === 'TRY' && snapshot.completed && (
-                <>
-                  {' '}
-                  <button type="button" onClick={() => setSnapshot(practice.retry())}>
-                    Try again
-                  </button>
-                </>
-              )}
-            </>
-          )}
-          {reference && (
-            <p>
-              {running ? `${guideLegend(snapshot.mode)} ` : ''}The reference photo is shown mirrored, like the camera.
-            </p>
+            </div>
           )}
         </>
       )}
-      {/* Reference, camera and guide side by side (stacked on narrow screens), as in the alphabet run. */}
+      {/* The design (Nov 29): the reference photo and the camera side by side, centred, before any status line. The
+          camera stage is mounted for the whole activity so the camera adapter keeps its element between steps. */}
       <div className="compare">
-        {target && reference && !selfCheck && <img src={reference.src} alt={reference.alt} width={240} className="mirrored-preview" />}
-        {/* Mounted for the whole lesson so the camera adapter keeps its element between steps. */}
-        <div className="camera-stage">
-          <video ref={cameraVideo} className="mirrored-preview" hidden={!target || !running} autoPlay muted playsInline />
-          {target && running && <GhostHandCanvas ref={canvas} />}
+        {target && reference && !selfCheck && (
+          <div className="compare-item">
+            <p className="compare-label" aria-hidden="true">
+              Reference photo <span>Mirrored, like the camera</span>
+            </p>
+            <img src={reference.src} alt={reference.alt} width={300} className="mirrored-preview" />
+          </div>
+        )}
+        <div className="compare-item" hidden={!target || !running || selfCheck}>
+          <p className="compare-label" aria-hidden="true">
+            Your camera <span>Browser only · not recorded</span>
+          </p>
+          <div className="camera-stage">
+            <video ref={cameraVideo} className="mirrored-preview" hidden={!target || !running} autoPlay muted playsInline />
+            {target && running && <GhostHandCanvas ref={canvas} />}
+            {target && running && (
+              <>
+                <span className="cam-chip" aria-hidden="true">
+                  <ShieldCheck size={12} /> Mirrored · Not recorded
+                </span>
+                <span className="cam-legend" aria-hidden="true">
+                  {target.purpose === 'TRY' || reference ? (
+                    <span>
+                      <span className="legend-dash" /> Target hand
+                    </span>
+                  ) : (
+                    <span />
+                  )}
+                  <span>
+                    <span className="legend-solid" /> Your hand
+                  </span>
+                </span>
+              </>
+            )}
+          </div>
         </div>
       </div>
+      {target && snapshot && !selfCheck && running && (
+        <div className="camera-status-row">
+          <div className="camera-status-main">
+            <p id="camera-status" aria-live="polite">
+              {cameraLine(snapshot, target.purpose)}
+            </p>
+            {!snapshot.completed && snapshot.mode !== 'MOTION' && (
+              <>
+                <p className="hold-text">Hold progress: {Math.round(snapshot.holdProgress * 100)}%</p>
+                <progress className="hold-bar" aria-hidden="true" value={Math.round(snapshot.holdProgress * 100)} max={100} />
+              </>
+            )}
+          </div>
+          {/* Without a place for Mon (quizzes, games), the camera writes his line itself. */}
+          {!onMascotLine && (
+            <p className="mascot-line" aria-live="polite">
+              {monLine ? `Mascot: ${monLine}` : ''}
+            </p>
+          )}
+          {snapshot.slowDevice && snapshot.mode === 'MOTION' && !snapshot.completed && (
+            <p aria-live="polite">This device is processing slowly. If the movement is hard to complete, use Static Pose Fallback.</p>
+          )}
+          <div className="camera-status-actions">
+            <MotionFallbackControls
+              snapshot={snapshot}
+              onUseStaticFallback={() => setSnapshot(practice.useStaticFallback())}
+              onBackToMotion={() => setSnapshot(practice.retry())}
+            />
+            <button
+              type="button"
+              aria-pressed={snapshot.practiceHand === 'LEFT'}
+              onClick={() => setSnapshot(practice.setPracticeHand(snapshot.practiceHand === 'LEFT' ? 'RIGHT' : 'LEFT'))}
+            >
+              Practice with left hand
+            </button>
+            {target.purpose === 'TRY' && snapshot.completed && (
+              <button type="button" onClick={() => setSnapshot(practice.retry())}>
+                Try again
+              </button>
+            )}
+          </div>
+          <p className="visually-hidden">
+            {guideLegend(snapshot.mode)}
+            {reference ? ' The reference photo is shown mirrored, like the camera.' : ''}
+          </p>
+        </div>
+      )}
+      {target && running && !selfCheck && prototypeNote && (
+        <p className="prototype-badge">
+          <Info aria-hidden="true" size={13} /> Prototype reference — pending FSL educator review
+        </p>
+      )}
     </div>
   );
 }

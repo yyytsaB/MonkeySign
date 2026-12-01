@@ -146,23 +146,38 @@ function validateMotion(issues: Issues, motion: unknown, path: string) {
   if (!Number.isInteger(index) || (index as number) < 0 || (index as number) > 20) {
     issues.push({ path: `${path}.trackedPointIndex`, code: 'INVALID_VALUE' });
   }
-  const d = motion.expectedDisplacement;
-  if (!isRecord(d) || ![d.dx, d.dy, d.dz].every(isFiniteNumber) || Math.hypot(d.dx as number, d.dy as number, d.dz as number) <= 1e-8) {
-    issues.push({ path: `${path}.expectedDisplacement`, code: 'INVALID_VALUE' });
-  }
-  const minDisplacement = motion.minDisplacementPalmUnits;
-  if (!isFiniteNumber(minDisplacement) || minDisplacement <= 0) {
-    issues.push({ path: `${path}.minDisplacementPalmUnits`, code: 'INVALID_VALUE' });
-  }
-  const cosine = motion.directionToleranceCosine;
-  if (!isFiniteNumber(cosine) || cosine <= 0 || cosine > 1) {
-    issues.push({ path: `${path}.directionToleranceCosine`, code: 'INVALID_VALUE' });
-  }
+  validateStroke(issues, motion, path);
   const { minDurationMs: min, maxDurationMs: max } = motion;
   const minOk = isFiniteNumber(min) && min > 0;
   if (!minOk) issues.push({ path: `${path}.minDurationMs`, code: 'INVALID_VALUE' });
   if (!isFiniteNumber(max) || (minOk && max < (min as number)) || max <= 0) {
     issues.push({ path: `${path}.maxDurationMs`, code: 'INVALID_VALUE' });
+  }
+  const segments = motion.segments;
+  if (segments === undefined) return;
+  if (!Array.isArray(segments)) issues.push({ path: `${path}.segments`, code: 'INVALID_TYPE' });
+  else if (segments.length < 2) issues.push({ path: `${path}.segments`, code: 'INVALID_VALUE' });
+  else {
+    segments.forEach((segment, i) => {
+      if (isRecord(segment)) validateStroke(issues, segment, `${path}.segments[${i}]`);
+      else issues.push({ path: `${path}.segments[${i}]`, code: 'INVALID_TYPE' });
+    });
+  }
+}
+
+/** One movement's direction, minimum size and direction tolerance (a whole motion or one of its strokes). */
+function validateStroke(issues: Issues, stroke: Rec, path: string) {
+  const d = stroke.expectedDisplacement;
+  if (!isRecord(d) || ![d.dx, d.dy, d.dz].every(isFiniteNumber) || Math.hypot(d.dx as number, d.dy as number, d.dz as number) <= 1e-8) {
+    issues.push({ path: `${path}.expectedDisplacement`, code: 'INVALID_VALUE' });
+  }
+  const minDisplacement = stroke.minDisplacementPalmUnits;
+  if (!isFiniteNumber(minDisplacement) || minDisplacement <= 0) {
+    issues.push({ path: `${path}.minDisplacementPalmUnits`, code: 'INVALID_VALUE' });
+  }
+  const cosine = stroke.directionToleranceCosine;
+  if (!isFiniteNumber(cosine) || cosine <= 0 || cosine > 1) {
+    issues.push({ path: `${path}.directionToleranceCosine`, code: 'INVALID_VALUE' });
   }
 }
 

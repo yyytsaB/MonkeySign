@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './support/fixtures';
 import { finishLesson, start } from './support/lessonSteps';
 
 // The home dashboard as a new learner meets it, and what a browser that cannot save shows. Fake clock, no real days.
@@ -29,18 +29,18 @@ test.describe('home dashboard', () => {
     });
     await page.goto('/');
     await expect(home(page)).toContainText('Streak: 0 days · Best: 0');
-    await expect(home(page)).toContainText('Signs mastered: 0 of 36 · Due for review today: 0');
+    await expect(home(page)).toContainText('Signs mastered: 0 of 36');
+    await expect(home(page)).toContainText('Due for review today: 0');
     await expect(home(page)).toContainText('Barya: 0 (play coins, no real money) · Earned today: 0 of 50');
     await expect(home(page)).toContainText(SAVED);
     await expect(home(page)).not.toContainText('Mascot:');
     await expect(button(page, 'Start Daily Review')).toBeDisabled();
     for (const title of TITLES) {
-      await expect(card(page, title)).toContainText(/Lessons done: 0 of [1-9]\d*/);
+      await expect(card(page, title)).toContainText(/ · 0 of [1-9]\d* lessons? done/);
       await expect(card(page, title)).not.toContainText('Cleared');
-      await expect(card(page, title).getByRole('progressbar', { name: `${title} lessons done` })).toHaveAttribute('value', '0');
     }
-    await expect(card(page, 'FSL Alphabet: A–M')).toContainText('Lessons done: 0 of 3');
-    await expect(card(page, 'Everyday Greetings')).toContainText('Lessons done: 0 of 1');
+    await expect(card(page, 'FSL Alphabet: A–M')).toContainText('0 of 3 lessons done');
+    await expect(card(page, 'Everyday Greetings')).toContainText('0 of 1 lesson done');
     // Settle: open a module and come back, let the fake clock run a while.
     await button(page, 'Open Everyday Greetings').click();
     await page.keyboard.press('Escape');
@@ -55,9 +55,8 @@ test.describe('home dashboard', () => {
     await page.goto('/?module=alphabet-a-m');
     await finishLesson(page, 1);
     await page.goto('/');
-    await expect(card(page, 'FSL Alphabet: A–M')).toContainText('Lessons done: 1 of 3');
-    await expect(card(page, 'FSL Alphabet: A–M').getByRole('progressbar')).toHaveAttribute('value', '1');
-    await expect(card(page, 'FSL Alphabet: N–Z')).toContainText(/Lessons done: 0 of/);
+    await expect(card(page, 'FSL Alphabet: A–M')).toContainText('1 of 3 lessons done');
+    await expect(card(page, 'FSL Alphabet: N–Z')).toContainText(/ 0 of \d+ lessons done/);
     await expect(home(page)).toContainText('Streak: 1 day · Best: 1');
     await expect(home(page)).toContainText('Barya: 15 (play coins, no real money) · Earned today: 15 of 50');
     await expect(button(page, 'Start Daily Review')).toBeEnabled();

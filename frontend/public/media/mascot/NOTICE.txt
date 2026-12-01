@@ -1,0 +1,10 @@
+Mon, the MonkeySign mascot (cheer, wave, sign, think, worried, fierce, thumbs-up, avatar, hanging, peek, wave-alt,
+peek-open, attack, hurt, vine)
+
+Source: the MonkeySign team's mascot art (Nov 2026): a sprite sheet (first eight poses), a hanging pose, and the
+covering-eyes pose from a three-monkeys drawing (only that one pose is used).
+Changes made by MonkeySign: each pose was cut out and its white background made transparent.
+Interim art: replace each file with the final export of the same name (square PNG, transparent background).
+Added Dec 1, 2026 (team-generated, 400 x 400 transparent cut-outs): wave-alt and peek-open, frames lined up with wave
+and peek for the waving and peeking animations; attack (facing right, toward the turtle) and hurt for the Boss Fight
+arena; vine (320 x 480), the vine Mon hangs from on the home page and the loading screen.

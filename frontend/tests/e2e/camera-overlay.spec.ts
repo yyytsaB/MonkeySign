@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page, enableCamera } from './support/fixtures';
 import { kindOf, skipIntros, solve, start } from './support/lessonSteps';
 import { framed, injectLandmarks, letterA, observations } from './support/practiceFixtures';
 
@@ -21,7 +21,7 @@ test.describe('the hand guide is drawn over the live camera picture', () => {
     await page.goto('/?module=alphabet-a-m&practice=alphabet-a');
     await expect(guide(page)).toBeVisible(); // the empty 320x240 guide at the notice
     await expect(video(page)).toHaveCount(0);
-    await page.getByRole('button', { name: 'Enable camera', exact: true }).click();
+    await enableCamera(page);
     await expectOverlaid(guide(page), video(page));
   });
 
@@ -30,14 +30,14 @@ test.describe('the hand guide is drawn over the live camera picture', () => {
     await page.goto('/?module=alphabet-a-m');
     await start(page, 1).click();
     await page.getByRole('button', { name: 'Try it', exact: true }).click();
-    await page.getByRole('button', { name: 'Enable camera', exact: true }).click();
+    await enableCamera(page);
     await expectOverlaid(guide(page), video(page));
   });
 
   test('alphabet run: the guide covers the camera picture', async ({ page }) => {
     await injectLandmarks(page, observations(3, framed(letterA)));
     await page.goto('/?alphabetRun=1');
-    await page.getByRole('button', { name: 'Enable camera', exact: true }).click();
+    await enableCamera(page);
     await expectOverlaid(guide(page), video(page));
   });
 
@@ -66,7 +66,7 @@ test.describe('the hand guide is drawn over the live camera picture', () => {
     });
     await injectLandmarks(page, observations(6, framed(letterA)));
     await page.goto('/?module=alphabet-a-m&practice=alphabet-a');
-    await page.getByRole('button', { name: 'Enable camera', exact: true }).click();
+    await enableCamera(page);
     await expect(page.getByText('Phase: COMPLETED', { exact: true })).toBeVisible();
     const frames = await page.evaluate(
       () => (window as unknown as { __frames: { strokes: { color: string; width: number; dashed: boolean }[]; dots: number }[] }).__frames,
@@ -99,7 +99,7 @@ test.describe('the hand guide is drawn over the live camera picture', () => {
     await start(page, 1).click();
     await skipIntros(page, 5);
     while ((await kindOf(page)) !== 'SIGN') await solve(page);
-    await page.getByRole('button', { name: 'Enable camera', exact: true }).click();
+    await enableCamera(page);
     await expectOverlaid(guide(page), video(page));
     await expect.poll(() => page.evaluate(() => (window as unknown as { __dashed: boolean[] }).__dashed.length)).toBeGreaterThan(0);
     const dashed = await page.evaluate(() => (window as unknown as { __dashed: boolean[] }).__dashed);

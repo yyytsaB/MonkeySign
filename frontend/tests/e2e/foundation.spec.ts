@@ -1,7 +1,9 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './support/fixtures';
 
 const MODULES = ['FSL Alphabet: A–M', 'FSL Alphabet: N–Z', 'Everyday Greetings', 'Common Phrases'];
 const PROTOTYPE_BADGE = 'Prototype reference — pending FSL educator review';
+/** The module page's line over its photo tiles. */
+const TILES_NOTE = /^Prototype references, pending FSL educator review\./;
 const SYNTHETIC_NOTICE = 'Synthetic demonstration — not an FSL teaching reference';
 
 // Records any camera request so tests can prove M0 never asks for one.
@@ -28,7 +30,7 @@ test.describe('FSL module dashboard', () => {
     for (const title of MODULES) {
       await expect(page.getByRole('button', { name: `Open ${title}`, exact: true })).toBeVisible();
     }
-    await expect(page.locator('video, img')).toHaveCount(0);
+    await expect(page.locator('video, img:not(.mascot, .vine-img, .store-card-art)')).toHaveCount(0); // no sign media until a module opens (Mon, his vine and his store are decoration)
     expect(await page.evaluate(() => (window as unknown as { __cameraRequests: number }).__cameraRequests)).toBe(0);
   });
 
@@ -36,8 +38,31 @@ test.describe('FSL module dashboard', () => {
     await page.goto('/');
     await page.getByRole('button', { name: 'Open Everyday Greetings', exact: true }).click();
 
+    // The module page shows each sign as a photo tile; one line says what the pictures are.
     await expect(page.getByRole('heading', { level: 2, name: 'Everyday Greetings' })).toBeFocused();
     await expect(page.getByText('Pang-araw-araw na pagbati', { exact: true })).toBeVisible();
+    await expect(page.getByText(TILES_NOTE)).toBeVisible();
+    const tile = page.getByRole('article', { name: 'HELLO' });
+    // Signs still on the shared placeholder say so in their caption.
+    await expect(page.getByRole('article', { name: 'GOODBYE' }).getByText(SYNTHETIC_NOTICE, { exact: true })).toBeVisible();
+    const video = tile.locator('video');
+    await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.readyState)).toBeGreaterThanOrEqual(1);
+    await expect
+      .poll(() =>
+        video.evaluate((v: HTMLVideoElement) => {
+          const track = v.textTracks[0];
+          return track ? `${track.mode}:${track.cues?.length ?? 0}` : 'none';
+        }),
+      )
+      .toMatch(/^showing:[1-9]/);
+    // The module list itself never completes a sign or opens a camera.
+    await expect(page.getByRole('button', { name: /complete|camera/i })).toHaveCount(0);
+    await expect(tile.getByRole('button', { name: 'Practice Hello', exact: true })).toBeVisible();
+
+    // The full card (meanings, label, source) is in the Sign Dictionary.
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Sign Dictionary', exact: true }).click();
+    await page.getByRole('searchbox', { name: 'Search signs' }).fill('hello');
     const hello = page.getByRole('article', { name: 'HELLO' });
     await expect(hello.getByText('Kumusta', { exact: true })).toBeVisible();
     await expect(hello.getByText('Hello', { exact: true })).toBeVisible();
@@ -49,23 +74,6 @@ test.describe('FSL module dashboard', () => {
       'https://data.mendeley.com/datasets/48y2y99mb9/2',
     );
     await expect(hello.getByText(/reviewed by/i)).toHaveCount(0);
-    // Signs still on the shared placeholder say so.
-    const goodbye = page.getByRole('article', { name: 'GOODBYE' });
-    await expect(goodbye.getByText(SYNTHETIC_NOTICE, { exact: true })).toBeVisible();
-
-    const video = hello.locator('video');
-    await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.readyState)).toBeGreaterThanOrEqual(1);
-    await expect
-      .poll(() =>
-        video.evaluate((v: HTMLVideoElement) => {
-          const track = v.textTracks[0];
-          return track ? `${track.mode}:${track.cues?.length ?? 0}` : 'none';
-        }),
-      )
-      .toMatch(/^showing:[1-9]/);
-    // Practice entry arrives in M2; the module list itself never completes a sign or opens a camera.
-    await expect(page.getByRole('button', { name: /complete|camera/i })).toHaveCount(0);
-    await expect(hello.getByRole('button', { name: 'Practice Hello', exact: true })).toBeVisible();
   });
 
   test('alphabet cards load their illustration', async ({ page }) => {
@@ -114,9 +122,10 @@ test.describe('hosted visibility', () => {
     if (reviewedOnly) {
       await expect(page.getByText('Reviewed teaching references are not available yet', { exact: true })).toBeVisible();
       await expect(page.getByText(PROTOTYPE_BADGE, { exact: true })).toHaveCount(0);
+      await expect(page.getByText(TILES_NOTE)).toHaveCount(0);
     } else {
       await expect(page.getByRole('heading', { level: 2, name: 'Everyday Greetings' })).toBeVisible();
-      await expect(page.getByText(PROTOTYPE_BADGE, { exact: true })).toHaveCount(3);
+      await expect(page.getByText(TILES_NOTE)).toHaveCount(1);
     }
   });
 });

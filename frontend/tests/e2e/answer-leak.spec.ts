@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { answerCameraOfferMyself, expect, test, type Page } from './support/fixtures';
 import { cardPick, kindOf, signs, skipIntros, solve, start, type Kind } from './support/lessonSteps';
 import { prepare, SEED } from './support/screens';
 import { seedMathRandom } from './support/seededRandom';
@@ -61,6 +61,7 @@ test.describe('questions do not name their answer to a screen reader', () => {
 
   test('Daily Review', async ({ page }) => {
     await page.goto('/');
+    await answerCameraOfferMyself(page);
     await button(page, 'Start Daily Review').click();
     await button(page, 'Continue without the camera').click();
     await expectNoLeak(page, 'Daily Review');

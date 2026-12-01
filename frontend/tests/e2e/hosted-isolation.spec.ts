@@ -1,4 +1,4 @@
-import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { answerBossOfferWithout, enableCamera, expect, test, type Page, type TestInfo } from './support/fixtures';
 import { answer, cont, LESSON_DONE, prompt, solve, start, status, tileFor } from './support/lessonSteps';
 import { framed, letterA, observations } from './support/practiceFixtures';
 
@@ -58,18 +58,49 @@ test.describe('hosted visibility: isolation from development tools', () => {
     }
     await expect(page.getByRole('heading', { level: 2, name: 'Practice Letter A' })).toBeFocused();
     await expect(page.getByText(PROTOTYPE_BADGE, { exact: true })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Minor & Guardian Privacy Notice' })).toBeVisible();
-    await page.getByRole('button', { name: 'Enable camera', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Minor & Guardian Privacy Notice' })).toHaveCount(0); // opens with the camera
+    await enableCamera(page); // the consent dialog (with the notice), then the real permission request
     await expect(page.getByRole('status')).toHaveText(DENIED);
     await expect(page.getByText(PROTOTYPE_MATCH)).toHaveCount(0);
     expect(await effects()).toEqual({ camera: 1, storage: [] });
     expect(uploads).toEqual([]);
   });
 
+  test('a camera practice page downloads the hand tracker before Enable, but never with Data Saver on', async ({ page }, testInfo) => {
+    productionOnly(testInfo);
+    test.skip(reviewedOnly(testInfo), 'no camera signs in a reviewed-only build');
+    const models: string[] = [];
+    page.on('request', (r) => r.url().endsWith('/mediapipe/hand_landmarker.task') && models.push(r.url()));
+    const { uploads, effects } = await watch(page);
+    await page.goto(PRACTICE_A);
+    await expect(page.getByRole('button', { name: 'Enable camera', exact: true })).toBeVisible();
+    await expect.poll(() => models.length).toBe(1);
+    expect(await effects()).toEqual({ camera: 0, storage: [] });
+
+    models.length = 0;
+    await page.addInitScript(() => Object.defineProperty(navigator, 'connection', { value: { saveData: true } }));
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'Enable camera', exact: true })).toBeVisible();
+    await page.waitForTimeout(1000); // time for a warm-up that must not happen
+    expect(models).toEqual([]);
+    expect(uploads).toEqual([]);
+  });
+
+  test('ignores the DEV crash trigger: the app keeps running', async ({ page }, testInfo) => {
+    productionOnly(testInfo);
+    await page.goto('/');
+    await expect(page.getByRole('heading', { level: 1, name: 'Learn Filipino Sign Language' })).toBeVisible();
+    await page.evaluate(() => window.dispatchEvent(new Event('handson:dev-crash')));
+    await page.waitForTimeout(300);
+    await expect(page.getByRole('heading', { name: 'Something went wrong' })).toHaveCount(0);
+    await expect(page.getByRole('heading', { level: 1, name: 'Learn Filipino Sign Language' })).toBeVisible();
+  });
+
   test('never renders the recorder or file capture, even with their query', async ({ page }, testInfo) => {
     productionOnly(testInfo);
     await page.goto(`${PRACTICE_A}&devRecord=1`);
-    await expect(page.getByRole('heading', { name: 'Learn Filipino Sign Language' })).toBeVisible();
+    // The practice page (an activity: no app header), or home where prototype signs are hidden.
+    await expect(page.getByRole('heading', { name: /^(Practice Letter A|Learn Filipino Sign Language)$/ })).toBeVisible();
     for (const text of [/Development pose recorder/, /Capture from image or video file/, /Download reference pose JSON/, /Source title/]) {
       await expect(page.getByText(text)).toHaveCount(0);
     }
@@ -89,7 +120,7 @@ test.describe('hosted visibility: isolation from development tools', () => {
     await expect(page.getByRole('heading', { name: 'Minor & Guardian Privacy Notice' })).toBeVisible();
     await expect(page.getByText('Prototype reference — pending FSL educator review', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Enable camera', exact: true }).click();
-    await expect(page.getByRole('status')).toHaveText('The camera could not start. Allow camera access, then select Try camera again.');
+    await expect(page.getByRole('status')).toHaveText('Camera permission was denied. Allow camera access for this site and try again.');
     await expect(page.getByRole('button', { name: 'Try camera again', exact: true })).toBeVisible();
     await expect(page.getByText('Signed so far: none', { exact: true })).toBeVisible();
     expect(await effects()).toEqual({ camera: 1, storage: [] });
@@ -193,6 +224,7 @@ test.describe('hosted visibility: isolation from development tools', () => {
     await page.getByRole('button', { name: 'Start Boss Fight', exact: true }).click();
     await expect(page.getByText(/Prototype prompts, pending FSL educator review/)).toBeVisible();
     await page.getByRole('button', { name: 'Start Boss Fight', exact: true }).click();
+    await answerBossOfferWithout(page); // the camera offer before the fight: without, so it is never asked for
     if (/^Sign “/.test((await prompt(page).textContent()) ?? '')) {
       await page.getByRole('button', { name: 'No camera? Pick instead', exact: true }).click();
     }
@@ -227,11 +259,138 @@ test.describe('hosted visibility: isolation from development tools', () => {
     }
     await expect(page.getByRole('region', { name: 'Your progress' })).toContainText('Progress is saved in this browser on this device only');
     await page.getByRole('button', { name: 'Open Sari-Sari Store', exact: true }).click();
+    await page.getByRole('button', { name: 'Brownout Pass', exact: true }).click(); // its card in the store picture
     await expect(page.getByRole('button', { name: 'Buy Brownout Pass for 50 Barya', exact: true })).toBeDisabled();
+    await page.keyboard.press('Escape'); // closes the card
     await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Settings', exact: true }).click(); // device progress lives in Settings
     await page.getByRole('button', { name: 'Clear Device Progress', exact: true }).click();
     await page.getByRole('button', { name: 'Yes, clear it', exact: true }).click();
     expect(await effects()).toEqual({ camera: 0, storage: [] }); // looking and clearing write nothing
+    expect(uploads).toEqual([]);
+  });
+
+  test('progress backup: none in a reviewed-only build; elsewhere a download and a restore that upload nothing and store only progress', async ({
+    page,
+  }, testInfo) => {
+    productionOnly(testInfo);
+    const { uploads, effects } = await watch(page);
+    await page.goto('/');
+    if (reviewedOnly(testInfo)) {
+      for (const name of ['Download my progress', 'Restore progress']) {
+        await expect(page.getByRole('button', { name, exact: true })).toHaveCount(0);
+      }
+      expect(await effects()).toEqual({ camera: 0, storage: [] });
+      return;
+    }
+    await page.getByRole('button', { name: 'Settings', exact: true }).click(); // device progress lives in Settings
+    const started = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Download my progress', exact: true }).click();
+    const file = await started;
+    const text = await (await file.createReadStream()).toArray().then((chunks) => Buffer.concat(chunks).toString('utf8'));
+    expect(await effects()).toEqual({ camera: 0, storage: [] }); // downloading writes nothing
+    const chooser = page.waitForEvent('filechooser');
+    await page.getByRole('button', { name: 'Restore progress', exact: true }).click();
+    await (await chooser).setFiles({ name: file.suggestedFilename(), mimeType: 'application/json', buffer: Buffer.from(text) });
+    await page.getByRole('button', { name: 'Yes, restore it', exact: true }).click();
+    await expect(page.locator('#backup-message')).toHaveText(/^Progress restored from the backup of /);
+    expect(await effects()).toEqual({ camera: 0, storage: ['handson.progress'] });
+    expect(uploads).toEqual([]);
+  });
+
+  test('Sign Dictionary: none in a reviewed-only build; elsewhere searching stores and uploads nothing', async ({ page }, testInfo) => {
+    productionOnly(testInfo);
+    const { uploads, effects } = await watch(page);
+    await page.goto('/');
+    if (reviewedOnly(testInfo)) {
+      await expect(page.getByText('Reviewed teaching references are not available yet', { exact: true })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Sign Dictionary', exact: true })).toHaveCount(0);
+      return;
+    }
+    await page.getByRole('button', { name: 'Sign Dictionary', exact: true }).click();
+    await page.getByRole('searchbox', { name: 'Search signs' }).fill('salamat');
+    await expect(page.locator('#dictionary-count')).toHaveText('1 sign');
+    await expect(page.getByText(PROTOTYPE_BADGE, { exact: true })).toBeVisible();
+    expect(await effects()).toEqual({ camera: 0, storage: [] });
+    expect(uploads).toEqual([]);
+  });
+
+  test('Alphabet Finale: none in a reviewed-only build; elsewhere notice first, real camera on click only, nothing stored or uploaded', async ({
+    page,
+  }, testInfo) => {
+    productionOnly(testInfo);
+    // Both alphabet Boss Fights won (seeded before the watch starts, so the seed itself is not counted as a write).
+    await page.addInitScript(() => {
+      if (sessionStorage.getItem('seeded')) return;
+      sessionStorage.setItem('seeded', '1');
+      localStorage.setItem(
+        'handson.progress',
+        JSON.stringify({ v: 1, lessons: {}, cleared: ['alphabet-a-m', 'alphabet-n-z'], signs: {}, streak: { current: 0, best: 0, last: null }, speedrunBest: { timed: 0, relaxed: 0 } }),
+      );
+    });
+    const { uploads, effects } = await watch(page);
+    await page.goto('/');
+    if (reviewedOnly(testInfo)) {
+      await expect(page.getByText('Reviewed teaching references are not available yet', { exact: true })).toBeVisible();
+      await expect(page.getByRole('button', { name: /Alphabet Finale/ })).toHaveCount(0);
+      expect(await effects()).toEqual({ camera: 0, storage: [] });
+      expect(uploads).toEqual([]);
+      return;
+    }
+    await page.getByRole('button', { name: 'Open Alphabet Finale', exact: true }).click();
+    await expect(page.getByText(PROTOTYPE_BADGE, { exact: true })).toBeVisible();
+    await page.getByLabel('No cue cards').check();
+    expect(await effects()).toEqual({ camera: 0, storage: [] }); // nothing asks for the camera before the click
+    await enableCamera(page); // the consent dialog (with the notice), then the real permission request
+    await expect(page.getByRole('status')).toHaveText('Camera permission was denied. Allow camera access for this site and try again.');
+    await expect(page.getByText(/^Letter 1 of 26/)).toHaveCount(0); // the test hook is ignored: no run starts
+    expect(await effects()).toEqual({ camera: 1, storage: [] });
+    expect(uploads).toEqual([]);
+  });
+
+  test('nickname: none in a reviewed-only build; elsewhere kept only in the progress record, never uploaded or in the URL or title', async ({
+    page,
+  }, testInfo) => {
+    productionOnly(testInfo);
+    // Every alphabet lesson done (seeded before the watch starts, so the seed itself is not counted as a write).
+    await page.addInitScript(() => {
+      if (sessionStorage.getItem('seeded')) return;
+      sessionStorage.setItem('seeded', '1');
+      localStorage.setItem(
+        'handson.progress',
+        JSON.stringify({ v: 1, lessons: { 'alphabet-a-m': [1, 2, 3], 'alphabet-n-z': [1, 2, 3] }, cleared: [], signs: {}, streak: { current: 0, best: 0, last: null }, speedrunBest: { timed: 0, relaxed: 0 } }),
+      );
+    });
+    const { uploads, effects } = await watch(page);
+    await page.goto('/');
+    if (reviewedOnly(testInfo)) {
+      await expect(page.getByText('Reviewed teaching references are not available yet', { exact: true })).toBeVisible();
+      await expect(page.getByText(/Nickname/)).toHaveCount(0);
+      await expect(page.getByRole('button', { name: 'Choose a nickname', exact: true })).toHaveCount(0);
+      expect(await effects()).toEqual({ camera: 0, storage: [] });
+      return;
+    }
+    const button = (name: string) => page.getByRole('button', { name, exact: true });
+    await button('Settings').click(); // the Nickname line lives in Settings
+    await button('Choose a nickname').click();
+    // The camera path: asked only on the click after the notice; the DEV test hook is ignored (no letter is added).
+    await button('Sign the letters with the camera').click();
+    await expect(page.getByRole('heading', { name: 'Minor & Guardian Privacy Notice' })).toBeVisible();
+    expect(await effects()).toEqual({ camera: 0, storage: [] });
+    await button('Use the camera').click();
+    await expect(page.getByText('Camera permission was denied. Allow camera access for this site and try again, or pick the letters instead.')).toBeVisible();
+    for (const letter of 'JOY') await button(letter).click();
+    await expect(page.getByText('Your nickname so far: J · O · Y')).toBeVisible();
+    expect(await effects()).toEqual({ camera: 1, storage: [] }); // spelling writes nothing until it is saved
+    await button('Done').click();
+    await button('Yes, save it').click();
+    await expect(page.getByText('Nickname: Joy')).toBeVisible();
+    await button('Home').click();
+    await expect(page.getByText('Kumusta, Joy!')).toBeVisible();
+    expect(await effects()).toEqual({ camera: 1, storage: ['handson.progress'] });
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('handson.progress') ?? '{}').nickname)).toBe('JOY');
+    expect(page.url()).not.toMatch(/joy/i);
+    expect(await page.title()).not.toMatch(/joy/i);
     expect(uploads).toEqual([]);
   });
 
@@ -257,7 +416,7 @@ test.describe('hosted visibility: isolation from development tools', () => {
     await page.getByRole('button', { name: 'Save answers', exact: true }).click();
     await expect(page.getByRole('status')).toHaveText('SUS questionnaire saved on this page.');
     const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export CSV', exact: true }).click()]);
-    expect(download.suggestedFilename()).toMatch(/^handson-evaluation-P01-\d{4}-\d{2}-\d{2}\.csv$/);
+    expect(download.suggestedFilename()).toMatch(/^monkeysign-evaluation-P01-\d{4}-\d{2}-\d{2}\.csv$/);
     expect(await effects()).toEqual({ camera: 0, storage: [] }); // answers lived in memory only
     expect(uploads).toEqual([]);
   });

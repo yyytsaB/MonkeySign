@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, enableCamera } from './support/fixtures';
 import { GREETING_SAMPLES } from '../../src/domain/pose/greetingSamples.testdata';
 import { tabTo } from './support/keyboard';
 import { answer, askedSign, cont, finishLesson, kindOf, LESSON_DONE, prompt, solve, start, status } from './support/lessonSteps';
@@ -58,7 +58,7 @@ async function openHello(page: Page) {
   await injectLandmarks(page, []);
   await recordStrokes(page);
   await page.goto('/?module=everyday-greetings&practice=hello');
-  await button(page, 'Enable camera').click();
+  await enableCamera(page);
   await expect(page.getByRole('heading', { level: 3, name: 'Motion Verification' })).toBeVisible();
 }
 
@@ -158,7 +158,7 @@ test.describe('motion in lessons', () => {
     await start(page, 1).click();
     await expect(page.getByRole('article', { name: 'HELLO' })).toBeVisible();
     await button(page, 'Try it').click();
-    await button(page, 'Enable camera').click();
+    await enableCamera(page);
     await feed(page, holdStart(HELLO.start));
     await expect(page.getByText('Ready — now make the movement.', { exact: true })).toBeVisible();
     await expect(page.getByText('Copy the sign from the reference, movement included. Practice only — not scored.', { exact: true })).toBeVisible();
@@ -175,7 +175,7 @@ test.describe('motion in lessons', () => {
     await page.goto('/?module=everyday-greetings');
     await start(page, 1).click();
     await button(page, 'Try it').click();
-    await button(page, 'Enable camera').click();
+    await enableCamera(page);
     await feed(page, Array.from({ length: 10 }, () => ({ ...seen(HELLO.start), inferenceMs: 101 })));
     await expect(page.getByText('This device is processing slowly. If the movement is hard to complete, use Static Pose Fallback.', { exact: true })).toBeVisible();
     await expect(button(page, 'Use Static Pose Fallback')).toBeVisible();
@@ -186,7 +186,7 @@ test.describe('motion in lessons', () => {
     await page.goto('/?module=everyday-greetings');
     await start(page, 1).click();
     await button(page, 'Try it').click();
-    await button(page, 'Enable camera').click();
+    await enableCamera(page);
     await feed(page, [...holdStart(HELLO.end), ...moveTo(HELLO.end, HELLO.start).slice(0, 3)]);
     await expect(page.getByText(/^Failed movement tries: 1\./)).toBeVisible();
   });
@@ -205,7 +205,7 @@ test.describe('motion in lessons', () => {
       if ((await kindOf(page)) === 'SITUATION') {
         if ((await askedSign(page)).id === 'hello') {
           await button(page, 'Or sign it to the camera').click();
-          await button(page, 'Enable camera').click();
+          await enableCamera(page);
           await feed(page, [...holdStart(HELLO.start), ...moveTo(HELLO.start, HELLO.end)]);
           await expect(status(page)).toHaveText('Correct');
           await expect(button(page, 'Or sign it to the camera')).toHaveCount(0);
@@ -236,7 +236,7 @@ test.describe('motion in lessons', () => {
         if (isHelloScenario && !signed) {
           await button(page, 'Or sign it to the camera').click();
           await expect(page.getByRole('heading', { name: 'Camera check', exact: true })).toBeVisible(); // the camera panel has rendered
-          if ((await button(page, 'Enable camera').count()) > 0) await button(page, 'Enable camera').click();
+          if ((await button(page, 'Enable camera').count()) > 0) await enableCamera(page);
           await feed(page, [...holdStart(HELLO.start), ...moveTo(HELLO.start, HELLO.end)]);
           await expect(status(page)).toHaveText('Correct');
           signed = true;

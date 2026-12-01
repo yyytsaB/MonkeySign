@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './support/fixtures';
 import { answer, askedSign, choicesOf, cont, finishLesson, prompt, status } from './support/lessonSteps';
 
 const startQuiz = (page: Page) => page.getByRole('button', { name: 'Start Module quiz', exact: true });
@@ -7,7 +7,7 @@ const RESULT = (correct: number, total: number) => `${correct} of ${total} corre
 test.describe('module quiz (card pick)', () => {
   test('stays locked until a lesson of the module is done', async ({ page }) => {
     await page.goto('/?module=everyday-greetings');
-    await expect(page.getByRole('heading', { level: 3, name: 'Module quiz' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 4, name: 'Module quiz' })).toBeVisible(); // a stop on the module's path
     await expect(startQuiz(page)).toBeDisabled();
     await expect(page.getByText('Locked — finish a lesson first', { exact: true })).toBeVisible();
     await finishLesson(page, 1);
@@ -24,7 +24,7 @@ test.describe('module quiz (card pick)', () => {
     await expect(choicesOf(page)).not.toHaveCount(0);
     const missed = await askedSign(page);
     const correct = await answer(page, false);
-    await expect(status(page)).toHaveText(`Incorrect — the answer is ${correct}`);
+    await expect(status(page)).toHaveText(`Not quite — the answer is ${correct}`);
     await expect(cont(page)).toBeFocused();
     await page.keyboard.press('Enter');
     for (const n of [2, 3]) {

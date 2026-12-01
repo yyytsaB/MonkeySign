@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './support/fixtures';
 import { answer, finishLesson, prompt, status } from './support/lessonSteps';
 import { seedMathRandom } from './support/seededRandom';
 
@@ -26,12 +26,13 @@ async function atFightScreen(page: Page, items: Record<string, number>) {
   await button(page, 'Start Boss Fight').click();
 }
 
-/** The prompt's timer text: 10 s (20 s to sign it to the camera), plus 5 s with Kape; a sign-it prompt is first made a card pick. */
+/**
+ * The prompt's timer text: 10 s (20 s for a "sign it" prompt), plus 5 s with Kape. These fights run without the
+ * camera (chosen before the fight), so a "sign it" prompt shows as a card pick but keeps its 20 s.
+ */
 async function expectTimer(page: Page, extra: number) {
   await expect(prompt(page)).toBeVisible();
-  const signIt = /^Sign “/.test((await prompt(page).textContent()) ?? '');
-  if (signIt) await button(page, 'No camera? Pick instead').click();
-  await expect(page.getByText(`Time left: ${(signIt ? 20 : 10) + extra} s`, { exact: true })).toBeVisible();
+  await expect(page.getByText(new RegExp(`^Time left: (${10 + extra}|${20 + extra}) s$`))).toBeVisible();
 }
 
 const ALL = { BROWNOUT_PASS: 1, KAPE: 1, PANDESAL: 1, PAMATO: 1 };

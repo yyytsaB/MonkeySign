@@ -12,7 +12,15 @@ export type MascotEvent =
   | { kind: 'WRONG' }
   | { kind: 'COMPLETED' }
   /** Back after 2+ days without an activity (the "bored" mascot; art comes with the Figma pass). */
-  | { kind: 'AWAY' };
+  | { kind: 'AWAY' }
+  /** Mon behind the Sari-Sari Store's counter: his greeting, and his thanks after a purchase. */
+  | { kind: 'STORE_HELLO' }
+  | { kind: 'STORE_THANKS' }
+  /** Beside the Games page title, and on the first welcome screen. */
+  | { kind: 'GAMES_HELLO' }
+  | { kind: 'WELCOME_HELLO' }
+  /** At the start of the Daily Review, behind the camera question. */
+  | { kind: 'REVIEW_HELLO' };
 
 type Key = EnvironmentCode | Exclude<MascotEvent['kind'], 'ENVIRONMENT'>;
 
@@ -48,6 +56,11 @@ const LINES: Record<Key, Record<MascotTone, string>> = {
     PINOY: 'Huy, na-bore ako dito! Tara, review tayo ng signs mo.',
     CLASSROOM: 'Welcome back. A short review will help you remember your signs.',
   },
+  STORE_HELLO: { PINOY: "Ano'ng bibilhin mo?", CLASSROOM: 'What would you like to buy?' },
+  STORE_THANKS: { PINOY: 'Salamat po!', CLASSROOM: 'Thank you for your purchase.' },
+  GAMES_HELLO: { PINOY: 'Tara, laro tayo!', CLASSROOM: 'Choose an activity to practise.' },
+  WELCOME_HELLO: { PINOY: 'Kumusta! Ready to sign?', CLASSROOM: 'Welcome! Ready to sign?' },
+  REVIEW_HELLO: { PINOY: 'Handa ka na?', CLASSROOM: 'Ready to begin?' },
 };
 
 /** The mascot's one line for an event, in the chosen tone. */

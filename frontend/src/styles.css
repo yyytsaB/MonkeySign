@@ -1,27 +1,175 @@
+/* MonkeySign visual design (M4c, first layer, from the team's high-fidelity prototype, Nov 2026): the Warm Filipiniana
+   palette, Outfit headings and Inter body text, tactile 3D buttons, a sidebar (tab bar on phones), a winding
+   lesson path and a muted dark High contrast theme. Every colour is a token below; the mascot is a placeholder
+   until its art arrives (Mascot.tsx). Text contrast: at least 4.5:1 in Standard and 7:1 in High contrast. */
+
 :root {
   color-scheme: light;
-  background: #ffffff;
-  color: #111827;
+  --ink: #091410;
+  --text: #091410;
+  --muted: #5c4a3d;
+  --page: #faf5ef;
+  --surface: #ffffff;
+  --soft: #f3e7da;
+  --sand: #e8d2bb;
+  --border: #e2cdb6;
+  --border-strong: #c9a98a;
+  --mahogany: #73452d;
+  --mahogany-dark: #4f2f1f;
+  --on-mahogany: #ffffff;
+  --on-mahogany-muted: #f3e2d0;
+  --sunlight: #fff59e;
+  --sunlight-dark: #d9c94f;
+  --on-sunlight: #091410;
+  --leaf: #2f7a4d;
+  --leaf-dark: #1f5535;
+  --on-leaf: #ffffff;
+  --danger: #a3321f;
+  --danger-dark: #752113;
+  --danger-soft: #fbece9;
+  --danger-border: #e2a499;
+  --leaf-soft: #edf7f0;
+  --leaf-border: #8ec7a3;
+  --on-danger: #ffffff;
+  --disabled-bg: #efe5da;
+  --disabled-text: #6e5d50;
+  --chip-flame-bg: #fff1dc;
+  --chip-flame-text: #8a3d12;
+  --track: #eadbcb;
+  --focus: #73452d;
+  --link: #73452d;
+  --shadow: 0 1px 0 rgba(9, 20, 16, 0.04), 0 8px 24px rgba(115, 69, 45, 0.08);
+  --radius: 18px;
+  --radius-small: 12px;
+  --font-head: 'Outfit Variable', 'Segoe UI', system-ui, sans-serif;
+  /* One type scale and one spacing scale for every screen (premium pass). */
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.875rem;
+  --fs-md: 1rem;
+  --fs-lg: 1.25rem;
+  --fs-xl: 1.5rem;
+  --fs-2xl: 2rem;
+  --fs-3xl: 2.75rem;
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-12: 48px;
+  --shadow-subtle: 0 1px 2px rgba(9, 20, 16, 0.04), 0 4px 12px rgba(115, 69, 45, 0.05);
+  --font-body: 'Inter Variable', 'Segoe UI', system-ui, sans-serif;
+  background: var(--page);
+  color: var(--text);
 }
 
-:root[data-theme="high-contrast"] {
+/* Muted dark High contrast: charcoal-umber surfaces, alabaster text, sand-bisque actions (7:1 or more). */
+:root[data-theme='high-contrast'] {
   color-scheme: dark;
-  background: #000000;
-  color: #ffffff;
+  --ink: #f6f2ed;
+  --text: #f6f2ed;
+  --muted: #ddd3c8;
+  --page: #161413;
+  --surface: #1f1c1a;
+  --soft: #2a2623;
+  --sand: #3a342f;
+  --border: #6f645b;
+  --border-strong: #b3a597;
+  --mahogany: #dcc2a8;
+  --mahogany-dark: #a88d72;
+  --on-mahogany: #161413;
+  --on-mahogany-muted: #2b2420;
+  --sunlight: #ece29d;
+  --sunlight-dark: #b9ae66;
+  --on-sunlight: #161413;
+  --leaf: #82c99b;
+  --leaf-dark: #5a9a71;
+  --on-leaf: #161413;
+  --danger: #ffab99;
+  --danger-dark: #c97767;
+  --danger-soft: #2e1b18;
+  --danger-border: #ffab99;
+  --leaf-soft: #1c2a21;
+  --leaf-border: #82c99b;
+  --on-danger: #161413;
+  --disabled-bg: #2a2623;
+  --disabled-text: #c7bbaf;
+  --chip-flame-bg: #2a2623;
+  --chip-flame-text: #ffc89a;
+  --track: #3a342f;
+  --focus: #ece29d;
+  --link: #ece29d;
+  --shadow: none;
+  --shadow-subtle: none;
 }
 
-[data-theme="high-contrast"] button {
-  background: #000000;
-  color: #ffffff;
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
 
-[data-theme="high-contrast"] a {
-  color: #ffffff;
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--page);
+  color: var(--text);
+  font: 16px/1.5 var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-head);
+  line-height: 1.2;
+  margin-block: 0 8px;
+}
+
+h2 {
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+h3 {
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+h2 svg,
+h3 svg {
+  vertical-align: -3px;
+}
+
+p {
+  margin-block: 8px;
+}
+
+a {
+  color: var(--link);
+  text-underline-offset: 3px;
 }
 
 :focus-visible {
-  outline: 3px solid currentColor;
+  outline: 3px solid var(--focus);
   outline-offset: 3px;
+}
+
+/* Headings and the main area take focus only to be read out (after a view change): no ring on them. */
+main:focus,
+h2[tabindex='-1']:focus,
+[tabindex='-1']:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* Functional: the guide behaves like a mirror; scoring and drawing math stay unmirrored. */
@@ -29,41 +177,118 @@
   transform: scaleX(-1);
 }
 
-/* Low-fidelity layout (approved Nov 21, 2026): placement, spacing and target sizes only.
-   No fonts, brand colours, images or decoration; the M4 Figma pass restyles this markup. */
-body {
-  margin: 0;
-}
-
-.app-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
-  padding: 8px 16px;
-  border-bottom: 1px solid currentColor;
-}
-
-.app-header h1,
-.app-header p {
-  margin: 0;
-}
-
-main {
-  box-sizing: border-box;
-  max-width: 960px;
-  margin: 0 auto;
-  padding: 16px;
-}
+/* ---------- Buttons: tactile, 3D-bordered, at least 44 px tall ---------- */
 
 button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   min-height: 44px;
-  padding: 0 16px;
+  padding: 6px 18px;
+  border: 2px solid var(--border-strong);
+  border-bottom-width: 4px;
+  border-radius: var(--radius-small);
+  background: var(--surface);
+  color: var(--text);
+  font: 600 0.9375rem/1.2 var(--font-head);
+  text-align: center;
+  cursor: pointer;
+  transition: transform 80ms ease-out;
 }
 
-select {
+/* Colours ease in under the pointer only: a theme switch (High contrast) must change every colour at once, never
+   fade through low contrast. Off under reduced motion (below). */
+button:hover:not(:disabled) {
+  background: var(--soft);
+  transition:
+    transform 80ms ease-out,
+    background-color 120ms ease-out,
+    border-color 120ms ease-out;
+}
+
+/* A choice that becomes selected (pressed, current page) shows it at once. */
+button:is([aria-pressed='true'], [aria-current='page']):hover:not(:disabled) {
+  transition: transform 80ms ease-out;
+}
+
+button:active:not(:disabled) {
+  transform: translateY(2px);
+}
+
+button[aria-pressed='true'] {
+  background: var(--sunlight);
+  border-color: var(--mahogany);
+  color: var(--on-sunlight);
+}
+
+button.primary {
+  background: var(--mahogany);
+  border-color: var(--mahogany-dark);
+  color: var(--on-mahogany);
+}
+
+button.primary:hover:not(:disabled) {
+  background: var(--mahogany-dark);
+  color: var(--on-mahogany);
+}
+
+button.success,
+button.success:hover:not(:disabled) {
+  background: var(--leaf);
+  border-color: var(--leaf-dark);
+  color: var(--on-leaf);
+}
+
+button.sunlight,
+button.sunlight:hover:not(:disabled) {
+  background: var(--sunlight);
+  border-color: var(--sunlight-dark);
+  color: var(--on-sunlight);
+}
+
+button.danger,
+button.danger:hover:not(:disabled) {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: var(--on-danger);
+}
+
+button.danger-outline {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+button.quiet,
+button.link-button {
+  border-color: transparent;
+  background: transparent;
+}
+
+button.link-button {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+button:disabled,
+button:disabled:hover {
+  background: var(--disabled-bg);
+  border-color: var(--border);
+  color: var(--disabled-text);
+  cursor: not-allowed;
+}
+
+select,
+input[type='search'],
+input[type='text'],
+input[type='file'] {
   min-height: 44px;
+  padding: 6px 12px;
+  border: 2px solid var(--border-strong);
+  border-radius: var(--radius-small);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
 }
 
 /* A checkbox or radio is only a small box: its label is the target, so the label is at least 44 px tall. */
@@ -74,6 +299,349 @@ label:has(> input[type='radio']) {
   gap: 8px;
   min-height: 44px;
 }
+
+input[type='checkbox'],
+input[type='radio'] {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--mahogany);
+}
+
+/* ---------- Header ---------- */
+
+.app-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 10px 20px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.brand-home {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 2px 6px 2px 2px;
+  border-radius: var(--radius-small);
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.brand-home:hover {
+  background: var(--soft);
+}
+
+.brand-home:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.app-header h1,
+.app-header p {
+  margin: 0;
+}
+
+.app-header h1 {
+  font-size: 1.125rem;
+}
+
+.app-header .brand p {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.header-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1.5px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font: 700 var(--fs-sm)/1.2 var(--font-head);
+  font-variant-numeric: tabular-nums;
+}
+
+.chip-streak {
+  border-color: #f0cfa6;
+  background: var(--chip-flame-bg);
+  color: var(--chip-flame-text);
+}
+
+/* The Barya chip is a button: it opens the Sari-Sari Store. */
+button.chip-barya,
+button.chip-barya:hover:not(:disabled) {
+  border: 1.5px solid var(--sunlight-dark);
+  border-bottom-width: 3px;
+  background: var(--sunlight);
+  color: var(--on-sunlight);
+}
+
+.chip-mastered {
+  background: var(--soft);
+}
+
+.chip-mastered svg {
+  color: var(--leaf);
+}
+
+.tools-divider {
+  width: 1px;
+  height: 24px;
+  margin-inline: var(--sp-1);
+  background: var(--border);
+}
+
+:root[data-theme='high-contrast'] .chip-streak {
+  border-color: var(--border-strong);
+}
+
+.offline-line {
+  margin: 0;
+  padding: 8px 20px;
+  background: var(--sunlight);
+  color: var(--on-sunlight);
+  border-bottom: 1px solid var(--border);
+}
+
+/* ---------- Shell: sidebar on wide screens, bottom tab bar on phones ---------- */
+
+main {
+  width: 100%;
+  min-width: 0;
+  margin: 0 auto;
+  padding: 20px 16px 32px;
+}
+
+main.wide {
+  max-width: 1120px;
+}
+
+/* One 896 px column for lessons, practice, games, the store (the design's activity width). */
+main.activity {
+  max-width: 928px;
+}
+
+.app-nav ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-nav button {
+  width: 100%;
+  border-color: transparent;
+  background: transparent;
+  color: var(--text);
+}
+
+.app-nav button[aria-current='page'] {
+  background: var(--sunlight);
+  border-color: var(--mahogany);
+  color: var(--on-sunlight);
+}
+
+.nav-brand {
+  margin: 4px 8px 16px;
+  color: var(--mahogany);
+  font: 800 1.25rem/1.2 var(--font-head);
+}
+
+.nav-foot {
+  display: grid;
+  gap: var(--sp-4);
+}
+
+.weekly-head {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 0 var(--sp-3);
+  font: 700 0.8125rem/1.2 var(--font-head);
+}
+
+.weekly-head span + span {
+  color: var(--muted);
+  font: 600 var(--fs-xs) var(--font-body);
+}
+
+main .weekly-days,
+.weekly-days {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.weekly-days::before {
+  content: '';
+  position: absolute;
+  top: 7px;
+  left: calc(100% / 14);
+  right: calc(100% / 14);
+  height: 2px;
+  background: var(--track);
+}
+
+main .weekly-days li,
+.weekly-days li {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.625rem;
+}
+
+.weekly-days .is-active {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.weekly-dot {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--border-strong);
+  border-radius: 50%;
+  background: var(--surface);
+}
+
+.weekly-days .is-active .weekly-dot {
+  border-color: var(--leaf);
+  background: var(--leaf);
+  color: var(--on-leaf);
+}
+
+.nav-learner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-small);
+  background: var(--soft);
+}
+
+.nav-learner span {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.8125rem;
+  line-height: 1.3;
+}
+
+.nav-learner span span {
+  color: var(--muted);
+}
+
+@media (max-width: 899px) {
+  .app-body:not(.focus) main {
+    padding-bottom: 96px;
+  }
+
+  .app-nav {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 20;
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+  }
+
+  .app-nav ul {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 2px;
+  }
+
+  .app-nav button {
+    flex-direction: column;
+    gap: 2px;
+    min-height: 56px;
+    padding: 4px 2px;
+    border-width: 2px;
+    font-size: 0.6875rem;
+  }
+
+  .nav-brand,
+  .nav-learner {
+    display: none;
+  }
+}
+
+@media (min-width: 900px) {
+  .app-body:not(.focus) {
+    display: grid;
+    grid-template-columns: 244px minmax(0, 1fr);
+    align-items: start;
+  }
+
+  /* The sidebar's surface runs the full height of the page (user audit, Nov 29: it used to end mid-scroll); its
+     contents stay in view as the page scrolls. */
+  .app-nav {
+    align-self: stretch;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+  }
+
+  .nav-inner {
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    /* The viewport less the header, so the foot (week, learner) is on screen; scrolls if a window is very short. */
+    height: calc(100vh - 66px);
+    overflow-y: auto;
+    padding: 20px 14px;
+  }
+
+  .app-nav ul {
+    display: grid;
+    gap: 6px;
+  }
+
+  .app-nav button {
+    justify-content: flex-start;
+    padding-inline: 14px;
+  }
+
+  /* Weekly activity and the learner card sit at the foot of the sidebar. */
+  .nav-foot {
+    margin-top: auto;
+    padding-top: var(--sp-4);
+    border-top: 1px solid var(--border);
+  }
+
+  .app-body:not(.focus) main.wide {
+    padding: 28px 32px 40px;
+  }
+}
+
+/* ---------- Content basics ---------- */
 
 main ul,
 main ol {
@@ -89,15 +657,47 @@ main li {
   margin-block: 8px;
 }
 
+.panel,
 article,
 fieldset {
+  min-width: 0;
   margin-block: 12px;
-  padding: 12px;
-  border: 1px solid currentColor;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+fieldset legend {
+  padding-inline: 6px;
+  font: 700 1rem var(--font-head);
 }
 
 figure {
   margin: 8px 0;
+}
+
+figcaption {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 12px;
+  margin: 8px 0;
+}
+
+dt {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+dd {
+  margin: 0;
+  font-weight: 600;
 }
 
 /* Media never overflow a narrow screen; intrinsic sizes still set their natural width. */
@@ -106,68 +706,207 @@ video,
 canvas {
   max-width: 100%;
   height: auto;
+  border-radius: var(--radius-small);
 }
 
 progress {
   width: 100%;
+  height: 10px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--track);
+  accent-color: var(--leaf);
+  appearance: none;
 }
 
-/* Exercise choices: a grid of large targets (text or pictures). */
+progress::-webkit-progress-bar {
+  border-radius: 999px;
+  background: var(--track);
+}
+
+progress::-webkit-progress-value {
+  border-radius: 999px;
+  background: var(--leaf);
+}
+
+progress::-moz-progress-bar {
+  border-radius: 999px;
+  background: var(--leaf);
+}
+
+.fine-print,
+.hint {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.confirm {
+  padding: 12px;
+  border: 2px solid var(--danger);
+  border-radius: var(--radius-small);
+  background: var(--soft);
+}
+
+.confirm p {
+  margin-top: 0;
+}
+
+/* ---------- Exercises (lessons, quizzes, games) ---------- */
+
 .choices {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 8px;
+  gap: 10px;
+}
+
+.choices button {
+  min-height: 56px;
+  flex-direction: column;
+  padding: 10px;
 }
 
 /* Matching pairs: two columns of stacked buttons (signs or Filipino words | English meanings). */
 .match-columns {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  gap: 10px;
 }
 
 .match-columns > div {
   display: grid;
   align-content: start;
-  gap: 8px;
+  gap: 10px;
+}
+
+/* Both columns' tiles the same height, the photos sized to fit them (the design's even grid). */
+.match-columns button {
+  min-height: 88px;
+}
+
+.match-columns img {
+  width: 72px;
 }
 
 /* The chosen sign waiting for its meaning (a state, not decoration). */
-.match-columns button[aria-pressed="true"] {
-  border: 4px solid currentColor;
+.match-columns button[aria-pressed='true'] {
+  border-width: 4px;
 }
 
 /* Answered choices stay readable: their "(your answer)" / "(correct answer)" marks carry the result. */
 .choices button:disabled,
 .match-columns button:disabled {
-  color: inherit;
+  background: var(--surface);
+  color: var(--text);
 }
 
-/* A step's main action stays reachable below tall content (Duolingo-style bottom bar). */
+/* A step's main action stays reachable below tall content (Duolingo-style bottom bar with Mon). */
 .step-actions {
   position: sticky;
   bottom: 0;
-  padding-block: 8px;
-  background: #ffffff;
-  border-top: 1px solid currentColor;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 16px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: var(--surface);
+  box-shadow: 0 -6px 18px rgba(9, 20, 16, 0.06);
+}
+
+.step-actions > p {
+  flex: 1 1 200px;
+  margin: 0;
+  font-weight: 600;
+}
+
+.step-actions.is-correct {
+  border-color: var(--leaf);
+  background: #eaf5ee;
+}
+
+.step-actions.is-correct > [role='status'] {
+  color: var(--leaf-dark);
+}
+
+.step-actions.is-wrong {
+  border-color: var(--danger);
+  background: #fbecea;
+}
+
+.step-actions.is-wrong > [role='status'] {
+  color: var(--danger);
+}
+
+:root[data-theme='high-contrast'] .step-actions.is-correct,
+:root[data-theme='high-contrast'] .step-actions.is-wrong {
+  border-top-width: 3px;
+  background: var(--surface);
+}
+
+:root[data-theme='high-contrast'] .step-actions.is-correct > [role='status'] {
+  color: var(--leaf);
+}
+
+.feedback-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+}
+
+.is-correct .feedback-icon {
+  background: var(--leaf);
+  color: var(--on-leaf);
+}
+
+.is-wrong .feedback-icon {
+  background: var(--danger);
+  color: var(--on-danger);
+}
+
+/* Mon stands on the bar, his line in a speech bubble beside him (it stays mounted to be announced). */
+.step-mon {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  margin-top: -48px;
+  pointer-events: none; /* decoration over the step: it never takes a click meant for an answer */
+}
+
+.step-actions .step-mon .mon-bubble {
+  flex: none;
+  max-width: 220px;
+  margin: 0 0 44px;
+  color: var(--text);
+  font-weight: 700;
+}
+
+.mon-bubble:empty {
+  display: none;
 }
 
 /* The bar's status line takes no room until it has something to say (it stays in place to be announced). */
-.step-actions p {
-  margin: 0 0 8px;
-}
-
 .step-actions p:empty {
+  flex: 0 0 0;
   margin: 0;
 }
 
-[data-theme="high-contrast"] .step-actions {
-  background: #000000;
+.step-actions .mascot-line {
+  font-weight: 500;
+}
+
+.step-actions > button:last-child {
+  margin-left: auto;
 }
 
 /* The camera guide area is visible even before the camera starts. */
 canvas {
-  border: 1px solid currentColor;
+  border: 1px solid var(--border-strong);
 }
 
 /* One camera view: while the camera runs, the hand guide is drawn over the live picture (both mirrored, same
@@ -187,9 +926,44 @@ canvas {
 .camera-stage video:not([hidden]) + canvas {
   position: absolute;
   inset: 0;
-  box-sizing: border-box;
   width: 100%;
   height: 100%;
+}
+
+/* Practice: the camera (or self-check) beside the sign's reference card; stacked on narrow screens. */
+.practice-page > .section-head {
+  margin-bottom: 12px;
+}
+
+.practice-split {
+  display: grid;
+  gap: 20px;
+  align-items: start;
+}
+
+.practice-split > .panel,
+.practice-reference > article {
+  margin: 0;
+}
+
+@media (min-width: 900px) {
+  .practice-split {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  }
+
+  .practice-reference {
+    position: sticky;
+    top: 16px;
+  }
+}
+
+/* A column of choices, one per line (the practice camera controls). */
+.stacked-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  margin-block: 12px;
 }
 
 /* Reference photo and camera guide side by side; they wrap onto separate rows on narrow screens. */
@@ -197,164 +971,8496 @@ canvas {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
-  gap: 8px;
+  gap: 12px;
 }
 
-/* Dashboard layout (user request, Nov 23, 2026): a learning-dashboard arrangement using layout only — grids,
-   panels with plain borders, spacing. Fonts, colours and decoration stay plain until the Figma pass. */
-main.wide {
-  max-width: 1120px;
+.mascot {
+  flex-shrink: 0;
+  object-fit: contain;
+  border-radius: 0;
+  user-select: none;
 }
 
-main.activity {
-  max-width: 760px;
-}
-
-h2,
-h3 {
-  margin-block: 0 8px;
-}
-
-.panel {
-  box-sizing: border-box;
-  min-width: 0;
-  padding: 16px;
-  border: 1px solid currentColor;
-}
+/* ---------- Home dashboard ---------- */
 
 .dashboard {
   display: grid;
-  gap: 16px;
-  grid-template-areas: 'progress' 'modules' 'games';
+  gap: 20px;
+  /* Phones: the learning path comes right after the greeting; streak and Barya are in the header. */
+  grid-template-areas: 'banner' 'modules' 'progress' 'games';
+}
+
+/* The greeting sits on the page itself: one heading level, no box competing with the unit banner. */
+.welcome-banner {
+  grid-area: banner;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  padding: var(--sp-2) 0;
+}
+
+.welcome-banner p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.welcome-banner .banner-title {
+  margin-bottom: 4px;
+  color: var(--text);
+  font: 800 var(--fs-2xl)/1.15 var(--font-head);
+  letter-spacing: -0.025em;
 }
 
 .dashboard-progress {
   grid-area: progress;
+  display: grid;
+  gap: var(--sp-6);
+  margin: 0;
 }
 
 .dashboard-modules {
   grid-area: modules;
+  min-width: 0;
 }
 
 .dashboard-games {
   grid-area: games;
+  min-width: 0;
 }
 
-/* Wide screens: modules and games in the main column, progress (streak, review, store) alongside. */
-@media (min-width: 900px) {
+@media (min-width: 1100px) {
   .dashboard {
-    grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
-    grid-template-areas: 'modules progress' 'games progress';
+    grid-template-columns: minmax(0, 1fr) 360px;
+    grid-template-areas: 'banner progress' 'modules progress' 'games progress';
     align-items: start;
   }
 
   .dashboard-progress {
     position: sticky;
     top: 16px;
+    grid-row: 1 / span 3;
   }
 }
 
-.card-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 12px;
-  margin: 0;
-}
-
-main .card-grid > .card {
+.section-head {
   display: flex;
-  flex-direction: column;
-  align-items: stretch;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
   gap: 8px;
-  margin: 0;
-  padding: 12px;
-  border: 1px solid currentColor;
 }
 
-.card h3,
-.card p {
+.section-head h2 {
   margin: 0;
 }
 
-/* The card's action sits at its bottom edge, so a row of cards lines up. */
-.card > button {
-  margin-top: auto;
+.dashboard-modules h2 {
+  font-size: var(--fs-lg);
 }
 
-.stat-grid {
+/* The Sign Dictionary as a slim search row: the button is its name, stretched over the whole row. */
+.dictionary-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  margin-top: var(--sp-3);
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-small);
+  background: var(--soft);
+}
+
+.dictionary-row:hover {
+  border-color: var(--border-strong);
+}
+
+.dictionary-row:has(button:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.dictionary-row svg {
+  flex-shrink: 0;
+  color: var(--mahogany);
+}
+
+.dictionary-row button,
+.dictionary-row button:hover:not(:disabled) {
+  position: static;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: 700 var(--fs-sm) var(--font-head);
+}
+
+.dictionary-row button:focus-visible {
+  outline: none;
+}
+
+/* No press nudge on this button: a moved button would capture its own full-row ::after mid-click (user audit, Nov 29:
+   only the words opened the dictionary). The row itself gives the press feedback. */
+.dictionary-row button:active:not(:disabled) {
+  transform: none;
+}
+
+.dictionary-row:has(button:active) {
+  translate: 0 1px;
+}
+
+.dictionary-row button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.dictionary-row span {
+  flex: 1;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+/* The learning path: unit banners, then lesson nodes on a winding trail. */
+.unit-list {
   display: grid;
-  gap: 8px;
-  margin-bottom: 12px;
+  gap: 28px;
+  margin: 12px 0 0;
 }
 
-.stat {
-  margin: 0;
-  padding: 12px;
-  border: 1px solid currentColor;
-}
-
-/* A tile's action goes on its own line under its numbers. */
-.stat button {
+main .unit-list > .unit {
   display: block;
-  margin-top: 8px;
+  margin: 0;
 }
 
-.dashboard-progress > p {
-  margin-block: 8px;
+.unit-banner {
+  --focus: #fff59e;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  padding: 18px 20px;
+  border-radius: var(--radius);
+  background: var(--mahogany);
+  box-shadow: 0 5px 0 var(--mahogany-dark); /* the tactile 3D edge, like the buttons */
+  color: var(--on-mahogany);
 }
 
-/* Module page: intro on top; lessons and the quiz/Boss Fight side column; every sign in a card grid. */
+/* High contrast: the banner is a dark card with a sand outline (the design's muted dark mode), not a sand slab. */
+:root[data-theme='high-contrast'] .unit-banner {
+  --focus: var(--sunlight);
+  border: 2px solid var(--mahogany);
+  background: var(--surface);
+  color: var(--text);
+}
+
+:root[data-theme='high-contrast'] .unit-banner .unit-kicker {
+  color: var(--muted);
+}
+
+.unit-banner > div {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.unit-banner h3 {
+  margin: 2px 0 0;
+  font-size: 1.375rem;
+}
+
+.unit-banner p {
+  margin: 0;
+}
+
+.unit-banner {
+  position: relative;
+}
+
+/* Mon hangs from the first unit banner's lower edge (decoration). */
+.banner-hanger {
+  position: absolute;
+  right: 28px;
+  bottom: -62px;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.unit-banner .unit-kicker {
+  color: var(--sunlight);
+  font: 700 var(--fs-xs)/1.4 var(--font-head);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.unit-banner button {
+  border-color: rgba(255, 255, 255, 0.55);
+  background: transparent;
+  color: var(--on-mahogany);
+}
+
+.unit-banner button:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+:root[data-theme='high-contrast'] .unit-banner button {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+/* High contrast: every navigation item is outlined, as in the design. */
+:root[data-theme='high-contrast'] .app-nav button:not([aria-current='page']) {
+  border-color: var(--border);
+}
+
+/* "——— FSL Alphabet: A–M ———" between a unit's banner and its path. */
+.unit-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 22px 0 0;
+  color: var(--muted);
+  font: 600 0.8125rem/1.2 var(--font-head);
+}
+
+.unit-divider::before,
+.unit-divider::after {
+  content: '';
+  flex: 1;
+  border-top: 2px solid var(--border);
+}
+
+.path {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  margin: 8px 0 0;
+  padding: 8px 0;
+}
+
+.path-node {
+  --shift: 0px;
+}
+
+main .path > .path-node {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  margin: 0;
+  transform: translateX(var(--shift));
+}
+
+/* A gentle S-curve, as in the design: each node steps left and back, then right and back (narrower on phones). */
+.path-node:nth-child(8n + 2) {
+  --shift: clamp(-64px, -8vw, -28px);
+}
+
+.path-node:nth-child(8n + 3) {
+  --shift: clamp(-96px, -12vw, -40px);
+}
+
+.path-node:nth-child(8n + 4) {
+  --shift: clamp(-64px, -8vw, -28px);
+}
+
+.path-node:nth-child(8n + 6) {
+  --shift: clamp(28px, 8vw, 64px);
+}
+
+.path-node:nth-child(8n + 7) {
+  --shift: clamp(40px, 12vw, 96px);
+}
+
+.path-node:nth-child(8n + 8) {
+  --shift: clamp(28px, 8vw, 64px);
+}
+
+.path .node {
+  width: 72px;
+  height: 72px;
+  padding: 0;
+  border-width: 3px;
+  border-bottom-width: 7px;
+  border-radius: 50%;
+}
+
+.path-node.is-done .node {
+  background: var(--leaf);
+  border-color: var(--leaf-dark);
+  color: var(--on-leaf);
+}
+
+.path-node.is-current .node {
+  background: var(--sunlight);
+  border-color: var(--mahogany);
+  color: var(--on-sunlight);
+  box-shadow: 0 0 0 6px var(--soft);
+}
+
+.path-node.is-open .node {
+  border-color: var(--mahogany);
+  color: var(--mahogany);
+}
+
+.path-node.is-locked .node:disabled {
+  background: var(--soft);
+  border-color: var(--border);
+  color: var(--disabled-text);
+}
+
+.start-cue {
+  margin-bottom: 6px;
+  padding: 2px 10px;
+  border: 2px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--mahogany);
+  font: 800 0.75rem/1.4 var(--font-head);
+  letter-spacing: 0.06em;
+}
+
+/* Lesson details beside a node on hover or keyboard focus (also its accessible description). */
+.node-tip {
+  display: none;
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 14px);
+  z-index: 3;
+  width: 200px;
+  padding: 10px 12px;
+  border: 2px solid var(--border-strong);
+  border-radius: var(--radius-small);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  text-align: left;
+  transform: translateY(-50%);
+  box-shadow: var(--shadow);
+}
+
+/* The bubble's pointer towards its node. */
+.node-tip::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: -8px;
+  width: 12px;
+  height: 12px;
+  border-left: 2px solid var(--border-strong);
+  border-bottom: 2px solid var(--border-strong);
+  background: var(--surface);
+  transform: translateY(-50%) rotate(45deg);
+}
+
+.path-node:nth-child(8n + 6) .node-tip::before,
+.path-node:nth-child(8n + 7) .node-tip::before,
+.path-node:nth-child(8n + 8) .node-tip::before {
+  left: auto;
+  right: -8px;
+  transform: translateY(-50%) rotate(225deg);
+}
+
+.node-tip strong {
+  display: block;
+  font-family: var(--font-head);
+}
+
+.node-tip em {
+  display: block;
+  margin-top: 4px;
+  color: var(--mahogany);
+  font-style: normal;
+  font-weight: 700;
+}
+
+.path-node:hover .node-tip,
+.path-node:focus-within .node-tip,
+.path-node.is-current .node-tip {
+  display: block;
+}
+
+/* A bubble opened by the pointer or the keyboard rises in; the current lesson's is simply there. */
+.path-node:not(.is-current):is(:hover, :focus-within) .node-tip {
+  animation: tip-in 160ms ease-out;
+}
+
+@keyframes tip-in {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+  }
+}
+
+/* An open node lifts a little under the pointer, inviting the click. */
+.path .node {
+  transition:
+    translate 120ms ease-out,
+    transform 80ms ease-out;
+}
+
+.path .node:hover:not(:disabled) {
+  translate: 0 -2px;
+}
+
+/* The current lesson's bubble stays open (the design's "Ready to start"); others open on hover or focus. While another
+   node shows its bubble, the current one steps back so two never overlap. */
+.path:has(.path-node:not(.is-current):is(:hover, :focus-within)) .path-node.is-current:not(:hover, :focus-within) .node-tip {
+  display: none;
+}
+
+/* Nodes left of the trail's centre open their bubble on the other side, towards the middle... */
+.path-node:nth-child(8n + 6) .node-tip,
+.path-node:nth-child(8n + 7) .node-tip,
+.path-node:nth-child(8n + 8) .node-tip {
+  left: auto;
+  right: calc(100% + 14px);
+}
+
+/* ...and Mon cheers from the right of the trail, as in the design. */
+.path-mascot {
+  position: absolute;
+  top: -8px;
+  right: calc(100% + 110px);
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+
+.path-mascot.is-right {
+  right: auto;
+  left: calc(100% + 110px);
+}
+
+.path-mascot .mon-bubble {
+  white-space: nowrap;
+}
+
+/* Each node's name under it (the current one has its open bubble instead). */
+.node-caption {
+  margin-top: 6px;
+  color: var(--muted);
+  font: 700 var(--fs-xs) var(--font-head);
+}
+
+.node-caption.is-done {
+  color: var(--leaf-dark);
+}
+
+:root[data-theme='high-contrast'] .node-caption.is-done {
+  color: var(--leaf);
+}
+
+@media (max-width: 640px) {
+  .node-tip::before {
+    display: none;
+  }
+
+  .node-tip {
+    position: static;
+    width: min(220px, 70vw);
+    margin-top: 8px;
+    transform: none;
+  }
+
+  .path-mascot {
+    display: none;
+  }
+}
+
+/* The home page's right column: two cards (Daily Review, Sari-Sari Store), then the privacy line. */
+.home-card {
+  display: grid;
+  gap: var(--sp-3);
+  padding: var(--sp-6);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-subtle);
+}
+
+.home-card h3 {
+  margin: 0;
+  font-size: var(--fs-lg);
+}
+
+.home-card p {
+  margin: 0;
+}
+
+.home-card button {
+  width: 100%;
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.card-head p {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.due-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 6px;
+  padding: 4px 12px;
+  border: 1px solid #f0cfa6;
+  border-radius: 999px;
+  background: var(--chip-flame-bg);
+  color: var(--chip-flame-text);
+  font: 700 var(--fs-xs) var(--font-head);
+}
+
+:root[data-theme='high-contrast'] .due-pill {
+  border-color: var(--border-strong);
+}
+
+.card-meta,
+.card-note {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+/* Mon's speech: a bubble, its tail pointing back at him. */
+.mon-bubble {
+  position: relative;
+  justify-self: start;
+  padding: 8px 12px;
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow-subtle);
+  color: var(--text);
+  font: 700 0.8125rem/1.3 var(--font-head);
+}
+
+.callout {
+  margin: 0;
+  padding: var(--sp-3) var(--sp-4);
+  border-left: 4px solid var(--mahogany);
+  border-radius: var(--radius-small);
+  background: var(--soft);
+}
+
+.callout-warn {
+  border-left-color: var(--danger);
+}
+
+/* Phones have no sidebar: the week shows inside the Daily Review card instead. */
+.phone-only {
+  display: none;
+}
+
+@media (max-width: 899px) {
+  .phone-only {
+    display: block;
+  }
+
+  .app-nav .weekly {
+    display: none;
+  }
+}
+
+/* ---------- Module page ---------- */
+
 .module-page {
   display: grid;
-  gap: 16px;
-  grid-template-areas: 'intro' 'lessons' 'side' 'signs';
+  gap: 18px;
 }
 
 .module-intro {
-  grid-area: intro;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  padding: 16px 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.module-intro > div {
+  flex: 1 1 200px;
 }
 
 .module-intro p {
-  margin-block: 4px;
+  margin: 0;
+  color: var(--muted);
 }
 
-.module-lessons {
-  grid-area: lessons;
+main .module-tabs ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
 }
 
-.module-side {
-  grid-area: side;
+main .module-tabs li {
+  margin: 0;
+}
+
+.module-tabs button {
+  border-radius: 999px;
+}
+
+.module-tabs button[aria-current='page'] {
+  background: var(--mahogany);
+  border-color: var(--mahogany-dark);
+  color: var(--on-mahogany);
+}
+
+.module-intro h2 {
+  margin: 0;
+  font-size: var(--fs-2xl);
+  letter-spacing: -0.02em;
+}
+
+.module-intro .module-fil {
+  color: var(--mahogany);
+  font-weight: 600;
+}
+
+/* A slim note with an info mark (not another box). */
+.module-notes {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 16px;
+  border-left: 4px solid var(--mahogany);
+  border-radius: var(--radius-small);
+  background: var(--soft);
+}
+
+.module-notes svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+  color: var(--mahogany);
+}
+
+.module-notes p {
+  margin: 0;
+}
+
+/* The module's path on the page itself: stops winding down the middle, each a round node with its name and state
+   under it; the current stop's card open beside it, the others' details on hover or keyboard focus. */
+.module-path {
+  padding: var(--sp-8) 0 var(--sp-6);
+}
+
+main .lesson-path {
   display: grid;
-  gap: 16px;
-  align-content: start;
+  justify-items: center;
+  gap: 40px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.module-signs {
-  grid-area: signs;
+main .lesson-path > .path-stop {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  width: 200px;
+  margin: 0;
+  text-align: center;
+  translate: var(--shift, 0) 0;
 }
 
-@media (min-width: 900px) {
-  .module-page {
-    grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
-    grid-template-areas: 'intro intro' 'lessons side' 'signs signs';
-    align-items: start;
+.lesson-path > .path-stop:nth-child(4n + 2) {
+  --shift: -64px;
+}
+
+.lesson-path > .path-stop:nth-child(4n + 4) {
+  --shift: 64px;
+}
+
+button.stop-node {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  padding: 0;
+  border-width: 3px;
+  border-bottom-width: 6px;
+  border-radius: 50%;
+}
+
+.path-stop.is-big button.stop-node {
+  width: 88px;
+  height: 88px;
+}
+
+.path-stop.is-done button.stop-node {
+  border-color: var(--leaf-dark);
+  background: var(--leaf);
+  color: var(--on-leaf);
+}
+
+.path-stop.is-open button.stop-node {
+  border-color: var(--mahogany);
+  color: var(--mahogany);
+}
+
+/* The Boss Fight, once open, is the path's heaviest stop. */
+.path-stop.is-big.is-open button.stop-node {
+  border-color: var(--mahogany-dark);
+  background: var(--mahogany);
+  color: var(--on-mahogany);
+}
+
+.path-stop.is-current button.stop-node {
+  width: 84px;
+  height: 84px;
+  border-color: var(--mahogany);
+  background: var(--sunlight);
+  color: var(--on-sunlight);
+  box-shadow: 0 0 0 7px var(--soft);
+}
+
+.path-stop.is-locked button.stop-node:disabled {
+  border-color: var(--border);
+  background: var(--soft);
+  color: var(--disabled-text);
+}
+
+.stop-title {
+  margin: 10px 0 0;
+  font: 700 var(--fs-sm)/1.2 var(--font-head);
+}
+
+.path-stop.is-done .stop-title {
+  color: var(--leaf-dark);
+}
+
+:root[data-theme='high-contrast'] .path-stop.is-done .stop-title {
+  color: var(--leaf);
+}
+
+.stop-note {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  line-height: 1.35;
+}
+
+.stop-card {
+  position: absolute;
+  top: 0;
+  left: calc(50% + 66px);
+  z-index: 2;
+  display: grid;
+  gap: 4px;
+  width: 280px;
+  padding: 16px 18px;
+  border: 1.5px solid var(--border-strong);
+  border-bottom-width: 4px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  text-align: left;
+}
+
+/* The card's pointer back to its node. */
+.stop-card::before {
+  content: '';
+  position: absolute;
+  top: 32px;
+  left: -8px;
+  width: 12px;
+  height: 12px;
+  border-bottom: 1.5px solid var(--border-strong);
+  border-left: 1.5px solid var(--border-strong);
+  background: var(--surface);
+  transform: rotate(45deg);
+}
+
+.stop-card p {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.stop-card .stop-card-title {
+  color: var(--text);
+  font: 700 var(--fs-md)/1.3 var(--font-head);
+}
+
+.stop-card button {
+  margin-top: 8px;
+}
+
+.stop-tip {
+  display: none;
+  position: absolute;
+  top: 12px;
+  left: calc(50% + 58px);
+  z-index: 3;
+  width: 240px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-small);
+  background: var(--surface);
+  box-shadow: var(--shadow-subtle);
+  color: var(--text);
+  font-size: 0.8125rem;
+  text-align: left;
+}
+
+.path-stop:hover .stop-tip,
+.path-stop:focus-within .stop-tip {
+  display: block;
+  animation: tip-in 160ms ease-out;
+}
+
+/* Badges (placeholder art: a plain medal until the illustrations are delivered). */
+.stop-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 3px 10px 3px 4px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 999px;
+  color: var(--muted);
+  font: 700 var(--fs-xs) var(--font-head);
+}
+
+.badge-art {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--soft);
+  color: var(--mahogany);
+}
+
+.stop-badge.is-earned {
+  border-style: solid;
+  border-color: var(--sunlight-dark);
+  background: var(--sunlight);
+  color: var(--on-sunlight);
+}
+
+.stop-badge.is-earned .badge-art {
+  background: var(--surface);
+  color: var(--on-sunlight);
+}
+
+.path-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 44px 0 36px;
+  color: var(--muted);
+  font: 700 var(--fs-xs) var(--font-head);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.path-divider::before,
+.path-divider::after {
+  content: '';
+  flex: 1;
+  border-top: 1px solid var(--border);
+}
+
+/* Mon beside the trail (decoration). */
+.stop-mon {
+  position: absolute;
+  top: -16px;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  pointer-events: none;
+}
+
+.stop-mon.is-left {
+  right: calc(100% + 72px);
+}
+
+.stop-mon.is-right {
+  left: calc(100% + 72px);
+}
+
+.stop-mon .mon-bubble {
+  white-space: nowrap;
+}
+
+/* Narrow screens: one straight column; cards and bubbles sit under their node; Mon stays home. */
+@media (max-width: 760px) {
+  main .lesson-path > .path-stop {
+    width: 100%;
+    translate: none;
   }
-}
 
-/* The lesson path: one bordered row per lesson. */
-main .lesson-path li {
-  margin: 0 0 8px;
-  padding: 8px 12px;
-  border: 1px solid currentColor;
+  .stop-card,
+  .stop-tip {
+    position: static;
+    width: 100%;
+    max-width: 340px;
+    margin-top: 10px;
+  }
+
+  .stop-card::before {
+    display: none;
+  }
+
+  .stop-mon {
+    display: none;
+  }
 }
 
 .sign-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 14px;
   align-items: start;
 }
 
 .sign-grid article {
   margin: 0;
+  box-shadow: none;
+}
+
+.module-signs h3 {
+  font-size: var(--fs-lg);
+}
+
+/* ---------- Settings ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  button:active:not(:disabled) {
+    transform: none;
+  }
+
+  .path .node:hover:not(:disabled) {
+    translate: none;
+  }
+}
+
+/* Phones: the header tools keep their names for screen readers but show only their icons. */
+@media (max-width: 599px) {
+  .app-header {
+    padding: 8px 12px;
+  }
+
+  .app-header .brand p {
+    display: none;
+  }
+
+  .header-tools button {
+    padding-inline: 12px;
+  }
+
+  .header-tools .tool-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* ---------- Lesson screen (focus mode, the design's Nov 29 pass) ---------- */
+
+/* One line: leave, where you are and how far, the step count, the camera. */
+.lesson-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  margin: -8px 0 var(--sp-6);
+  padding: var(--sp-3) 0;
+  background: var(--page);
+}
+
+button.icon-button {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.lesson-topbar-main {
+  display: grid;
+  flex: 1;
+  gap: 6px;
+  min-width: 0;
+}
+
+.lesson-topbar h2 {
+  margin: 0;
+  color: var(--muted);
+  font: 600 var(--fs-xs)/1.2 var(--font-head);
+  letter-spacing: 0.02em;
+}
+
+.lesson-topbar progress {
+  width: 100%;
+}
+
+.step-count {
+  margin: 0;
+  color: var(--muted);
+  font: 700 var(--fs-sm) var(--font-head);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* The camera's state: a quiet pill. A failure note sits under it in the page (never over the question), taking the
+   top bar's full width; the bar then stops following the page so the note never covers a step. */
+.camera-pill {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.camera-pill:has(.camera-pill-note) {
+  display: grid;
+  justify-items: end;
+  flex-basis: 100%;
+}
+
+.camera-pill:has(.camera-pill-note) .camera-pill-note {
+  justify-self: stretch;
+}
+
+.lesson-topbar {
+  flex-wrap: wrap;
+}
+
+.lesson-topbar:has(.camera-pill-note) {
+  position: static;
+}
+
+.camera-pill-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 2px 2px 2px 12px;
+  border: 1.5px solid var(--border);
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--muted);
+  font: 700 var(--fs-xs) var(--font-head);
+}
+
+.camera-pill-row button {
+  border-radius: 999px;
+  font-size: var(--fs-xs);
+}
+
+.camera-pill-note {
+  margin-top: 8px;
+  padding: 12px 14px;
+  text-align: left;
+  border: 1.5px solid var(--danger);
+  border-radius: var(--radius-small);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.camera-pill-note p {
+  margin: 0 0 8px;
+}
+
+/* The camera offer: a dialog over the lesson, the privacy notice in full; Mon covers his eyes. */
+.camera-dialog {
+  width: min(600px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  padding: var(--sp-6);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 24px 64px rgba(9, 20, 16, 0.28);
+}
+
+.camera-dialog::backdrop {
+  background: rgba(22, 20, 19, 0.55);
+}
+
+.dialog-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+}
+
+.dialog-head h2 {
+  margin: 0 0 4px;
+  font-size: var(--fs-xl);
+}
+
+.dialog-head p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.dialog-notice {
+  margin: var(--sp-4) 0;
+  padding: var(--sp-4);
+  border-radius: var(--radius-small);
+  background: var(--soft);
+}
+
+.dialog-notice h3 {
+  margin: 0 0 8px;
+  font-size: var(--fs-sm);
+}
+
+.dialog-notice p {
+  margin: 0 0 8px;
+  font-size: var(--fs-sm);
+}
+
+.dialog-notice p[lang='fil'] {
+  margin: 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.dialog-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-3);
+}
+
+/* Help and "later" sit apart from the two answers. */
+.dialog-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  margin-top: var(--sp-4);
+  padding-top: var(--sp-4);
+  border-top: 1px solid var(--border);
+}
+
+@media (max-width: 520px) {
+  .dialog-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .dialog-head {
+    flex-direction: column;
+    text-align: center;
+  }
+}
+
+.lesson-note {
+  color: var(--muted);
+  text-align: center;
+}
+
+/* Everything in a step is centred: the prompt, the picture, the choices. */
+.lesson-stage {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-4);
+  text-align: center;
+}
+
+.lesson-stage > * {
+  max-width: 100%;
+}
+
+.retry-pill {
+  margin: 0;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--chip-flame-bg);
+  color: var(--chip-flame-text);
+  font: 700 var(--fs-xs) var(--font-head);
+}
+
+.lesson-stage #exercise-prompt {
+  margin: 0 0 var(--sp-2);
+  font-size: var(--fs-2xl);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.choice-exercise {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-4);
+  width: 100%;
+}
+
+.choice-exercise .exercise-media img {
+  width: 264px;
+  border: 8px solid var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.choice-exercise .exercise-media video {
+  width: min(100%, 420px);
+}
+
+.choice-exercise .choices {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-3);
+  width: min(100%, 660px);
+}
+
+.choice-exercise .choices button {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: var(--sp-3);
+  min-height: 60px;
+  padding: 10px 16px;
+  font-size: var(--fs-md);
+  text-align: left;
+}
+
+/* The key hint (1-4): generated content with empty alternative text, so it never joins the button's name. */
+.choice-exercise .choices button::before {
+  content: attr(data-key) / '';
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  color: var(--muted);
+  font: 700 var(--fs-xs) var(--font-head);
+}
+
+.choice-exercise .choices button:disabled:not([data-mark]) {
+  color: var(--muted);
+}
+
+.choice-exercise .choices button[data-mark='right'] {
+  border-color: var(--leaf);
+  background: #eaf5ee;
+}
+
+.choice-exercise .choices button[data-mark='right']::before {
+  content: '✓' / '';
+  border-color: var(--leaf);
+  background: var(--leaf);
+  color: var(--on-leaf);
+}
+
+.choice-exercise .choices button[data-mark='wrong'] {
+  border-color: var(--danger);
+  background: #fbecea;
+}
+
+.choice-exercise .choices button[data-mark='wrong']::before {
+  content: '✕' / '';
+  border-color: var(--danger);
+  background: var(--danger);
+  color: var(--on-danger);
+}
+
+:root[data-theme='high-contrast'] .choice-exercise .choices button[data-mark] {
+  background: var(--surface);
+}
+
+.choice-mark {
+  margin-left: auto;
+  padding: 2px 10px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font: 700 var(--fs-xs) var(--font-head);
+  white-space: nowrap;
+}
+
+[data-mark='right'] .choice-mark {
+  color: var(--leaf-dark);
+}
+
+[data-mark='wrong'] .choice-mark {
+  color: var(--danger);
+}
+
+:root[data-theme='high-contrast'] [data-mark='right'] .choice-mark {
+  color: var(--leaf);
+}
+
+@media (max-width: 520px) {
+  .choice-exercise .choices {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* A lesson's new sign: kicker, name, a large picture, its meanings, then provenance in small print. */
+article.sign-intro {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-3);
+  width: min(100%, 460px);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  text-align: center;
+}
+
+.sign-kicker {
+  margin: 0;
+  color: var(--leaf-dark);
+  font: 800 var(--fs-xs) var(--font-head);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+:root[data-theme='high-contrast'] .sign-kicker {
+  color: var(--leaf);
+}
+
+.sign-intro h3 {
+  margin: 0;
+  font-size: var(--fs-3xl);
+  line-height: 1;
+}
+
+.sign-media figure {
+  margin: 0;
+  border: 0;
+}
+
+.sign-media img {
+  width: 264px;
+  border: 8px solid var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.sign-media video {
+  width: min(100%, 420px);
+}
+
+.sign-media figcaption {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+
+.sign-intro .sign-meanings {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 24px;
+  width: 100%;
+  max-width: 340px;
+  margin: 0;
+  text-align: left;
+}
+
+.sign-intro .sign-meanings dt {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.sign-intro .sign-meanings dd {
+  margin: 0;
+  font: 700 var(--fs-lg) var(--font-head);
+  text-align: right;
+}
+
+.sign-intro p {
+  margin: 0;
+}
+
+/* "Prototype reference — pending FSL educator review": one quiet pill wherever a sign shows. */
+.prototype-badge {
+  justify-self: start;
+  margin: 0;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+
+.sign-intro .prototype-badge {
+  justify-self: center;
+}
+
+.prototype-badge strong {
+  font-weight: 600;
+}
+
+/* The finished lesson: Mon cheers above the result bar. */
+.lesson-done {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: var(--sp-6) 0;
+  text-align: center;
+}
+
+.lesson-done-title {
+  margin: 0;
+  font: 800 var(--fs-2xl) var(--font-head);
+}
+
+.lesson-done-score {
+  margin: 0;
+  color: var(--muted);
+  font: 700 var(--fs-lg) var(--font-head);
+}
+
+/* Loading a screen: Mon hangs about, swinging a little from his raised hand. */
+.loading {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-12) 0;
+  color: var(--muted);
+  text-align: center;
+}
+
+.loading p {
+  margin: 0;
+  font: 700 var(--fs-md) var(--font-head);
+}
+
+/* ---------- Camera check (lessons, quizzes, games): the design's Nov 29 pass ---------- */
+
+/* Centred: the photo and the camera side by side first, then one status row. */
+.lesson-camera {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+  margin-top: var(--sp-4);
+  text-align: center;
+}
+
+.lesson-camera > h3 {
+  margin: 0;
+  font-size: var(--fs-lg);
+}
+
+.lesson-camera .camera-instruction {
+  margin: 0;
+  color: var(--muted);
+}
+
+.lesson-camera .compare {
+  justify-content: center;
+  gap: var(--sp-4);
+}
+
+.compare-item {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+
+.compare-item[hidden] {
+  display: none; /* the camera's half waits, unseen, until a camera check runs */
+}
+
+.compare-label {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  width: 100%;
+  margin: 0;
+  font: 700 var(--fs-xs) var(--font-head);
+}
+
+.compare-label span {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.lesson-camera .compare-item > img,
+.lesson-camera .camera-stage video:not([hidden]) {
+  width: 280px;
+  border-radius: var(--radius);
+}
+
+.lesson-camera .compare-item > img {
+  border: 6px solid var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.lesson-camera .camera-stage {
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: #1f1c1a;
+}
+
+/* The camera's state in one calm row: what to do, the hold, and the quiet actions. */
+.camera-status-row {
+  display: grid;
+  gap: var(--sp-2);
+  width: min(100%, 620px);
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  text-align: left;
+}
+
+.camera-status-main {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 4px var(--sp-3);
+}
+
+.camera-status-main #camera-status {
+  margin: 0;
+  font-weight: 700;
+}
+
+.camera-status-main .hold-text {
+  margin: 0;
+  color: var(--muted);
+  font: 700 var(--fs-xs) var(--font-head);
+}
+
+.camera-status-main .hold-bar {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+
+.camera-status-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+.camera-status-row .fine-print {
+  margin: 0;
+  font-size: var(--fs-xs);
+}
+
+.camera-enable {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-2);
+  max-width: 620px;
+  text-align: left;
+}
+
+/* Try it beside its photo: the intro keeps only the sign's name and meanings. */
+article.sign-intro.is-compact {
+  gap: 4px;
+}
+
+.sign-intro.is-compact h3 {
+  font-size: var(--fs-2xl);
+}
+
+/* A word as letter slots: done (filled, ticked), next (marked), empty (dashed). Never colour alone. */
+.letter-slots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sp-2);
+  margin: var(--sp-2) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.letter-slots li {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 60px;
+  margin: 0;
+  border: 2px dashed var(--border-strong);
+  border-radius: var(--radius-small);
+  background: var(--surface);
+  font: 800 var(--fs-xl) var(--font-head);
+}
+
+.letter-slots .is-done {
+  border: 2px solid var(--leaf);
+  border-bottom-width: 4px;
+  background: #eaf5ee;
+  color: var(--leaf-dark);
+}
+
+.letter-slots .is-next {
+  border: 3px solid var(--mahogany);
+  background: var(--sunlight);
+}
+
+:root[data-theme='high-contrast'] .letter-slots .is-done {
+  background: var(--surface);
+  color: var(--leaf);
+}
+
+.slot-tick {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--leaf);
+  color: var(--on-leaf);
+}
+
+.slot-next {
+  position: absolute;
+  top: -11px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--mahogany);
+  color: var(--on-mahogany);
+  font: 800 0.5625rem/1.6 var(--font-head);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* A top bar whose title is the screen's headline (Practice, Boss Fight, games, nickname). */
+.lesson-topbar.is-large h2 {
+  color: var(--text);
+  font: 800 var(--fs-xl)/1.2 var(--font-head);
+  letter-spacing: -0.01em;
+}
+
+.boss-stats {
+  text-align: center;
+  font-weight: 700;
+}
+
+progress.boss-hp::-webkit-progress-value {
+  background: var(--danger);
+}
+
+progress.boss-hp::-moz-progress-bar {
+  background: var(--danger);
+}
+
+/* ---------- Sign cards (Nov 29 audit): a calmer card, a photo grid on module pages ---------- */
+
+.sign-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.sign-card-head h3 {
+  margin: 0;
+}
+
+/* "Mastered": an icon and the word (never colour alone). */
+.mastered-tick {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 10px;
+  border: 1px solid var(--leaf);
+  border-radius: 999px;
+  color: var(--leaf-dark);
+  font: 700 var(--fs-xs) var(--font-head);
+}
+
+:root[data-theme='high-contrast'] .mastered-tick {
+  color: var(--leaf);
+}
+
+/* The long reference note waits behind a disclosure; its toggle is a 44 px target. */
+.about-reference {
+  margin: var(--sp-2) 0 0;
+}
+
+.about-reference summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--link);
+  font: 700 var(--fs-sm) var(--font-head);
+  cursor: pointer;
+}
+
+.about-reference p {
+  margin: 0 0 var(--sp-2);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+/* The module page's photo grid: the picture first, then the name, meanings and the label, then Practice. */
+.sign-grid.is-tiles {
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+}
+
+article.sign-tile {
+  display: grid;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: var(--sp-3);
+  box-shadow: none;
+}
+
+.sign-tile .sign-media {
+  order: -1;
+}
+
+.sign-tile .sign-media figure {
+  margin: 0;
+  border: 0;
+}
+
+.sign-tile .sign-media img,
+.sign-tile .sign-media video {
+  width: 100%;
+  border-radius: var(--radius-small);
+}
+
+.sign-tile .sign-media figcaption {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 0.6875rem;
+  line-height: 1.35;
+}
+
+.sign-tile .sign-meanings {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 10px;
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+
+.sign-tile .sign-meanings dt {
+  color: var(--muted);
+}
+
+.sign-tile .sign-meanings dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.sign-tile .prototype-badge {
+  font-size: 0.6875rem;
+}
+
+.sign-tile .fine-print {
+  margin: 0;
+  font-size: var(--fs-xs);
+}
+
+.sign-tile button {
+  width: 100%;
+}
+
+/* The Alphabet Finale: a trophy stop after the alphabet units on the home path (user decision, Nov 29). */
+.finale-stop {
+  margin-top: var(--sp-6);
+}
+
+.finale-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-4);
+  margin-top: var(--sp-3);
+}
+
+.finale-row h3 {
+  margin: 0;
+  font-size: var(--fs-lg);
+}
+
+.finale-row p {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.path .node.finale-node,
+button.node.finale-node {
+  width: 88px;
+  height: 88px;
+  padding: 0;
+  border-width: 3px;
+  border-bottom-width: 7px;
+  border-radius: 50%;
+}
+
+.finale-stop.is-open .finale-node {
+  border-color: var(--sunlight-dark);
+  background: var(--sunlight);
+  color: var(--on-sunlight);
+}
+
+.finale-stop.is-done .finale-node {
+  border-color: var(--leaf-dark);
+  background: var(--leaf);
+  color: var(--on-leaf);
+}
+
+.finale-stop.is-locked .finale-node:disabled {
+  border-color: var(--border);
+  background: var(--soft);
+  color: var(--disabled-text);
+}
+
+/* Practice before the camera runs: a friendly placeholder over the empty guide (user decision, Nov 29). */
+.camera-placeholder {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 6px;
+  padding: var(--sp-3);
+  border-radius: var(--radius-small);
+  background: var(--soft);
+  color: var(--muted);
+  font: 600 var(--fs-sm)/1.3 var(--font-head);
+  text-align: center;
+}
+
+/* Boss Fight start (the design, Nov 29): Mon fierce, three rule cards, options as cards, one Start. */
+.boss-intro {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+}
+
+.boss-intro p {
+  margin: 0;
+  color: var(--muted);
+}
+
+main .boss-rules {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--sp-3);
+  margin: var(--sp-4) 0;
+  padding: 0;
+  list-style: none;
+}
+
+main .boss-rules li {
+  margin: 0;
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-small);
+  background: var(--soft);
+  font-size: var(--fs-sm);
+}
+
+.boss-rules strong {
+  display: block;
+  font: 800 var(--fs-lg) var(--font-head);
+}
+
+.boss-badge {
+  margin: 0 0 var(--sp-3);
+}
+
+/* A checkbox option as a card: the whole card is its label (a 44 px target). */
+label.option-card {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 52px;
+  margin: 0 0 var(--sp-2);
+  padding: var(--sp-2) var(--sp-4);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-small);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+label.option-card:has(input:checked) {
+  border-color: var(--leaf);
+  background: #eaf5ee;
+}
+
+:root[data-theme='high-contrast'] label.option-card:has(input:checked) {
+  background: var(--surface);
+}
+
+label.option-card input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--leaf);
+}
+
+fieldset.booster-cards {
+  border: 0;
+  margin: var(--sp-2) 0;
+  padding: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+fieldset.booster-cards legend {
+  margin-bottom: var(--sp-2);
+  padding: 0;
+}
+
+button.boss-start {
+  min-width: 220px;
+}
+
+/* ---------- Boss Fight: the grumpy turtle boss ---------- */
+
+/* The boss and his line. In the start screen's hero (and after a fight) his bubble sits over him; during the fight he
+   stands over the prompt with his bubble beside him. Decoration: every fight state is also written as text. */
+.boss-turtle {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 8px;
+}
+
+.boss-sprite {
+  display: grid;
+  place-items: center;
+}
+
+.boss-turtle.is-hit .boss-sprite {
+  animation: boss-hit 0.36s ease-in-out;
+}
+
+.boss-turtle.is-taunt .boss-sprite {
+  animation: boss-taunt 0.38s ease-out;
+}
+
+.boss-turtle .boss-bubble {
+  justify-self: center;
+  max-width: 220px;
+  margin: 0;
+  text-align: center;
+}
+
+/* The bubble's tail points at the boss: down in the hero, left beside him in the fight. */
+.boss-turtle .boss-bubble::after {
+  content: '';
+  position: absolute;
+  bottom: -6px;
+  left: calc(50% - 5px);
+  width: 10px;
+  height: 10px;
+  border-right: 1.5px solid var(--border);
+  border-bottom: 1.5px solid var(--border);
+  background: var(--surface);
+  rotate: 45deg;
+}
+
+@keyframes boss-hit {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  25% {
+    translate: -6px 0;
+  }
+  50% {
+    translate: 6px 0;
+  }
+  75% {
+    translate: -3px 0;
+  }
+}
+
+@keyframes boss-taunt {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  40% {
+    translate: 0 -6px;
+  }
+}
+
+/* Narrow screens: the hero stacks (the boss and his line over the title). */
+@media (max-width: 560px) {
+  .boss-intro {
+    flex-direction: column;
+    text-align: center;
+  }
+}
+
+/* ======================================================================================================================
+   Neon fidelity pass (Nov 30): the design mockups' exact sizes, spacing and weights, measured against the live app.
+   Kept last so it wins over earlier, rougher values. Values come from the mockups' own CSS.
+   ==================================================================================================================== */
+
+/* Buttons: 1.5 px borders with a 3 px "press" edge, 14 px text, 16 px sides. */
+button {
+  padding-inline: 16px;
+  border-width: 1.5px;
+  border-bottom-width: 3px;
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+
+/* Headings are set a little tighter, as in the design. */
+h1,
+h2,
+h3,
+h4 {
+  letter-spacing: -0.015em;
+}
+
+/* Header: 72 px, 24 px sides. */
+.app-header {
+  min-height: 72px;
+  padding: 0 var(--sp-6);
+  gap: var(--sp-4);
+}
+
+.app-header h1 {
+  letter-spacing: -0.015em;
+}
+
+.app-header .brand p {
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+}
+
+.header-tools {
+  gap: var(--sp-3);
+}
+
+.header-tools .chip {
+  gap: 7px;
+}
+
+/* Sidebar: 24 / 16 px padding, 24 px between its parts; nav items 46 px, quiet until current. */
+@media (min-width: 900px) {
+  .nav-inner {
+    gap: var(--sp-6);
+    height: calc(100vh - 72px);
+    padding: var(--sp-6) var(--sp-4) var(--sp-4);
+  }
+
+  .app-nav ul {
+    gap: var(--sp-1);
+  }
+
+  .app-nav button {
+    min-height: 46px;
+    gap: var(--sp-3);
+    padding: 0 14px;
+    border: 1.5px solid transparent;
+    color: var(--muted);
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .app-nav button:hover:not(:disabled) {
+    background: var(--page);
+    color: var(--text);
+  }
+
+  .app-nav button[aria-current='page'],
+  .app-nav button[aria-current='page']:hover:not(:disabled) {
+    border-color: var(--sunlight-dark);
+    background: var(--sunlight);
+    color: var(--mahogany-dark);
+    font-weight: 700;
+  }
+
+  .nav-foot {
+    gap: var(--sp-4);
+  }
+
+  .app-body:not(.focus) main.wide {
+    padding: var(--sp-6) var(--sp-8);
+  }
+}
+
+:root[data-theme='high-contrast'] .app-nav button[aria-current='page'] {
+  color: var(--on-sunlight);
+}
+
+.nav-brand {
+  margin: 0;
+  padding: 0 var(--sp-3);
+  font: 800 var(--fs-xl)/1.5 var(--font-head);
+  letter-spacing: -0.025em;
+}
+
+.weekly-head {
+  padding: 0 var(--sp-2);
+  font-size: 13px;
+  letter-spacing: -0.01em;
+}
+
+.weekly-days {
+  padding: 0 var(--sp-2);
+}
+
+.nav-learner {
+  gap: var(--sp-3);
+  border-radius: 14px;
+}
+
+/* Home: a 316 px right column, 32 px apart; the greeting's line at 15 px. */
+@media (min-width: 1100px) {
+  .dashboard {
+    grid-template-columns: minmax(0, 1fr) 316px;
+    column-gap: var(--sp-8);
+    row-gap: 20px;
+  }
+}
+
+.welcome-banner p:not(.banner-title) {
+  font-size: 15px;
+}
+
+.dashboard-modules h2 {
+  gap: var(--sp-2);
+  line-height: 1.5;
+  letter-spacing: -0.015em;
+}
+
+/* "Jump to current lesson": a quiet text action in mahogany. */
+.dashboard-modules .section-head button,
+.dashboard-modules .section-head button:hover:not(:disabled) {
+  gap: 6px;
+  padding: 0 var(--sp-3);
+  border-color: transparent;
+  background: transparent;
+  color: var(--mahogany);
+}
+
+.dashboard-modules .section-head button:hover:not(:disabled) {
+  background: var(--soft);
+}
+
+.dictionary-row {
+  gap: var(--sp-3);
+  padding: 8px 14px;
+}
+
+/* Unit banner: 24 px padding, a 4 px darker edge, the title at 24 px / 800. */
+.unit-banner {
+  padding: var(--sp-6);
+  border-bottom: 4px solid var(--mahogany-dark);
+  box-shadow: var(--shadow);
+}
+
+.unit-banner .unit-kicker {
+  margin-bottom: 4px;
+  font: 600 var(--fs-xs)/1.5 var(--font-body);
+}
+
+.unit-banner h3 {
+  font-size: var(--fs-xl);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.unit-banner p[lang] {
+  margin-top: 4px;
+  font-size: var(--fs-sm);
+  opacity: 0.86;
+}
+
+.unit-banner button,
+.unit-banner button:hover:not(:disabled) {
+  border: 1.5px solid rgba(255, 255, 255, 0.38);
+  border-bottom: 3px solid rgba(0, 0, 0, 0.28);
+  font-weight: 700;
+}
+
+.unit-banner button {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.unit-banner button:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+:root[data-theme='high-contrast'] .unit-banner {
+  border: 2px solid var(--mahogany);
+  border-bottom-width: 4px;
+}
+
+:root[data-theme='high-contrast'] .unit-banner button,
+:root[data-theme='high-contrast'] .unit-banner button:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  background: transparent;
+}
+
+/* Path nodes: 72 px (2 / 5 px edges); the current one 80 px with a sunlight ring. */
+.path .node {
+  border-width: 2px;
+  border-bottom-width: 5px;
+}
+
+.path-node.is-done .node {
+  box-shadow: var(--shadow-subtle);
+}
+
+.path-node.is-current .node {
+  width: 80px;
+  height: 80px;
+  border-width: 3px;
+  border-bottom-width: 6px;
+  color: var(--mahogany-dark);
+  box-shadow:
+    0 0 0 7px rgba(255, 245, 158, 0.55),
+    var(--shadow);
+}
+
+:root[data-theme='high-contrast'] .path-node.is-current .node {
+  color: var(--on-sunlight);
+  box-shadow: 0 0 0 7px rgba(236, 226, 157, 0.25);
+}
+
+.path-node.is-locked .node:disabled {
+  border-bottom-color: var(--border-strong);
+  color: var(--muted);
+}
+
+.node-caption {
+  line-height: 1.5;
+}
+
+.start-cue {
+  padding: 4px 12px;
+  border: 1.5px solid var(--mahogany);
+  border-radius: 999px;
+  color: var(--mahogany-dark);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  box-shadow: var(--shadow-subtle);
+}
+
+:root[data-theme='high-contrast'] .start-cue {
+  color: var(--text);
+}
+
+/* The current lesson's bubble: 244 px, a mahogany outline with a 3 px edge. */
+.node-tip {
+  width: 244px;
+  padding: 14px 16px;
+  border: 1.5px solid var(--mahogany);
+  border-bottom: 3px solid var(--mahogany-dark);
+  font-size: 13px;
+}
+
+.node-tip strong {
+  font-size: var(--fs-md);
+  font-weight: 800;
+  line-height: 1.5;
+}
+
+.node-tip em {
+  font-family: var(--font-head);
+  font-size: 13px;
+}
+
+/* Right-column cards: 24 px padding, 16 px rhythm, the standard shadow; titles 20 px / 800. */
+.home-card {
+  gap: var(--sp-4);
+  box-shadow: var(--shadow);
+}
+
+.home-card h3 {
+  margin: 0 0 3px;
+  font-weight: 800;
+  line-height: 1.5;
+}
+
+.card-head p {
+  line-height: 1.4;
+}
+
+.dashboard-progress {
+  gap: var(--sp-6);
+}
+
+/* Mon's short cheers: a small pill. */
+.mon-bubble {
+  padding: 5px 11px;
+  border-width: 1px;
+  border-radius: 999px;
+  color: var(--mahogany-dark);
+  font-size: var(--fs-xs);
+}
+
+:root[data-theme='high-contrast'] .mon-bubble {
+  color: var(--text);
+}
+
+/* One line, trimmed if the column is narrow (its full words are the button's description). */
+.dictionary-row span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* ---------- Neon fidelity: lessons and activities (focus mode: no app header; full-width bars, 1040 px inside) ---------- */
+
+.app-body.focus main.focus-main {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+
+.lesson-screen {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  padding-inline: max(16px, calc((100% - 1040px) / 2));
+}
+
+@media (min-width: 900px) {
+  .lesson-screen {
+    padding-inline: max(var(--sp-8), calc((100% - 1040px) / 2));
+  }
+}
+
+/* The bar: full width (its background reaches the window's edges), 16 px tall padding. */
+.lesson-topbar {
+  margin: 0 0 var(--sp-2);
+  padding: var(--sp-4) 0;
+  gap: var(--sp-4);
+  background: var(--page);
+  box-shadow: 0 0 0 100vmax var(--page);
+  clip-path: inset(0 -100vmax);
+}
+
+.lesson-topbar button.icon-button {
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+}
+
+.lesson-topbar button.icon-button:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.lesson-topbar button.icon-button[aria-pressed='true'] {
+  border-color: var(--mahogany);
+  background: var(--sunlight);
+  color: var(--on-sunlight);
+}
+
+.shell-toggles {
+  display: flex;
+  gap: var(--sp-2);
+}
+
+.lesson-topbar progress {
+  height: 12px;
+}
+
+.step-count {
+  font-size: var(--fs-sm);
+}
+
+.camera-pill-row {
+  min-height: 44px;
+  gap: 8px;
+  padding: 0 4px 0 14px;
+  border-width: 1px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* The step: centred, 20 px apart; the prompt 32 px / 800; the photo in a white 280 px frame. */
+.lesson-stage {
+  gap: 20px;
+  width: min(100%, 820px);
+  margin-inline: auto;
+  padding-top: var(--sp-2);
+}
+
+.lesson-stage #exercise-prompt {
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+}
+
+.choice-exercise .exercise-media img,
+.sign-intro .sign-media img {
+  width: 280px;
+  height: 280px;
+  padding: 10px;
+  border: 1.5px solid var(--border);
+  border-radius: 22px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  object-fit: cover;
+}
+
+/* Choices: 64 px, 2 / 4 px edges, 14 px corners, labels 17 px / 700; a 28 px key badge. */
+.choice-exercise .choices {
+  gap: 14px;
+}
+
+.choice-exercise .choices button {
+  min-height: 64px;
+  padding: 12px 16px;
+  border: 2px solid var(--border);
+  border-bottom: 4px solid var(--border-strong);
+  border-radius: 14px;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.choice-exercise .choices button::before {
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--border);
+  background: var(--soft);
+}
+
+.choice-exercise .choices button[data-mark='right'] {
+  border-color: var(--leaf);
+  border-bottom-color: var(--leaf-dark);
+  background: #edf7f0;
+}
+
+.choice-exercise .choices button[data-mark='wrong'] {
+  border-color: var(--danger);
+  border-bottom-color: #752113;
+  background: #fbece9;
+}
+
+:root[data-theme='high-contrast'] .choice-exercise .choices button[data-mark] {
+  background: var(--surface);
+}
+
+.choice-exercise .choices button:disabled:not([data-mark]) {
+  opacity: 0.62;
+}
+
+.choice-mark {
+  padding: 3px 9px;
+  background: var(--surface);
+  font-size: 12px;
+}
+
+/* The bottom bar: full width, 20 px tall padding; the message as a heading and a detail line; Mon 120 px on the left. */
+/* The background and top line reach the window's edges through a border image, which (unlike a clip) lets Mon and
+   the speech bubble stand above the bar. */
+.lesson-screen .step-actions {
+  --bar-bg: var(--surface);
+  --bar-line: var(--border);
+  --bar-line-width: 1px;
+  min-height: 88px;
+  margin-top: auto;
+  padding: 20px 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  border-image: linear-gradient(var(--bar-line) 0 var(--bar-line-width), var(--bar-bg) 0) fill 0 / 0 / 0 100vmax;
+}
+
+.lesson-screen .step-actions.is-correct {
+  --bar-bg: #edf7f0;
+  --bar-line: #8ec7a3;
+  --bar-line-width: 2px;
+  background: none;
+}
+
+.lesson-screen .step-actions.is-wrong {
+  --bar-bg: #fbece9;
+  --bar-line: #dfa599;
+  --bar-line-width: 2px;
+  background: none;
+}
+
+:root[data-theme='high-contrast'] .lesson-screen .step-actions,
+:root[data-theme='high-contrast'] .lesson-screen .step-actions.is-correct,
+:root[data-theme='high-contrast'] .lesson-screen .step-actions.is-wrong {
+  --bar-bg: var(--surface);
+  background: none;
+}
+
+:root[data-theme='high-contrast'] .lesson-screen .step-actions.is-correct {
+  --bar-line: var(--leaf);
+}
+
+:root[data-theme='high-contrast'] .lesson-screen .step-actions.is-wrong {
+  --bar-line: var(--danger);
+}
+
+.status-head {
+  display: block;
+  font: 800 var(--fs-lg)/1.2 var(--font-head);
+}
+
+.status-detail {
+  display: block;
+  margin-top: 2px;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.step-actions.is-wrong .status-head {
+  color: #752113;
+}
+
+.step-actions.is-correct .status-head {
+  color: var(--leaf-dark);
+}
+
+:root[data-theme='high-contrast'] .step-actions.is-wrong .status-head {
+  color: var(--danger);
+}
+
+:root[data-theme='high-contrast'] .step-actions.is-correct .status-head {
+  color: var(--leaf);
+}
+
+.feedback-icon {
+  width: 44px;
+  height: 44px;
+}
+
+/* Mon stands on the bar's left edge; the bubble floats beside his head (it takes no room from the message). */
+.step-mon {
+  position: relative;
+  margin: -64px 30px -26px 0;
+}
+
+.step-actions .step-mon .mon-bubble {
+  position: absolute;
+  bottom: 92px;
+  left: 108px;
+  width: max-content;
+  max-width: min(260px, calc(100vw - 140px));
+  margin: 0;
+  padding: 8px 14px;
+  border-width: 1.5px;
+  border-radius: 14px;
+  color: var(--text);
+  font-size: var(--fs-sm);
+}
+
+.step-actions.is-wrong .step-mon .mon-bubble {
+  border-color: #dfa599;
+}
+
+.step-actions.is-correct .step-mon .mon-bubble {
+  border-color: #8ec7a3;
+}
+
+/* The bar's buttons: 48 px, 15 px / 700, 4 px edges. */
+.lesson-screen .step-actions > button {
+  min-height: 48px;
+  padding-inline: 22px;
+  border-bottom-width: 4px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.lesson-screen .step-actions > button.primary {
+  padding-inline: 32px;
+}
+
+/* The new sign: kicker 12 px, the name 44 px / 800, meanings as divided rows, provenance 12 px. */
+.sign-kicker {
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.sign-intro h3 {
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+
+.sign-intro .sign-meanings {
+  grid-template-columns: 1fr auto;
+  gap: 0;
+}
+
+.sign-intro .sign-meanings dt,
+.sign-intro .sign-meanings dd {
+  padding: 9px 4px;
+  border-bottom: 1px solid var(--border);
+}
+
+.sign-intro .sign-meanings dt:last-of-type,
+.sign-intro .sign-meanings dd:last-of-type {
+  border-bottom: 0;
+}
+
+.sign-intro .sign-meanings dt {
+  font-weight: 500;
+}
+
+.sign-intro .sign-meanings dd {
+  font-size: 18px;
+}
+
+.sign-intro .prototype-badge {
+  font-weight: 500;
+}
+
+.sign-intro .fine-print {
+  font-size: var(--fs-xs);
+}
+
+/* The step sits centred between the two bars, as in the design. */
+.lesson-screen > .lesson-stage {
+  margin-block: auto;
+}
+
+.lesson-screen > .lesson-stage ~ .step-actions {
+  margin-top: 0;
+}
+
+/* ---------- Neon fidelity: module page ---------- */
+
+.module-page {
+  max-width: 964px;
+  margin-inline: var(--sp-4) auto;
+  gap: 20px;
+}
+
+.module-intro {
+  gap: var(--sp-6);
+  padding: var(--sp-6) var(--sp-8);
+  box-shadow: var(--shadow);
+}
+
+.module-intro .mascot {
+  width: 84px;
+  height: 84px;
+}
+
+.module-intro h2 {
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+}
+
+.module-intro p:not([lang]) {
+  font-size: 15px;
+}
+
+.module-intro > button {
+  padding-inline: 18px;
+  font-weight: 700;
+}
+
+.module-tabs button {
+  padding-inline: 18px;
+  font-weight: 700;
+}
+
+.module-notes {
+  gap: var(--sp-3);
+  padding: 10px 16px;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+/* Path nodes: 2 / 5 px edges; the current one with an 8 px sunlight ring; names 13 px / 700, notes 12 px / 500. */
+button.stop-node {
+  border-width: 2px;
+  border-bottom-width: 5px;
+}
+
+.path-stop.is-done button.stop-node {
+  box-shadow: var(--shadow-subtle);
+}
+
+.path-stop.is-current button.stop-node {
+  color: var(--mahogany-dark);
+  box-shadow:
+    0 0 0 8px rgba(255, 245, 158, 0.55),
+    var(--shadow);
+}
+
+:root[data-theme='high-contrast'] .path-stop.is-current button.stop-node {
+  color: var(--on-sunlight);
+  box-shadow: 0 0 0 8px rgba(236, 226, 157, 0.25);
+}
+
+.path-stop.is-big button.stop-node {
+  width: 92px;
+  height: 92px;
+}
+
+.stop-title {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.stop-note {
+  font-weight: 500;
+}
+
+.path-stop .start-cue {
+  margin-bottom: 8px;
+}
+
+/* The open lesson card: 16 px padding, 12 px corners, a 3 px edge, its Start button the full width. */
+.stop-card {
+  gap: 10px;
+  padding: var(--sp-4);
+  border-bottom-width: 3px;
+  border-radius: var(--radius-small);
+}
+
+.stop-card button {
+  width: 100%;
+  min-height: 48px;
+  border-bottom-width: 4px;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.stop-mon .mon-bubble {
+  padding: 7px 14px;
+  border-radius: 14px;
+  font-size: 13px;
+}
+
+.module-signs h3 {
+  font-weight: 800;
+  line-height: 1.5;
+}
+
+.tiles-note {
+  margin: 0 0 var(--sp-3);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+/* Sign tiles: a small square picture, the name and its tick under it, a compact Practice button. */
+.sign-grid.is-tiles {
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 12px;
+}
+
+article.sign-tile {
+  gap: 6px;
+  padding: 8px 8px 10px;
+  border-radius: 14px;
+}
+
+.sign-tile .sign-media img {
+  aspect-ratio: 1;
+  width: 100%;
+  border: 0;
+  border-radius: 10px;
+  background: var(--soft);
+  box-shadow: none;
+  object-fit: cover;
+}
+
+.sign-tile .sign-media figcaption {
+  font-size: 0.625rem;
+}
+
+.sign-tile-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px;
+}
+
+.sign-tile-foot h3 {
+  margin: 0;
+  font-size: var(--fs-md);
+  font-weight: 800;
+  line-height: 1;
+}
+
+.tile-tick {
+  display: grid;
+  color: var(--leaf);
+}
+
+.tile-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--border);
+}
+
+.sign-tile button {
+  min-height: 44px;
+  font-size: 13px;
+}
+
+/* ---------- Neon fidelity: letter slots, the Speedrun ---------- */
+
+/* Slots 68 x 76: done (leaf, ticked), next (sunlight, a 4 px glow, its letter shown), empty (dashed, a short bar). */
+.letter-slots {
+  gap: 12px;
+}
+
+.letter-slots li {
+  width: 68px;
+  height: 76px;
+  border-radius: 16px;
+  font-size: 32px;
+  line-height: 1;
+}
+
+.letter-slots .is-done {
+  border: 2px solid var(--leaf);
+  border-bottom: 4px solid var(--leaf-dark);
+  background: #edf7f0;
+}
+
+.letter-slots .is-next {
+  border: 2.5px solid var(--mahogany);
+  border-bottom: 5px solid var(--mahogany-dark);
+  color: var(--mahogany-dark);
+  box-shadow: 0 0 0 4px rgba(255, 245, 158, 0.55);
+}
+
+:root[data-theme='high-contrast'] .letter-slots .is-next {
+  color: var(--on-sunlight);
+}
+
+.slot-tick {
+  top: -7px;
+  right: -7px;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--page);
+}
+
+.slot-next {
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+}
+
+.slot-blank {
+  width: 26px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--border);
+}
+
+/* The Speedrun: a 92 px countdown ring beside the word (32 px / 800). */
+.speedrun-hero {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-6);
+}
+
+.timer-ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 92px;
+  height: 92px;
+  flex-shrink: 0;
+}
+
+.timer-ring svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+
+.timer-track,
+.timer-fill {
+  fill: none;
+  stroke-width: 8;
+}
+
+.timer-track {
+  stroke: var(--track);
+}
+
+.timer-fill {
+  stroke: var(--mahogany);
+  stroke-linecap: round;
+  transition: stroke-dasharray 250ms linear;
+}
+
+.timer-text {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  line-height: 1;
+}
+
+.timer-value {
+  color: var(--mahogany-dark);
+  font: 800 26px var(--font-head);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+:root[data-theme='high-contrast'] .timer-value {
+  color: var(--text);
+}
+
+.timer-unit {
+  margin-top: 2px;
+  color: var(--muted);
+  font: 700 10px var(--font-head);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.word-col {
+  display: grid;
+  gap: 2px;
+  text-align: left;
+}
+
+.word-col p {
+  margin: 0;
+}
+
+.word-kicker {
+  color: var(--mahogany);
+  font: 700 var(--fs-xs) var(--font-head);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.word-col h3 {
+  margin: 0;
+  font-size: var(--fs-2xl);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+}
+
+.word-sub {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+/* Spelling tiles: 126 px squares, 2 / 4 px edges, 16 px corners, 14 px apart. */
+.lesson-stage .choices:not(.choice-exercise .choices) {
+  grid-template-columns: repeat(auto-fill, 126px);
+  justify-content: center;
+  gap: 14px;
+  width: min(100%, 710px);
+}
+
+.lesson-stage .choices:not(.choice-exercise .choices) button {
+  width: 126px;
+  height: 126px;
+  padding: 7px;
+  border: 2px solid var(--border);
+  border-bottom: 4px solid var(--border-strong);
+  border-radius: 16px;
+}
+
+.lesson-stage .choices:not(.choice-exercise .choices) img {
+  width: 100%;
+  height: 100%;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+.lesson-stage > button {
+  font-weight: 700;
+}
+
+/* ---------- Neon fidelity: Boss Fight start ---------- */
+
+.topbar-label {
+  margin: 0;
+  color: var(--muted);
+  font: 700 var(--fs-sm) var(--font-head);
+}
+
+/* One 716 px column, centred in the screen: Mon beside the title, three rule chips, the options, then Start. */
+.boss-setup {
+  display: grid;
+  gap: 22px;
+  width: min(100%, 716px);
+  margin: auto;
+  padding-bottom: var(--sp-6);
+}
+
+.boss-intro {
+  gap: 20px;
+}
+
+.boss-intro h2 {
+  margin: 0;
+  font-size: var(--fs-2xl);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+}
+
+.boss-intro p:not(.boss-kicker) {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.boss-intro .boss-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 6px;
+  padding: 3px 10px;
+  border: 1px solid #f0c9c0;
+  border-radius: 999px;
+  background: #fbece9;
+  color: #752113;
+  font: 800 var(--fs-xs) / 1.5 var(--font-head);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+:root[data-theme='high-contrast'] .boss-intro .boss-kicker {
+  border-color: var(--danger);
+  background: var(--soft);
+  color: var(--danger);
+}
+
+main .boss-rules {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-3);
+  margin: 0;
+}
+
+main .boss-rules li {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  padding: 14px 16px;
+  border-radius: 14px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.boss-rules strong {
+  margin-bottom: 2px;
+  color: var(--text);
+  font-size: var(--fs-md);
+  line-height: 1.2;
+}
+
+.rule-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--mahogany);
+}
+
+.rule-icon.is-danger {
+  color: var(--danger);
+}
+
+/* Relaxed timing: a 56 px row, its title and help on two lines, a switch on the right. */
+main label.option-card {
+  justify-content: space-between;
+  gap: var(--sp-4);
+  margin: 0;
+  border-radius: 14px;
+}
+
+main label.switch-card {
+  min-height: 56px;
+  padding: 10px 18px;
+}
+
+main label.switch-card:has(input:checked) {
+  border-color: var(--border);
+  background: var(--surface);
+}
+
+.switch-text {
+  display: grid;
+  text-align: left;
+}
+
+.switch-title {
+  font: 700 15px / 1.5 var(--font-head);
+}
+
+.option-help {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+main label.option-card input.switch {
+  appearance: none;
+  position: relative;
+  flex-shrink: 0;
+  width: 52px;
+  height: 30px;
+  margin: 0;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--track);
+  cursor: pointer;
+}
+
+input.switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 21px;
+  height: 21px;
+  box-sizing: border-box;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgba(9, 20, 16, 0.14);
+  transition: translate 120ms ease-out;
+}
+
+main label.option-card input.switch:checked {
+  border-color: var(--leaf-dark);
+  background: var(--leaf);
+}
+
+input.switch:checked::after {
+  border-color: var(--leaf-dark);
+  translate: 22px 0;
+}
+
+/* Boosters: two columns of 92 px cards with the item's icon, name, effect and count, and a check box. */
+fieldset.booster-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 0;
+}
+
+fieldset.booster-cards legend {
+  float: left;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px var(--sp-3);
+  grid-column: 1 / -1;
+  width: 100%;
+  margin: 0 0 -4px;
+  padding: 0;
+  font: 800 var(--fs-md) / 1.5 var(--font-head);
+}
+
+.legend-note {
+  color: var(--muted);
+  font: 500 var(--fs-sm) var(--font-body);
+}
+
+fieldset.booster-cards label.option-card {
+  align-items: center;
+  justify-content: flex-start;
+  gap: 14px;
+  min-height: 92px;
+  padding: 16px 18px;
+  border: 2px solid var(--border);
+  border-bottom: 4px solid var(--border-strong);
+  border-radius: 16px;
+  box-shadow: var(--shadow-subtle);
+  font-weight: 400;
+}
+
+fieldset.booster-cards label.option-card:has(input:checked) {
+  border-color: var(--leaf);
+  border-bottom-color: var(--leaf-dark);
+  background: #edf7f0;
+}
+
+:root[data-theme='high-contrast'] fieldset.booster-cards label.option-card:has(input:checked) {
+  background: var(--surface);
+}
+
+fieldset.booster-cards label.option-card:has(input:disabled) {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.booster-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--soft);
+  color: var(--mahogany);
+}
+
+.booster-info {
+  display: grid;
+  justify-items: start;
+  flex: 1;
+  text-align: left;
+}
+
+.booster-name {
+  font: 800 var(--fs-md) / 1.2 var(--font-head);
+}
+
+.booster-effect {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+
+.booster-owned {
+  margin-top: 6px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--mahogany-dark);
+  font: 700 var(--fs-xs) / 1.5 var(--font-head);
+}
+
+label.option-card:has(input:checked) .booster-icon,
+label.option-card:has(input:checked) .booster-owned {
+  border: 1px solid #b9dcc5;
+  background: var(--surface);
+  color: var(--leaf-dark);
+}
+
+:root[data-theme='high-contrast'] .booster-owned {
+  color: var(--text);
+}
+
+:root[data-theme='high-contrast'] label.option-card:has(input:checked) .booster-icon,
+:root[data-theme='high-contrast'] label.option-card:has(input:checked) .booster-owned {
+  border-color: var(--leaf);
+  color: var(--leaf);
+}
+
+fieldset.booster-cards input[type='checkbox'] {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  margin: 0;
+  border: 2px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  cursor: inherit;
+}
+
+fieldset.booster-cards input[type='checkbox']:checked {
+  border-color: var(--leaf);
+  background: var(--leaf);
+}
+
+fieldset.booster-cards input[type='checkbox']:checked::after {
+  content: '';
+  width: 12px;
+  height: 7px;
+  margin-top: -3px;
+  border-bottom: 3px solid var(--surface);
+  border-left: 3px solid var(--surface);
+  rotate: -45deg;
+}
+
+/* The prototype label on the left, a 52 px Start on the right. */
+.setup-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding-top: 4px;
+}
+
+.setup-cta-row .prototype-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+}
+
+button.boss-start {
+  gap: var(--sp-2);
+  min-height: 52px;
+  padding-inline: 32px;
+  border-bottom-width: 4px;
+  font-size: var(--fs-md);
+  font-weight: 700;
+}
+
+@media (max-width: 640px) {
+  main .boss-rules,
+  fieldset.booster-cards {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- Neon fidelity: quizzes and picture choices ---------- */
+
+/* The quiz's name as a small kicker 4 px over the question. */
+.quiz-kicker {
+  margin: 0 0 -16px;
+  color: var(--mahogany);
+  font: 700 var(--fs-xs) / 1.5 var(--font-head);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+:root[data-theme='high-contrast'] .quiz-kicker {
+  color: var(--text);
+}
+
+.choice-exercise .prototype-badge,
+.lesson-stage > .prototype-badge {
+  justify-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+}
+
+/* Picture choices: two columns of 260 x 192 cards, the 158 px picture centred, the key badge in the corner. */
+.choice-exercise .choices:has(img) {
+  grid-template-columns: repeat(2, minmax(0, 260px));
+  justify-content: center;
+  gap: var(--sp-4);
+}
+
+.choice-exercise .choices:has(img) button {
+  position: relative;
+  justify-content: center;
+  min-height: 0;
+  padding: 12px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-subtle);
+}
+
+.choice-exercise .choices:has(img) button::before {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  font-size: 13px;
+}
+
+.choice-exercise .choices button img {
+  display: block;
+  width: min(158px, 100%);
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 12px;
+  background: var(--soft);
+  object-fit: cover;
+}
+
+.choice-exercise .choices:has(img) .choice-mark {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  padding: 3px 10px;
+  border-width: 1.5px;
+}
+
+.choice-exercise .choices:has(img) button[data-mark='right'] {
+  box-shadow: 0 0 0 4px rgba(47, 122, 77, 0.12);
+}
+
+@media (min-width: 560px) {
+  .choice-exercise .choices:has(img) button {
+    height: 192px;
+  }
+}
+
+/* The camera pill as one quiet control (the design): "Camera off · Turn camera on"; the whole pill is the button. */
+.lesson-topbar .camera-pill-row {
+  position: relative;
+  padding: 0 14px;
+  border: 0;
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+
+.lesson-topbar .camera-pill-row button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--text);
+  font: 700 13px / 1.5 var(--font-head);
+}
+
+.lesson-topbar .camera-pill-row button::before {
+  content: '·' / '';
+  margin-right: 8px;
+  color: var(--muted);
+}
+
+.lesson-topbar .camera-pill-row button::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: 999px;
+}
+
+.lesson-topbar .camera-pill-row:has(button:hover:not(:disabled)) {
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+  background: var(--surface);
+}
+
+.lesson-topbar .camera-pill-row button:focus-visible {
+  outline: 0;
+}
+
+.lesson-topbar .camera-pill-row button:focus-visible::after {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+/* ---------- Neon fidelity: Try it and Sign it ---------- */
+
+/* Try it's header: the kicker and the practice note on one line; the name 44 px beside its two meanings. */
+article.sign-intro.is-compact {
+  gap: 4px;
+  width: auto;
+}
+
+.sign-kicker-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sign-kicker-row .sign-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.practice-note {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--muted);
+  font: 600 var(--fs-xs) / 1.5 var(--font-body);
+}
+
+.sign-heading-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 4px 14px;
+}
+
+.sign-intro.is-compact h3 {
+  font-size: var(--fs-3xl);
+}
+
+.sign-meanings-inline {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.sign-meanings-inline div {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+}
+
+.sign-meanings-inline dt,
+.sign-meanings-inline dd {
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.sign-meanings-inline div + div::before {
+  content: '·' / '';
+  margin-right: 5px;
+}
+
+.sign-meanings-inline dd {
+  margin: 0;
+  color: var(--text);
+  font-weight: 700;
+}
+
+/* The camera stage beside the photo: a 300 px framed photo and a 400 px dark camera frame, 24 px apart. */
+.lesson-camera {
+  gap: 18px;
+  margin-top: 18px;
+}
+
+.lesson-camera .compare {
+  gap: var(--sp-6);
+}
+
+.compare-item {
+  gap: 8px;
+}
+
+.compare-label {
+  padding: 0 4px;
+  font: 700 13px / 1.5 var(--font-body);
+}
+
+.compare-label span {
+  font-size: var(--fs-xs);
+  font-weight: 400;
+}
+
+.lesson-camera .compare-item > img {
+  width: 300px;
+  height: 300px;
+  padding: 10px;
+  border: 1.5px solid var(--border);
+  border-radius: 20px;
+  background: var(--surface);
+  object-fit: cover;
+}
+
+.lesson-camera .camera-stage {
+  border: 2px solid var(--mahogany);
+  border-radius: 20px;
+  background: #1a1715;
+  box-shadow: var(--shadow);
+}
+
+.lesson-camera .camera-stage video:not([hidden]) {
+  width: 400px;
+  border-radius: 0;
+}
+
+/* The camera's own labels (decoration: the label above says it in words). */
+.cam-chip {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  background: rgba(22, 20, 19, 0.82);
+  color: #f6f2ed;
+  font: 600 11px / 1.4 var(--font-head);
+}
+
+.cam-legend {
+  position: absolute;
+  right: 12px;
+  bottom: 10px;
+  left: 12px;
+  display: flex;
+  justify-content: space-between;
+  color: #ddd3c8;
+  font: 500 11px / 1.4 var(--font-body);
+  pointer-events: none;
+}
+
+.cam-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(22, 20, 19, 0.7);
+}
+
+.cam-legend > span:empty {
+  display: none;
+}
+
+.legend-dash,
+.legend-solid {
+  width: 14px;
+  height: 0;
+  border-top: 2px dashed #ffffff;
+}
+
+.legend-solid {
+  border-top: 3px solid #facc15;
+}
+
+:root[data-theme='high-contrast'] .legend-dash {
+  border-top-color: #00ffff;
+}
+
+:root[data-theme='high-contrast'] .legend-solid {
+  border-top-color: #ffff00;
+}
+
+/* The status strip: what to do and the hold on the left, the quiet actions on the right. */
+.camera-status-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3) var(--sp-6);
+  width: min(100%, 724px);
+  padding: 12px 18px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-small);
+  box-shadow: var(--shadow-subtle);
+}
+
+.camera-status-main {
+  flex: 1 1 320px;
+  gap: 7px var(--sp-3);
+  min-width: 0;
+}
+
+.camera-status-main #camera-status {
+  font-size: 15px;
+}
+
+.camera-status-main .hold-text {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.camera-status-main .hold-bar {
+  height: 8px;
+}
+
+.camera-status-row > :not(.camera-status-main, .camera-status-actions) {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.camera-status-actions button {
+  min-height: 44px;
+  padding-inline: 14px;
+  border-width: 1.5px;
+  border-radius: 10px;
+  background: var(--soft);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.camera-status-actions button[aria-pressed='true'] {
+  border-color: var(--mahogany);
+  background: var(--sunlight);
+  color: var(--on-sunlight);
+}
+
+.lesson-camera > .prototype-badge {
+  justify-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+}
+
+/* Sign it: the instruction as the prompt's quiet subtitle; Show me and the picture pick under the camera. */
+.lesson-camera .camera-instruction {
+  margin: -12px 0 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.signit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-3);
+  margin-top: var(--sp-4);
+}
+
+.signit-actions button {
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.signit-actions button.link-button {
+  border: 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+/* The prompt (or the new sign's header), the camera and its actions centred together in the screen. */
+.lesson-screen > .lesson-stage:has(~ .lesson-camera:not([hidden])) {
+  margin-block: auto 0;
+}
+
+.lesson-screen > .lesson-camera:not([hidden]):not(:has(~ .signit-actions)),
+.lesson-screen > .signit-actions {
+  margin-bottom: auto;
+  padding-bottom: 56px; /* room for Mon's speech bubble over the bar */
+}
+
+@media (max-width: 760px) {
+  .lesson-camera .compare-item > img {
+    width: min(300px, 100%);
+    height: auto;
+    aspect-ratio: 1;
+  }
+
+  .lesson-camera .camera-stage video:not([hidden]) {
+    width: min(400px, calc(100vw - 36px));
+  }
+}
+
+/* ---------- Neon fidelity: the spelling bonus round ---------- */
+
+.spell-word {
+  display: grid;
+  justify-items: center;
+  gap: 13px;
+  width: 100%;
+}
+
+.spell-word .quiz-kicker {
+  margin-bottom: -11px;
+}
+
+.spell-cue-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-4);
+}
+
+.spell-cue {
+  margin: 0;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.spell-cue strong {
+  color: var(--text);
+}
+
+.spell-cue.is-camera {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--mahogany);
+  color: var(--on-mahogany);
+  font: 700 var(--fs-sm) / 1.5 var(--font-head);
+}
+
+.spell-cue-row button {
+  gap: 7px;
+  font-weight: 700;
+}
+
+.spell-cue-row button.link-button {
+  border: 0;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+/* Spelling tiles: four columns of 138 px squares. */
+.lesson-stage .spell-word .choices:not(.choice-exercise .choices) {
+  grid-template-columns: repeat(auto-fill, 138px);
+  width: min(100%, 594px);
+}
+
+.lesson-stage .spell-word .choices:not(.choice-exercise .choices) button {
+  width: 138px;
+  height: 138px;
+  padding: 8px;
+}
+
+@media (max-width: 640px) {
+  .lesson-stage .spell-word .choices:not(.choice-exercise .choices) {
+    grid-template-columns: repeat(2, minmax(0, 138px));
+  }
+
+  .lesson-stage .spell-word .choices:not(.choice-exercise .choices) button {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+  }
+}
+
+/* ---------- Neon fidelity: the Boss Fight HUD ---------- */
+
+.boss-hp-wrap {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+}
+
+.boss-hp-head {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  font: 800 13px / 1.5 var(--font-head);
+}
+
+.boss-hp-head span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--danger);
+}
+
+.hud-chip {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1.5px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font: 800 var(--fs-sm) / 1 var(--font-head);
+  white-space: nowrap;
+}
+
+.hud-chip .heart {
+  color: var(--danger);
+}
+
+.hud-chip .heart.is-full {
+  fill: currentColor;
+}
+
+.hud-chip.is-timer {
+  gap: 6px;
+  border-color: #ecd9a0;
+  background: #fff6d6;
+  color: var(--mahogany-dark);
+}
+
+:root[data-theme='high-contrast'] .hud-chip.is-timer {
+  border-color: var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.boss-boosters {
+  justify-self: center;
+  margin: 0;
+  padding: 3px 10px;
+  border: 1px solid #b9dcc5;
+  border-radius: 999px;
+  background: #edf7f0;
+  color: var(--leaf-dark);
+  font: 700 var(--fs-xs) / 1.5 var(--font-head);
+}
+
+:root[data-theme='high-contrast'] .boss-boosters {
+  border-color: var(--leaf);
+  background: var(--surface);
+  color: var(--leaf);
+}
+
+/* ---------- Neon fidelity: the camera dialog ---------- */
+
+.camera-dialog {
+  width: min(616px, calc(100vw - 32px));
+  padding: var(--sp-8);
+  border-radius: 22px;
+}
+
+.camera-dialog .dialog-head h2 {
+  color: var(--text);
+  font: 800 var(--fs-xl) / 1.25 var(--font-head);
+  letter-spacing: -0.02em;
+}
+
+.camera-dialog .dialog-head p {
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+}
+
+.camera-dialog .dialog-notice {
+  margin: 20px 0;
+  padding: var(--sp-4) 18px;
+  border-radius: 14px;
+}
+
+.camera-dialog .dialog-actions button {
+  min-height: 48px;
+  padding-inline: 22px;
+  border-bottom-width: 4px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.camera-dialog .dialog-foot {
+  margin-top: 20px;
+  padding-top: var(--sp-3);
+}
+
+/* ---------- Home: each unit a dropdown; the dotted trail through its lessons (user decision, Nov 30) ---------- */
+
+.unit-list {
+  gap: 20px;
+}
+
+/* The unit's name is the toggle; its click area is the whole banner (the Open button sits above it). */
+.unit-banner h3 {
+  margin: 0;
+}
+
+.unit-banner button.unit-toggle,
+.unit-banner button.unit-toggle:hover:not(:disabled) {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin: -4px 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  transform: none;
+}
+
+.unit-toggle::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius);
+}
+
+.unit-toggle:focus-visible {
+  outline: 0;
+}
+
+.unit-toggle:focus-visible::after {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.unit-banner > button {
+  position: relative;
+  z-index: 1;
+}
+
+.unit-chevron {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  transition: rotate 220ms ease;
+}
+
+.unit-toggle:hover .unit-chevron {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.unit.is-open .unit-chevron {
+  rotate: 180deg;
+}
+
+:root[data-theme='high-contrast'] .unit-chevron {
+  border: 1.5px solid var(--border-strong);
+  background: transparent;
+}
+
+/* How far the unit is, at a glance (the kicker says it in words). */
+.unit-progress {
+  display: block;
+  width: 180px;
+  max-width: 100%;
+  height: 6px;
+  margin-top: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.unit-progress > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--sunlight);
+}
+
+:root[data-theme='high-contrast'] .unit-progress {
+  background: var(--track);
+}
+
+/* The trail: dotted, green up to where the learner is; the nodes and captions sit above it. */
+.path-wrap {
+  position: relative;
+  margin-top: 18px;
+}
+
+.path-wrap[hidden] {
+  display: none;
+}
+
+.path-trail {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.path-wrap > .path {
+  position: relative;
+  z-index: 1;
+  gap: 26px;
+  margin: 0;
+}
+
+.trail-line {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 4.5;
+  stroke-linecap: round;
+  stroke-dasharray: 1 13;
+}
+
+.trail-line.is-done {
+  stroke: var(--leaf);
+}
+
+.trail-tracer {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 16;
+  stroke-linecap: round;
+}
+
+.path .node-caption {
+  position: relative;
+  padding: 1px 7px;
+  border-radius: 8px;
+  background: var(--page);
+}
+
+/* Opening a unit: the line traces in from the top, then the lessons fade in one by one. */
+.path-wrap.is-entering .trail-tracer {
+  animation: trail-trace 900ms ease-out both;
+}
+
+.path-wrap.is-entering .path-node {
+  animation: node-fade 320ms ease-out both;
+  animation-delay: calc(var(--i, 0) * 90ms + 120ms);
+}
+
+@keyframes trail-trace {
+  from {
+    stroke-dashoffset: var(--trail-length);
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes node-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- Sari-Sari Store: Mon's counter (user's design, Nov 30; Neon pass 3) ---------- */
+
+.store-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 16px;
+  margin-bottom: 12px;
+}
+
+.store-head h2 {
+  margin: 0 0 2px;
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+}
+
+.store-head > div:first-child {
+  flex: 1 1 300px;
+}
+
+.store-rule {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.84375rem;
+}
+
+.store-head-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.store-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+  margin: 0;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--mahogany-dark);
+  font: 700 0.8125rem var(--font-head);
+  white-space: nowrap;
+}
+
+.store-pill svg {
+  color: var(--leaf);
+}
+
+.store-pill.store-balance {
+  border-color: var(--sunlight-dark);
+  background: var(--sunlight);
+  color: var(--on-sunlight);
+}
+
+.store-pill.store-balance svg {
+  color: currentColor;
+}
+
+/* The picture: 1600 × 1192, at most 790 px wide; the items sit on it at their places (percent of the picture). */
+.store-scene {
+  position: relative;
+  width: min(100%, 790px);
+  margin-inline: auto;
+  aspect-ratio: 1600 / 1192;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: #ffffff;
+  box-shadow: var(--shadow);
+}
+
+.store-scene-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: calc(var(--radius) - 1px);
+  pointer-events: none;
+  user-select: none;
+}
+
+.store-bubble {
+  position: absolute;
+  top: 17.5%;
+  left: 52.5%;
+  z-index: 3;
+  margin: 0;
+  padding: 8px 16px;
+  border: 2px solid var(--mahogany);
+  border-bottom-width: 3px;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: var(--shadow-subtle);
+  color: var(--mahogany-dark);
+  font: 800 0.875rem/1.3 var(--font-head);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.store-bubble::after {
+  content: '';
+  position: absolute;
+  bottom: -7px;
+  left: 20px;
+  width: 11px;
+  height: 11px;
+  border-right: 2px solid var(--mahogany);
+  border-bottom: 2px solid var(--mahogany);
+  background: inherit;
+  rotate: 45deg;
+}
+
+.store-bubble.is-thanks {
+  background: var(--sunlight);
+  color: var(--on-sunlight);
+}
+
+.store-spot {
+  position: absolute;
+  z-index: 2;
+}
+
+.store-spot[data-open] {
+  z-index: 10;
+}
+
+.store-spot-lift {
+  display: block;
+}
+
+.store-spot-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Can buy it: a warm glow that hugs the item's shape, gently pulsing (still under reduced motion). */
+.store-spot[data-look='buyable'] .store-spot-art {
+  filter: drop-shadow(0 0 3px #fff59e) drop-shadow(0 0 9px rgba(255, 245, 158, 0.95)) drop-shadow(0 0 14px rgba(217, 201, 79, 0.72));
+  animation: store-glow 2.4s ease-in-out infinite;
+}
+
+@keyframes store-glow {
+  50% {
+    filter: drop-shadow(0 0 4px #fff59e) drop-shadow(0 0 12px rgba(255, 245, 158, 1)) drop-shadow(0 0 20px rgba(217, 201, 79, 0.92));
+  }
+}
+
+.store-spot[data-look='locked'] .store-spot-art {
+  opacity: 0.56;
+  filter: grayscale(1) contrast(0.92) brightness(0.95);
+}
+
+/* Opening its card makes an item hop (locked items stay put). */
+.store-spot[data-open]:not([data-look='locked']) .store-spot-lift {
+  animation: store-hop 250ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes store-hop {
+  45% {
+    transform: translateY(-8px);
+  }
+}
+
+/* The item's button lies over its picture: at least 44 × 44 px, centred on it. */
+.store-spot-button,
+.store-spot-button:hover:not(:disabled) {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 2;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  translate: -50% -50%;
+}
+
+.store-spot-button:active:not(:disabled) {
+  transform: none;
+}
+
+/* Price, owned count and padlock: the glow is never the only sign. */
+.store-tag,
+.store-owned,
+.store-lock {
+  position: absolute;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  box-shadow: 0 2px 6px rgba(9, 20, 16, 0.16);
+  font: 800 0.6875rem/1.25 var(--font-head);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.store-tag {
+  bottom: -10px;
+  left: 50%;
+  translate: -50% 0;
+}
+
+.store-spot-brownout_pass .store-tag {
+  left: 72%;
+}
+
+.store-tag.is-buyable {
+  border: 1.5px solid var(--mahogany);
+  background: var(--sunlight);
+  color: var(--on-sunlight);
+}
+
+.store-tag.is-short {
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--muted);
+}
+
+.store-owned {
+  top: -8px;
+  right: -8px;
+  border: 2px solid var(--surface);
+  background: var(--mahogany);
+  color: var(--on-mahogany);
+}
+
+.store-lock {
+  top: 50%;
+  left: 50%;
+  padding: 4px 8px;
+  border: 1.5px solid var(--mahogany);
+  background: var(--surface);
+  color: var(--mahogany-dark);
+  translate: -50% -50%;
+}
+
+/* The item's card: next to it, never over Mon's face or his speech bubble. */
+.store-item-card {
+  position: absolute;
+  bottom: -10px;
+  left: calc(100% + 14px);
+  z-index: 5;
+  display: grid;
+  gap: 10px;
+  width: 268px;
+  padding: 15px 16px;
+  border: 1.5px solid var(--mahogany);
+  border-bottom: 4px solid var(--mahogany-dark);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: 0 4px 12px rgba(9, 20, 16, 0.08), 0 18px 40px rgba(79, 47, 31, 0.16);
+}
+
+/* A bridge for the pointer: moving from the item to its card never closes the card. */
+.store-item-card::after {
+  content: '';
+  position: absolute;
+  inset: -16px;
+  z-index: -1;
+}
+
+.store-item-card::before {
+  content: '';
+  position: absolute;
+  bottom: 34px;
+  left: -7px;
+  width: 12px;
+  height: 12px;
+  border-bottom: 1.5px solid var(--mahogany);
+  border-left: 1.5px solid var(--mahogany);
+  background: var(--surface);
+  rotate: 45deg;
+}
+
+/* The items on the right of the counter open their card above them. */
+.store-spot-pamato .store-item-card,
+.store-spot-pandesal .store-item-card {
+  right: -12px;
+  bottom: calc(100% + 14px);
+  left: auto;
+}
+
+.store-spot-pamato .store-item-card::before,
+.store-spot-pandesal .store-item-card::before {
+  right: 40px;
+  bottom: -7px;
+  left: auto;
+  border-top: 0;
+  border-right: 1.5px solid var(--mahogany);
+  border-bottom: 1.5px solid var(--mahogany);
+  border-left: 0;
+}
+
+/* Wide screens have room beside the picture: Kape's card opens to its left, Pamato's to its right. */
+@media (min-width: 1180px) {
+  .store-spot-kape .store-item-card {
+    top: -6px;
+    right: calc(100% + 14px);
+    bottom: auto;
+    left: auto;
+  }
+
+  .store-spot-kape .store-item-card::before {
+    top: 28px;
+    right: -7px;
+    bottom: auto;
+    left: auto;
+    border-top: 1.5px solid var(--mahogany);
+    border-right: 1.5px solid var(--mahogany);
+    border-bottom: 0;
+    border-left: 0;
+  }
+
+  .store-spot-pamato .store-item-card {
+    right: auto;
+    bottom: -10px;
+    left: calc(100% + 14px);
+  }
+
+  .store-spot-pamato .store-item-card::before {
+    right: auto;
+    bottom: 34px;
+    left: -7px;
+    border-right: 0;
+    border-bottom: 1.5px solid var(--mahogany);
+    border-left: 1.5px solid var(--mahogany);
+  }
+}
+
+.store-item-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.store-item-card h3,
+.store-list h3 {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+
+.store-item-price {
+  flex-shrink: 0;
+  padding: 3px 9px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--mahogany-dark);
+  font: 800 0.75rem var(--font-head);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.store-item-desc {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.84375rem;
+  line-height: 1.4;
+}
+
+.store-item-owned {
+  margin: 0;
+  color: var(--text);
+  font: 700 0.78125rem var(--font-head);
+}
+
+.store-item-notice {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  padding: 7px 10px;
+  border-radius: 9px;
+  font: 700 0.78125rem/1.3 var(--font-head);
+}
+
+.store-item-notice.is-short {
+  border: 1px solid #f0cfa6;
+  background: var(--chip-flame-bg);
+  color: var(--chip-flame-text);
+}
+
+.store-item-notice.is-locked {
+  border: 1px solid var(--border-strong);
+  background: var(--soft);
+  color: var(--mahogany-dark);
+}
+
+button.store-buy,
+button.store-buy:hover:not(:disabled) {
+  width: 100%;
+  border-color: var(--sunlight-dark);
+  background: var(--sunlight);
+  color: var(--on-sunlight);
+  font-weight: 800;
+}
+
+button.store-buy:disabled,
+button.store-buy:disabled:hover {
+  border-color: var(--border);
+  background: var(--disabled-bg);
+  color: var(--disabled-text);
+}
+
+/* Under the picture: what just happened, and a key to the signs. */
+.store-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  width: min(100%, 790px);
+  min-height: 46px;
+  margin: 12px auto 0;
+  padding: 8px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-small);
+  background: var(--surface);
+}
+
+.store-foot.is-done {
+  border-color: #8ec7a3;
+  background: #edf7f0;
+}
+
+.store-foot-text {
+  flex: 1 1 auto;
+}
+
+.store-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--leaf-dark);
+  font: 700 0.84375rem var(--font-head);
+}
+
+.store-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.84375rem;
+}
+
+.store-legend {
+  display: flex;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  list-style: none;
+}
+
+.store-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.store-legend-glow {
+  width: 11px;
+  height: 11px;
+  border: 1.5px solid var(--mahogany);
+  border-radius: 50%;
+  background: var(--sunlight);
+  box-shadow: 0 0 6px rgba(217, 201, 79, 0.9);
+}
+
+.store-legend .store-owned,
+.store-list-thumb .store-owned {
+  position: static;
+  padding: 1px 6px;
+  border: 0;
+  box-shadow: none;
+  font-size: 0.625rem;
+}
+
+/* Phones: the picture is only a picture; this list is how you buy. */
+.store-list {
+  display: none;
+}
+
+.store-list-item {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-items: start;
+  gap: 8px 14px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.store-list-thumb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--soft);
+}
+
+.store-list-thumb img {
+  max-width: 52px;
+  max-height: 52px;
+}
+
+.store-list-thumb .store-owned {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+}
+
+.store-list-thumb .store-lock {
+  top: auto;
+  right: -6px;
+  bottom: -6px;
+  left: auto;
+  translate: none;
+}
+
+.store-list-item[data-look='locked'] .store-list-thumb img {
+  opacity: 0.56;
+  filter: grayscale(1);
+}
+
+/* The details sit beside the picture; the notice and the Buy button take the card's full width. */
+.store-list-thumb {
+  grid-row: 1 / span 3;
+}
+
+.store-list-body {
+  display: contents;
+}
+
+.store-list-body > * {
+  grid-column: 2;
+}
+
+.store-list-body > :is(.store-item-notice, .store-buy) {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 899px) {
+  .store-spot-button,
+  .store-item-card,
+  .store-hint,
+  .store-legend {
+    display: none;
+  }
+
+  .store-list {
+    display: grid;
+    gap: 12px;
+    margin: 16px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* No key or hint on phones: the bar under the picture shows only what was just bought. */
+  .store-foot:not(.is-done) {
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+
+  .store-bubble {
+    padding: 5px 10px;
+    border-width: 1.5px;
+    font-size: 0.6875rem;
+  }
+}
+
+/* High contrast: a solid outline instead of the glow, and every label in full-contrast text. */
+:root[data-theme='high-contrast'] .store-spot[data-look='buyable'] .store-spot-art {
+  filter: none;
+  animation: none;
+}
+
+:root[data-theme='high-contrast'] .store-spot[data-look='buyable'] .store-spot-button {
+  outline: 3px solid var(--sunlight);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px var(--page);
+}
+
+:root[data-theme='high-contrast'] .store-spot-button:focus-visible {
+  outline: 5px solid var(--focus);
+  outline-offset: 6px;
+  box-shadow: 0 0 0 6px var(--page);
+}
+
+:root[data-theme='high-contrast'] :is(.store-pill, .store-bubble, .store-item-price, .store-lock, .store-item-notice.is-locked) {
+  color: var(--text);
+}
+
+:root[data-theme='high-contrast'] :is(.store-pill.store-balance, .store-bubble.is-thanks, .store-tag.is-buyable) {
+  color: var(--on-sunlight);
+}
+
+:root[data-theme='high-contrast'] .store-foot.is-done {
+  border-color: var(--leaf);
+  background: var(--surface);
+}
+
+:root[data-theme='high-contrast'] .store-status {
+  color: var(--leaf);
+}
+
+:root[data-theme='high-contrast'] .store-item-notice.is-short {
+  border-color: var(--border-strong);
+}
+
+/* The home page's store card: the store, with its items, in place of the placeholder. */
+.store-card-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-small);
+  background: #ffffff;
+}
+
+/* ---------- Neon pass 4: Settings, Games, the welcome steps ---------- */
+
+/* A page title with its one-line lead (Settings, Games). */
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--sp-4);
+}
+
+.page-head h2 {
+  margin: 0 0 4px;
+  font-size: var(--fs-2xl);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+}
+
+.page-lead {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.90625rem;
+}
+
+/* Settings: preferences in one card, the progress file in another, Clear Device Progress apart. */
+.settings-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 820px;
+  margin: 8px auto 0;
+}
+
+.local-pill {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  margin: 0;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--mahogany-dark);
+  font: 700 0.75rem var(--font-head);
+  white-space: nowrap;
+}
+
+.local-pill svg {
+  color: var(--leaf);
+}
+
+.settings-card {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.settings-card .setting-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px var(--sp-6);
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--border);
+}
+
+.settings-card .setting-row:last-child {
+  border-bottom: 0;
+}
+
+.setting-info {
+  display: flex;
+  flex: 1 1 280px;
+  align-items: flex-start;
+  gap: 14px;
+  min-width: 0;
+}
+
+.setting-icon,
+.danger-icon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  margin-top: 2px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--soft);
+  color: var(--mahogany);
+}
+
+.setting-copy h3,
+.danger-info h3 {
+  margin: 0 0 2px;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.setting-copy p,
+.danger-info p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.84375rem;
+  line-height: 1.45;
+}
+
+.setting-copy p + p {
+  margin-top: 4px;
+}
+
+.setting-action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* Before the alphabet lessons are done, the nickname row says how to unlock it: quiet words that wrap. */
+.nickname-line.is-locked {
+  max-width: 300px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.setting-action > p,
+.nickname-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0;
+}
+
+.status-tag {
+  color: var(--muted);
+  font: 600 0.8125rem var(--font-head);
+  white-space: nowrap;
+}
+
+/* An on/off setting: the words say the state, the switch shows it. */
+button.switch {
+  gap: 10px;
+  padding: 0 14px 0 16px;
+  border-width: 1.5px 1.5px 3px;
+}
+
+.switch-track {
+  position: relative;
+  flex-shrink: 0;
+  width: 34px;
+  height: 20px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--track);
+}
+
+.switch-thumb {
+  position: absolute;
+  top: 1.5px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--muted);
+  transition: translate 140ms ease;
+}
+
+button.switch[aria-pressed='true'] {
+  border-color: var(--mahogany) var(--mahogany) var(--mahogany-dark);
+  background: var(--sunlight);
+  color: var(--mahogany-dark);
+}
+
+button.switch[aria-pressed='true'] .switch-track {
+  border-color: var(--mahogany-dark);
+  background: var(--mahogany);
+}
+
+button.switch[aria-pressed='true'] .switch-thumb {
+  background: var(--sunlight);
+  translate: 13px 0;
+}
+
+.progress-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px var(--sp-6);
+  padding: 18px 24px;
+}
+
+.backup-actions {
+  display: grid;
+  justify-items: end;
+  gap: 8px;
+}
+
+.backup-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0;
+}
+
+.backup-actions #backup-message {
+  max-width: 420px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.backup-actions #backup-message:empty {
+  display: none;
+}
+
+.backup-actions .confirm {
+  max-width: 420px;
+}
+
+.confirm {
+  border-color: var(--danger-border);
+  background: var(--danger-soft);
+}
+
+.confirm p {
+  margin: 0 0 8px;
+}
+
+/* Clear Device Progress: its own card, the destructive action apart; asked in place. */
+.danger-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px var(--sp-6);
+  padding: 16px 24px;
+  border: 1.5px solid var(--danger-border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.danger-info {
+  display: flex;
+  flex: 1 1 280px;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.danger-icon {
+  border-color: var(--danger-border);
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.danger-info h3 {
+  color: var(--danger);
+}
+
+.danger-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.danger-actions [role='status'] {
+  color: var(--leaf-dark);
+  font: 600 0.8125rem var(--font-head);
+}
+
+button.danger-outline {
+  border-width: 1.5px 1.5px 3px;
+  border-color: var(--danger) var(--danger) var(--danger-dark);
+  background: var(--surface);
+  color: var(--danger);
+}
+
+button.danger-outline:hover:not(:disabled) {
+  background: var(--danger-soft);
+}
+
+.danger-card.is-confirming {
+  flex-direction: column;
+  align-items: stretch;
+  border: 2px solid var(--danger);
+  background: var(--danger-soft);
+}
+
+/* Stacked, the question keeps its natural height (its 280 px basis is for the side-by-side row). */
+.danger-card.is-confirming .danger-info {
+  flex: none;
+}
+
+.danger-card.is-confirming h3 {
+  font-size: 1.0625rem;
+  font-weight: 800;
+}
+
+.danger-card.is-confirming .danger-info p {
+  color: var(--text);
+  font-size: 0.90625rem;
+  font-weight: 500;
+}
+
+.confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 12px;
+  padding-top: 4px;
+}
+
+button.danger,
+button.danger:hover:not(:disabled) {
+  border-width: 1.5px 1.5px 4px;
+  border-color: var(--danger-dark);
+  background: var(--danger);
+  color: var(--on-danger);
+}
+
+/* Games: two cards, each with its title, what it is and one action. */
+.dashboard-games {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.games-page .dashboard-games {
+  width: 100%;
+  max-width: 920px;
+  margin: 24px auto 0;
+}
+
+/* The Games page sits in the middle of the window, like the design. */
+@media (min-width: 900px) {
+  .games-page {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: calc(100vh - 72px - 52px);
+  }
+
+  .games-page .dashboard-games {
+    margin-top: 0;
+  }
+}
+
+.games-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-6);
+}
+
+.games-head h2 {
+  margin: 0 0 6px;
+  font-size: var(--fs-2xl);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+}
+
+.games-head .page-lead {
+  font-size: 0.9375rem;
+}
+
+.games-mon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 12px;
+}
+
+.games-bubble {
+  position: relative;
+  margin: 0;
+  padding: 8px 14px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow-subtle);
+  color: var(--mahogany-dark);
+  font: 700 0.84375rem var(--font-head);
+  white-space: nowrap;
+}
+
+.games-bubble::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: -6px;
+  width: 10px;
+  height: 10px;
+  border-top: 1.5px solid var(--border-strong);
+  border-right: 1.5px solid var(--border-strong);
+  background: var(--surface);
+  transform: translateY(-50%) rotate(45deg);
+}
+
+.game-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 24px;
+}
+
+.game-card {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-height: 368px;
+  padding: 28px;
+  border: 1.5px solid var(--border);
+  border-bottom: 4px solid var(--border-strong);
+  border-radius: 22px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.game-card.is-locked {
+  border: 1.5px dashed var(--border-strong);
+  border-bottom: 3px dashed var(--border-strong);
+  background: var(--soft);
+  box-shadow: none;
+}
+
+.game-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.game-emblem {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 16px;
+}
+
+.game-emblem.is-speed {
+  border: 1.5px solid #f0cfa6;
+  background: var(--chip-flame-bg);
+  color: var(--chip-flame-text);
+}
+
+.game-emblem.is-finale {
+  border: 1.5px solid var(--sunlight-dark);
+  background: var(--sunlight);
+  color: var(--mahogany-dark);
+}
+
+.game-emblem.is-locked {
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--muted);
+}
+
+.mode-badge,
+.meta-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 999px;
+  font: 700 0.75rem var(--font-head);
+  white-space: nowrap;
+}
+
+.mode-badge {
+  padding: 4px 11px;
+  border: 1px solid var(--leaf-border);
+  background: var(--leaf-soft);
+  color: var(--leaf-dark);
+}
+
+.mode-badge.is-locked {
+  border-color: var(--border-strong);
+  background: var(--surface);
+  color: var(--muted);
+}
+
+.game-card h3 {
+  margin: 0 0 6px;
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.game-card.is-locked h3 {
+  color: var(--muted);
+}
+
+.game-desc {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.game-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+}
+
+.meta-pill {
+  padding: 5px 11px;
+  border: 1px solid var(--border);
+  background: var(--soft);
+  color: var(--mahogany-dark);
+  font-size: 0.78125rem;
+}
+
+.meta-pill.is-best {
+  border-color: var(--sunlight-dark);
+  background: var(--sunlight);
+  color: var(--on-sunlight);
+}
+
+.lock-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-small);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 0.84375rem;
+  line-height: 1.45;
+}
+
+.lock-note svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--mahogany);
+}
+
+.lock-note strong {
+  color: var(--text);
+}
+
+.game-card-foot {
+  margin-top: auto;
+  padding-top: 6px;
+}
+
+.game-card-foot button {
+  width: 100%;
+  min-height: 48px;
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.game-locked {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  margin: 0;
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--radius-small);
+  background: var(--surface);
+  color: var(--muted);
+  font: 700 0.90625rem var(--font-head);
+}
+
+/* On home the games are a short row under the path, not the Games page's tall cards: a lone card keeps one column's
+   width instead of stretching across (user review, Dec 1). */
+.dashboard .dashboard-games {
+  gap: 14px;
+}
+
+.dashboard .games-head h2 {
+  margin: 0;
+}
+
+.dashboard .game-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+  gap: 16px;
+}
+
+.dashboard .game-card {
+  gap: 10px;
+  min-height: 0;
+  margin-block: 0;
+  padding: 18px 20px 20px;
+  border-radius: 18px;
+}
+
+.dashboard .game-emblem {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+}
+
+.dashboard .game-emblem svg {
+  width: 22px;
+  height: 22px;
+}
+
+.dashboard .game-card h3 {
+  margin-bottom: 4px;
+  font-size: 1.1875rem;
+}
+
+.dashboard .game-desc {
+  font-size: 0.875rem;
+}
+
+.dashboard .game-card-foot {
+  padding-top: 0;
+}
+
+.dashboard .game-card-foot button {
+  min-height: 44px;
+}
+
+/* The welcome steps: the warm page colour, centred in the window under the plain header. */
+.app-body.is-welcome {
+  display: flow-root;
+  min-height: calc(100vh - 72px);
+  background: var(--page);
+}
+
+.app-body.is-welcome main.focus-main {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(100vh - 72px);
+  padding: 32px 16px;
+}
+
+.app-header .brand-name {
+  color: var(--mahogany);
+  font: 800 1.375rem/1.2 var(--font-head);
+  letter-spacing: -0.025em;
+}
+
+.welcome {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+  width: 100%;
+  max-width: 920px;
+  text-align: center;
+}
+
+.welcome h2 {
+  margin: 0;
+  font-size: clamp(1.625rem, 4vw, 2.125rem);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+}
+
+.welcome > p {
+  max-width: 56ch;
+  margin: -14px 0 0;
+  color: var(--muted);
+  font-size: 0.96875rem;
+}
+
+.welcome > .mascot {
+  width: 84px;
+  height: 84px;
+  margin-bottom: -14px;
+}
+
+/* First screen: Mon and three sample signs beside the welcome. */
+.welcome-landing {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 40px;
+  max-width: 1080px;
+  text-align: left;
+}
+
+@media (min-width: 960px) {
+  .welcome-landing {
+    grid-template-columns: 460px minmax(0, 1fr);
+    align-items: center;
+    gap: 64px;
+  }
+}
+
+.welcome-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding: 32px 28px 24px;
+  border: 1.5px solid var(--border);
+  border-radius: 28px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.welcome-hero-mon {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 28px 20px 18px;
+  border-radius: 20px;
+  background: var(--soft);
+}
+
+.welcome-hero-mon .mascot {
+  width: min(224px, 60vw);
+  height: auto;
+}
+
+.welcome-bubble {
+  margin: 0;
+  padding: 6px 16px;
+  border: 1.5px solid var(--mahogany);
+  border-bottom: 3px solid var(--mahogany-dark);
+  border-radius: 999px;
+  background: var(--sunlight);
+  color: var(--on-sunlight);
+  font: 800 0.875rem var(--font-head);
+}
+
+.welcome-preview {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+
+.welcome-preview-sign {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--page);
+}
+
+.welcome-preview-sign img {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.welcome-preview-sign > span {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.welcome-preview-sign strong {
+  font: 800 0.9375rem var(--font-head);
+}
+
+.welcome-preview-sign span span {
+  color: var(--muted);
+  font-size: 0.6875rem;
+}
+
+/* Narrow phones: each sample sign stacks its photo over its name. */
+@media (max-width: 480px) {
+  .welcome-preview-sign {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .welcome-preview-sign > span {
+    align-items: center;
+  }
+}
+
+.welcome-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 18px;
+}
+
+.welcome-kicker {
+  margin: 0;
+  padding: 5px 13px;
+  border: 1px solid var(--sunlight-dark);
+  border-radius: 999px;
+  background: var(--sunlight);
+  color: var(--on-sunlight);
+  font: 800 0.78125rem var(--font-head);
+  letter-spacing: 0.03em;
+}
+
+.welcome-landing h2 {
+  font-size: clamp(2rem, 5vw, 3rem);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+}
+
+.sign-highlight {
+  display: inline-block;
+  padding: 0 8px 2px;
+  border-radius: 10px;
+  background: var(--sunlight);
+  color: var(--on-sunlight);
+}
+
+.welcome-body {
+  max-width: 490px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 1.09375rem;
+  line-height: 1.55;
+}
+
+.welcome-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  max-width: 390px;
+  margin-top: 6px;
+}
+
+.welcome-actions button {
+  min-height: 50px;
+  border-radius: 14px;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.welcome-actions button.primary {
+  min-height: 52px;
+}
+
+.welcome-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.welcome-note svg {
+  color: var(--leaf);
+}
+
+/* The two questions: a short step count, then the choices as tiles. */
+.step-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: var(--muted);
+  font: 700 0.78125rem var(--font-head);
+}
+
+.step-bars {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.step-bar {
+  width: 42px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--track);
+}
+
+.step-bar.is-active {
+  background: var(--mahogany);
+}
+
+.step-bar.is-done {
+  background: var(--leaf);
+}
+
+.choice-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 14px;
+  width: 100%;
+  max-width: 860px;
+}
+
+@media (min-width: 720px) {
+  .choice-tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .choice-tiles-3 {
+    max-width: 920px;
+    gap: 16px;
+  }
+}
+
+.choice-tiles .tile,
+.choice-tiles .tile:hover:not(:disabled) {
+  position: relative;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  padding: 22px 18px;
+  border: 1.5px solid var(--border);
+  border-bottom: 4px solid var(--border-strong);
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: var(--shadow-subtle);
+  color: var(--text);
+}
+
+.choice-tiles .tile:hover:not(:disabled) {
+  border-color: var(--mahogany) var(--mahogany) var(--border-strong);
+}
+
+.choice-tiles .tile[aria-pressed='true'],
+.choice-tiles .tile[aria-pressed='true']:hover:not(:disabled) {
+  border: 2px solid var(--mahogany);
+  border-bottom: 5px solid var(--mahogany-dark);
+  background: var(--sunlight);
+  color: var(--on-sunlight);
+}
+
+.choice-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--soft);
+  color: var(--mahogany);
+}
+
+.choice-tiles .tile[aria-pressed='true'] .choice-icon {
+  border-color: var(--mahogany);
+  background: var(--surface);
+  color: var(--mahogany-dark);
+}
+
+.choice-title {
+  font: 700 1rem/1.25 var(--font-head);
+}
+
+.choice-detail {
+  color: var(--muted);
+  font: 400 0.84375rem/1.45 var(--font-body);
+}
+
+.choice-tiles .tile[aria-pressed='true'] .choice-detail {
+  color: var(--on-sunlight);
+}
+
+.choice-check {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--mahogany);
+  color: var(--on-mahogany);
+}
+
+.choice-tiles .tile[aria-pressed='true'] .choice-check {
+  display: flex;
+}
+
+.welcome .hint {
+  max-width: none;
+  margin: -6px 0 0;
+  font-size: 0.875rem;
+}
+
+.welcome > .step-indicator {
+  max-width: none;
+  margin: 0;
+}
+
+.welcome:not(.welcome-landing) .welcome-actions {
+  align-items: center;
+  gap: 8px;
+  margin-top: 0;
+}
+
+.welcome:not(.welcome-landing) .welcome-actions .primary {
+  min-width: 132px;
+  padding-inline: 32px;
+}
+
+.welcome .welcome-actions .link-button,
+.welcome .welcome-actions .link-button:hover:not(:disabled) {
+  min-height: 44px;
+  padding: 0 14px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+  font: 600 0.90625rem var(--font-head);
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 4px;
+}
+
+/* Phones: the header's stats and both toggles share one row under the name (two rows below 360 px). */
+@media (max-width: 599px) {
+  .app-header .header-tools {
+    gap: 6px;
+  }
+
+  .header-tools .tools-divider {
+    display: none;
+  }
+
+  .header-tools .chip {
+    gap: 5px;
+    padding: 0 10px;
+  }
+
+  .header-tools button:not(.chip) {
+    width: 44px;
+    padding: 0;
+  }
+}
+
+/* High contrast: the switches and the danger card keep full-contrast words. */
+:root[data-theme='high-contrast'] button.switch[aria-pressed='true'] {
+  border-color: var(--sunlight) var(--sunlight) var(--sunlight-dark);
+  color: var(--on-sunlight);
+}
+
+:root[data-theme='high-contrast'] button.switch[aria-pressed='true'] .switch-track {
+  border-color: var(--on-sunlight);
+  background: var(--on-sunlight);
+}
+
+:root[data-theme='high-contrast'] .switch-thumb {
+  background: var(--text);
+}
+
+:root[data-theme='high-contrast'] button.switch[aria-pressed='true'] .switch-thumb {
+  background: var(--sunlight);
+}
+
+:root[data-theme='high-contrast'] :is(.local-pill, .meta-pill, .games-bubble, .status-tag) {
+  color: var(--text);
+}
+
+:root[data-theme='high-contrast'] .mode-badge:not(.is-locked) {
+  color: var(--leaf);
+}
+
+:root[data-theme='high-contrast'] :is(.meta-pill.is-best, .welcome-bubble, .welcome-kicker, .sign-highlight) {
+  color: var(--on-sunlight);
+}
+
+:root[data-theme='high-contrast'] .setting-icon {
+  color: var(--sunlight);
+}
+
+:root[data-theme='high-contrast'] .settings-card {
+  border-width: 2px;
+}
+
+/* ---------- Neon pass 4: Sign Dictionary and Practice ---------- */
+
+/* Sign Dictionary: search and module side by side, one line of count, then a light grid of tiles. */
+.dictionary-page {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-width: 1020px;
+  margin: 8px auto 0;
+}
+
+.dictionary-page .page-head {
+  align-items: flex-start;
+}
+
+.dictionary-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 14px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.field.is-search {
+  flex: 1 1 280px;
+}
+
+.field.is-module {
+  flex: 0 1 250px;
+}
+
+.field label {
+  color: var(--muted);
+  font: 700 0.78125rem var(--font-body);
+  letter-spacing: 0.01em;
+}
+
+.field-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.field-box svg {
+  position: absolute;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.field.is-search .field-box svg {
+  left: 14px;
+}
+
+.field.is-module .field-box svg {
+  right: 12px;
+}
+
+.field-box input,
+.field-box select {
+  width: 100%;
+  min-height: 46px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--radius-small);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.field-box input {
+  padding: 0 14px 0 42px;
+  font: 400 0.9375rem var(--font-body);
+}
+
+.field-box select {
+  padding: 0 38px 0 14px;
+  font: 600 0.90625rem var(--font-head);
+  appearance: none;
+}
+
+.dictionary-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+}
+
+#dictionary-count {
+  margin: 0;
+  font: 700 0.90625rem var(--font-head);
+  font-variant-numeric: tabular-nums;
+}
+
+.proto-strip,
+.proto-pill {
+  margin: 0;
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--muted);
+  font: 600 0.75rem/1.3 var(--font-head);
+}
+
+.sign-grid.is-dictionary {
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 14px;
+  align-items: stretch;
+}
+
+@media (min-width: 900px) {
+  .sign-grid.is-dictionary {
+    grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+  }
+}
+
+article.sign-tile.is-dictionary {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+
+article.sign-tile.is-dictionary:hover {
+  border-color: var(--border-strong);
+}
+
+.tile-thumb {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 11px;
+  background: var(--soft);
+  object-fit: cover;
+}
+
+.tile-video {
+  display: flex;
+  align-items: center;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  border-radius: 11px;
+  background: #1a1715;
+}
+
+.tile-video video {
+  width: 100%;
+  border-radius: 0;
+}
+
+.tile-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 0 2px;
+}
+
+.sign-tile.is-dictionary h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.tile-mastered {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--leaf);
+  color: var(--on-leaf);
+}
+
+.tile-meanings {
+  margin: 0;
+  padding: 0 2px;
+  color: var(--muted);
+  font-size: 0.78125rem;
+  line-height: 1.35;
+}
+
+.tile-meanings strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.sign-tile.is-dictionary .about-reference {
+  margin: 0;
+  padding: 0 2px;
+}
+
+.sign-tile.is-dictionary .about-reference summary {
+  min-height: 32px;
+  font-size: 0.75rem;
+}
+
+.sign-tile.is-dictionary .about-reference p {
+  margin: 4px 0 6px;
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
+
+button.tile-practice {
+  width: 100%;
+  margin-top: auto;
+  padding-inline: 10px;
+  border-width: 1.5px 1.5px 3px;
+  border-color: var(--border) var(--border) var(--border-strong);
+  border-radius: 10px;
+  background: var(--soft);
+  color: var(--mahogany-dark);
+  font-size: 0.84375rem;
+  font-weight: 700;
+}
+
+button.tile-practice:hover:not(:disabled) {
+  border-color: var(--mahogany);
+  background: var(--sunlight);
+}
+
+/* No match: Mon thinking, and what to try. */
+.dictionary-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 48px 24px;
+  text-align: center;
+}
+
+.dictionary-empty h3 {
+  margin: 0;
+  font-size: 1.375rem;
+  font-weight: 800;
+}
+
+.dictionary-empty p {
+  max-width: 420px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+/* A sign's reference card (Practice, and the Dictionary's one result). */
+article.sign-reference {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0;
+  padding: 24px 26px;
+  border-radius: 22px;
+}
+
+.ref-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.sign-reference h3 {
+  margin: 0;
+  font-size: var(--fs-2xl);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+}
+
+.sign-reference h3.is-phrase {
+  font-size: 1.5rem;
+}
+
+.sign-reference .proto-pill {
+  font-size: 0.71875rem;
+  font-weight: 700;
+}
+
+.ref-figure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  border: 0;
+}
+
+.ref-photo {
+  display: block;
+  width: 248px;
+  height: 248px;
+  border: 1.5px solid var(--border);
+  border-radius: 16px;
+  background: var(--soft);
+  object-fit: cover;
+}
+
+.ref-figure video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 1.5px solid var(--mahogany-dark);
+  border-radius: 16px;
+  background: #1a1715;
+}
+
+.ref-figure figcaption {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.78125rem;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.meanings-list {
+  display: block;
+  margin: 0;
+  border-block: 1px solid var(--border);
+}
+
+.meanings-list > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 2px;
+  border-bottom: 1px solid var(--border);
+}
+
+.meanings-list > div:last-child {
+  border-bottom: 0;
+}
+
+.meanings-list dt {
+  color: var(--muted);
+  font-size: 0.84375rem;
+}
+
+.meanings-list dd {
+  margin: 0;
+  font: 700 1.0625rem var(--font-head);
+  text-align: right;
+}
+
+.sign-reference .about-reference {
+  margin: 0;
+}
+
+.sign-reference .fine-print {
+  margin: 0;
+  font-size: 0.8125rem;
+}
+
+/* The Dictionary's one result: the picture or video beside the words. */
+.dictionary-one {
+  max-width: 640px;
+}
+
+@media (min-width: 640px) {
+  article.sign-reference.is-featured {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    align-items: start;
+    gap: 12px 22px;
+  }
+
+  .sign-reference.is-featured > * {
+    grid-column: 2;
+  }
+
+  .sign-reference.is-featured > .ref-figure {
+    grid-row: 1 / span 6;
+    grid-column: 1;
+  }
+
+  .sign-reference.is-featured .ref-photo {
+    width: 240px;
+    height: 240px;
+  }
+}
+
+/* Practice: the camera stage and the reference side by side (with no camera: the reference first). */
+.practice-page .practice-status {
+  max-width: 1080px;
+  margin: 0 auto 8px;
+  color: var(--text);
+  font: 600 0.90625rem var(--font-head);
+}
+
+.practice-page .practice-status:empty {
+  margin: 0;
+}
+
+.practice-page .practice-split {
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  gap: 28px;
+  padding: 16px 0 36px;
+}
+
+@media (max-width: 599px) {
+  .stage-card,
+  article.sign-reference {
+    padding: 18px;
+  }
+}
+
+@media (min-width: 900px) {
+  .practice-page .practice-split {
+    grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.82fr);
+  }
+
+  .practice-page .practice-split.is-self-check {
+    grid-template-columns: minmax(0, 1.16fr) minmax(0, 0.84fr);
+  }
+}
+
+.stage-card {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 26px;
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.stage-card p {
+  margin: 0;
+}
+
+.stage-lead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 0.90625rem;
+}
+
+.stage-lead svg {
+  flex-shrink: 0;
+  color: var(--leaf);
+}
+
+/* The camera (or, before it runs, Mon over a dashed 4:3 box) fills the card's width. */
+.practice-page .camera-stage {
+  display: block;
+  width: 100%;
+  min-height: min(356px, 56vw);
+  aspect-ratio: 4 / 3;
+  max-height: 356px;
+  overflow: hidden;
+  border-radius: 16px;
+}
+
+.practice-page .camera-stage video:not([hidden]) {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #1a1715;
+}
+
+.practice-page .camera-placeholder {
+  gap: 12px;
+  border: 2px dashed var(--border-strong);
+  border-radius: 16px;
+  color: var(--mahogany-dark);
+  font-size: 0.96875rem;
+  font-weight: 700;
+}
+
+.guide-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--page);
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.hand-status {
+  color: var(--mahogany-dark);
+  font: 700 0.78125rem var(--font-head);
+  white-space: nowrap;
+}
+
+.practice-live {
+  display: grid;
+  gap: 6px;
+}
+
+.practice-live h3 {
+  margin: 0;
+}
+
+.stage-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.stage-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+/* Camera help reads as a quiet link at the end of the row; its list opens under the row. */
+.stage-foot .camera-help {
+  display: contents;
+}
+
+.stage-foot .camera-help > button,
+.stage-foot .camera-help > button:hover:not(:disabled) {
+  padding: 0 6px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 4px;
+}
+
+.stage-foot .camera-help > ul {
+  flex-basis: 100%;
+  margin: 0;
+  padding: 12px 16px 12px 28px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--page);
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+/* With no camera: what this mode is, one step to follow, then the two ratings. */
+.self-check-kicker {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--mahogany-dark);
+  font: 700 0.78125rem var(--font-head);
+}
+
+.self-check-card h3 {
+  margin: 0;
+  font-size: 1.375rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.self-check-card > p {
+  color: var(--muted);
+  font-size: 0.9375rem;
+  line-height: 1.55;
+}
+
+.self-check-card > p.self-check-step {
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--page);
+  color: var(--text);
+  font-weight: 500;
+}
+
+.self-check-rating {
+  display: grid;
+  gap: 10px;
+}
+
+.self-check-rating button {
+  min-height: 48px;
+}
+
+:root[data-theme='high-contrast'] :is(.proto-strip, .proto-pill, .self-check-kicker, .hand-status) {
+  color: var(--text);
+}
+
+/* ---------- Neon pass 4: Nickname, Alphabet Finale, Daily Review start ---------- */
+
+/* Nickname: the words, Mon beside the slots and a count, all 26 tiles in rows of nine, the actions in a bottom bar. */
+/* Centred between the top bar and the bottom bar (the two auto margins share the free space). */
+.nickname-screen .nickname-intro {
+  margin: auto 0 16px;
+  color: var(--muted);
+  font-size: 0.90625rem;
+  text-align: center;
+}
+
+.nickname-slots {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px 20px;
+  margin-bottom: 16px;
+}
+
+.nickname-slots .letter-slots {
+  margin: 0;
+}
+
+.nickname-count {
+  padding: 4px 11px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--muted);
+  font: 700 0.8125rem var(--font-head);
+  font-variant-numeric: tabular-nums;
+}
+
+.choices.letter-tiles {
+  grid-template-columns: repeat(auto-fill, minmax(68px, 1fr));
+  gap: 9px;
+  width: 100%;
+  max-width: 980px;
+  margin: 0 auto;
+}
+
+@media (min-width: 900px) {
+  .choices.letter-tiles {
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+  }
+}
+
+.choices.letter-tiles button {
+  flex-direction: column;
+  gap: 5px;
+  min-height: 0;
+  padding: 6px 6px 7px;
+  border-width: 1.5px 1.5px 3.5px;
+  border-color: var(--border) var(--border) var(--border-strong);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow-subtle);
+}
+
+.choices.letter-tiles button:hover:not(:disabled) {
+  border-color: var(--mahogany) var(--mahogany) var(--border-strong);
+  background: var(--soft);
+}
+
+.choices.letter-tiles img {
+  width: 72px;
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 1 / 1;
+  border-radius: 9px;
+  background: var(--soft);
+  object-fit: cover;
+}
+
+.choices.letter-tiles span {
+  color: var(--text);
+  font: 800 0.9375rem/1 var(--font-head);
+}
+
+/* The bar reaches the window's edges (like the lessons' feedback bar). */
+.nickname-bar {
+  margin-top: auto;
+  padding: 16px 0;
+  border-image: linear-gradient(var(--border) 0 1px, var(--surface) 0) fill 0 / 0 / 0 100vmax;
+}
+
+.nickname-screen .choices.letter-tiles {
+  margin-bottom: 16px;
+}
+
+.nickname-bar-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+}
+
+.nickname-bar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* The nickname's camera (Dec 1): no tiles to pick; the camera under the slots, and Mon's quick check under it when
+   look-alike letters are too close to call. */
+.nickname-screen .nickname-camera {
+  gap: 12px;
+  margin: 0 0 16px;
+}
+
+.nickname-camera .camera-instruction {
+  max-width: 560px;
+  font-size: var(--fs-sm);
+}
+
+.nickname-camera.lesson-camera .camera-stage video:not([hidden]) {
+  width: min(320px, calc(100vw - 36px));
+}
+
+.nickname-camera .compare {
+  align-items: center;
+  justify-content: center;
+}
+
+.read-check {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  max-width: 340px;
+}
+
+.read-check-ask {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.read-check-ask p {
+  margin: 0;
+  padding: 8px 14px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+  font: 700 1rem var(--font-head);
+}
+
+.read-check .choices.letter-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  max-width: none;
+  margin: 0;
+}
+
+.read-check .choices.letter-tiles button {
+  width: 88px;
+}
+
+.read-check .choices.letter-tiles .read-check-neither {
+  width: auto;
+  min-height: 44px;
+  padding-inline: 18px;
+  font: 700 0.9375rem var(--font-head);
+}
+
+/* Alphabet Finale: a briefing card (what, three rules, the No cue cards choice), then the run and its result. */
+.finale-start {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 100%;
+  max-width: 720px;
+  margin: auto;
+  padding: 28px;
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.finale-start p {
+  margin: 0;
+}
+
+.finale-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.finale-top > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.finale-lead {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.finale-trophy {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border: 1.5px solid var(--sunlight-dark);
+  border-radius: 14px;
+  background: var(--sunlight);
+  color: var(--on-sunlight);
+}
+
+.finale-rules {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.finale-rules li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  text-align: left;
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--page);
+}
+
+.finale-rules svg {
+  color: var(--mahogany);
+}
+
+.finale-rules strong {
+  font: 800 0.90625rem var(--font-head);
+}
+
+.finale-rules span {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+/* The No cue cards choice: the whole card is its label. */
+.cue-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 64px;
+  padding: 16px 20px;
+  border: 1.5px solid var(--border);
+  border-bottom: 3px solid var(--border-strong);
+  border-radius: 16px;
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.cue-card:has(input:checked) {
+  border-color: var(--mahogany) var(--mahogany) var(--mahogany-dark);
+  background: var(--sunlight);
+}
+
+.cue-card input {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--mahogany);
+}
+
+.cue-card strong {
+  display: block;
+  font: 800 0.96875rem var(--font-head);
+}
+
+.cue-card span span {
+  display: block;
+  color: var(--muted);
+  font-size: 0.84375rem;
+}
+
+.cue-card:has(input:checked) span span {
+  color: var(--on-sunlight);
+}
+
+.finale-note {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.finale-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.finale-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font: 600 0.875rem var(--font-head);
+}
+
+.finale-links .camera-help {
+  display: contents;
+}
+
+.finale-links .camera-help > button,
+.finale-links .camera-help > button:hover:not(:disabled) {
+  padding: 0 6px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 4px;
+}
+
+.finale-links .camera-help > ul {
+  flex-basis: 100%;
+  order: 1;
+  margin: 0;
+}
+
+.finale-proto {
+  align-self: flex-start;
+  margin: 0 0 8px;
+}
+
+.finale-run {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  margin-bottom: 12px;
+  text-align: center;
+}
+
+.finale-run p {
+  margin: 0;
+}
+
+.finale-position {
+  font: 800 1.75rem/1.1 var(--font-head);
+  letter-spacing: -0.02em;
+}
+
+.finale-trail {
+  color: var(--muted);
+  font: 600 0.875rem var(--font-head);
+}
+
+.finale-hold {
+  width: min(100%, 520px);
+  margin: 14px auto 0;
+}
+
+.finale-hold p {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 0 6px;
+  font: 700 0.90625rem var(--font-head);
+}
+
+.finale-hold p span:last-child {
+  color: var(--leaf-dark);
+  font-variant-numeric: tabular-nums;
+}
+
+.finale-guide {
+  color: var(--muted);
+  font-size: 0.84375rem;
+  text-align: center;
+}
+
+.finale-result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: 520px;
+  margin: 8px auto 24px;
+  padding: 30px 28px;
+  border: 1.5px solid var(--border);
+  border-radius: 24px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  text-align: center;
+}
+
+.finale-result.is-clear {
+  border-color: var(--leaf-border);
+}
+
+.finale-result h3 {
+  margin: 0;
+  font-size: 1.625rem;
+  font-weight: 800;
+}
+
+.finale-result p {
+  margin: 0;
+}
+
+.finale-banner {
+  width: 100%;
+  padding: 12px 16px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 14px;
+  background: var(--soft);
+  color: var(--mahogany-dark);
+  font: 800 0.96875rem var(--font-head);
+}
+
+.finale-banner.is-win {
+  border-color: var(--sunlight-dark);
+  background: var(--sunlight);
+  color: var(--on-sunlight);
+}
+
+.finale-proto-note {
+  color: var(--muted);
+  font-size: 0.78125rem;
+}
+
+/* Daily Review start: what sits under the camera question (Neon pass 4). */
+.review-intro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 0 40px;
+  text-align: center;
+}
+
+.review-intro p {
+  margin: 0;
+}
+
+.review-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 13px;
+  border: 1px solid var(--sunlight-dark);
+  border-radius: 999px;
+  background: var(--sunlight);
+  color: var(--on-sunlight);
+  font: 800 0.78125rem var(--font-head);
+}
+
+.review-bubble {
+  padding: 7px 16px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: var(--shadow-subtle);
+  color: var(--mahogany-dark);
+  font: 700 0.875rem var(--font-head);
+}
+
+.review-count {
+  font: 800 2.25rem/1.1 var(--font-head);
+  letter-spacing: -0.025em;
+}
+
+.review-lead {
+  max-width: 440px;
+  color: var(--muted);
+  font-size: 1rem;
+}
+
+.review-steps {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.review-steps li {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  border: 1.5px solid var(--border);
+  border-bottom: 3px solid var(--border-strong);
+  border-radius: 13px;
+  background: var(--surface);
+  color: var(--muted);
+  font: 800 0.9375rem var(--font-head);
+}
+
+:root[data-theme='high-contrast'] :is(.nickname-count, .review-bubble, .finale-trail) {
+  color: var(--text);
+}
+
+:root[data-theme='high-contrast'] :is(.review-kicker, .finale-banner.is-win, .cue-card:has(input:checked) span span) {
+  color: var(--on-sunlight);
+}
+
+/* ---------- Boss Fight arena: Pagong at Matsing (user's mockup, Dec 1) ---------- */
+
+/* The riverbank: Mon on the left, the turtle on the right, the turtle's line in the open sky. Animations move only
+   transform and opacity, run a few times then rest (nothing loops for more than ~5 s), and stop with reduced motion. */
+.boss-arena {
+  --fighter: clamp(96px, 15vw, 132px);
+  --travel: calc(74cqw - var(--fighter) * 1.3);
+  position: relative;
+  container-type: inline-size;
+  width: 100%;
+  height: clamp(190px, 26vw, 240px);
+  margin: 0 0 16px;
+  overflow: hidden;
+  border: 2px solid var(--border-strong);
+  border-bottom-width: 4px;
+  border-radius: 18px;
+  background: #f5dfae;
+  user-select: none;
+}
+
+.boss-arena .arena-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  border-radius: 0;
+  object-fit: cover;
+  object-position: center 74%;
+}
+
+/* High contrast: the riverbank dims so Mon, the turtle and the line stay clear. */
+:root[data-theme='high-contrast'] .boss-arena .arena-bg {
+  filter: brightness(0.42) contrast(1.15) saturate(0.75);
+}
+
+.arena-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.boss-arena.is-boss-hit .arena-flash {
+  background: radial-gradient(circle at 76% 65%, rgba(255, 243, 148, 0.6) 0%, transparent 55%);
+  animation: arena-flash 420ms ease-out;
+}
+
+.boss-arena.is-player-hit .arena-flash {
+  background: radial-gradient(circle at center, transparent 40%, rgba(210, 42, 30, 0.52) 100%);
+  animation: arena-flash 460ms ease-out;
+}
+
+.boss-arena.is-boss-hit,
+.boss-arena.is-player-hit {
+  animation: arena-shake 340ms ease-out;
+}
+
+.arena-bubble {
+  position: absolute;
+  top: 10%;
+  right: 26%;
+  z-index: 5;
+  max-width: min(330px, 54%);
+  margin: 0;
+  padding: 8px 13px;
+  border: 2px solid var(--border-strong);
+  border-bottom-width: 3px;
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: 0 4px 12px rgba(31, 24, 18, 0.12);
+  color: var(--text);
+  font: 700 0.8125rem/1.3 var(--font-head);
+  animation: arena-bubble-pop 240ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Its tail points right, at the turtle. */
+.arena-bubble::after {
+  content: '';
+  position: absolute;
+  right: -7px;
+  bottom: 12px;
+  width: 11px;
+  height: 11px;
+  border-right: 2px solid var(--border-strong);
+  border-bottom: 2px solid var(--border-strong);
+  background: var(--surface);
+  rotate: -45deg;
+}
+
+.fighter {
+  position: absolute;
+  bottom: 10%;
+  z-index: 3;
+  width: var(--fighter);
+  height: var(--fighter);
+  transform-origin: 50% 90%;
+}
+
+.fighter img {
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  border-radius: 0;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 4px rgba(31, 24, 18, 0.24));
+  pointer-events: none;
+}
+
+.fighter-mon {
+  left: 13%;
+}
+
+.fighter-boss {
+  right: 13%;
+}
+
+/* Idle: both breathe a little (twice, then rest until the next beat). */
+.fighter.is-breathe {
+  animation: arena-breathe 2.4s ease-in-out 2;
+}
+
+.fighter-boss.is-breathe {
+  animation-duration: 2.6s;
+  animation-direction: reverse;
+}
+
+.fighter.is-shiver {
+  animation: arena-shiver 0.9s ease-in-out 5;
+}
+
+.fighter-mon.is-lunge {
+  animation: arena-mon-lunge 520ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.fighter-boss.is-lunge {
+  animation: arena-boss-lunge 520ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.fighter.is-hurt {
+  animation: arena-mon-hurt 540ms ease-out;
+}
+
+.fighter.is-hit {
+  animation: arena-boss-hit 520ms ease-out;
+}
+
+.fighter.is-smirk {
+  animation: arena-smirk 1.6s ease-in-out;
+}
+
+.fighter.is-laugh {
+  animation: arena-laugh 420ms ease-in-out 4;
+}
+
+.fighter.is-hop {
+  animation: arena-hop 700ms cubic-bezier(0.34, 1.56, 0.64, 1) 3;
+}
+
+.fighter.is-droop {
+  animation: arena-droop 2.2s ease-in-out 2;
+}
+
+.fighter.is-wobble {
+  animation: arena-wobble 2.2s ease-in-out 2;
+}
+
+/* Mon's golden signing bolt flies right; the turtle's banana-leaf slash flies left; the damage number rises. */
+.fx-bolt,
+.fx-slash {
+  position: absolute;
+  bottom: 34%;
+  z-index: 5;
+  width: 56px;
+  height: 56px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.fx-bolt {
+  left: calc(13% + var(--fighter) * 0.75);
+  animation: arena-bolt 380ms cubic-bezier(0.22, 0.85, 0.36, 1) forwards;
+}
+
+.fx-bolt.is-boosted {
+  width: 78px;
+  height: 78px;
+}
+
+.fx-slash {
+  right: calc(13% + var(--fighter) * 0.75);
+  width: 66px;
+  height: 66px;
+  animation: arena-slash 380ms cubic-bezier(0.22, 0.85, 0.36, 1) forwards;
+}
+
+.fx-damage {
+  position: absolute;
+  right: calc(13% + var(--fighter) * 0.25);
+  bottom: 58%;
+  z-index: 7;
+  color: #fff394;
+  font: 900 1.625rem/1 var(--font-head);
+  letter-spacing: -0.02em;
+  text-shadow:
+    -2px -2px 0 #3b1c0e,
+    2px -2px 0 #3b1c0e,
+    -2px 2px 0 #3b1c0e,
+    2px 2px 0 #3b1c0e,
+    0 4px 10px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+  animation: arena-damage 760ms ease-out forwards;
+}
+
+.fx-damage.is-crit {
+  color: #ffcf40;
+  font-size: 2rem;
+}
+
+/* The heart a miss just emptied cracks in the top bar. */
+.hud-chip .heart.is-lost {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: arena-heart 460ms ease-out;
+}
+
+.boss-setup > .boss-arena {
+  margin-bottom: 4px;
+}
+
+/* The bottom bar has no Mon here (he fights in the arena): its ✓ or ✗ and line sit centred as one group. */
+.boss-page .step-actions {
+  justify-content: center;
+}
+
+.boss-page .step-actions > p {
+  flex: 0 1 auto;
+}
+
+/* The Boss HP keeps a readable width: on phones the lives, the timer and the two toggles wrap to a second row. */
+.boss-page .lesson-topbar-main {
+  flex: 1 1 200px;
+}
+
+/* Phones: a compact arena, the fighters at the edges, the line across the top of the sky (never over a head). */
+@media (max-width: 640px) {
+  .boss-arena {
+    --fighter: 84px;
+    --travel: calc(100cqw - 20px - var(--fighter) * 1.6);
+    height: 174px;
+  }
+
+  .boss-arena .arena-bg {
+    object-position: center 78%;
+  }
+
+  .fighter {
+    bottom: 8%;
+  }
+
+  .fighter-mon {
+    left: 10px;
+  }
+
+  .fighter-boss {
+    right: 10px;
+  }
+
+  .arena-bubble {
+    top: 8px;
+    right: 10px;
+    left: 10px;
+    max-width: none;
+    font-size: 0.75rem;
+    text-align: center;
+  }
+
+  .arena-bubble::after {
+    display: none;
+  }
+
+  .fx-bolt {
+    left: calc(10px + var(--fighter) * 0.75);
+  }
+
+  .fx-slash {
+    right: calc(10px + var(--fighter) * 0.75);
+  }
+
+  .fx-damage {
+    right: calc(10px + var(--fighter) * 0.2);
+  }
+}
+
+@keyframes arena-breathe {
+  0%,
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+  50% {
+    transform: translateY(-4px) scale(0.98, 1.03);
+  }
+}
+
+@keyframes arena-shiver {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  25% {
+    transform: translate(-2px, -2px) rotate(-1.5deg);
+  }
+  75% {
+    transform: translate(2px, -1px) rotate(1.5deg);
+  }
+}
+
+@keyframes arena-mon-lunge {
+  0% {
+    transform: translateX(0) scale(1);
+  }
+  28% {
+    transform: translate(62px, -10px) scale(1.09) rotate(4deg);
+  }
+  60% {
+    transform: translate(48px, -4px) scale(1.05);
+  }
+  100% {
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes arena-boss-lunge {
+  0% {
+    transform: translateX(0) scale(1);
+  }
+  30% {
+    transform: translate(-64px, -10px) scale(1.09) rotate(-5deg);
+  }
+  62% {
+    transform: translate(-46px, -3px) scale(1.04);
+  }
+  100% {
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes arena-mon-hurt {
+  0% {
+    transform: translateX(0) rotate(0deg);
+  }
+  20% {
+    transform: translate(-24px, -8px) rotate(-10deg);
+  }
+  55% {
+    transform: translateX(-14px) rotate(-6deg);
+  }
+  80% {
+    transform: translateX(4px) rotate(2deg);
+  }
+  100% {
+    transform: translateX(0) rotate(0deg);
+  }
+}
+
+@keyframes arena-boss-hit {
+  0% {
+    transform: translateX(0) rotate(0deg);
+  }
+  18% {
+    transform: translate(26px, -12px) rotate(11deg) scale(1.06);
+  }
+  45% {
+    transform: translate(18px, -4px) rotate(7deg);
+  }
+  75% {
+    transform: translateX(-5px) rotate(-2deg);
+  }
+  100% {
+    transform: translateX(0) rotate(0deg);
+  }
+}
+
+@keyframes arena-smirk {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  30%,
+  70% {
+    transform: translateY(-3px) rotate(-4deg) scale(1.03);
+  }
+}
+
+@keyframes arena-laugh {
+  0%,
+  100% {
+    transform: translateY(0) scaleY(1);
+  }
+  35% {
+    transform: translateY(-8px) scaleY(1.05) rotate(2deg);
+  }
+  70% {
+    transform: translateY(-2px) scaleY(0.96) rotate(-2deg);
+  }
+}
+
+@keyframes arena-hop {
+  0%,
+  100% {
+    transform: translateY(0) scaleY(1);
+  }
+  40% {
+    transform: translateY(-18px) scaleY(1.06);
+  }
+  70% {
+    transform: translateY(0) scaleY(0.94);
+  }
+}
+
+@keyframes arena-droop {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(3px) rotate(-2.5deg) scaleY(0.97);
+  }
+}
+
+@keyframes arena-wobble {
+  0%,
+  100% {
+    transform: rotate(-3deg) translateY(2px);
+  }
+  50% {
+    transform: rotate(3deg) translateY(0);
+  }
+}
+
+@keyframes arena-bolt {
+  0% {
+    transform: translateX(0) scale(0.55);
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  85% {
+    transform: translateX(var(--travel)) scale(1.22);
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(calc(var(--travel) + 30px)) scale(1.55);
+    opacity: 0;
+  }
+}
+
+@keyframes arena-slash {
+  0% {
+    transform: translateX(0) scale(0.6) rotate(12deg);
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  85% {
+    transform: translateX(calc(var(--travel) * -1)) scale(1.2) rotate(-14deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(calc(var(--travel) * -1 - 30px)) scale(1.45);
+    opacity: 0;
+  }
+}
+
+@keyframes arena-damage {
+  0% {
+    transform: translateY(10px) scale(0.75);
+    opacity: 0;
+  }
+  20% {
+    transform: translateY(-10px) scale(1.16);
+    opacity: 1;
+  }
+  75% {
+    transform: translateY(-28px) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-42px) scale(0.92);
+    opacity: 0;
+  }
+}
+
+@keyframes arena-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-6px);
+  }
+  45% {
+    transform: translateX(6px);
+  }
+  70% {
+    transform: translateX(-3px);
+  }
+}
+
+@keyframes arena-flash {
+  0% {
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes arena-bubble-pop {
+  0% {
+    transform: scale(0.92);
+  }
+  60% {
+    transform: scale(1.04);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes arena-heart {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  25% {
+    transform: scale(1.35) rotate(-12deg);
+  }
+  60% {
+    transform: scale(0.82) rotate(10deg);
+  }
+}
+
+/* ---------- Mon in motion across the site (user's mockup, Dec 1) ---------- */
+
+/* Only transform and opacity move; every loop stops within about 5 s (WCAG 2.2.2) except the loading swing, and the
+   reduced-motion rule above stops them all. */
+
+/* Waving: two stacked frames, swapped by the component (eight times, ending on the first), with a small bob. */
+/* Never wider than its place: on a small phone Mon shrinks with the column (square, by aspect ratio). */
+.waving-mon {
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+  width: min(var(--mon-size), 100%);
+  aspect-ratio: 1;
+  animation: mon-bob 2.2s ease-in-out 2;
+}
+
+.waving-mon .mascot,
+.peek-mon .mascot {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.waving-mon .mascot:last-child,
+.waving-mon.is-alt .mascot:first-child {
+  opacity: 0;
+}
+
+.waving-mon.is-alt .mascot:last-child {
+  opacity: 1;
+}
+
+/* Peeking: Mon covers his eyes; while the camera's button is hovered or focused he looks through his fingers. */
+.peek-mon {
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+  width: min(var(--mon-size), 100%);
+  aspect-ratio: 1;
+}
+
+.peek-mon > .mascot,
+.peek-mon .is-open {
+  transition: opacity 160ms ease-out;
+}
+
+.peek-mon .is-open {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
+.camera-dialog:has(.dialog-actions .primary:is(:hover, :focus-visible)) .peek-mon .is-open,
+.stage-card:has(.stage-actions .primary:is(:hover, :focus-visible)) .peek-mon .is-open {
+  opacity: 1;
+}
+
+.camera-dialog:has(.dialog-actions .primary:is(:hover, :focus-visible)) .peek-mon > .mascot,
+.stage-card:has(.stage-actions .primary:is(:hover, :focus-visible)) .peek-mon > .mascot {
+  opacity: 0;
+}
+
+/* Hanging from his vine: a pendulum from the vine's top. It swings a few times and settles; a jolt replays it. */
+.vine-mon {
+  position: relative;
+  display: block;
+  width: var(--mon-size);
+  transform-origin: 54% 0;
+  animation: vine-swing 1.2s ease-in-out 4 alternate;
+}
+
+.vine-mon.is-jolt {
+  animation:
+    vine-jolt 850ms ease-out,
+    vine-swing 1.2s ease-in-out 850ms 3 alternate;
+}
+
+.vine-mon.is-looping {
+  animation: vine-swing 1.6s ease-in-out infinite alternate;
+}
+
+.vine-mon .vine-img {
+  position: relative;
+  z-index: 0;
+  display: block;
+  width: calc(var(--mon-size) * 0.62);
+  max-width: none;
+  height: auto;
+  margin: 0 auto calc(var(--mon-size) * -0.6);
+  border-radius: 0;
+  pointer-events: none;
+}
+
+/* Mon grips the vine: he is drawn over it. */
+.vine-mon .mascot {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: var(--mon-size);
+  height: var(--mon-size);
+}
+
+/* The first unit's Mon keeps his place at the banner's corner; his vine reaches up into the banner, under its Open
+   button (the button stays on top). */
+.unit-banner .banner-hanger {
+  z-index: 0;
+}
+
+@media (max-width: 599px) {
+  .banner-hanger .vine-mon {
+    --mon-size: 64px;
+  }
+}
+
+.loading .vine-mon {
+  margin-inline: auto;
+}
+
+/* Along the path: Mon floats a little, and does a double hop after a lesson. */
+.path-mascot .mascot,
+.stop-mon:not(.is-boss) .mascot {
+  animation: mon-float 2.4s ease-in-out 2;
+}
+
+.path-mascot.is-celebrate .mascot,
+.stop-mon.is-celebrate .mascot {
+  animation: mon-hop 520ms cubic-bezier(0.34, 1.56, 0.64, 1) 2;
+}
+
+/* The Daily Review card: Mon thinks (a slow tilt), or droops when he is bored. */
+.card-mon {
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.card-mon .mascot {
+  display: block;
+}
+
+.card-mon.is-think .mascot {
+  transform-origin: 50% 85%;
+  animation: mon-think 3.4s ease-in-out;
+}
+
+.card-mon.is-droop .mascot {
+  transform-origin: 50% 90%;
+  animation: mon-droop 2.5s ease-in-out 2;
+}
+
+/* The lessons' and quizzes' bottom bar: a spring pop for a right answer, a shiver for a wrong one. */
+.step-mon-art {
+  display: block;
+  flex-shrink: 0;
+}
+
+.step-mon-art.is-pop {
+  animation: mon-pop 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.step-mon-art.is-shiver {
+  animation: mon-shiver 420ms ease-out;
+}
+
+@keyframes mon-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes vine-swing {
+  from {
+    rotate: -6.5deg;
+  }
+  to {
+    rotate: 6.5deg;
+  }
+}
+
+@keyframes vine-jolt {
+  0% {
+    rotate: 0deg;
+  }
+  25% {
+    rotate: 12deg;
+  }
+  55% {
+    rotate: -9deg;
+  }
+  80% {
+    rotate: 5deg;
+  }
+  100% {
+    rotate: -3deg;
+  }
+}
+
+@keyframes mon-float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-5px) rotate(1.5deg);
+  }
+}
+
+@keyframes mon-hop {
+  0%,
+  100% {
+    transform: translateY(0) scaleY(1);
+  }
+  40% {
+    transform: translateY(-18px) scaleY(1.06);
+  }
+  70% {
+    transform: translateY(0) scaleY(0.94);
+  }
+}
+
+@keyframes mon-think {
+  0%,
+  100% {
+    transform: rotate(-3deg);
+  }
+  50% {
+    transform: rotate(3.5deg);
+  }
+}
+
+@keyframes mon-droop {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(3px) rotate(-2.5deg) scaleY(0.97);
+  }
+}
+
+@keyframes mon-pop {
+  0% {
+    transform: scale(0.88) translateY(8px);
+  }
+  65% {
+    transform: scale(1.06) translateY(-4px);
+  }
+  100% {
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes mon-shiver {
+  0% {
+    transform: translateX(0) rotate(0deg);
+  }
+  20% {
+    transform: translate(-10px, -4px) rotate(-6deg);
+  }
+  55% {
+    transform: translateX(-5px) rotate(-3deg);
+  }
+  80% {
+    transform: translateX(3px) rotate(1.5deg);
+  }
+  100% {
+    transform: translateX(0) rotate(0deg);
+  }
+}
+
+/* ---------- Animation pass (Dec 1): cutscenes ---------- */
+
+/* A cutscene floats over the page, with no card behind it; a click (or Escape) skips it. Every move is a transform or
+   an opacity; the global reduced-motion rule turns the CSS motion off. */
+.cutscene {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+/* The VS clash: two halves meeting on a diagonal seam (60 % across the top, 40 % across the bottom); upright on a
+   tall screen (58 % down the left edge, 42 % down the right). Each half slams in from its own edge, then leaves. */
+.vs-half {
+  --vs-at: 24% 50%;
+  --vs-from: translateX(-100%);
+  --vs-out: translate(-66%, -6%);
+  --vs-line: rgba(255, 246, 220, 0.22);
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(0 0, 60% 0, 40% 100%, 0 100%);
+  background:
+    radial-gradient(circle at var(--vs-at), rgba(255, 216, 74, 0.6) 0, rgba(255, 216, 74, 0) 36%),
+    linear-gradient(115deg, #3e1d0f 0%, #73452d 46%, #b8691f 100%);
+  animation: vs-in 450ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.vs-half.is-boss {
+  --vs-at: 76% 50%;
+  --vs-from: translateX(100%);
+  --vs-out: translate(66%, 6%);
+  --vs-line: rgba(255, 236, 236, 0.18);
+  clip-path: polygon(60% 0, 100% 0, 100% 100%, 40% 100%);
+  background:
+    radial-gradient(circle at var(--vs-at), rgba(120, 200, 96, 0.45) 0, rgba(120, 200, 96, 0) 36%),
+    linear-gradient(115deg, #8a1428 0%, #4f0c19 48%, #123522 100%);
+}
+
+.vs-intro.is-split .vs-half {
+  animation: vs-out 550ms cubic-bezier(0.7, 0, 0.84, 0) both;
+}
+
+@keyframes vs-in {
+  0% {
+    transform: var(--vs-from);
+  }
+
+  80% {
+    transform: scale(1.02);
+  }
+
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes vs-out {
+  to {
+    transform: var(--vs-out);
+  }
+}
+
+/* Comic speedlines bursting from each fighter (clear around him). */
+.vs-lines {
+  position: absolute;
+  inset: 0;
+  background: repeating-conic-gradient(from 0deg at var(--vs-at), var(--vs-line) 0deg 1.4deg, transparent 1.4deg 6.5deg);
+  -webkit-mask-image: radial-gradient(circle at var(--vs-at), transparent 0 16%, #000 42%);
+  mask-image: radial-gradient(circle at var(--vs-at), transparent 0 16%, #000 42%);
+}
+
+.vs-intro.is-clash .vs-lines {
+  animation: vs-lines 1.2s ease-out both;
+}
+
+@keyframes vs-lines {
+  from {
+    transform: scale(1.12);
+  }
+}
+
+.vs-side {
+  position: absolute;
+  top: 50%;
+  left: 24%;
+  display: grid;
+  justify-items: center;
+  translate: -50% -50%;
+}
+
+.is-boss .vs-side {
+  left: 76%;
+}
+
+.vs-fighter {
+  display: block;
+  animation: vs-fighter 520ms 90ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.vs-fighter img {
+  display: block;
+  width: clamp(120px, 25vw, 320px);
+  max-width: none;
+  height: auto;
+  border-radius: 0;
+  filter: drop-shadow(0 10px 0 rgba(0, 0, 0, 0.3));
+}
+
+@keyframes vs-fighter {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+.vs-name {
+  margin: -6px 0 0;
+  color: #fff;
+  font: italic 900 clamp(2.25rem, 7vw, 5.5rem) / 0.95 var(--font-head);
+  letter-spacing: 0.01em;
+  -webkit-text-stroke: 3px #1d0d06;
+  paint-order: stroke fill;
+  text-shadow: 0 6px 0 rgba(0, 0, 0, 0.35);
+  animation: vs-name 380ms 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.vs-sub {
+  margin: 6px 0 0;
+  color: #ffe6a3;
+  font: 700 clamp(0.8rem, 1.6vw, 1.05rem) var(--font-head);
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
+  animation: vs-name 380ms 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes vs-name {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+/* The seam lights up as VS lands. */
+.vs-seam {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  overflow: visible;
+}
+
+.vs-seam line {
+  stroke: #fff6c8;
+  stroke-width: 6;
+  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 0 6px #ffd84a) drop-shadow(0 0 16px #ff8a00);
+}
+
+.vs-seam .is-tall {
+  display: none;
+}
+
+.vs-intro.is-clash .vs-seam {
+  animation: vs-seam 700ms ease-out both;
+}
+
+@keyframes vs-seam {
+  0% {
+    opacity: 0;
+  }
+
+  12% {
+    opacity: 1;
+  }
+
+  45% {
+    opacity: 0.5;
+  }
+
+  100% {
+    opacity: 0.9;
+  }
+}
+
+/* VS slams onto the seam over a spark burst; one soft flash of the whole screen, and a short shake. */
+.vs-center {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: clamp(150px, 24vw, 300px);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  opacity: 0;
+  transform: rotate(-8deg);
+}
+
+.vs-burst {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.vs-burst path {
+  fill: #ffd84a;
+  stroke: #3b1c0e;
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+.vs-badge {
+  position: relative;
+  margin: 0;
+  color: #fff;
+  font: italic 900 clamp(3.5rem, 10vw, 8rem) / 1 var(--font-head);
+  -webkit-text-stroke: 4px #3b1c0e;
+  paint-order: stroke fill;
+  text-shadow: 0 7px 0 #a3321f, 0 14px 22px rgba(0, 0, 0, 0.45);
+}
+
+.vs-intro.is-clash .vs-center {
+  opacity: 1;
+  animation: vs-slam 420ms cubic-bezier(0.3, 1.45, 0.5, 1) both;
+}
+
+.vs-intro.is-split .vs-center {
+  animation: vs-gone 240ms ease-in both;
+}
+
+@keyframes vs-slam {
+  0% {
+    opacity: 0;
+    transform: scale(3.2) rotate(-16deg);
+  }
+
+  55% {
+    opacity: 1;
+    transform: scale(0.88) rotate(-6deg);
+  }
+
+  100% {
+    opacity: 1;
+    transform: rotate(-8deg);
+  }
+}
+
+@keyframes vs-gone {
+  from {
+    opacity: 1;
+    transform: rotate(-8deg);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(1.5) rotate(-8deg);
+  }
+}
+
+.vs-intro::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #fff8dc;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.vs-intro.is-clash {
+  animation: cut-shake 340ms 90ms linear both;
+}
+
+.vs-intro.is-clash::after {
+  animation: vs-flash 300ms 60ms ease-out both;
+}
+
+@keyframes vs-flash {
+  30% {
+    opacity: 0.45;
+  }
+}
+
+@keyframes cut-shake {
+  20% {
+    transform: translate(-5px, 3px);
+  }
+
+  40% {
+    transform: translate(5px, -3px);
+  }
+
+  60% {
+    transform: translate(-4px, -2px);
+  }
+
+  80% {
+    transform: translate(3px, 2px);
+  }
+}
+
+/* A tall screen (phones): Mon above, Pagong below. */
+@media (max-aspect-ratio: 4/5) {
+  .vs-half {
+    --vs-at: 50% 25%;
+    --vs-from: translateY(-100%);
+    --vs-out: translate(-6%, -66%);
+    clip-path: polygon(0 0, 100% 0, 100% 42%, 0 58%);
+  }
+
+  .vs-half.is-boss {
+    --vs-at: 50% 75%;
+    --vs-from: translateY(100%);
+    --vs-out: translate(6%, 66%);
+    clip-path: polygon(0 58%, 100% 42%, 100% 100%, 0 100%);
+  }
+
+  .vs-side {
+    top: 25%;
+    left: 50%;
+  }
+
+  .is-boss .vs-side {
+    top: 75%;
+    left: 50%;
+  }
+
+  .vs-fighter img {
+    width: clamp(100px, 25vh, 220px);
+  }
+
+  .vs-seam .is-wide {
+    display: none;
+  }
+
+  .vs-seam .is-tall {
+    display: inline;
+  }
+}
+
+/* The Boss Fight unlock: over the dimmed, blurred page (no card), Pagong beside a big red crossed-swords emblem, his
+   line under them; then the emblem flies into the node (script motion). Every part that leaves has its end state as
+   its plain style, so with reduced motion each beat simply cuts. */
+.boss-unlock {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: clamp(12px, 3vh, 28px);
+  padding: 24px 16px;
+}
+
+.unlock-scrim {
+  position: absolute;
+  inset: 0;
+  background: rgba(24, 10, 6, 0.66);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  animation: cut-fade-in 300ms ease-out both;
+}
+
+.boss-unlock.is-impact .unlock-scrim {
+  opacity: 0;
+  animation: cut-fade-out 380ms ease-in both;
+}
+
+@keyframes cut-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes cut-fade-out {
+  from {
+    opacity: 1;
+  }
+}
+
+.unlock-stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 3vw, 40px);
+}
+
+/* A clean radial energy glow behind the two (breathing twice). */
+.unlock-glow {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(600px, 130vw);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 96, 48, 0.55) 0, rgba(255, 150, 60, 0.22) 36%, rgba(255, 150, 60, 0) 68%);
+  translate: -50% -50%;
+  animation: unlock-glow 820ms ease-in-out 2 alternate both;
+}
+
+@keyframes unlock-glow {
+  from {
+    opacity: 0.55;
+    transform: scale(0.86);
+  }
+}
+
+.unlock-boss {
+  position: relative;
+  animation: unlock-rise 450ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.unlock-boss img {
+  display: block;
+  width: clamp(130px, 20vw, 250px);
+  max-width: none;
+  height: auto;
+  border-radius: 0;
+  filter: drop-shadow(0 10px 0 rgba(0, 0, 0, 0.3));
+}
+
+@keyframes unlock-rise {
+  from {
+    opacity: 0;
+    transform: translateY(40px) scale(0.7);
+  }
+}
+
+/* The emblem: the Boss Fight button, oversized (a 3D red disc with crossed swords). */
+.unlock-emblem {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: clamp(120px, 30vw, 170px);
+  aspect-ratio: 1;
+  border: 5px solid #5c0e0e;
+  border-bottom-width: 11px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 30%, #e85a40 0, #b3261e 55%, #7a1414 100%);
+  color: #fff;
+  box-shadow:
+    0 0 0 6px rgba(255, 196, 120, 0.35),
+    0 0 52px rgba(255, 90, 40, 0.7);
+  animation: unlock-slam 460ms 80ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.unlock-emblem svg {
+  width: 46%;
+  height: 46%;
+}
+
+@keyframes unlock-slam {
+  from {
+    opacity: 0;
+    transform: scale(2.2);
+  }
+}
+
+.boss-unlock.is-fly .unlock-emblem {
+  animation: none;
+}
+
+.boss-unlock.is-impact .unlock-emblem {
+  opacity: 0;
+  animation: none;
+}
+
+/* Pagong's taunt (or, in Classroom Mode, what happened): big, bold, floating. */
+.unlock-line {
+  position: relative;
+  max-width: min(92vw, 760px);
+  margin: 0;
+  color: #fff;
+  font: 900 clamp(2rem, 5.5vw, 3.75rem) / 1.05 var(--font-head);
+  text-align: center;
+  -webkit-text-stroke: 2px #2a0a06;
+  paint-order: stroke fill;
+  text-shadow:
+    0 5px 0 #8a1428,
+    0 10px 24px rgba(0, 0, 0, 0.5);
+  opacity: 0;
+}
+
+.boss-unlock.is-taunt .unlock-line {
+  opacity: 1;
+  animation: unlock-line 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes unlock-line {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.85);
+  }
+}
+
+/* The flight: Pagong, the glow and the line leave; only the emblem flies. */
+.boss-unlock:is(.is-fly, .is-impact) :is(.unlock-boss, .unlock-glow, .unlock-line) {
+  opacity: 0;
+}
+
+.boss-unlock.is-fly :is(.unlock-boss, .unlock-glow, .unlock-line) {
+  animation: unlock-leave 320ms ease-in both;
+}
+
+@keyframes unlock-leave {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    transform: translateY(16px) scale(0.92);
+  }
+}
+
+/* The Boss Fight node: red once open (the emblem lands on it), glowing (user review, Dec 1: a glow, not flames). */
+.path-stop.is-big {
+  isolation: isolate;
+}
+
+.path-stop.is-big button.stop-node {
+  position: relative;
+}
+
+.path-stop.is-big.is-open button.stop-node {
+  border-color: var(--danger-dark);
+  background: var(--danger);
+  color: var(--on-danger);
+  box-shadow:
+    0 0 0 4px rgba(255, 176, 46, 0.45),
+    0 0 26px 6px rgba(255, 96, 40, 0.5);
+}
+
+/* A soft warm halo behind the node. */
+.boss-glow {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: -1;
+  width: 170px;
+  height: 170px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 110, 40, 0.55) 0, rgba(255, 140, 50, 0.22) 44%, rgba(255, 140, 50, 0) 70%);
+  translate: -50% -50%;
+  pointer-events: none;
+}
+
+/* The hit: the halo flares from nothing, then breathes three times and rests (about 4 s in all, WCAG 2.2.2). */
+.path-stop.fx-lit .boss-glow {
+  animation:
+    glow-flare 900ms ease-out both,
+    glow-breathe 1s 900ms ease-in-out 3 alternate;
+}
+
+@keyframes glow-flare {
+  0% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+
+  40% {
+    opacity: 1;
+    transform: scale(1.45);
+  }
+}
+
+@keyframes glow-breathe {
+  to {
+    opacity: 0.6;
+    transform: scale(0.88);
+  }
+}
+
+/* The padlock over the node until the hit; then it shatters into four shards behind a shockwave ring. */
+.stop-seal,
+.seal-shard {
+  position: absolute;
+  inset: -2px -2px -5px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--border);
+  border-bottom-width: 5px;
+  border-radius: 50%;
+  background: var(--soft);
+  color: var(--disabled-text);
+  pointer-events: none;
+}
+
+.seal-shard {
+  opacity: 0;
+  animation: shard-fly 560ms cubic-bezier(0.2, 0.7, 0.4, 1) both;
+}
+
+.seal-shard.is-0 {
+  --dx: 0px;
+  --dy: -36px;
+  --rot: -24deg;
+  clip-path: polygon(50% 50%, 0 0, 100% 0);
+}
+
+.seal-shard.is-1 {
+  --dx: 36px;
+  --dy: 0px;
+  --rot: 30deg;
+  clip-path: polygon(50% 50%, 100% 0, 100% 100%);
+}
+
+.seal-shard.is-2 {
+  --dx: 0px;
+  --dy: 36px;
+  --rot: 20deg;
+  clip-path: polygon(50% 50%, 100% 100%, 0 100%);
+}
+
+.seal-shard.is-3 {
+  --dx: -36px;
+  --dy: 0px;
+  --rot: -30deg;
+  clip-path: polygon(50% 50%, 0 100%, 0 0);
+}
+
+@keyframes shard-fly {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+
+  to {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) rotate(var(--rot)) scale(0.8);
+  }
+}
+
+.stop-shock {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 2;
+  width: 96px;
+  height: 96px;
+  border: 5px solid #ffb02e;
+  border-radius: 50%;
+  translate: -50% -50%;
+  opacity: 0;
+  pointer-events: none;
+  animation: stop-shock 650ms ease-out both;
+}
+
+@keyframes stop-shock {
+  from {
+    opacity: 1;
+    transform: scale(0.8);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}
+
+/* The path takes the hit: a 4â€“5 px shake. */
+.module-path.is-impact {
+  animation: cut-shake 320ms linear both;
 }

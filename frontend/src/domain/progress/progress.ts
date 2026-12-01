@@ -1,7 +1,9 @@
 /**
- * Saved progress on this device (no PII): lesson unlocks, module clears, per-sign mastery with its next review day,
- * the daily streak and Speedrun bests. Pure rules; "today" is always passed in as the device's local date.
+ * Saved progress on this device: lesson unlocks, module clears, per-sign mastery with its next review day, the daily
+ * streak, Speedrun bests, the Alphabet Finale and the optional signed nickname (the one personal field, spec 008). Pure rules; "today" is always passed in as the device's local date.
  */
+
+import { isNickname } from './nickname';
 
 /** A device-local calendar date, 'YYYY-MM-DD'. */
 export type LocalDate = string;
@@ -14,7 +16,7 @@ export const NEW_DAY_BARYA = 5;
 /** At most this many Barya are earned per local day, from every source (user, Nov 23: earning was too easy). */
 export const DAILY_BARYA_CAP = 50;
 
-export type ActivityKind = 'LESSON' | 'QUIZ' | 'REVIEW' | 'SPEEDRUN' | 'BOSS_FIGHT';
+export type ActivityKind = 'LESSON' | 'QUIZ' | 'REVIEW' | 'SPEEDRUN' | 'BOSS_FIGHT' | 'ALPHABET_FINALE';
 export type Evidence = 'CAMERA' | 'CARD' | 'SELF_CHECK';
 
 export interface SignProgress {
@@ -39,6 +41,10 @@ export interface ProgressState {
   items: Record<StoreItemId, number>;
   /** Barya earned on `day` (for the daily cap) and whether that day's Daily Review was already paid. */
   daily: { day: LocalDate | null; barya: number; reviewed: boolean };
+  /** Alphabet Finale cleared once (its bonus is paid once), and the fastest no-cue-card, no-skip run in ms (0 = none). */
+  alphabetRun: { done: boolean; bestMs: number };
+  /** The optional fingerspelled nickname, as signed ("ANNA"); null when none (see nickname.ts). */
+  nickname: string | null;
 }
 
 /** Days until the next review, by mastery level 0–5. */
@@ -61,6 +67,8 @@ export const emptyProgress = (): ProgressState => ({
   barya: 0,
   items: { BROWNOUT_PASS: 0, KAPE: 0, PANDESAL: 0, PAMATO: 0 },
   daily: { day: null, barya: 0, reviewed: false },
+  alphabetRun: { done: false, bestMs: 0 },
+  nickname: null,
 });
 
 /** Today's earning record (a new day starts from 0). */
@@ -156,21 +164,36 @@ export function recordSpeedrun(state: ProgressState, lettersSigned: number, rela
   return lettersSigned > state.speedrunBest[key] ? { ...state, speedrunBest: { ...state.speedrunBest, [key]: lettersSigned } } : state;
 }
 
+/** A finished Alphabet Finale: a cleared run marks it done for good; a run that counts may set a faster best time. */
+export function recordAlphabetFinale(
+  state: ProgressState,
+  run: { cleared: boolean; timeMs: number; bestTimeCounts: boolean },
+): ProgressState {
+  const { done, bestMs } = state.alphabetRun;
+  const faster = run.bestTimeCounts && run.timeMs > 0 && (bestMs === 0 || run.timeMs < bestMs);
+  if ((done || !run.cleared) && !faster) return state;
+  return { ...state, alphabetRun: { done: done || run.cleared, bestMs: faster ? run.timeMs : bestMs } };
+}
+
 // --- Loading a stored record: only allow-listed fields and valid values survive. ---
 
 const ID = /^[a-z0-9-]{1,64}$/;
 const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
+/** Longest plausible run time kept (a day); anything else is dropped. */
+const MAX_RUN_MS = 86_400_000;
 const isCount = (x: unknown): x is number => Number.isInteger(x) && (x as number) >= 0 && (x as number) <= 1_000_000;
 const entries = (x: Record<string, unknown>, max: number) => Object.entries(x).filter(([id]) => ID.test(id)).slice(0, max);
 
 /** A stored record (versioned). Anything unreadable gives a fresh state; unknown fields and bad entries are dropped. */
-export function parseProgress(raw: unknown): ProgressState {
-  const fresh = emptyProgress();
-  if (!isObject(raw) || raw.v !== 1) return fresh;
-  const { lessons, cleared, signs, streak, speedrunBest } = raw;
-  if (![lessons, signs, streak, speedrunBest].every(isObject) || !Array.isArray(cleared)) return fresh;
+export const parseProgress = (raw: unknown): ProgressState => readProgress(raw) ?? emptyProgress();
 
-  const out = fresh;
+/** Like parseProgress, but null when `raw` is not a record at all (a backup file must not restore as empty). */
+export function readProgress(raw: unknown): ProgressState | null {
+  if (!isObject(raw) || raw.v !== 1) return null;
+  const { lessons, cleared, signs, streak, speedrunBest } = raw;
+  if (![lessons, signs, streak, speedrunBest].every(isObject) || !Array.isArray(cleared)) return null;
+
+  const out = emptyProgress();
   for (const [slug, numbers] of entries(lessons as Record<string, unknown>, MAX_MODULES)) {
     if (!Array.isArray(numbers)) continue;
     const valid = [...new Set(numbers.filter((n): n is number => Number.isInteger(n) && n >= 1 && n <= MAX_LESSONS))].sort((a, b) => a - b);
@@ -197,5 +220,14 @@ export function parseProgress(raw: unknown): ProgressState {
   if (isLocalDate(daily.day) && isCount(daily.barya)) {
     out.daily = { day: daily.day, barya: Math.min(daily.barya, DAILY_BARYA_CAP), reviewed: daily.reviewed === true };
   }
+  // Optional: records saved before the Alphabet Finale have no such field.
+  const run = isObject(raw.alphabetRun) ? raw.alphabetRun : {};
+  const bestMs = run.bestMs;
+  out.alphabetRun = {
+    done: run.done === true,
+    bestMs: Number.isInteger(bestMs) && (bestMs as number) > 0 && (bestMs as number) <= MAX_RUN_MS ? (bestMs as number) : 0,
+  };
+  // Optional, and only ever 2–12 of A–Z: anything else (hand-edited storage, a damaged backup) is dropped.
+  out.nickname = isNickname(raw.nickname) ? raw.nickname : null;
   return out;
 }

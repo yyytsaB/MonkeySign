@@ -1,7 +1,9 @@
 import {
   emptyProgress,
+  MAX_MASTERY,
   parseProgress,
   recordActivity,
+  recordAlphabetFinale,
   recordLessonDone,
   recordModuleCleared,
   recordSignAttempt,
@@ -10,8 +12,10 @@ import {
   type LocalDate,
   type ProgressState,
 } from '../../domain/progress/progress';
+import { backupFileName, readBackup, toBackup } from '../../domain/progress/backup';
+import { displayNickname, isNickname } from '../../domain/progress/nickname';
 import { getDailyReviewQueue, getProgressSummary } from '../../domain/progress/review';
-import { BARYA, buyItem, earnBarya, recordReviewReward, shelvesOpen, speedrunBarya, STORE_ITEMS, useItem } from '../../domain/progress/store';
+import { BARYA, buyItem, earnBarya, finaleBarya, recordReviewReward, shelvesOpen, speedrunBarya, STORE_ITEMS, useItem } from '../../domain/progress/store';
 import type { CatalogQueryPort } from '../../ports/inbound/catalogQueryPort';
 import type { ProgressPort } from '../../ports/inbound/progressPort';
 import type { StorePort, StoreState } from '../../ports/inbound/storePort';
@@ -76,7 +80,15 @@ export function createProgressService(catalog: CatalogQueryPort, storage: Progre
       const day = today();
       change(earnBarya(recordActivity(recordSpeedrun(state, letters, relaxed), 'SPEEDRUN', day), speedrunBarya(letters, relaxed), day));
     },
+    alphabetFinaleFinished(run) {
+      const day = today();
+      const firstClear = run.cleared && !state.alphabetRun.done;
+      const done = recordActivity(recordAlphabetFinale(state, run), 'ALPHABET_FINALE', day);
+      change(earnBarya(done, finaleBarya(run.signed, run.cueCards, firstClear), day));
+    },
+    alphabetFinale: () => state.alphabetRun,
     getSummary: () => getProgressSummary(state, signIds(), today()),
+    isSignMastered: (signId) => state.signs[signId]?.m === MAX_MASTERY,
     reviewQueue: () => getDailyReviewQueue(state, signIds(), today()),
     speedrunBest: (relaxed) => state.speedrunBest[relaxed ? 'relaxed' : 'timed'],
     isSaved: () => saved,
@@ -94,6 +106,36 @@ export function createProgressService(catalog: CatalogQueryPort, storage: Progre
     clearProgress() {
       storage.clear();
       state = emptyProgress();
+    },
+    backup() {
+      const day = today();
+      return { fileName: backupFileName(day), text: JSON.stringify(toBackup(state, day)) };
+    },
+    previewRestore(text) {
+      const read = readBackup(text);
+      if (!read.ok) return read;
+      const ids = signIds();
+      return {
+        ok: true,
+        savedOn: read.savedOn,
+        backup: getProgressSummary(read.progress, ids, today()),
+        device: getProgressSummary(state, ids, today()),
+      };
+    },
+    restore(text) {
+      const read = readBackup(text);
+      if (!read.ok) return read;
+      change(read.progress);
+      return { ok: true };
+    },
+    getNickname: () => (state.nickname ? displayNickname(state.nickname) : null),
+    setNickname(letters) {
+      if (!isNickname(letters)) return false;
+      change({ ...state, nickname: letters });
+      return true;
+    },
+    removeNickname() {
+      if (state.nickname !== null) change({ ...state, nickname: null });
     },
   };
 }

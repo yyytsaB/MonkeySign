@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { emptyProgress, parseProgress, recordActivity, type ProgressState } from './progress';
 import { getProgressSummary } from './review';
-import { BARYA, buyItem, DAILY_BARYA_CAP, earnBarya, recordReviewReward, shelvesOpen, speedrunBarya, STORE_ITEMS, useItem } from './store';
+import { BARYA, buyItem, DAILY_BARYA_CAP, earnBarya, finaleBarya, recordReviewReward, shelvesOpen, speedrunBarya, STORE_ITEMS, useItem } from './store';
 
 const withBarya = (barya: number, items: Partial<ProgressState['items']> = {}): ProgressState => ({
   ...emptyProgress(),
@@ -11,10 +11,17 @@ const withBarya = (barya: number, items: Partial<ProgressState['items']> = {}): 
 
 describe('Barya', () => {
   it('uses the spec amounts, and half for a relaxed Speedrun', () => {
-    expect(BARYA).toEqual({ LESSON: 10, LESSON_REPLAY: 2, QUIZ_RIGHT_ANSWER: 1, REVIEW: 5, BOSS_WIN: 30, BOSS_REWIN: 10, NEW_DAY: 5 });
+    expect(BARYA).toEqual({ LESSON: 10, LESSON_REPLAY: 2, QUIZ_RIGHT_ANSWER: 1, REVIEW: 5, BOSS_WIN: 30, BOSS_REWIN: 10, NEW_DAY: 5, FINALE_FIRST_CLEAR: 20 });
     expect(DAILY_BARYA_CAP).toBe(50);
     expect(speedrunBarya(13, false)).toBe(13);
     expect(speedrunBarya(13, true)).toBe(6);
+  });
+
+  it('pays the Alphabet Finale 1 per 2 letters with cue cards, 1 per letter without, plus 20 once on the first clear', () => {
+    expect(finaleBarya(25, true, false)).toBe(12);
+    expect(finaleBarya(25, false, false)).toBe(25);
+    expect(finaleBarya(23, true, true)).toBe(31);
+    expect(finaleBarya(0, false, false)).toBe(0);
   });
 
   it('adds whole, non-negative amounts only', () => {

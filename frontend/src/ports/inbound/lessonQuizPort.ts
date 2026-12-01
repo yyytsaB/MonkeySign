@@ -8,6 +8,8 @@ export interface LessonSummary {
   number: number;
   /** Signs taught, or for the bonus round, words to spell. */
   signCount: number;
+  /** The taught signs' ids, in lesson order (empty for the bonus round, which spells words). */
+  signIds: readonly string[];
   /** The fingerspelling bonus round after an alphabet module's last lesson. */
   bonus: boolean;
   /** Lesson 1, or the lesson after a completed one. */
@@ -96,6 +98,8 @@ export interface QuizRun {
 export interface LessonQuizPort {
   /** Empty for an unknown or filtered-out module. */
   listLessons(moduleSlug: string): LessonSummary[];
+  /** Every lesson of every alphabet module is done (bonus rounds not needed); false when there is no alphabet module. */
+  alphabetLessonsDone(): boolean;
   /** Undefined for an unknown or still-locked lesson. */
   startLesson(moduleSlug: string, lessonNumber: number): LessonRun | undefined;
   /** Answers the current multiple-choice step by sign id; only the first answer counts. Throws NOT_A_CHOICE elsewhere. */

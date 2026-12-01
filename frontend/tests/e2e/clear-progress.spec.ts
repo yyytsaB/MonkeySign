@@ -1,9 +1,11 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './support/fixtures';
 import { finishLesson, start } from './support/lessonSteps';
 
 // Clear Device Progress (shared school computers): removes handson.progress only; theme and Classroom Mode stay.
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const keys = (page: Page) => page.evaluate(() => Object.keys(window.localStorage).sort());
+/** Clear Device Progress lives in Settings (the home page stays uncluttered). */
+const toSettings = (page: Page) => button(page, 'Settings').click();
 
 async function withProgress(page: Page) {
   await page.goto('/?module=alphabet-a-m');
@@ -11,14 +13,15 @@ async function withProgress(page: Page) {
   await button(page, 'High contrast').click();
   await finishLesson(page, 1);
   await page.goto('/');
-  expect(await keys(page)).toEqual(['handson.progress', 'handson.theme', 'handson.tone']);
+  expect(await keys(page)).toEqual(['handson.progress', 'handson.theme', 'handson.tone', 'handson.welcome']);
 }
 
 test.describe('Clear Device Progress', () => {
   test('asks first; Cancel keeps everything and returns focus', async ({ page }) => {
     await withProgress(page);
+    await toSettings(page);
     await button(page, 'Clear Device Progress').click();
-    await expect(page.getByText("This deletes this device's HandsOn progress. Theme and Classroom Mode stay.")).toBeVisible();
+    await expect(page.getByText("This deletes this device's MonkeySign progress, including your nickname. Theme and Classroom Mode stay.")).toBeVisible();
     await expect(button(page, 'Cancel')).toBeFocused();
     await button(page, 'Cancel').click();
     await expect(button(page, 'Clear Device Progress')).toBeFocused();
@@ -28,10 +31,11 @@ test.describe('Clear Device Progress', () => {
   test('Escape cancels the question like Cancel: nothing is cleared and focus returns to Clear Device Progress', async ({ page }) => {
     await withProgress(page);
     const before = await page.evaluate(() => localStorage.getItem('handson.progress'));
+    await toSettings(page);
     await button(page, 'Clear Device Progress').click();
     await expect(button(page, 'Cancel')).toBeFocused();
     await page.keyboard.press('Escape');
-    await expect(page.getByText("This deletes this device's HandsOn progress. Theme and Classroom Mode stay.")).toHaveCount(0);
+    await expect(page.getByText("This deletes this device's MonkeySign progress, including your nickname. Theme and Classroom Mode stay.")).toHaveCount(0);
     await expect(button(page, 'Clear Device Progress')).toBeFocused();
     await expect(page.getByText('Progress cleared on this device')).toHaveCount(0);
     expect(await page.evaluate(() => localStorage.getItem('handson.progress'))).toBe(before);
@@ -42,19 +46,21 @@ test.describe('Clear Device Progress', () => {
     const before = await page.evaluate(() => localStorage.getItem('handson.progress'));
     await page.keyboard.press('Escape');
     await expect(page.getByRole('heading', { level: 2, name: 'Your progress' })).toBeVisible();
-    await expect(page.getByText("This deletes this device's HandsOn progress.", { exact: false })).toHaveCount(0);
+    await expect(page.getByText("This deletes this device's MonkeySign progress.", { exact: false })).toHaveCount(0);
     await expect(page.getByText('Progress cleared on this device')).toHaveCount(0);
     expect(await page.evaluate(() => localStorage.getItem('handson.progress'))).toBe(before);
   });
 
   test('confirming deletes the progress record only: lessons lock again, settings stay', async ({ page }) => {
     await withProgress(page);
+    await toSettings(page);
     await button(page, 'Clear Device Progress').click();
     await page.keyboard.press('Shift+Tab'); // back to "Yes, clear it" by keyboard
     await page.keyboard.press('Enter');
     await expect(page.getByRole('status').filter({ hasText: 'Progress cleared on this device' })).toBeVisible();
     await expect(button(page, 'Clear Device Progress')).toBeFocused();
-    expect(await keys(page)).toEqual(['handson.theme', 'handson.tone']);
+    expect(await keys(page)).toEqual(['handson.theme', 'handson.tone', 'handson.welcome']); // settings and the welcome answers stay
+    await button(page, 'Home').click();
     await expect(page.getByRole('region', { name: 'Your progress' })).toContainText('Streak: 0 days · Best: 0');
     await button(page, 'Open FSL Alphabet: A–M').click();
     await expect(start(page, 2)).toBeDisabled();
@@ -77,22 +83,26 @@ test.describe('Clear Device Progress', () => {
     await page.goto('/');
     const home = page.getByRole('region', { name: 'Your progress' });
     await expect(home).toContainText('Barya: 100 (play coins, no real money) · Brownout Passes: 1');
+    await toSettings(page);
     await button(page, 'Clear Device Progress').click();
     await button(page, 'Yes, clear it').click();
     await expect(page.getByRole('status').filter({ hasText: 'Progress cleared on this device' })).toBeVisible();
+    await button(page, 'Home').click();
     await expect(home).toContainText('Barya: 0 (play coins, no real money) · Earned today: 0 of 50');
     await expect(home).not.toContainText('Brownout Passes');
     await button(page, 'Open Sari-Sari Store').click();
     await expect(page.getByText('Barya: 0', { exact: true })).toBeVisible();
-    await expect(page.getByText('Modules cleared: 0 of 4.')).toBeVisible();
-    await expect(page.getByText('Opens when you clear 1 module', { exact: true })).toBeVisible();
-    await expect(page.getByText('Opens when you clear 2 modules', { exact: true })).toBeVisible();
-    await expect(page.getByText('Opens when you clear every module', { exact: true })).toBeVisible();
-    const buys = page.getByRole('button', { name: /^Buy / });
-    await expect(buys).toHaveCount(4);
-    for (const buy of await buys.all()) await expect(buy).toBeDisabled();
-    for (const name of ['Brownout Pass', 'Kape', 'Pandesal', 'Pamato']) {
-      await expect(page.getByRole('listitem').filter({ hasText: name })).toContainText('You have 0.');
+    await expect(page.getByText('Modules cleared: 0 of 4', { exact: true })).toBeVisible();
+    const items = [
+      ['Brownout Pass', '50 Barya. Opens when you clear 1 module. You have 0.'],
+      ['3-in-1 Kape', '40 Barya. Opens when you clear 2 modules. You have 0.'],
+      ['Pandesal', '40 Barya. Opens when you clear 2 modules. You have 0.'],
+      ['Pamato', '60 Barya. Opens when you clear every module. You have 0.'],
+    ];
+    for (const [name, state] of items) {
+      await expect(button(page, name)).toHaveAccessibleDescription(state);
+      await button(page, name).click(); // its card: nothing to buy
+      await expect(button(page, `Buy ${name} for ${state.split(' ')[0]} Barya`)).toBeDisabled();
     }
     expect(await keys(page)).not.toContain('handson.progress');
   });

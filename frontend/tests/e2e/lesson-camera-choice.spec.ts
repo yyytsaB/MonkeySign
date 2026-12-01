@@ -1,10 +1,13 @@
-import { expect, test, type Page } from '@playwright/test';
+import { answerCameraOfferMyself, expect, test, type Page } from './support/fixtures';
 import { stub, stubCamera } from './support/cameraStubs';
 import { injectLandmarks } from './support/practiceFixtures';
 import { cont, prompt, solve, start, status } from './support/lessonSteps';
 
-// The camera is offered once at the start of a lesson; "without the camera" is remembered for this visit only.
+// The camera is offered once at the start of a lesson, in a dialog with the privacy notice (the design, Nov 29);
+// "without the camera" is remembered for this visit only, and "Decide later" leaves the choice open.
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+const offer = (page: Page) => page.getByRole('dialog', { name: 'Use the camera in this lesson?' });
+/** The camera's state once the offer is answered or put off: a pill in the lesson's top bar. */
 const choice = (page: Page) => page.getByRole('region', { name: 'Camera for this lesson' });
 const tryIt = (page: Page) => button(page, 'Try it');
 
@@ -16,15 +19,19 @@ async function finishOpenLesson(page: Page) {
 }
 
 test.describe('camera choice at the start of a lesson', () => {
+  test.beforeEach(({ page }) => answerCameraOfferMyself(page));
+
   test('offers the camera before the first step, with the privacy notice, and asks for nothing until a click', async ({ page }) => {
     await stubCamera(page, {});
     await page.goto('/?module=alphabet-a-m');
     await start(page, 1).click();
-    await expect(choice(page)).toContainText('Use the camera in this lesson?');
-    await expect(choice(page).getByRole('heading', { name: 'Minor & Guardian Privacy Notice' })).toBeVisible();
-    await expect(button(page, 'Use the camera')).toBeVisible();
+    await expect(offer(page)).toBeVisible();
+    await expect(offer(page).getByRole('heading', { name: 'Minor & Guardian Privacy Notice' })).toBeVisible();
+    await expect(offer(page).getByText('Sa browser na ito lamang pinoproseso ang kamera.', { exact: false })).toBeVisible();
+    await expect(button(page, 'Use the camera')).toBeFocused();
     await expect(button(page, 'Continue without the camera')).toBeVisible();
-    await expect(page.getByText('Step 1 of 18', { exact: true })).toBeVisible(); // the lesson is not blocked
+    await expect(button(page, 'Decide later')).toBeVisible();
+    await expect(page.getByText('Step 1 of 18', { exact: true })).toBeVisible(); // the lesson waits behind the dialog
     expect((await stub(page)).gumCalls).toHaveLength(0);
   });
 
@@ -41,8 +48,9 @@ test.describe('camera choice at the start of a lesson', () => {
     await start(page, 1).click();
     await button(page, 'Continue without the camera').click();
     await expect(page.getByRole('heading', { level: 2, name: 'Lesson 1 — FSL Alphabet: A–M' })).toBeFocused();
+    await expect(offer(page)).toHaveCount(0);
     await expect(choice(page)).toContainText('Camera off for this visit.');
-    await expect(button(page, 'Turn the camera on')).toBeVisible();
+    await expect(button(page, 'Turn camera on')).toBeVisible();
     await expect(tryIt(page)).toHaveCount(0);
     await finishOpenLesson(page);
     await expect(status(page)).toHaveText(/; 2 by card pick instead of the camera/);
@@ -50,7 +58,7 @@ test.describe('camera choice at the start of a lesson', () => {
     await button(page, 'Back to lessons').click();
     await start(page, 2).click();
     await expect(choice(page)).toContainText('Camera off for this visit.');
-    await expect(button(page, 'Use the camera')).toHaveCount(0);
+    await expect(offer(page)).toHaveCount(0); // not asked again this visit
   });
 
   test('Use the camera at the start: permission is asked once and Try it checks straight away', async ({ page }) => {
@@ -58,6 +66,7 @@ test.describe('camera choice at the start of a lesson', () => {
     await page.goto('/?module=alphabet-a-m');
     await start(page, 1).click();
     await button(page, 'Use the camera').click();
+    await expect(offer(page)).toHaveCount(0);
     await expect(choice(page)).toHaveCount(0);
     await expect(page.getByRole('heading', { level: 2, name: 'Lesson 1 — FSL Alphabet: A–M' })).toBeFocused();
     await tryIt(page).click();
@@ -81,13 +90,13 @@ test.describe('camera choice at the start of a lesson', () => {
     expect((await stub(page)).gumCalls).toHaveLength(1);
   });
 
-  test('changing your mind mid-lesson: Turn the camera on brings Try it back', async ({ page }) => {
+  test('changing your mind mid-lesson: Turn camera on brings Try it back', async ({ page }) => {
     await injectLandmarks(page, []);
     await page.goto('/?module=alphabet-a-m');
     await start(page, 1).click();
     await button(page, 'Continue without the camera').click();
     await cont(page).click();
-    await button(page, 'Turn the camera on').click();
+    await button(page, 'Turn camera on').click();
     await expect(choice(page)).toHaveCount(0);
     await tryIt(page).click();
     await expect(page.getByRole('heading', { name: 'Camera check', exact: true })).toBeFocused();
@@ -99,8 +108,28 @@ test.describe('camera choice at the start of a lesson', () => {
     await page.goto('/?module=alphabet-a-m');
     await start(page, 1).click();
     await button(page, 'Use the camera').click();
-    await expect(choice(page)).toContainText('The camera could not start. Allow camera access for this site, or carry on without it.');
-    await expect(button(page, 'Turn the camera on')).toBeVisible();
+    await expect(choice(page)).toContainText('Camera permission was denied. Allow camera access for this site and try again, or carry on without it.');
+    await expect(button(page, 'Turn camera on')).toBeVisible();
     await expect(tryIt(page)).toHaveCount(0);
+  });
+
+  test('Decide later (or Escape) closes the dialog without choosing: Try it stays, the lesson stays open', async ({ page }) => {
+    await stubCamera(page, {});
+    await page.goto('/?module=alphabet-a-m');
+    await start(page, 1).click();
+    await button(page, 'Decide later').click();
+    await expect(offer(page)).toHaveCount(0);
+    await expect(page.getByRole('heading', { level: 2, name: 'Lesson 1 — FSL Alphabet: A–M' })).toBeFocused();
+    await expect(choice(page)).toContainText('Camera not on yet.');
+    await expect(tryIt(page)).toBeVisible(); // the camera is still offered step by step, with its own notice
+    expect((await stub(page)).gumCalls).toHaveLength(0);
+
+    await button(page, 'Back to lessons').click();
+    await start(page, 1).click();
+    await expect(offer(page)).toBeVisible(); // put off, not answered: asked again next lesson
+    await page.keyboard.press('Escape');
+    await expect(offer(page)).toHaveCount(0);
+    await expect(page.getByRole('heading', { level: 2, name: 'Lesson 1 — FSL Alphabet: A–M' })).toBeVisible(); // Escape answered the dialog only
+    await expect(tryIt(page)).toBeVisible();
   });
 });

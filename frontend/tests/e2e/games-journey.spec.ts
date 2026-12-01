@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './support/fixtures';
 import { tabTo } from './support/keyboard';
 import { askedSign, choicesOf, finishLesson, prompt, status, tileFor } from './support/lessonSteps';
 

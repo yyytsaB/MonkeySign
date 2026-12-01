@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, enableCamera } from './support/fixtures';
 import { readFileSync } from 'node:fs';
 import { framedA, stub, stubCamera } from './support/cameraStubs';
 
@@ -11,7 +11,7 @@ const held = (categoryName: string) => [
 
 const RECORDER_URL = '/?module=alphabet-a-m&practice=alphabet-a&devRecord=1';
 const download = (page: Page) => page.getByRole('button', { name: 'Download reference pose JSON', exact: true });
-const enable = (page: Page) => page.getByRole('button', { name: 'Enable camera', exact: true }).click();
+const enable = (page: Page) => enableCamera(page);
 const UNREVIEWED = 'Unreviewed capture candidate — do not use as a teaching reference';
 
 /** Tracks Blob URLs and storage writes so tests can prove nothing lingers or persists. */
@@ -71,7 +71,7 @@ test.describe('DEV pose recorder (?devRecord=1)', () => {
     page.on('request', (r) => requests.push(r.url()));
     const [file] = await Promise.all([page.waitForEvent('download'), download(page).click()]);
 
-    expect(file.suggestedFilename()).toBe('handson-alphabet-a-pose-v1.json');
+    expect(file.suggestedFilename()).toBe('monkeysign-alphabet-a-pose-v1.json');
     const json = JSON.parse(await readStream(await file.createReadStream()));
     expect(json).toEqual({
       schemaVersion: 1,
@@ -176,7 +176,7 @@ async function describeSource(page: Page, mirrored: boolean, hand: 'Right hand' 
 }
 async function downloadedJson(page: Page) {
   const [file] = await Promise.all([page.waitForEvent('download'), fileDownload(page).click()]);
-  expect(file.suggestedFilename()).toBe('handson-alphabet-a-pose-v1.json');
+  expect(file.suggestedFilename()).toBe('monkeysign-alphabet-a-pose-v1.json');
   return JSON.parse(await readStream(await file.createReadStream()));
 }
 

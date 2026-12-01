@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './support/fixtures';
 import { tabTo } from './support/keyboard';
 import { lowContrast, smallTargets } from './support/a11yMeasure';
 import { prepare, SCREENS, widestOverflow } from './support/screens';
@@ -80,6 +80,7 @@ test.describe('focus in high contrast', () => {
   test('Cancel on the Clear Device Progress question returns focus to the Clear button and keeps the progress', async ({ page }) => {
     await prepare(page, 'high-contrast');
     await page.goto('/');
+    await button(page, 'Settings').click(); // device progress lives in Settings
     await button(page, 'Clear Device Progress').click();
     await expect(button(page, 'Cancel')).toBeFocused();
     await page.keyboard.press('Enter');

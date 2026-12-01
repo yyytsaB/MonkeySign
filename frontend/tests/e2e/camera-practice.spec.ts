@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, enableCamera, answerCameraOfferMyself } from './support/fixtures';
 import { framed, injectLandmarks, letterA, observations, setVisibility, type Point } from './support/practiceFixtures';
 
 const PROTOTYPE_BADGE = 'Prototype reference — pending FSL educator review';
@@ -32,7 +32,8 @@ const sideEffects = (page: Page) =>
   });
 
 test.describe('camera practice entry and camera-free self-check', () => {
-  test('a static sign shows the privacy notice and completes a self-check without camera or storage', async ({ page }) => {
+  test('a static sign shows the privacy notice with the camera and completes a self-check without camera or storage', async ({ page }) => {
+    await answerCameraOfferMyself(page);
     await watchSideEffects(page);
     await page.goto('/');
     await page.getByRole('button', { name: 'Open FSL Alphabet: A–M', exact: true }).click();
@@ -40,9 +41,15 @@ test.describe('camera practice entry and camera-free self-check', () => {
 
     await expect(page.getByRole('heading', { level: 2, name: 'Practice Letter A' })).toBeFocused();
     await expect(page.getByText(PROTOTYPE_BADGE, { exact: true })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Minor & Guardian Privacy Notice' })).toBeVisible();
-    await expect(page.getByText(NOTICE_EN)).toBeVisible();
-    await expect(page.getByText(NOTICE_FIL)).toBeVisible();
+    // The notice opens with the camera: a dialog on Enable camera, before any permission request.
+    await expect(page.getByRole('heading', { name: 'Minor & Guardian Privacy Notice' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Enable camera', exact: true }).click();
+    const consent = page.getByRole('dialog', { name: 'Turn on the camera?' });
+    await expect(consent.getByRole('heading', { name: 'Minor & Guardian Privacy Notice' })).toBeVisible();
+    await expect(consent.getByText(NOTICE_EN)).toBeVisible();
+    await expect(consent.getByText(NOTICE_FIL)).toBeVisible();
+    await consent.getByRole('button', { name: 'Not now', exact: true }).click();
+    await expect(consent).toHaveCount(0);
     expect(new URL(page.url()).searchParams.get('practice')).toBe('alphabet-a');
 
     await page.getByRole('button', { name: 'Switch to Self-Check Mode (No Camera)', exact: true }).click();
@@ -123,7 +130,7 @@ test.describe('static camera practice through the injected fixture tracker', () 
   test('six framed correct observations complete a prototype match with a target and live guide', async ({ page }) => {
     await watchSideEffects(page);
     await injectAndOpen(page, observations(6, framed(letterA)));
-    await page.getByRole('button', { name: 'Enable camera', exact: true }).click();
+    await enableCamera(page);
 
     await expect(page.getByRole('status')).toHaveText(PROTOTYPE_MATCH);
     await expect(page.getByText('Phase: COMPLETED', { exact: true })).toBeVisible();
@@ -137,7 +144,7 @@ test.describe('static camera practice through the injected fixture tracker', () 
 
   test('five observations reach MATCHED without completing', async ({ page }) => {
     await injectAndOpen(page, observations(5, framed(letterA)));
-    await page.getByRole('button', { name: 'Enable camera', exact: true }).click();
+    await enableCamera(page);
     await injectionDrained(page);
     await expect(page.getByText('Phase: MATCHED', { exact: true })).toBeVisible();
     await expect(page.getByText(PROTOTYPE_MATCH)).toHaveCount(0);
@@ -147,7 +154,7 @@ test.describe('static camera practice through the injected fixture tracker', () 
     const wrist = framed(letterA).landmarks[0];
     const wrongThumb = framed(letterA, (p, i) => (i >= 1 && i <= 4 ? { x: wrist.x, y: wrist.y + i * 0.045, z: 0 } : p));
     await injectAndOpen(page, observations(6, wrongThumb));
-    await page.getByRole('button', { name: 'Enable camera', exact: true }).click();
+    await enableCamera(page);
     await injectionDrained(page);
     await expect(page.getByText('Phase: ALIGNING', { exact: true })).toBeVisible();
     await expect(page.getByText(PROTOTYPE_MATCH)).toHaveCount(0);
@@ -155,7 +162,7 @@ test.describe('static camera practice through the injected fixture tracker', () 
 
   test('a reflected LEFT hand is refused with RIGHT selected', async ({ page }) => {
     await injectAndOpen(page, observations(6, framed(letterA, reflected), 'LEFT'));
-    await page.getByRole('button', { name: 'Enable camera', exact: true }).click();
+    await enableCamera(page);
     await expect(page.getByRole('status')).toHaveText('Use the selected hand or change the practice hand');
     await injectionDrained(page);
     await expect(page.getByText(PROTOTYPE_MATCH)).toHaveCount(0);
@@ -169,7 +176,7 @@ test.describe('static camera practice through the injected fixture tracker', () 
     await leftHand.click();
     await expect(leftHand).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByText('Selected practice hand: Left hand', { exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'Enable camera', exact: true }).click();
+    await enableCamera(page);
     await expect(page.getByRole('status')).toHaveText(PROTOTYPE_MATCH);
   });
 });
@@ -184,7 +191,7 @@ test.describe('bad observations and discontinuities cannot earn hold time', () =
     ...extra,
   });
   const selfCheck = (page: Page) => page.getByRole('button', { name: 'Switch to Self-Check Mode (No Camera)', exact: true });
-  const enable = (page: Page) => page.getByRole('button', { name: 'Enable camera', exact: true }).click();
+  const enable = (page: Page) => enableCamera(page);
 
   test('low light after 320ms shows its advice and the hold starts over', async ({ page }) => {
     // 320ms held, a dark frame, then only 320ms more: not enough after the reset.
@@ -253,7 +260,7 @@ test.describe('slow-device watchdog through the injected fixture tracker', () =>
 
   test('ten detections averaging 101ms show the non-blocking notice beside the quality advice', async ({ page }) => {
     await injectAndOpen(page, timed(101));
-    await page.getByRole('button', { name: 'Enable camera', exact: true }).click();
+    await enableCamera(page);
     await expect(page.getByText(SLOW_NOTICE, { exact: true })).toBeVisible();
     await expect(page.getByText('Place one hand in view.', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Switch to Self-Check Mode (No Camera)', exact: true })).toBeVisible();
@@ -262,7 +269,7 @@ test.describe('slow-device watchdog through the injected fixture tracker', () =>
 
   test('ten detections of exactly 100ms keep the normal cadence and show no notice', async ({ page }) => {
     await injectAndOpen(page, timed(100));
-    await page.getByRole('button', { name: 'Enable camera', exact: true }).click();
+    await enableCamera(page);
     await injectionDrained(page);
     await expect(page.getByText('Place one hand in view.', { exact: true })).toBeVisible();
     await expect(page.getByText(SLOW_NOTICE)).toHaveCount(0);
@@ -271,7 +278,7 @@ test.describe('slow-device watchdog through the injected fixture tracker', () =>
   test('shows hold progress, reaching 100% on completion', async ({ page }) => {
     await injectAndOpen(page, observations(6, framed(letterA)));
     await expect(page.getByText(/^Hold progress:/)).toHaveCount(0); // camera not running yet
-    await page.getByRole('button', { name: 'Enable camera', exact: true }).click();
+    await enableCamera(page);
     await expect(page.getByRole('status')).toHaveText(PROTOTYPE_MATCH);
     await expect(page.getByText('Hold progress: 100%', { exact: true })).toBeVisible();
   });
@@ -283,7 +290,7 @@ test.describe('interruptions and theme changes through the injected fixture trac
 
   test('background time never completes a hold: after hiding, the hold restarts from zero', async ({ page }) => {
     await injectAndOpen(page, observations(5, framed(letterA)));
-    await page.getByRole('button', { name: 'Enable camera', exact: true }).click();
+    await enableCamera(page);
     await injectionDrained(page);
     await expect(page.getByText('Hold progress: 80%', { exact: true })).toBeVisible();
     await setVisibility(page, 'hidden');
@@ -291,7 +298,7 @@ test.describe('interruptions and theme changes through the injected fixture trac
     await setVisibility(page, 'visible');
     // One more matching sample 60s later, after an explicit Enable: a fresh delta-0 start, not a completed hold.
     await push(page, [{ ...observations(1, framed(letterA))[0], timestampMs: 60_000 }]);
-    await page.getByRole('button', { name: 'Enable camera', exact: true }).click();
+    await enableCamera(page);
     await injectionDrained(page);
     await expect(page.getByText('Phase: MATCHED', { exact: true })).toBeVisible();
     await expect(page.getByText('Hold progress: 0%', { exact: true })).toBeVisible();
@@ -309,7 +316,7 @@ test.describe('interruptions and theme changes through the injected fixture trac
       };
     });
     await injectAndOpen(page, observations(5, framed(letterA)));
-    await page.getByRole('button', { name: 'Enable camera', exact: true }).click();
+    await enableCamera(page);
     await injectionDrained(page);
     await expect(page.getByText('Phase: MATCHED', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'High contrast', exact: true }).click();
@@ -339,7 +346,7 @@ test.describe('status line placement', () => {
   test('the pause notice is visible without scrolling on a laptop-sized window', async ({ page }) => {
     await page.setViewportSize({ width: 1093, height: 520 }); // a 1366x768 laptop at 125% Windows scaling, minus browser chrome
     await injectAndOpen(page, observations(3, framed(letterA)));
-    await page.getByRole('button', { name: 'Enable camera', exact: true }).click();
+    await enableCamera(page);
     await injectionDrained(page);
     await setVisibility(page, 'hidden');
     await setVisibility(page, 'visible');
@@ -350,10 +357,29 @@ test.describe('status line placement', () => {
 
   test('a completed hold still says the camera paused when the tab is hidden', async ({ page }) => {
     await injectAndOpen(page, observations(6, framed(letterA)));
-    await page.getByRole('button', { name: 'Enable camera', exact: true }).click();
+    await enableCamera(page);
     await expect(page.getByRole('status')).toHaveText(PROTOTYPE_MATCH);
     await setVisibility(page, 'hidden');
     await expect(page.getByRole('status')).toHaveText(`${PROTOTYPE_MATCH}. Camera paused. Select Enable camera to continue.`);
     await expect(page.getByRole('button', { name: 'Enable camera', exact: true })).toBeVisible();
+  });
+});
+
+test.describe('practice layout (Neon pass 4)', () => {
+  test('a camera sign: the camera stage leads, its reference beside it; a phrase: the video first, the self-check beside it', async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 840 });
+    await page.goto('/?module=alphabet-a-m&practice=alphabet-a');
+    const stage = page.getByRole('region', { name: 'Camera practice' });
+    const reference = page.getByRole('article', { name: 'A', exact: true });
+    await expect(stage.getByText('Your camera shows here once you turn it on.')).toBeVisible();
+    await expect(stage.getByRole('button', { name: 'Enable camera', exact: true })).toBeVisible();
+    await expect(stage.getByRole('button', { name: 'Practice with left hand', exact: true })).toBeVisible();
+    expect((await stage.boundingBox())!.x).toBeLessThan((await reference.boundingBox())!.x);
+
+    await page.goto('/?module=everyday-greetings&practice=good-morning');
+    const video = page.getByRole('article', { name: 'GOOD-MORNING', exact: true });
+    const selfCheck = page.getByRole('region', { name: 'Camera-Free Self-Check Mode' });
+    await expect(selfCheck.getByRole('button', { name: 'I practiced this reference', exact: true })).toBeVisible();
+    expect((await video.boundingBox())!.x).toBeLessThan((await selfCheck.boundingBox())!.x);
   });
 });

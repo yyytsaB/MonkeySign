@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { answerCameraOfferMyself, expect, test, type Page, enableCamera } from './support/fixtures';
 import { GREETING_SAMPLES } from '../../src/domain/pose/greetingSamples.testdata';
 import type { RawLandmarkFrame } from '../../src/domain/content/catalog.types';
 import { stub, stubCamera } from './support/cameraStubs';
@@ -8,7 +8,9 @@ import { seedMathRandom } from './support/seededRandom';
 
 // Daily Review "sign it": about half of the camera-scorable signs are signed from memory; card pick without a camera.
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+/** The camera's state once the offer (a dialog) is answered: a small pill. */
 const choice = (page: Page) => page.getByRole('region', { name: 'Camera for this review' });
+const offer = (page: Page) => page.getByRole('dialog', { name: 'Use the camera in this review?' });
 const signItPrompt = (page: Page) => prompt(page).filter({ hasText: /^Sign “/ });
 const targetOf = (meaning: string) =>
   (signs.find((s) => s.englishMeaning === meaning) as unknown as { targetPose: { frame: Frame } }).targetPose.frame;
@@ -34,11 +36,25 @@ async function seedTenLetters(page: Page) {
 }
 
 test.describe('Daily Review with the camera', () => {
+  test.beforeEach(({ page }) => answerCameraOfferMyself(page));
+
+  test('behind the camera offer: Mon, how many signs are due, and the steps to come (Neon pass 4)', async ({ page }) => {
+    await seedTenLetters(page);
+    await page.goto('/');
+    await button(page, 'Start Daily Review').click();
+    await expect(offer(page)).toBeVisible();
+    await expect(page.getByText('10 signs due today', { exact: true })).toBeVisible();
+    await expect(page.getByText('Handa ka na?')).toBeVisible();
+    await button(page, 'Continue without the camera').click();
+    await expect(page.getByText('10 signs due today', { exact: true })).toHaveCount(0); // the first question takes its place
+    await expect(page.getByText('Question 1 of 10', { exact: true })).toBeVisible();
+  });
+
   test('without the camera every question is a card pick, "sign it" included', async ({ page }) => {
     await seedTenLetters(page);
     await page.goto('/');
     await button(page, 'Start Daily Review').click();
-    await expect(choice(page)).toContainText('Use the camera in this review?');
+    await expect(offer(page)).toBeVisible();
     await button(page, 'Continue without the camera').click();
     await expect(choice(page)).toContainText('Camera off for this visit.');
     for (let n = 1; n <= 10; n++) {
@@ -141,7 +157,7 @@ test.describe('Daily Review with the camera', () => {
     expect((await askedSign(page)).id).toBe('hello');
     await button(page, 'Or sign it to the camera').click();
     await expect(page.getByRole('heading', { name: 'Camera check', exact: true })).toBeVisible(); // the camera panel has rendered
-    if ((await button(page, 'Enable camera').count()) > 0) await button(page, 'Enable camera').click();
+    if ((await button(page, 'Enable camera').count()) > 0) await enableCamera(page);
     const start = HELLO.start;
     const blend = (k: number): RawLandmarkFrame => ({ ...start, landmarks: start.landmarks.map((p, i) => ({ x: p.x + (HELLO.end.landmarks[i].x - p.x) * k, y: p.y + (HELLO.end.landmarks[i].y - p.y) * k, z: p.z })) });
     await feed(page, [...hold(start, 6), ...[1, 2, 3, 4, 5, 6].map((k, i) => seen(blend(k / 6), 560 + i * 80)), seen(HELLO.end, 1_040), seen(HELLO.end, 1_120)]);
@@ -154,8 +170,8 @@ test.describe('Daily Review with the camera', () => {
     await page.goto('/');
     await button(page, 'Start Daily Review').click();
     await button(page, 'Use the camera').click();
-    await expect(choice(page)).toContainText('The camera could not start. Allow camera access for this site, or carry on without it.');
-    await expect(button(page, 'Turn the camera on')).toBeVisible();
+    await expect(choice(page)).toContainText('Camera permission was denied. Allow camera access for this site and try again, or carry on without it.');
+    await expect(button(page, 'Turn camera on')).toBeVisible();
     for (let n = 1; n <= 3; n++) {
       await expect(page.getByText(`Question ${n} of 10`, { exact: true })).toBeVisible();
       await expect(signItPrompt(page)).toHaveCount(0); // every "sign it" is a picture pick now
@@ -177,7 +193,7 @@ test.describe('Daily Review with the camera', () => {
     await setVisibility(page, 'visible');
     await expect(page.getByText('Camera paused. Select Enable camera to continue.')).toBeVisible(); // it never restarts by itself
     await expect(status(page)).not.toHaveText('Correct');
-    await button(page, 'Enable camera').click();
+    await enableCamera(page);
     await feed(page, hold(targetOf(meaning), 24));
     await expect(status(page)).toHaveText('Correct');
   });
@@ -189,7 +205,9 @@ test.describe('Daily Review with the camera', () => {
     await button(page, 'Start Daily Review').click();
     await button(page, 'Use the camera').click();
     await expect.poll(async () => (await stub(page)).liveTracks).toBe(1);
-    await expect.poll(async () => (await stub(page)).modelsCreated).toBe(1); // the model has loaded
+    // The camera start has finished and holds the model (the notice's warm-up alone already counts one built).
+    await expect(button(page, 'Starting camera…')).toHaveCount(0);
+    expect((await stub(page)).modelsCreated).toBe(1);
     await page.keyboard.press('Escape');
     await expect(button(page, 'Start Daily Review')).toBeFocused();
     await expect.poll(async () => (await stub(page)).liveTracks).toBe(0);

@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './support/fixtures';
 import { tabTo } from './support/keyboard';
 import { signs } from './support/lessonSteps';
 
@@ -43,6 +43,9 @@ async function watchEffects(page: Page) {
     writes: () => page.evaluate(() => (window as unknown as { __writes: string[] }).__writes),
   };
 }
+
+// The evaluation page reads and writes no storage: start from an empty browser (no welcome answers either).
+test.use({ storageState: { cookies: [], origins: [] } });
 
 test.describe('evaluation page', () => {
   test('Pre-Test, SUS and Post-Test by keyboard, then Export CSV saves exactly the answers', async ({ page }) => {
@@ -101,12 +104,12 @@ test.describe('evaluation page', () => {
     ].join('\r\n') + '\r\n';
     await tabTo(page, button(page, 'Export CSV'));
     const [download] = await Promise.all([page.waitForEvent('download'), page.keyboard.press('Enter')]);
-    expect(download.suggestedFilename()).toBe('handson-evaluation-P03-2026-11-23.csv');
+    expect(download.suggestedFilename()).toBe('monkeysign-evaluation-P03-2026-11-23.csv');
     const saved = await download.createReadStream();
     const chunks: Buffer[] = [];
     for await (const chunk of saved) chunks.push(chunk as Buffer);
     expect(Buffer.concat(chunks).toString('utf8')).toBe(expected);
-    await expect(page.getByRole('status')).toContainText('Export started: handson-evaluation-P03-2026-11-23.csv');
+    await expect(page.getByRole('status')).toContainText('Export started: monkeysign-evaluation-P03-2026-11-23.csv');
 
     // Start next participant: memory is cleared.
     await tabTo(page, button(page, 'Start next participant'));
@@ -232,7 +235,7 @@ test.describe('evaluation page: leaving with unexported answers', () => {
   }
   async function exportFile(page: Page) {
     const [download] = await Promise.all([page.waitForEvent('download'), button(page, 'Export CSV').click()]);
-    expect(download.suggestedFilename()).toMatch(/^handson-evaluation-P01-/);
+    expect(download.suggestedFilename()).toMatch(/^monkeysign-evaluation-P01-/);
   }
   async function openWithPre(page: Page) {
     await page.goto('/?evaluation=1');

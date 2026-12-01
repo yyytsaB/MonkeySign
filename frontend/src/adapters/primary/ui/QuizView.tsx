@@ -1,3 +1,7 @@
+import { CalendarCheck, Check, X } from 'lucide-react';
+import { ActivityTopBar } from './ActivityTopBar';
+import { Mascot } from './Mascot';
+import { StatusText } from './StatusText';
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import type { MascotTone } from '../../../domain/lesson/mascotLines';
 import type { ReviewRun } from '../../../ports/inbound/dailyReviewPort';
@@ -33,16 +37,20 @@ export interface QuizViewProps {
   onReview?: (signId: string) => void;
   /** The Daily Review offers the camera once at the start ("without" is remembered for this visit). */
   camera?: { off: boolean; onOffChange: (off: boolean) => void };
+  /** Mon's line after an answer (the lessons' mascot lines, in the chosen tone). */
+  say?: (correct: boolean) => string;
+  /** The Daily Review: Mon's line at the start, behind the camera question (Neon pass 4). */
+  greeting?: string;
 }
 
 const noop = () => {};
 
 const feedback = ({ answer, sign }: ReviewRun) =>
-  answer ? (answer.correct ? 'Correct' : `Incorrect — the answer is ${sign?.englishMeaning}`) : '';
+  answer ? (answer.correct ? 'Correct' : `Not quite — the answer is ${sign?.englishMeaning}`) : '';
 
 /** A quiz: one card-pick question per sign (or the camera, where it can score), then the score and signs to review. */
 export default function QuizView(props: QuizViewProps) {
-  const { source, title, unavailableText, backLabel, retryLabel, resultLabel, practice, cameraVideo, tone, onBack, onReview, camera } = props;
+  const { source, title, unavailableText, backLabel, retryLabel, resultLabel, practice, cameraVideo, tone, onBack, onReview, camera, say, greeting } = props;
   const heading = useRef<HTMLHeadingElement>(null);
   const prompt = useRef<HTMLHeadingElement>(null);
   const continueButton = useRef<HTMLButtonElement>(null);
@@ -57,7 +65,7 @@ export default function QuizView(props: QuizViewProps) {
   const cameraOff = camera?.off ?? false;
   const choice = useCameraChoice(practice, run?.cameraSign ?? undefined, camera?.onOffChange ?? noop, () => heading.current?.focus());
   // The review asks before its first question (which may already be "sign it"); "without" skips the question.
-  const choosing = Boolean(camera && run && !run.finished && run.cameraSign && !cameraOff && !choice.on);
+  const choosing = Boolean(camera && run && !run.finished && run.cameraSign && !cameraOff && !choice.on && choice.asking);
   const signItByCamera = run?.question?.kind === 'SIGN_IT' && !run.answer && cardPickAt !== run.index && !cameraOff;
   const cameraTarget: CameraTarget | null =
     run?.sign && (signItByCamera || (run.cameraAnswer && signingIndex === run.index)) ? { sign: run.sign, purpose: 'SIGN_IT' } : null;
@@ -66,7 +74,8 @@ export default function QuizView(props: QuizViewProps) {
   const matched = useCallback(() => {
     if (askedId) setRun(source.answer(askedId, true));
   }, [source, askedId]);
-  const showChoice = choosing || Boolean(camera && run && !run.finished && run.cameraSign && cameraOff);
+  // Answered "without", or put off: a small pill keeps the way back to the camera.
+  const showChoice = choosing || Boolean(camera && run && !run.finished && run.cameraSign && (cameraOff || !choice.on));
   const restart = () => {
     setSigningIndex(null);
     setCardPickAt(null);
@@ -86,31 +95,63 @@ export default function QuizView(props: QuizViewProps) {
   useEffect(() => {
     if (run?.finished) resultHeading.current?.focus();
   }, [run?.finished]);
+  const quizMonPose = run?.result ? 'cheer' : run?.answer ? (run.answer.correct ? 'thumbs-up' : 'worried') : 'sign';
+  const quizMonMotion = cameraTarget ? '' : quizMonPose === 'cheer' || quizMonPose === 'thumbs-up' ? ' is-pop' : quizMonPose === 'worried' ? ' is-shiver' : '';
 
   return (
-    <section aria-labelledby="quiz-heading">
-      <h2 id="quiz-heading" ref={heading} tabIndex={-1}>
-        {run === undefined ? `${title} unavailable` : title}
-      </h2>
-      <button type="button" onClick={onBack}>
-        {backLabel}
-      </button>
+    <section aria-labelledby="quiz-heading" className="lesson-screen">
+      <ActivityTopBar
+        headingId="quiz-heading"
+        headingRef={heading}
+        quietTitle={!choosing && Boolean(run?.question)}
+        title={run === undefined ? `${title} unavailable` : title}
+        leaveLabel={backLabel}
+        onLeave={onBack}
+        progress={!choosing && run?.question ? <progress aria-label="Quiz progress" value={run.index + 1} max={run.count} /> : undefined}
+        count={!choosing && run?.question ? `Question ${run.index + 1} of ${run.count}` : undefined}
+      >
       {run === undefined && <p>{unavailableText}</p>}
       {showChoice && (
         <CameraChoicePanel
           activity="review"
           off={cameraOff}
+          asking={choice.asking}
           starting={choice.starting}
           note={choice.note}
           onStart={choice.start}
           onContinueWithout={choice.continueWithout}
+          onDecideLater={choice.decideLater}
+          onShow={choice.prepare}
         />
       )}
+      </ActivityTopBar>
+      {/* Behind the camera question (Neon pass 4): what this review is, before its first question. */}
+      {choosing && greeting && run && (
+        <div className="review-intro">
+          <p className="review-kicker">
+            <CalendarCheck aria-hidden="true" size={15} /> {title}
+          </p>
+          <p className="review-bubble">
+            <span className="visually-hidden">Mascot: </span>
+            {greeting}
+          </p>
+          <Mascot pose="sign" size={136} />
+          <p className="review-count">
+            {run.count} sign{run.count === 1 ? '' : 's'} due today
+          </p>
+          <p className="review-lead">Keep learned signs fresh with a quick check.</p>
+          <ol className="review-steps" aria-hidden="true">
+            {Array.from({ length: run.count }, (_, i) => (
+              <li key={i}>{i + 1}</li>
+            ))}
+          </ol>
+        </div>
+      )}
       {!choosing && run?.question && run.sign && (
-        <>
-          <progress aria-label="Quiz progress" value={run.index + 1} max={run.count} />
-          <p>
-            Question {run.index + 1} of {run.count}
+        <div className="lesson-stage">
+          {/* The design (Nov 29): the quiz's name as a small kicker over the question (the bar's title is hidden). */}
+          <p className="quiz-kicker" aria-hidden="true">
+            {title.replace(' — ', ' · ')}
           </p>
           {signItByCamera ? (
             <div role="group" aria-labelledby="exercise-prompt">
@@ -140,7 +181,7 @@ export default function QuizView(props: QuizViewProps) {
               Or sign it to the camera
             </button>
           )}
-        </>
+        </div>
       )}
       {run && !run.finished && (
         <LessonCamera
@@ -182,10 +223,35 @@ export default function QuizView(props: QuizViewProps) {
         </>
       )}
       {run && (
-        <div className="step-actions">
-          <p role="status">{run.result ? `${run.result.correct} of ${run.result.total} correct — ${resultLabel}` : feedback(run)}</p>
+        // The lessons' bottom bar (the design): green after a right answer, red after a wrong one, Mon on the left; the
+        // icon and the words say it too (never colour alone).
+        <div className={`step-actions${run.answer && !run.finished ? (run.answer.correct ? ' is-correct' : ' is-wrong') : ''}`}>
+          <div className="step-mon">
+            {/* A spring pop for a right answer or the result, a shiver for a wrong one; still while the camera checks. */}
+            <span key={`${quizMonPose}-${run.index}`} className={`step-mon-art${quizMonMotion}`}>
+              <Mascot pose={quizMonPose} size={120} />
+            </span>
+            <p className="mascot-line mon-bubble" aria-live="polite">
+              {run.answer && !run.finished && say ? (
+                <>
+                  <span className="visually-hidden">Mascot: </span>
+                  {say(run.answer.correct)}
+                </>
+              ) : (
+                ''
+              )}
+            </p>
+          </div>
           {run.answer && !run.finished && (
-            <button type="button" ref={continueButton} onClick={() => setRun(source.next())}>
+            <span className="feedback-icon" aria-hidden="true">
+              {run.answer.correct ? <Check size={22} strokeWidth={3} /> : <X size={22} strokeWidth={3} />}
+            </span>
+          )}
+          <p role="status">
+            <StatusText text={run.result ? `${run.result.correct} of ${run.result.total} correct — ${resultLabel}` : feedback(run)} />
+          </p>
+          {run.answer && !run.finished && (
+            <button type="button" className="primary success" ref={continueButton} onClick={() => setRun(source.next())}>
               Continue
             </button>
           )}

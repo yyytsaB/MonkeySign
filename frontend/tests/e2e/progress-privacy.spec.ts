@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { answerCameraOfferMyself, expect, test, type Page, answerBossOfferWithout } from './support/fixtures';
 import { tabTo } from './support/keyboard';
 import { answer, askedSign, choicesOf, cont, finishLesson, prompt, signs, status, tileFor } from './support/lessonSteps';
 
@@ -21,6 +21,7 @@ test('after lessons, a quiz, both games and a review, the record holds only allo
   await page.keyboard.press('Escape');
   await button(page, 'Start Boss Fight').click();
   await button(page, 'Start Boss Fight').click();
+  await answerBossOfferWithout(page);
   if (/^Sign “/.test((await prompt(page).textContent()) ?? '')) await button(page, 'No camera? Pick instead').click();
   await answer(page, false);
   await page.goto('/');
@@ -30,12 +31,14 @@ test('after lessons, a quiz, both games and a review, the record holds only allo
   await tileFor(page, word[0]).click();
   await page.clock.runFor(61_000);
   await page.keyboard.press('Escape');
+  await answerCameraOfferMyself(page);
   await button(page, 'Start Daily Review').click();
   await button(page, 'Continue without the camera').click();
   await answer(page, true);
 
   const saved = await record(page);
-  expect(Object.keys(saved).sort()).toEqual(['barya', 'cleared', 'daily', 'items', 'lessons', 'signs', 'speedrunBest', 'streak', 'v']);
+  expect(Object.keys(saved).sort()).toEqual(['alphabetRun', 'barya', 'cleared', 'daily', 'items', 'lessons', 'nickname', 'signs', 'speedrunBest', 'streak', 'v']);
+  expect(saved.nickname).toBeNull(); // the one personal field stays empty unless the learner signs a nickname
   expect(saved.daily).toEqual({ day: '2026-11-23', barya: expect.any(Number), reviewed: false }); // the review was not finished
   expect(saved.barya).toEqual(expect.any(Number));
   expect(Object.keys(saved.items as object).sort()).toEqual(['BROWNOUT_PASS', 'KAPE', 'PAMATO', 'PANDESAL']);
@@ -60,7 +63,7 @@ test('after lessons, a quiz, both games and a review, the record holds only allo
 });
 
 for (const theme of ['standard', 'high-contrast'] as const) {
-  test(`keyboard only (${theme}): home progress -> Daily Review -> Escape -> Clear Device Progress`, async ({ page }) => {
+  test(`keyboard only (${theme}): home progress -> Daily Review -> Escape -> Settings -> Clear Device Progress`, async ({ page }) => {
     await page.goto('/?module=everyday-greetings');
     await finishLesson(page, 1); // setup; the keyboard part follows
     await page.goto('/');
@@ -68,6 +71,7 @@ for (const theme of ['standard', 'high-contrast'] as const) {
       await tabTo(page, button(page, 'High contrast'));
       await page.keyboard.press('Enter');
     }
+    await answerCameraOfferMyself(page);
     await tabTo(page, button(page, 'Start Daily Review'));
     await page.keyboard.press('Enter');
     await tabTo(page, button(page, 'Continue without the camera'));
@@ -79,6 +83,8 @@ for (const theme of ['standard', 'high-contrast'] as const) {
     await expect(status(page)).toHaveText('Correct');
     await page.keyboard.press('Escape');
     await expect(button(page, 'Start Daily Review')).toBeFocused();
+    await tabTo(page, button(page, 'Settings'));
+    await page.keyboard.press('Enter');
     await tabTo(page, button(page, 'Clear Device Progress'));
     await page.keyboard.press('Enter');
     await expect(button(page, 'Cancel')).toBeFocused();
@@ -87,6 +93,8 @@ for (const theme of ['standard', 'high-contrast'] as const) {
     await page.keyboard.press('Enter');
     await expect(button(page, 'Clear Device Progress')).toBeFocused();
     await expect(page.getByText('Progress cleared on this device', { exact: true })).toBeVisible();
+    await tabTo(page, button(page, 'Home'));
+    await page.keyboard.press('Enter');
     await expect(button(page, 'Start Daily Review')).toBeDisabled();
     expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe(theme);
   });

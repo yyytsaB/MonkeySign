@@ -3,6 +3,7 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { seedMathRandom } from './seededRandom';
 import { skipIntros, start } from './lessonSteps';
+import { answerCameraOfferMyself, cameraOffer, answerBossOfferWithout } from './fixtures';
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 
@@ -85,15 +86,17 @@ export const SCREENS: Screen[] = [
     name: 'Daily Review (camera choice)',
     open: async (p) => {
       await p.goto('/');
+      await answerCameraOfferMyself(p);
       await button(p, 'Start Daily Review').click();
-      await expect(p.getByRole('region', { name: 'Camera for this review' })).toBeVisible();
+      await expect(cameraOffer(p)).toBeVisible();
     },
-    primary: (p) => button(p, 'Back to home'),
+    primary: (p) => button(p, 'Decide later'), // a modal dialog: its own way out
   },
   {
     name: 'Daily Review (question)',
     open: async (p) => {
       await p.goto('/');
+      await answerCameraOfferMyself(p);
       await button(p, 'Start Daily Review').click();
       await button(p, 'Continue without the camera').click();
       await expect(p.locator('#exercise-prompt')).toBeVisible();
@@ -115,6 +118,7 @@ export const SCREENS: Screen[] = [
       await p.goto('/?module=everyday-greetings');
       await button(p, 'Start Boss Fight').click();
       await button(p, 'Start Boss Fight').click();
+      await answerBossOfferWithout(p);
       await expect(p.locator('#exercise-prompt')).toBeVisible();
     },
     primary: (p) => button(p, 'Back to lessons'),
@@ -148,6 +152,37 @@ export const SCREENS: Screen[] = [
     primary: (p) => button(p, 'Back to home'),
   },
   {
+    name: 'Sari-Sari Store (an item card open)',
+    open: async (p) => {
+      await p.goto('/');
+      await button(p, 'Open Sari-Sari Store').click();
+      await expect(p.getByRole('heading', { level: 2, name: 'Sari-Sari Store' })).toBeVisible();
+      if (await button(p, 'Pandesal').isVisible()) {
+        await button(p, 'Pandesal').focus();
+        await expect(p.getByRole('group', { name: 'Pandesal', exact: true })).toBeVisible();
+      }
+    },
+    primary: (p) => button(p, 'Back to home'),
+  },
+  {
+    name: 'Settings page',
+    open: async (p) => {
+      await p.goto('/');
+      await button(p, 'Settings').click();
+      await expect(p.getByRole('heading', { level: 2, name: 'Settings' })).toBeFocused();
+    },
+    primary: (p) => button(p, 'Home'),
+  },
+  {
+    name: 'Games page',
+    open: async (p) => {
+      await p.goto('/');
+      await button(p, 'Games').click();
+      await expect(p.getByRole('heading', { level: 2, name: 'Games' })).toBeFocused();
+    },
+    primary: (p) => button(p, 'Home'),
+  },
+  {
     name: 'evaluation page (start)',
     standalone: true,
     open: goto('/?evaluation=1'),
@@ -179,10 +214,39 @@ export const SCREENS: Screen[] = [
     name: 'Clear Device Progress (confirm)',
     open: async (p) => {
       await p.goto('/');
+      await button(p, 'Settings').click(); // device progress lives in Settings
       await button(p, 'Clear Device Progress').click();
       await expect(button(p, 'Yes, clear it')).toBeVisible();
     },
     primary: (p) => button(p, 'Cancel'),
+  },
+  // Last: these clear the saved progress and welcome answers for the rest of a walk through every screen.
+  {
+    name: 'welcome (first visit)',
+    open: async (p) => {
+      await p.goto('/');
+      await p.evaluate(() => {
+        localStorage.removeItem('handson.progress');
+        localStorage.removeItem('handson.welcome');
+      });
+      await p.reload();
+      await expect(p.getByRole('heading', { level: 2, name: 'Looking for a SIGN to learn FSL?' })).toBeVisible();
+    },
+    primary: (p) => button(p, 'Get started'),
+  },
+  {
+    name: 'welcome (learning goal)',
+    open: async (p) => {
+      await p.goto('/');
+      await p.evaluate(() => {
+        localStorage.removeItem('handson.progress');
+        localStorage.removeItem('handson.welcome');
+      });
+      await p.reload();
+      await button(p, 'Get started').click();
+      await expect(p.getByRole('heading', { level: 2, name: 'Why are you learning FSL?' })).toBeFocused();
+    },
+    primary: (p) => button(p, 'Continue'),
   },
 ];
 

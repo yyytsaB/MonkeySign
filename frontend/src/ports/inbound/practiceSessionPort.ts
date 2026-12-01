@@ -44,12 +44,24 @@ export interface PracticeSnapshot {
   intervalMs: 80 | 125;
   /** 0..1 of the static hold; 0 in MOTION. */
   holdProgress: number;
+  /** Reading whichever letter is signed (readLetters, the nickname); null while checking one sign. */
+  reading: LetterReading | null;
+}
+
+export interface LetterReading {
+  /** A finished read, kept until continueReading(): one sign id, or two to four letters too close to call. */
+  read: readonly string[] | null;
 }
 
 /** Driving port: what the practice screen may ask of the application. */
 export interface PracticeSessionPort {
   /** Starts a fresh attempt; undefined when the sign is unknown or filtered out (reviewed-only). */
   open(signId: string): PracticeSnapshot | undefined;
+  /**
+   * A camera offer (the privacy notice) is showing: get the hand tracker ready in the background. Never asks for the
+   * camera, never throws, may do nothing (Data Saver, already ready).
+   */
+  prepareCamera(): void;
   /** Explicit learner click only; starts the hand tracker. */
   enableCamera(): Promise<PracticeSnapshot>;
   /** Called by the UI loop: pulls at most one new observation from the tracker and scores it. */
@@ -73,5 +85,13 @@ export interface PracticeSessionPort {
    * its next camera sign (the learner turned it on for the whole lesson).
    */
   continueWith(signId: string, options?: { keepCamera?: boolean }): PracticeSnapshot | undefined;
+  /**
+   * Reads whichever of these letters the learner holds (the nickname), keeping a running camera: each letter held for
+   * the hold is read once (snapshot.reading), and the letter just read counts again only after the hand drops.
+   * Letters without a target pose are skipped. Starts afresh, with no letter waiting for a drop.
+   */
+  readLetters(signIds: readonly string[]): PracticeSnapshot;
+  /** The read was used (added, chosen or dismissed): reads the next letter. Throws NOT_READING outside readLetters. */
+  continueReading(): PracticeSnapshot;
   close(): void;
 }
