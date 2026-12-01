@@ -2,7 +2,7 @@ import { Camera, Check, Clock, EyeOff, Hand, Heart, X } from 'lucide-react';
 import { StatusText } from './StatusText';
 import { ActivityTopBar } from './ActivityTopBar';
 import { Mascot } from './Mascot';
-import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import type { LessonModule } from '../../../domain/content/catalog.types';
 import { isCameraScorable, type LessonStep } from '../../../domain/lesson/lessonSteps';
 import type { MascotEvent, MascotTone } from '../../../domain/lesson/mascotLines';
@@ -12,7 +12,7 @@ import { ChoiceExercise, pictureOf } from './ChoiceExercise';
 import { LessonCamera, type CameraTarget } from './LessonCamera';
 import { CameraChoicePanel, useCameraChoice } from './CameraChoice';
 import { SignCard } from './SignReference';
-import { LetterSlots } from './LetterSlots';
+import { balancedColumns, LetterSlots } from './LetterSlots';
 
 export interface LessonViewProps {
   lessons: LessonQuizPort;
@@ -620,7 +620,7 @@ function SpellWord({ kicker, run, step, promptRef, byCamera, cameraOff, onPick, 
         </div>
       )}
       {!byCamera && (
-      <div className="choices" role="group" aria-label="Letter tiles">
+      <div className="choices balanced-tiles" role="group" aria-label="Letter tiles" style={{ '--cols': balancedColumns(run.options.length, 5) } as CSSProperties}>
         {run.options.map((option, i) => {
           const picture = pictureOf(option);
           return (

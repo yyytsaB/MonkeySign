@@ -11071,3 +11071,47 @@ main .module-tabs ul {
   background: none;
   color: var(--text);
 }
+
+/* ---------- M11 audit (Dec 2, 2026): layout fixes ---------- */
+
+/* A bottom bar with nothing to say yet (the Speedrun and Boss Fight before the first answer) draws no band. */
+.lesson-screen .step-actions.is-quiet {
+  --bar-bg: transparent;
+  --bar-line: transparent;
+}
+
+/* Phones: the camera pill keeps its button and drops the words beside it ("Camera not on" stays for screen readers),
+   so it fits beside the two toggles on the second row (the progress keeps a readable width on the first), and a
+   lesson's top bar is two rows, not three. */
+@media (max-width: 480px) {
+  .lesson-topbar-main {
+    flex: 1 1 120px;
+  }
+
+  .lesson-topbar .camera-pill-row > span:not(.visually-hidden) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .lesson-topbar .camera-pill-row button::before {
+    content: none;
+  }
+
+  /* Letter slots in even rows (5 letters: 3 + 2, not 4 + 1). */
+  .letter-slots {
+    display: grid;
+    grid-template-columns: repeat(var(--cols-narrow, 4), auto);
+    justify-content: center;
+  }
+}
+
+/* Letter tiles in even rows on wide screens (6 tiles: 3 + 3, not 5 + 1). */
+@media (min-width: 760px) {
+  .lesson-stage .choices.balanced-tiles:not(.choice-exercise .choices) {
+    grid-template-columns: repeat(var(--cols, 5), 126px);
+  }
+}

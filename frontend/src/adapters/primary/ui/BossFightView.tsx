@@ -3,7 +3,7 @@ import { BossMascot } from './Mascot';
 import { BossArena } from './BossArena';
 import { StatusText } from './StatusText';
 import { ActivityTopBar } from './ActivityTopBar';
-import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import type { StoreItemId } from '../../../domain/progress/progress';
 import { STORE_ITEMS } from '../../../domain/progress/store';
 import type { LessonModule } from '../../../domain/content/catalog.types';
@@ -14,6 +14,7 @@ import { ChoiceExercise, pictureOf } from './ChoiceExercise';
 import { LessonCamera, type CameraTarget } from './LessonCamera';
 import { CameraConsentDialog, useCameraChoice } from './CameraChoice';
 import { CameraHelp } from './CameraHelp';
+import { balancedColumns } from './LetterSlots';
 import { isCameraScorable } from '../../../domain/lesson/lessonSteps';
 import { bossDisplayFor } from './bossMascot';
 import { bossMotionFor, isBossLowHp } from './characterMotion';
@@ -342,7 +343,7 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
                 Fingerspell “{run.prompt.word}”
               </h3>
               <p>Spelled so far: {run.spelled || 'nothing yet'}</p>
-              <div className="choices" role="group" aria-label="Letter tiles">
+              <div className="choices balanced-tiles" role="group" aria-label="Letter tiles" style={{ '--cols': balancedColumns(run.options.length, 5) } as CSSProperties}>
                 {run.options.map((tile) => {
                   const picture = pictureOf(tile);
                   return (
@@ -435,7 +436,7 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
       {run && (
         // The lessons' bottom bar: green after a hit, red after a miss, with the lessons' ✓ or ✗ (never colour alone);
         // centred, since Mon fights in the arena instead.
-        <div className={`step-actions${fighting && run.last ? (run.last.correct ? ' is-correct' : ' is-wrong') : ''}`}>
+        <div className={`step-actions${fighting && run.last ? (run.last.correct ? ' is-correct' : ' is-wrong') : fighting ? ' is-quiet' : ''}`}>
           {fighting && run.last && (
             <span className="feedback-icon" aria-hidden="true">
               {run.last.correct ? <Check size={22} strokeWidth={3} /> : <X size={22} strokeWidth={3} />}
