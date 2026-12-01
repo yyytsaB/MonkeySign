@@ -203,7 +203,7 @@ async function lastLessonThenBack(page: Page) {
   await button(page, 'Back to lessons').click();
 }
 test.describe('Boss Fight unlock', () => {
-  test("the last lesson plays it once: Pagong and the swords emblem, his taunt, the emblem flies into the node, the padlock shatters and the node ignites", async ({ page }) => {
+  test("the last lesson plays it once: Pagong and the swords emblem, his taunt, the emblem flies into the node, the padlock shatters and the node lights up with a glow", async ({ page }) => {
     await page.setViewportSize({ width: 1366, height: 840 });
     await lastLessonThenBack(page);
     await expect(unlockShow(page)).toHaveAttribute('data-beat', 'ENTER');
@@ -225,17 +225,18 @@ test.describe('Boss Fight unlock', () => {
     }).toBeLessThan(4);
     await page.clock.runFor(850);
     await expect(unlockShow(page)).toHaveAttribute('data-beat', 'IMPACT');
-    await expect(bossStop(page)).toHaveClass(/fx-igniting/);
+    await expect(bossStop(page)).toHaveClass(/fx-lit/);
     await expect(bossStop(page).locator('.stop-seal')).toHaveCount(0);
     await expect(bossStop(page).locator('.seal-shard')).toHaveCount(4);
     await page.clock.runFor(450);
     await expect(unlockShow(page)).toHaveCount(0);
     await expect(node).toBeEnabled();
-    await expect(bossStop(page).locator('.boss-fire')).toBeVisible();
-    // Once: the module page again shows the open node, burning still, with no show.
+    await expect(bossStop(page).locator('.boss-glow')).toBeVisible();
+    await expect(bossStop(page).locator('.boss-fire')).toHaveCount(0); // a glow, not flames (user review, Dec 1)
+    // Once: the module page again shows the open node, glowing still, with no show.
     await button(page, 'Back to modules').click();
     await button(page, 'Open Everyday Greetings').click();
-    await expect(bossStop(page).locator('.boss-fire')).toBeVisible();
+    await expect(bossStop(page).locator('.boss-glow')).toBeVisible();
     await expect(bossStop(page)).not.toHaveClass(/fx-/);
     await expect(unlockShow(page)).toHaveCount(0);
   });
@@ -267,7 +268,7 @@ test.describe('Boss Fight unlock', () => {
     await expect(unlockShow(page)).toHaveCount(0);
   });
 
-  test('with reduced motion it cuts from beat to beat: no flight, no burning', async ({ page }) => {
+  test('with reduced motion it cuts from beat to beat: no flight, no glow flare', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await lastLessonThenBack(page);
     await page.clock.runFor(450 + 1650);

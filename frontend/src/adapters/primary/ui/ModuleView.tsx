@@ -1,4 +1,4 @@
-import { useId, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
+import { useId, useState, type ReactNode, type RefObject } from 'react';
 import { ArrowRight, Award, Check, ClipboardCheck, Info, Lock, Play, Star, Swords } from 'lucide-react';
 import type { LessonModule } from '../../../domain/content/catalog.types';
 import type { MascotTone } from '../../../domain/lesson/mascotLines';
@@ -8,8 +8,8 @@ import { BossUnlockCutscene } from './BossUnlockCutscene';
 import { SignCard } from './SignReference';
 
 type StopState = 'done' | 'open' | 'locked';
-/** The Boss Fight node during its unlock show: still padlocked, then hit (the padlock shatters, the node ignites). */
-type StopFx = 'sealed' | 'igniting';
+/** The Boss Fight node during its unlock show: still padlocked, then hit (the padlock shatters, the node lights up). */
+type StopFx = 'sealed' | 'lit';
 
 interface PathStopProps {
   state: StopState;
@@ -34,38 +34,8 @@ interface PathStopProps {
   companion?: ReactNode;
   big?: boolean;
   fx?: StopFx;
-  /** The open Boss Fight burns (still flames; they flare and flicker while it ignites). */
-  fire?: boolean;
-}
-
-/** One flame tongue pointing up from its base: `h` tall, `w` half-wide. */
-const tongue = (h: number, w: number) => `M${-w} 0C${-w} ${-h * 0.5} ${-w * 0.2} ${-h * 0.72} 0 ${-h}C${w * 0.2} ${-h * 0.72} ${w} ${-h * 0.5} ${w} 0Z`;
-/** Tongues around the node's rim, from low on the left over the top to low on the right; taller at the top, side ones leaning out. */
-const TONGUES = [160, -168, -146, -124, -102, -80, -58, -36, -14, 20].map((deg, i) => {
-  const rad = (deg * Math.PI) / 180;
-  const top = Math.max(0, -Math.sin(rad));
-  return { i, x: 45 * Math.cos(rad), y: 45 * Math.sin(rad), lean: 30 * Math.cos(rad), h: 14 + 22 * top + (i % 2) * 6 };
-});
-
-/** The Boss Fight's fire (the animation pass, Dec 1): flame tongues licking up from the node's rim, a glowing rim, embers. */
-function BossFire() {
-  return (
-    <>
-      <span className="fire-glow" aria-hidden="true" />
-      <svg className="boss-fire" viewBox="-80 -100 160 160" aria-hidden="true">
-        <circle className="fire-rim" r="45.5" />
-        {TONGUES.map((t) => (
-          <g key={t.i} transform={`translate(${t.x.toFixed(1)} ${t.y.toFixed(1)}) rotate(${t.lean.toFixed(1)})`}>
-            <path className="flame" style={{ '--i': t.i } as CSSProperties} d={tongue(t.h, 8.5)} />
-            <path className="flame-core" style={{ '--i': t.i } as CSSProperties} d={tongue(t.h * 0.55, 4.2)} />
-          </g>
-        ))}
-        {[-22, -8, 6, 18, 30].map((x, i) => (
-          <circle key={x} className="ember" style={{ '--i': i } as CSSProperties} cx={x} cy={-52 - (i % 2) * 8} r={i % 2 ? 2 : 2.6} />
-        ))}
-      </svg>
-    </>
-  );
+  /** The open Boss Fight glows (a steady halo; it flares and breathes a few times as it lights up). */
+  glow?: boolean;
 }
 
 /** The padlock over the node until the emblem hits; then four shards of it fly off, behind a shockwave ring. */
@@ -92,11 +62,11 @@ function Seal({ fx }: { fx: StopFx }) {
  * One stop on a module's path: a round node, its name and state under it, and its details beside it. The node is
  * the stop's button; for the current stop the open card's button is (the node then only repeats it for the mouse).
  */
-function PathStop({ state, icon, title, note, detail, label, onStart, buttonRef, current = false, cardTitle, badge, companion, big = false, fx, fire = false }: PathStopProps) {
+function PathStop({ state, icon, title, note, detail, label, onStart, buttonRef, current = false, cardTitle, badge, companion, big = false, fx, glow = false }: PathStopProps) {
   const tipId = useId();
   const node = (
     <>
-      {fire && <BossFire />}
+      {glow && <span className="boss-glow" aria-hidden="true" />}
       {icon}
       {fx && <Seal fx={fx} />}
     </>
@@ -259,7 +229,7 @@ export function ModuleDetail(props: ModuleDetailProps) {
         </div>
       )}
       {/* The path sits on the page itself (no box around it), as in the design. */}
-      <div className={`module-path${bossFx === 'igniting' ? ' is-impact' : ''}`}>
+      <div className={`module-path${bossFx === 'lit' ? ' is-impact' : ''}`}>
         <h3 className="visually-hidden">Lessons</h3>
         <ol className="lesson-path">
           {lessons.map((l, i) => {
@@ -325,11 +295,11 @@ export function ModuleDetail(props: ModuleDetailProps) {
             buttonRef={setRef(bossButtonRef)}
             companion={<Companion pose="fierce" line={cheers.boss} side="right" boss />}
             fx={bossFx}
-            fire={bossAvailable && !cleared && bossFx !== 'sealed'}
+            glow={bossAvailable && !cleared && bossFx !== 'sealed'}
           />
         </ol>
       </div>
-      {bossUnlock && <BossUnlockCutscene tone={tone} target={bossButtonRef} onImpact={() => setBossFx('igniting')} onDone={endUnlock} />}
+      {bossUnlock && <BossUnlockCutscene tone={tone} target={bossButtonRef} onImpact={() => setBossFx('lit')} onDone={endUnlock} />}
       <div className="module-signs">
         <div className="section-head">
           <h3>All signs</h3>

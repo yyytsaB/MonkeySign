@@ -39,7 +39,7 @@ export interface BossUnlockCutsceneProps {
   tone: MascotTone;
   /** The Boss Fight node the emblem lands on. */
   target: RefObject<HTMLElement | null>;
-  /** The emblem hits the node: its padlock shatters and it catches fire. */
+  /** The emblem hits the node: its padlock shatters and it lights up. */
   onImpact: () => void;
   onDone: () => void;
 }
@@ -47,7 +47,7 @@ export interface BossUnlockCutsceneProps {
 /**
  * The Boss Fight unlock (the animation pass, Dec 1), played once on the module page after the lesson that opens the
  * fight: over the dimmed path Pagong and a big crossed-swords emblem appear with his taunt; then the emblem flies into
- * the Boss Fight node, whose padlock shatters as it ignites. A click or Escape skips it. With reduced motion the beats
+ * the Boss Fight node, whose padlock shatters as it lights up with a glow. A click or Escape skips it. With reduced motion the beats
  * simply cut (no flight); the words are announced.
  */
 export function BossUnlockCutscene({ tone, target, onImpact, onDone }: BossUnlockCutsceneProps) {

@@ -9314,7 +9314,7 @@ article.sign-reference {
   }
 }
 
-/* The Boss Fight node: red once open (the emblem lands on it), with its fire. */
+/* The Boss Fight node: red once open (the emblem lands on it), glowing (user review, Dec 1: a glow, not flames). */
 .path-stop.is-big {
   isolation: isolate;
 }
@@ -9323,120 +9323,34 @@ article.sign-reference {
   position: relative;
 }
 
-/* Headroom for the flames over the node. */
-.path-stop.is-big.is-open {
-  padding-top: 14px;
-}
-
 .path-stop.is-big.is-open button.stop-node {
   border-color: var(--danger-dark);
   background: var(--danger);
   color: var(--on-danger);
+  box-shadow:
+    0 0 0 4px rgba(255, 176, 46, 0.45),
+    0 0 26px 6px rgba(255, 96, 40, 0.5);
 }
 
-/* Flame tongues lick up from the rim itself (drawn over its edge), over a soft glow behind the node. */
-.fire-glow {
+/* A soft warm halo behind the node. */
+.boss-glow {
   position: absolute;
   top: 50%;
   left: 50%;
   z-index: -1;
-  width: 150px;
-  height: 150px;
+  width: 170px;
+  height: 170px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 120, 40, 0.5) 0, rgba(255, 120, 40, 0.18) 46%, rgba(255, 120, 40, 0) 70%);
+  background: radial-gradient(circle, rgba(255, 110, 40, 0.55) 0, rgba(255, 140, 50, 0.22) 44%, rgba(255, 140, 50, 0) 70%);
   translate: -50% -50%;
   pointer-events: none;
 }
 
-.boss-fire {
-  position: absolute;
-  top: calc(50% - 100px);
-  left: calc(50% - 80px);
-  z-index: 1;
-  width: 160px;
-  height: 160px;
-  overflow: visible;
-  pointer-events: none;
-}
-
-.boss-fire .fire-rim {
-  fill: none;
-  stroke: #ffb02e;
-  stroke-width: 3;
-  filter: drop-shadow(0 0 4px #ff7a1a);
-}
-
-.boss-fire .flame {
-  fill: #ff6a1a;
-  stroke: #8a1d0c;
-  stroke-width: 1.6;
-  stroke-linejoin: round;
-}
-
-.boss-fire .flame-core {
-  fill: #ffd23f;
-}
-
-.boss-fire :is(.flame, .flame-core) {
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
-}
-
-.boss-fire .ember {
-  fill: #ffd23f;
-  opacity: 0;
-}
-
-/* The hit: the fire flares up from nothing, flickers for about 2.5 s with rising embers, then rests (WCAG 2.2.2). */
-.path-stop.fx-igniting .boss-fire {
-  transform-origin: 50% 62.5%;
-  animation: fire-ignite 520ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
-}
-
-.path-stop.fx-igniting .boss-fire :is(.flame, .flame-core) {
-  animation: fire-flicker 420ms calc(var(--i) * -70ms) ease-in-out 6 alternate;
-}
-
-.path-stop.fx-igniting .boss-fire .ember {
-  animation: ember-rise 1100ms calc(300ms + var(--i) * 180ms) ease-out 2 both;
-}
-
-.path-stop.fx-igniting .fire-glow {
-  animation: glow-flare 900ms ease-out both;
-}
-
-@keyframes fire-ignite {
-  0% {
-    opacity: 0;
-    transform: scale(0.4);
-  }
-
-  60% {
-    opacity: 1;
-    transform: scale(1.25);
-  }
-}
-
-@keyframes fire-flicker {
-  to {
-    transform: scale(0.86, 1.18) skewX(4deg);
-  }
-}
-
-@keyframes ember-rise {
-  0% {
-    opacity: 0;
-    transform: translateY(0);
-  }
-
-  20% {
-    opacity: 1;
-  }
-
-  100% {
-    opacity: 0;
-    transform: translateY(-34px);
-  }
+/* The hit: the halo flares from nothing, then breathes three times and rests (about 4 s in all, WCAG 2.2.2). */
+.path-stop.fx-lit .boss-glow {
+  animation:
+    glow-flare 900ms ease-out both,
+    glow-breathe 1s 900ms ease-in-out 3 alternate;
 }
 
 @keyframes glow-flare {
@@ -9447,7 +9361,14 @@ article.sign-reference {
 
   40% {
     opacity: 1;
-    transform: scale(1.35);
+    transform: scale(1.45);
+  }
+}
+
+@keyframes glow-breathe {
+  to {
+    opacity: 0.6;
+    transform: scale(0.88);
   }
 }
 
