@@ -1,4 +1,6 @@
+import { BookOpen, Pause, SkipForward, Timer, Trophy } from 'lucide-react';
 import { ActivityTopBar } from './ActivityTopBar';
+import { Mascot } from './Mascot';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { FslSignItem } from '../../../domain/content/catalog.types';
 import type { AlphabetFinalePort, FinaleRun } from '../../../ports/inbound/alphabetFinalePort';
@@ -29,9 +31,13 @@ const clockTime = (ms: number) => {
   const seconds = Math.round(ms / 1000);
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 };
-/** Re-render only when something shown changes; the canvas draws every frame on its own. */
+/** Re-render only when something shown changes (the hold bar in 5 % steps); the canvas draws every frame on its own. */
 const sameShown = (a: PracticeSnapshot, b: PracticeSnapshot) =>
-  a.signId === b.signId && a.camera === b.camera && a.handMismatch === b.handMismatch && a.advice?.code === b.advice?.code;
+  a.signId === b.signId &&
+  a.camera === b.camera &&
+  a.handMismatch === b.handMismatch &&
+  a.advice?.code === b.advice?.code &&
+  Math.round(a.holdProgress * 20) === Math.round(b.holdProgress * 20);
 
 /**
  * The Alphabet Finale: sign every letter A to Z with the camera, with or without cue cards (reference photo and
@@ -152,6 +158,23 @@ export default function AlphabetFinaleView({ finale, practice, cameraVideo, onBa
               : '';
   const photo = playing && run.cueCards && letter ? photoOf(letter) : undefined;
   const record = finale.record();
+  // The No cue cards choice as a card (the Neon pass 4 design): the whole card toggles it; the line under its name
+  // is its description.
+  const cueToggle = (
+    <label className="cue-card">
+      <input
+        type="checkbox"
+        checked={!cueCards}
+        aria-labelledby="cue-name"
+        aria-describedby="cue-detail"
+        onChange={(e) => setCueCards(!e.target.checked)}
+      />
+      <span>
+        <strong id="cue-name">No cue cards</strong>
+        <span id="cue-detail">Sign from memory: hide the reference photo and the target hand outline.</span>
+      </span>
+    </label>
+  );
 
   return (
     <section aria-labelledby="finale-heading" className="lesson-screen">
@@ -163,17 +186,48 @@ export default function AlphabetFinaleView({ finale, practice, cameraVideo, onBa
         onLeave={onBack}
         progress={playing && letter ? <progress aria-label="Alphabet progress" value={run.position - 1} max={run.total} /> : undefined}
       />
-      <p>
-        <strong>{PROTOTYPE_BADGE}</strong>
-      </p>
+      {running && <p className="proto-pill finale-proto">{PROTOTYPE_BADGE}</p>}
       {!running && (
-        <>
-          <p>
-            You have beaten both alphabet Boss Fights. Now sign all {run?.total ?? 26} letters in a row, from A to Z,
-            with your right hand. Hold each letter still for 2 seconds; a short pause follows so you can get ready for
-            the next. Skip any letter that will not match. The letter targets are unreviewed prototypes.
-          </p>
-          <CameraHelp open={snapshot?.camera === 'FAILED'} />
+        <div className="finale-start">
+          {/* The Neon pass 4 briefing: what it is, three rules, the No cue cards choice, then help and the way round. */}
+          <div className="finale-top">
+            <div>
+              <p className="proto-pill">{PROTOTYPE_BADGE}</p>
+              <p className="finale-lead">
+                <span className="finale-trophy" aria-hidden="true">
+                  <Trophy size={24} />
+                </span>
+                You have beaten both alphabet Boss Fights. Now sign all {run?.total ?? 26} letters in a row, from A to Z, with your
+                right hand.
+              </p>
+            </div>
+            <Mascot pose="fierce" size={96} />
+          </div>
+          <ul className="finale-rules">
+            <li>
+              <Timer aria-hidden="true" size={18} />
+              <strong>Hold each 2 seconds</strong>
+              <span>Hold each letter still for 2 seconds with your right hand.</span>
+            </li>
+            <li>
+              <Pause aria-hidden="true" size={18} />
+              <strong>Short pause between</strong>
+              <span>A short pause follows so you can get ready for the next.</span>
+            </li>
+            <li>
+              <SkipForward aria-hidden="true" size={18} />
+              <strong>Skip if stuck</strong>
+              <span>Skip any letter that will not match. Clear with 3 skips or fewer.</span>
+            </li>
+          </ul>
+          {!playing && cueToggle}
+          <p className="finale-note">The letter targets are unreviewed prototypes.</p>
+          <div className="finale-links">
+            <CameraHelp open={snapshot?.camera === 'FAILED'} />
+            <a href="/?module=alphabet-a-m">
+              <BookOpen aria-hidden="true" size={16} /> Practise the alphabet without a camera
+            </a>
+          </div>
           {asking && (
             <CameraConsentDialog
               title="Turn on the camera?"
@@ -186,44 +240,35 @@ export default function AlphabetFinaleView({ finale, practice, cameraVideo, onBa
               onShow={practice.prepareCamera}
             />
           )}
-          <p>
-            <a href="/?module=alphabet-a-m">Practise the alphabet without a camera</a>
-          </p>
-        </>
-      )}
-      {!playing && (
-        <p>
-          <label>
-            <input type="checkbox" checked={!cueCards} onChange={(e) => setCueCards(!e.target.checked)} /> No cue cards
-          </label>{' '}
-          Sign from memory: hide the reference photo and the target hand outline.
-        </p>
+        </div>
       )}
       {run?.finished && run.result && (
-        <>
+        <div className={run.result.cleared ? 'finale-result is-clear' : 'finale-result'}>
+          <Mascot pose={run.result.cleared ? 'cheer' : 'worried'} size={106} />
           <h3 ref={resultHeading} tabIndex={-1}>
             Finale result
           </h3>
+          {run.result.firstClear && <p className="finale-banner is-win">Alphabet complete! First clear bonus: 20 Barya.</p>}
+          {!run.result.cleared && <p className="finale-banner">So close — clear it with 3 skips or fewer.</p>}
           <p>Skipped: {run.skipped.length ? glosses(run.skipped) : 'none'}</p>
-          {run.result.firstClear && <p>Alphabet complete! First clear bonus: 20 Barya.</p>}
-          {!run.result.cleared && <p>So close — clear it with 3 skips or fewer.</p>}
           {run.result.newBest && <p>New best time with no cue cards: {clockTime(run.result.timeMs)}</p>}
           {record.bestMs > 0 && !run.result.newBest && <p>Best time with no cue cards: {clockTime(record.bestMs)}</p>}
-          <p>({RESULT_LABEL})</p>
-        </>
+          <p className="finale-proto-note">({RESULT_LABEL})</p>
+          {running && cueToggle}
+        </div>
       )}
       {playing && letter && (
-        <>
-          <p>
+        <div className="finale-run">
+          <p className="finale-position">
             Letter {run.position} of {run.total}: {letter.fslGloss}
           </p>
-          <p>
+          <p className="finale-trail">
             Signed: {run.signed.length ? glosses(run.signed) : 'none'} · Skipped: {run.skipped.length ? glosses(run.skipped) : 'none'}
           </p>
           {running && (
             <p aria-live="polite">{snapshot.handMismatch ? 'Use your right hand.' : (snapshot.advice?.tip ?? '')}</p>
           )}
-        </>
+        </div>
       )}
       {/* Reference and camera side by side (stacked on narrow screens); both mirrored so they compare directly. */}
       <div className="compare">
@@ -233,8 +278,16 @@ export default function AlphabetFinaleView({ finale, practice, cameraVideo, onBa
           {running && playing && <GhostHandCanvas ref={canvas} />}
         </div>
       </div>
+      {running && playing && (
+        <div className="finale-hold">
+          <p>
+            <span>Hold</span> <span>{Math.round(snapshot.holdProgress * 100)}%</span>
+          </p>
+          <progress aria-label="Hold progress" value={snapshot.holdProgress} max={1} />
+        </div>
+      )}
       {playing && (
-        <p>
+        <p className="finale-guide">
           {run.cueCards
             ? 'Guide: dashed line is the target hand, solid line is your hand. The reference photo is shown mirrored.'
             : 'No cue cards: the solid line is your hand. Sign the letter from memory.'}

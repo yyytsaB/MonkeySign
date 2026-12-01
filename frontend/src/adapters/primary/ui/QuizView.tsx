@@ -1,7 +1,6 @@
-import { Check, X } from 'lucide-react';
+import { CalendarCheck, Check, X } from 'lucide-react';
 import { ActivityTopBar } from './ActivityTopBar';
-import { Mascot, type MascotPose } from './Mascot';
-import { monMotionFor } from './characterMotion';
+import { Mascot } from './Mascot';
 import { StatusText } from './StatusText';
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import type { MascotTone } from '../../../domain/lesson/mascotLines';
@@ -40,6 +39,8 @@ export interface QuizViewProps {
   camera?: { off: boolean; onOffChange: (off: boolean) => void };
   /** Mon's line after an answer (the lessons' mascot lines, in the chosen tone). */
   say?: (correct: boolean) => string;
+  /** The Daily Review: Mon's line at the start, behind the camera question (Neon pass 4). */
+  greeting?: string;
 }
 
 const noop = () => {};
@@ -49,7 +50,7 @@ const feedback = ({ answer, sign }: ReviewRun) =>
 
 /** A quiz: one card-pick question per sign (or the camera, where it can score), then the score and signs to review. */
 export default function QuizView(props: QuizViewProps) {
-  const { source, title, unavailableText, backLabel, retryLabel, resultLabel, practice, cameraVideo, tone, onBack, onReview, camera, say } = props;
+  const { source, title, unavailableText, backLabel, retryLabel, resultLabel, practice, cameraVideo, tone, onBack, onReview, camera, say, greeting } = props;
   const heading = useRef<HTMLHeadingElement>(null);
   const prompt = useRef<HTMLHeadingElement>(null);
   const continueButton = useRef<HTMLButtonElement>(null);
@@ -94,6 +95,8 @@ export default function QuizView(props: QuizViewProps) {
   useEffect(() => {
     if (run?.finished) resultHeading.current?.focus();
   }, [run?.finished]);
+  const quizMonPose = run?.result ? 'cheer' : run?.answer ? (run.answer.correct ? 'thumbs-up' : 'worried') : 'sign';
+  const quizMonMotion = cameraTarget ? '' : quizMonPose === 'cheer' || quizMonPose === 'thumbs-up' ? ' is-pop' : quizMonPose === 'worried' ? ' is-shiver' : '';
 
   return (
     <section aria-labelledby="quiz-heading" className="lesson-screen">
@@ -122,6 +125,28 @@ export default function QuizView(props: QuizViewProps) {
         />
       )}
       </ActivityTopBar>
+      {/* Behind the camera question (Neon pass 4): what this review is, before its first question. */}
+      {choosing && greeting && run && (
+        <div className="review-intro">
+          <p className="review-kicker">
+            <CalendarCheck aria-hidden="true" size={15} /> {title}
+          </p>
+          <p className="review-bubble">
+            <span className="visually-hidden">Mascot: </span>
+            {greeting}
+          </p>
+          <Mascot pose="sign" size={136} />
+          <p className="review-count">
+            {run.count} sign{run.count === 1 ? '' : 's'} due today
+          </p>
+          <p className="review-lead">Keep learned signs fresh with a quick check.</p>
+          <ol className="review-steps" aria-hidden="true">
+            {Array.from({ length: run.count }, (_, i) => (
+              <li key={i}>{i + 1}</li>
+            ))}
+          </ol>
+        </div>
+      )}
       {!choosing && run?.question && run.sign && (
         <div className="lesson-stage">
           {/* The design (Nov 29): the quiz's name as a small kicker over the question (the bar's title is hidden). */}
@@ -202,17 +227,10 @@ export default function QuizView(props: QuizViewProps) {
         // icon and the words say it too (never colour alone).
         <div className={`step-actions${run.answer && !run.finished ? (run.answer.correct ? ' is-correct' : ' is-wrong') : ''}`}>
           <div className="step-mon">
-            {(() => {
-              const quizPose: MascotPose = run.result ? 'cheer' : run.answer ? (run.answer.correct ? 'thumbs-up' : 'worried') : 'sign';
-              return (
-                <Mascot
-                  key={`${run.index}-${quizPose}-${Boolean(run.answer)}`}
-                  pose={quizPose}
-                  size={120}
-                  motion={monMotionFor(quizPose, 'reaction')}
-                />
-              );
-            })()}
+            {/* A spring pop for a right answer or the result, a shiver for a wrong one; still while the camera checks. */}
+            <span key={`${quizMonPose}-${run.index}`} className={`step-mon-art${quizMonMotion}`}>
+              <Mascot pose={quizMonPose} size={120} />
+            </span>
             <p className="mascot-line mon-bubble" aria-live="polite">
               {run.answer && !run.finished && say ? (
                 <span key={`${run.index}-${run.answer.correct}`} className="bubble-pop">

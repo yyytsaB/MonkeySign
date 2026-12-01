@@ -1,3 +1,4 @@
+import { Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 /** Escape answers an open question like Cancel, and only while it is open. */
@@ -10,7 +11,10 @@ function useEscape(open: boolean, close: () => void) {
   }, [open, close]);
 }
 
-/** Clear Device Progress, asked first (focus on Cancel; back to the button when the question closes). */
+/**
+ * Clear Device Progress on its own card, apart from the backup (the Neon pass 4 design), asked first in place: focus
+ * on Cancel; back to the button when the question closes.
+ */
 export function ClearProgress({ onClear }: { onClear: () => void }) {
   const [confirming, setConfirming] = useState(false);
   const [cleared, setCleared] = useState(false);
@@ -29,23 +33,40 @@ export function ClearProgress({ onClear }: { onClear: () => void }) {
     setCleared(didClear);
     setConfirming(false);
   };
-  return confirming ? (
-    <div role="group" aria-labelledby="clear-warning" className="confirm">
-      <p id="clear-warning">This deletes this device's MonkeySign progress, including your nickname. Theme and Classroom Mode stay.</p>
-      <button type="button" className="danger" onClick={() => done(true)}>
-        Yes, clear it
-      </button>{' '}
-      <button type="button" ref={cancelButton} onClick={() => done(false)}>
-        Cancel
-      </button>
-    </div>
-  ) : (
-    <p className="clear-line">
-      <button type="button" className="danger-outline" ref={clearButton} onClick={() => setConfirming(true)}>
-        Clear Device Progress
-      </button>{' '}
-      <span role="status">{cleared ? 'Progress cleared on this device' : ''}</span>
-    </p>
+  return (
+    <section aria-labelledby="clear-heading" className={confirming ? 'danger-card is-confirming' : 'danger-card'}>
+      <div className="danger-info">
+        <span className="danger-icon" aria-hidden="true">
+          <Trash2 size={18} />
+        </span>
+        <div>
+          <h3 id="clear-heading">{confirming ? 'Clear Device Progress?' : 'Clear Device Progress'}</h3>
+          {confirming ? (
+            <p id="clear-warning">This deletes this device's MonkeySign progress, including your nickname. Theme and Classroom Mode stay.</p>
+          ) : (
+            <p>Deletes lessons, streaks, Barya, store items and nickname on this device. Theme and Classroom Mode stay.</p>
+          )}
+        </div>
+      </div>
+      {confirming ? (
+        // Keys: the buttons are new elements, so focus really moves (and scrolls into view) between the two states.
+        <div key="question" role="group" aria-labelledby="clear-warning" className="confirm-actions">
+          <button type="button" className="danger" onClick={() => done(true)}>
+            <Trash2 aria-hidden="true" size={16} /> Yes, clear it
+          </button>
+          <button type="button" ref={cancelButton} onClick={() => done(false)}>
+            Cancel
+          </button>
+        </div>
+      ) : (
+        <div key="actions" className="danger-actions">
+          <span role="status">{cleared ? 'Progress cleared on this device' : ''}</span>
+          <button type="button" className="danger-outline" ref={clearButton} onClick={() => setConfirming(true)}>
+            <Trash2 aria-hidden="true" size={16} /> Clear Device Progress
+          </button>
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -74,7 +95,7 @@ export function NicknameLineView({ line }: { line: NicknameLine }) {
   }, [removing, line.buttonRef]);
   const [cancel] = useState(() => () => setRemoving(false));
   useEscape(removing, cancel);
-  if (!line.unlocked) return <p>Nickname: finish the alphabet lessons (A–M and N–Z) to sign your nickname.</p>;
+  if (!line.unlocked) return <p className="nickname-line is-locked">Nickname: finish the alphabet lessons (A–M and N–Z) to sign your nickname.</p>;
   if (removing)
     return (
       <div role="group" aria-labelledby="nickname-remove-question" className="confirm">
@@ -95,18 +116,18 @@ export function NicknameLineView({ line }: { line: NicknameLine }) {
       </div>
     );
   return line.name ? (
-    <p>
-      Nickname: {line.name} —{' '}
+    <p className="nickname-line">
+      <span className="status-tag">Nickname: {line.name}</span>
       <button type="button" ref={line.buttonRef} onClick={line.onChoose}>
         Change
-      </button>{' '}
+      </button>
       <button type="button" ref={removeButton} onClick={() => setRemoving(true)}>
         Remove
       </button>
     </p>
   ) : (
-    <p>
-      Nickname: none —{' '}
+    <p className="nickname-line">
+      <span className="status-tag">Nickname: none</span>
       <button type="button" ref={line.buttonRef} onClick={line.onChoose}>
         Choose a nickname
       </button>

@@ -1,8 +1,7 @@
 import { Camera, Check, Hand, X } from 'lucide-react';
 import { StatusText } from './StatusText';
 import { ActivityTopBar } from './ActivityTopBar';
-import { Mascot, type MascotPose } from './Mascot';
-import { monMotionFor } from './characterMotion';
+import { Mascot } from './Mascot';
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import type { LessonModule } from '../../../domain/content/catalog.types';
 import { isCameraScorable, type LessonStep } from '../../../domain/lesson/lessonSteps';
@@ -29,6 +28,8 @@ export interface LessonViewProps {
   cameraOff: boolean;
   onCameraOffChange: (off: boolean) => void;
   onBack: () => void;
+  /** The lesson reached its summary (Mon beside the trail then celebrates). */
+  onFinished?: () => void;
   /** Offered once, on the summary of the lesson that finishes the alphabet (absent where there is no alphabet). */
   onChooseNickname?: () => void;
 }
@@ -75,7 +76,7 @@ const answerEvent = (run: LessonRun): MascotEvent | null =>
  * memory by camera (or a picture card pick without one), then a scored summary.
  */
 export default function LessonView(props: LessonViewProps) {
-  const { lessons, practice, cameraVideo, module, lessonNumber, tone, cameraOff, onCameraOffChange, onBack, onChooseNickname } = props;
+  const { lessons, practice, cameraVideo, module, lessonNumber, tone, cameraOff, onCameraOffChange, onBack, onFinished, onChooseNickname } = props;
   const heading = useRef<HTMLHeadingElement>(null);
   const backButton = useRef<HTMLButtonElement>(null);
   const prompt = useRef<HTMLHeadingElement>(null);
@@ -153,6 +154,14 @@ export default function LessonView(props: LessonViewProps) {
   const [cameraLine, setCameraLine] = useState<string | null>(null);
   const monLine = reaction ? say(reaction) : cameraLine;
   const picture = run?.sign?.referenceMedia.find((m) => m.type === 'ILLUSTRATION');
+  const finished = Boolean(run?.finished);
+  useEffect(() => {
+    if (finished) onFinished?.();
+  }, [finished, onFinished]);
+  // Mon on the bottom bar: a spring pop for a right answer or the summary, a shiver for a wrong one; still while the
+  // camera checks a sign (nothing moves beside the hand guide). A new key replays it.
+  const monPose = run?.finished ? 'cheer' : run?.answer ? (run.answer.correct ? 'thumbs-up' : 'worried') : cameraLine ? 'think' : 'sign';
+  const monMotion = cameraTarget ? '' : monPose === 'cheer' || monPose === 'thumbs-up' ? ' is-pop' : monPose === 'worried' ? ' is-shiver' : '';
   // Asked until answered (hidden while a camera check shows its own notice); "off" stays as a way back.
   const showChoice = Boolean(warmSign && run && !run.finished && !camera.on && (cameraOff || !cameraTarget));
   return (
@@ -319,25 +328,9 @@ export default function LessonView(props: LessonViewProps) {
         // Green after a right answer, red after a wrong one; the icon and the words say it too (never colour alone).
         <div className={`step-actions${run.answer && !run.finished ? (run.answer.correct ? ' is-correct' : ' is-wrong') : ''}`}>
           <div className="step-mon">
-            {(() => {
-              const stepPose: MascotPose = run.finished
-                ? 'cheer'
-                : run.answer
-                  ? run.answer.correct
-                    ? 'thumbs-up'
-                    : 'worried'
-                  : cameraLine
-                    ? 'think'
-                    : 'sign';
-              return (
-                <Mascot
-                  key={`${run.stepIndex}-${stepPose}-${Boolean(run.answer)}`}
-                  pose={stepPose}
-                  size={120}
-                  motion={monMotionFor(stepPose, 'reaction')}
-                />
-              );
-            })()}
+            <span key={`${monPose}-${run.stepIndex}`} className={`step-mon-art${monMotion}`}>
+              <Mascot pose={monPose} size={120} />
+            </span>
             {/* Mon's speech bubble: alongside, never instead of, the written feedback; always mounted so it is announced. */}
             <p className="mascot-line mon-bubble" aria-live="polite">
               {monLine ? (

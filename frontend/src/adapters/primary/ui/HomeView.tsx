@@ -1,4 +1,4 @@
-import { ArrowDown, Award, BookOpen, Check, ChevronDown, ChevronRight, Clock, Lock, Play, Search, Star, Trophy, Zap } from 'lucide-react';
+import { ArrowDown, ArrowRight, Award, BookOpen, Check, ChevronDown, ChevronRight, Clock, Lock, Play, Search, Star, Trophy, Zap } from 'lucide-react';
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import type { LessonModule } from '../../../domain/content/catalog.types';
@@ -6,7 +6,7 @@ import type { LessonSummary } from '../../../ports/inbound/lessonQuizPort';
 import type { ProgressSummary } from '../../../domain/progress/review';
 import { DAILY_BARYA_CAP } from '../../../domain/progress/store';
 import { WeeklyActivity } from './AppNav';
-import { Mascot } from './Mascot';
+import { HangingMon, Mascot, WavingMon } from './Mascot';
 import type { MascotTone } from '../../../domain/lesson/mascotLines';
 
 /** Mon's greeting at the top of the home page, in the learner's tone (decorative mascot; the words are plain text). */
@@ -14,7 +14,7 @@ export function WelcomeBanner({ nickname, tone, line }: { nickname: string | nul
   const greeting = !nickname ? 'Welcome to MonkeySign!' : tone === 'CLASSROOM' ? `Welcome back, ${nickname}.` : `Kumusta, ${nickname}!`;
   return (
     <div className="welcome-banner">
-      <Mascot pose="wave" size={76} motion="bob" />
+      <WavingMon size={76} />
       <div>
         <p className="banner-title">{greeting}</p>
         <p>{line}</p>
@@ -67,6 +67,8 @@ interface LearningPathProps {
   dictionaryButtonRef: React.RefObject<HTMLButtonElement | null>;
   /** Mon's cheers along the path follow the learner's tone. */
   tone: MascotTone;
+  /** A lesson just finished: Mon beside the trail does a double hop. */
+  celebrate?: boolean;
   /** The Alphabet Finale, a trophy stop after the last alphabet unit (absent in builds without it). */
   finale?: { open: boolean; done: boolean; onStart: () => void; buttonRef: React.RefObject<HTMLButtonElement | null> };
 }
@@ -164,7 +166,7 @@ function UnitTrail({ id, label, hidden, entering, doneUpTo, children }: UnitTrai
  * The home learning path: one unit per module (banner with its lessons-done count and Open button), then its
  * lessons as round nodes on a winding trail. The first open lesson not yet done carries the START cue.
  */
-export function LearningPath({ modules, lessonsOf, isCleared, onOpenModule, openButtonRef, onStartLesson, onOpenDictionary, dictionaryButtonRef, tone, finale }: LearningPathProps) {
+export function LearningPath({ modules, lessonsOf, isCleared, onOpenModule, openButtonRef, onStartLesson, onOpenDictionary, dictionaryButtonRef, tone, finale, celebrate = false }: LearningPathProps) {
   const lastAlphabet = modules.reduce((last, m, i) => (m.signs.some((s) => s.category === 'ALPHABET') ? i : last), -1);
   const units = modules.map((m) => ({ module: m, lessons: lessonsOf(m.slug) }));
   const current = units
@@ -173,7 +175,10 @@ export function LearningPath({ modules, lessonsOf, isCleared, onOpenModule, open
   // Each unit is a dropdown (user decision, Nov 30): only the current unit starts open, and nothing is remembered.
   const [openUnits, setOpenUnits] = useState<ReadonlySet<string>>(() => new Set([current?.slug ?? modules.at(-1)?.slug ?? '']));
   const [entering, setEntering] = useState<ReadonlySet<string>>(() => new Set());
+  // Opening or closing the first unit gives Mon's vine a jolt (a new key replays it).
+  const [vineJolt, setVineJolt] = useState(0);
   const toggleUnit = (slug: string) => {
+    if (slug === modules[0]?.slug) setVineJolt((j) => j + 1);
     const open = !openUnits.has(slug);
     const next = (set: ReadonlySet<string>) => (open ? new Set([...set, slug]) : new Set([...set].filter((u) => u !== slug)));
     setOpenUnits(next);
@@ -246,7 +251,7 @@ export function LearningPath({ modules, lessonsOf, isCleared, onOpenModule, open
                 </button>
                 {unitIndex === 0 && (
                   <span className="banner-hanger" aria-hidden="true">
-                    <Mascot pose="hanging" size={84} motion="swing" />
+                    <HangingMon size={84} jolt={vineJolt} />
                   </span>
                 )}
               </div>
@@ -288,7 +293,7 @@ export function LearningPath({ modules, lessonsOf, isCleared, onOpenModule, open
                       </span>
                       {/* Mon cheers beside the 2nd node, then every 5th, alternating sides of the trail. */}
                       {nodeCount % 5 === 2 && (
-                        <span className={`path-mascot${nodeCount % 10 === 7 ? ' is-right' : ''}`} aria-hidden="true">
+                        <span className={`path-mascot${nodeCount % 10 === 7 ? ' is-right' : ''}${celebrate ? ' is-celebrate' : ''}`} aria-hidden="true">
                           <span className="mon-bubble">{CHEERS[tone][Math.floor(nodeCount / 5) % CHEERS[tone].length]}</span>
                           <Mascot pose={nodeCount % 10 === 7 ? 'cheer' : 'thumbs-up'} size={76} motion="bob" />
                         </span>
@@ -329,7 +334,9 @@ export function ProgressRail({ summary, saved, awayLine, reviewAvailable, onStar
       {!saved && <p className="callout callout-warn">This browser can&apos;t save progress: it lasts until you close this page.</p>}
       <div className="home-card daily-card">
         <div className="card-head">
-          <Mascot pose={summary.bored ? 'worried' : 'think'} size={64} motion={summary.bored ? 'droop' : 'tilt'} />
+          <span className={summary.bored ? 'card-mon is-droop' : 'card-mon is-think'}>
+            <Mascot pose={summary.bored ? 'worried' : 'think'} size={64} />
+          </span>
           <div>
             <h3>Daily Review</h3>
             <p>Keep learned signs fresh with a quick check.</p>
@@ -378,7 +385,11 @@ interface GamesPanelProps {
   speedrunAvailable: boolean;
   onOpenSpeedrun: () => void;
   speedrunButtonRef: React.RefObject<HTMLButtonElement | null>;
+  /** The learner's best Speedrun (letters, timed), or 0. */
+  speedrunBest?: number;
   finaleOpen: boolean;
+  /** The Games page shows the Finale before it opens too, with how to unlock it. */
+  finaleLocked?: boolean;
   finaleDone: boolean;
   /** Best no-cue-card time, or null. */
   finaleBest: string | null;
@@ -386,37 +397,104 @@ interface GamesPanelProps {
   finaleButtonRef: React.RefObject<HTMLButtonElement | null>;
   /** On the Games page the heading takes focus when the page opens. */
   headingRef?: React.RefObject<HTMLHeadingElement | null>;
+  /** On the Games page: Mon's line beside the title (and the page's one-line lead). */
+  mascotLine?: string;
 }
 
-/** The games: the Fingerspell Speedrun and (once unlocked) the Alphabet Finale. */
-export function GamesPanel({ speedrunAvailable, onOpenSpeedrun, speedrunButtonRef, finaleOpen, finaleDone, finaleBest, onOpenFinale, finaleButtonRef, headingRef }: GamesPanelProps) {
+/** The games (the Neon pass 4 design): the Fingerspell Speedrun and the Alphabet Finale, as two cards. */
+export function GamesPanel({ speedrunAvailable, onOpenSpeedrun, speedrunButtonRef, speedrunBest = 0, finaleOpen, finaleLocked = false, finaleDone, finaleBest, onOpenFinale, finaleButtonRef, headingRef, mascotLine }: GamesPanelProps) {
   return (
     <section aria-labelledby="games-heading" className="dashboard-games">
-      <h2 id="games-heading" ref={headingRef} tabIndex={headingRef ? -1 : undefined}>
-        Games
-      </h2>
-      <div className="game-grid">
-        {speedrunAvailable && (
-          <div className="game-card">
-            <Zap aria-hidden="true" size={28} />
-            <p>Fingerspell as many letters as you can in 60 seconds, with picture tiles or the camera.</p>
-            <button type="button" className="primary" ref={speedrunButtonRef} onClick={onOpenSpeedrun}>
-              Open Fingerspell Speedrun
-            </button>
+      <div className="games-head">
+        <div>
+          <h2 id="games-heading" ref={headingRef} tabIndex={headingRef ? -1 : undefined}>
+            Games
+          </h2>
+          {mascotLine && <p className="page-lead">Sharpen your FSL fingerspelling speed and alphabet recall.</p>}
+        </div>
+        {mascotLine && (
+          <div className="games-mon">
+            <p className="games-bubble">
+              <span className="visually-hidden">Mascot: </span>
+              {mascotLine}
+            </p>
+            <Mascot pose="cheer" size={84} />
           </div>
         )}
-        {finaleOpen && (
-          <div className="game-card">
-            <Trophy aria-hidden="true" size={28} />
-            <p>
-              Alphabet Finale — sign all 26 letters in a row with the camera.
-              {finaleDone ? ' Alphabet complete.' : ''}
-              {finaleBest ? ` Best time with no cue cards: ${finaleBest}.` : ''}
+      </div>
+      <div className="game-grid">
+        {speedrunAvailable && (
+          <article className="game-card" aria-labelledby="game-speedrun">
+            <div className="game-card-top">
+              <span className="game-emblem is-speed" aria-hidden="true">
+                <Zap size={28} />
+              </span>
+              <span className="mode-badge">
+                <Clock aria-hidden="true" size={14} /> 60 seconds
+              </span>
+            </div>
+            <div>
+              <h3 id="game-speedrun">Fingerspell Speedrun</h3>
+              <p className="game-desc">Fingerspell as many letters as you can in 60 seconds, with picture tiles or the camera.</p>
+            </div>
+            <p className="game-meta">
+              <span className="meta-pill">Tiles or camera</span>
+              {speedrunBest > 0 && <span className="meta-pill is-best">Best: {speedrunBest} letters</span>}
             </p>
-            <button type="button" className="primary" ref={finaleButtonRef} onClick={onOpenFinale}>
-              Open Alphabet Finale
-            </button>
-          </div>
+            <div className="game-card-foot">
+              <button type="button" className="primary" ref={speedrunButtonRef} onClick={onOpenSpeedrun}>
+                Open Fingerspell Speedrun <ArrowRight aria-hidden="true" size={18} />
+              </button>
+            </div>
+          </article>
+        )}
+        {(finaleOpen || finaleLocked) && (
+          <article className={finaleOpen ? 'game-card' : 'game-card is-locked'} aria-labelledby="game-finale">
+            <div className="game-card-top">
+              <span className={finaleOpen ? 'game-emblem is-finale' : 'game-emblem is-locked'} aria-hidden="true">
+                {finaleOpen ? <Trophy size={28} /> : <Lock size={26} />}
+              </span>
+              {!finaleOpen ? (
+                <span className="mode-badge is-locked">
+                  <Lock aria-hidden="true" size={14} /> Locked
+                </span>
+              ) : (
+                finaleDone && (
+                  <span className="mode-badge">
+                    <Check aria-hidden="true" size={14} /> Alphabet complete
+                  </span>
+                )
+              )}
+            </div>
+            <div>
+              <h3 id="game-finale">Alphabet Finale</h3>
+              <p className="game-desc">Sign all 26 letters in a row with the camera.</p>
+            </div>
+            {finaleOpen ? (
+              <p className="game-meta">
+                <span className="meta-pill">Camera · A to Z</span>
+                {finaleBest && <span className="meta-pill is-best">Best (no cue cards): {finaleBest}</span>}
+              </p>
+            ) : (
+              <p className="lock-note">
+                <Lock aria-hidden="true" size={16} />
+                <span>
+                  <strong>How to unlock:</strong> Beat both alphabet Boss Fights to unlock it.
+                </span>
+              </p>
+            )}
+            <div className="game-card-foot">
+              {finaleOpen ? (
+                <button type="button" className="sunlight" ref={finaleButtonRef} onClick={onOpenFinale}>
+                  Open Alphabet Finale <ArrowRight aria-hidden="true" size={18} />
+                </button>
+              ) : (
+                <p className="game-locked">
+                  <Lock aria-hidden="true" size={16} /> Locked
+                </p>
+              )}
+            </div>
+          </article>
         )}
       </div>
     </section>

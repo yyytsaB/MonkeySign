@@ -259,3 +259,86 @@ describe('advanceMotionState loss grace while tracking', () => {
     );
   });
 });
+
+// SYNTHETIC_TEST_ONLY: the open hand (P) tracing a Z with its wrist: right, down-left, right. Not a real FSL sign.
+const SEG = { minDisplacementPalmUnits: 0.35, directionToleranceCosine: 0.7 };
+const Z_SPEC: MotionTrajectorySpec = {
+  ...SPEC,
+  expectedDisplacement: { dx: 1, dy: 1, dz: 0 },
+  segments: [
+    { ...SEG, expectedDisplacement: { dx: 1, dy: 0, dz: 0 } },
+    { ...SEG, expectedDisplacement: { dx: -1, dy: 1, dz: 0 } },
+    { ...SEG, expectedDisplacement: { dx: 1, dy: 0, dz: 0 } },
+  ],
+};
+/** Wrist offsets (common units; 0.0625 = half a palm) along a Z drawn right, down-left, right. */
+const Z_PATH: [number, number][] = [
+  [0.02, 0], [0.04, 0], [0.0625, 0],
+  [0.04, 0.02], [0.02, 0.04], [0, 0.0625],
+  [0.02, 0.0625], [0.04, 0.0625], [0.0625, 0.0625],
+];
+const along = (path: [number, number][], ms: number, frame = FIXTURE_P, hand: HandednessMode = 'RIGHT', flip = 1): Step[] =>
+  path.map(([dx, dy]) => [shift(frame, flip * dx, dy), ms, hand]);
+const zRun = (steps: Step[], from = tracking) => run(steps, from, Z_SPEC);
+
+describe('advanceMotionState with ordered segments (a Z)', () => {
+  it('completes a Z traced stroke by stroke', () => {
+    expect(zRun(along(Z_PATH, 100))).toMatchObject({ phase: 'COMPLETED', failedAttempts: 0 });
+  });
+
+  it('never completes a straight diagonal or a straight downward drag: it times out as one failed try', () => {
+    for (const drag of [
+      [1, 2, 3, 4, 5].map((k): [number, number] => [k * 0.0125, k * 0.0125]),
+      [1, 2, 3, 4, 5, 6].map((k): [number, number] => [0, k * 0.0125]),
+    ]) {
+      const dragged = zRun(along(drag, 100));
+      expect(dragged).toMatchObject({ phase: 'TRACKING_MOTION', failedAttempts: 0 });
+      expect(zRun([[shift(FIXTURE_P, ...drag[drag.length - 1]), 1200]], dragged)).toMatchObject({ phase: 'ALIGNING_START', failedAttempts: 1 });
+    }
+  });
+
+  it('fails a backwards Z, and strokes out of order', () => {
+    // The first stroke goes the wrong way: one failed try (the rest of the path then starts a new one).
+    expect(zRun(along(Z_PATH.slice(0, 3), 100, FIXTURE_P, 'RIGHT', -1))).toMatchObject({ phase: 'ALIGNING_START', failedAttempts: 1 });
+    expect(zRun(along(Z_PATH, 100, FIXTURE_P, 'RIGHT', -1))).toMatchObject({ phase: expect.not.stringMatching('COMPLETED'), failedAttempts: 1 });
+    expect(zRun([[shift(FIXTURE_P, -0.0625, 0.0625), 100]])).toMatchObject({ phase: 'ALIGNING_START', failedAttempts: 1 });
+  });
+
+  it('fails a Z traced too slowly, and does not complete one traced too fast until minDurationMs', () => {
+    expect(zRun(along(Z_PATH, 200))).toMatchObject({ phase: expect.not.stringMatching('COMPLETED'), failedAttempts: 1 });
+    const fast = zRun(along(Z_PATH, 20));
+    expect(fast).toMatchObject({ phase: 'TRACKING_MOTION', elapsedMotionMs: 180 });
+    expect(zRun([[shift(FIXTURE_P, 0.0625, 0.0625), 100]], fast).phase).toBe('COMPLETED');
+  });
+
+  it('mirrors a LEFT hand Z', () => {
+    const left = mirror(FIXTURE_P);
+    const settled = run([[left, 66, 'LEFT'], [left, 250, 'LEFT']], INITIAL_MOTION_STATE, Z_SPEC);
+    expect(zRun(along(Z_PATH, 100, left, 'LEFT', -1), settled).phase).toBe('COMPLETED');
+  });
+
+  it('keeps one-movement states free of segment progress, and starts every new try at the first stroke', () => {
+    expect(run([[shift(FIXTURE_P, 0.03), 150]], tracking)).not.toHaveProperty('segment');
+    const midZ = zRun(along(Z_PATH.slice(0, 4), 100));
+    expect(midZ).toMatchObject({ segment: { index: 1 } });
+    const timedOut = zRun([[shift(FIXTURE_P, 0.04, 0.02), 1200]], midZ);
+    expect(timedOut).toMatchObject({ failedAttempts: 1 });
+    expect(timedOut).not.toHaveProperty('segment');
+  });
+
+  it.each<[string, MotionTrajectorySpec['segments']]>([
+    ['a single segment', [Z_SPEC.segments![0]]],
+    ['a zero segment', [Z_SPEC.segments![0], { ...SEG, expectedDisplacement: { dx: 0, dy: 0, dz: 0 } }]],
+    ['a segment with cosine 0', [Z_SPEC.segments![0], { ...Z_SPEC.segments![1], directionToleranceCosine: 0 }]],
+    ['a segment with no minimum', [Z_SPEC.segments![0], { ...Z_SPEC.segments![1], minDisplacementPalmUnits: 0 }]],
+  ])('rejects a spec with %s', (_, segments) => {
+    expect(() => run([[FIXTURE_P, 66]], INITIAL_MOTION_STATE, { ...Z_SPEC, segments })).toThrow(new RangeError('INVALID_MOTION_INPUT'));
+  });
+
+  it('rejects malformed segment progress', () => {
+    const midZ = zRun(along(Z_PATH.slice(0, 4), 100));
+    for (const segment of [{ index: -1, origin: { x: 0, y: 0, z: 0 } }, { index: 1, origin: { x: NaN, y: 0, z: 0 } }, null]) {
+      expect(() => zRun([[FIXTURE_P, 66]], { ...midZ, segment } as never)).toThrow(new RangeError('INVALID_MOTION_INPUT'));
+    }
+  });
+});

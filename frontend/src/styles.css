@@ -25,6 +25,11 @@
   --leaf-dark: #1f5535;
   --on-leaf: #ffffff;
   --danger: #a3321f;
+  --danger-dark: #752113;
+  --danger-soft: #fbece9;
+  --danger-border: #e2a499;
+  --leaf-soft: #edf7f0;
+  --leaf-border: #8ec7a3;
   --on-danger: #ffffff;
   --disabled-bg: #efe5da;
   --disabled-text: #6e5d50;
@@ -81,6 +86,11 @@
   --leaf-dark: #5a9a71;
   --on-leaf: #161413;
   --danger: #ffab99;
+  --danger-dark: #c97767;
+  --danger-soft: #2e1b18;
+  --danger-border: #ffab99;
+  --leaf-soft: #1c2a21;
+  --leaf-border: #82c99b;
   --on-danger: #161413;
   --disabled-bg: #2a2623;
   --disabled-text: #c7bbaf;
@@ -971,159 +981,6 @@ canvas {
   user-select: none;
 }
 
-/* ---------- Welcome (first visit) ---------- */
-
-.welcome {
-  display: grid;
-  justify-items: center;
-  max-width: 800px;
-  margin: 24px auto;
-  text-align: center;
-}
-
-.welcome h2 {
-  font-size: clamp(1.5rem, 4vw, 2.125rem);
-  font-weight: 800;
-  letter-spacing: -0.01em;
-}
-
-.welcome > p {
-  max-width: 52ch;
-  color: var(--muted);
-}
-
-.app-header .brand-name {
-  color: var(--mahogany);
-  font: 800 1.25rem/1.2 var(--font-head);
-}
-
-/* The welcome screens sit on the plain surface colour, like the design. Its own block (flow-root) keeps the screen's
-   top margin inside, so the surface starts right under the 72 px header instead of below a band of page colour. */
-.app-body.is-welcome {
-  display: flow-root;
-  min-height: calc(100vh - 72px);
-  background: var(--surface);
-}
-
-.welcome-landing {
-  grid-template-columns: 1fr;
-  gap: 32px;
-  max-width: 880px;
-  text-align: left;
-}
-
-.welcome-landing h2 {
-  font-size: clamp(1.75rem, 5vw, 2.75rem);
-  font-weight: 800;
-  line-height: 1.15;
-  letter-spacing: -0.01em;
-}
-
-.welcome-art {
-  display: grid;
-  place-items: center;
-  width: 100%;
-  min-height: 220px;
-  border: 1px solid var(--border);
-  border-radius: 24px;
-  background: var(--page);
-}
-
-@media (min-width: 720px) {
-  .welcome-landing {
-    grid-template-columns: minmax(0, 400px) minmax(0, 440px);
-    justify-content: center;
-    align-items: center;
-    margin-top: max(48px, calc(50vh - 300px));
-  }
-
-  .welcome-art {
-    min-height: 284px;
-  }
-}
-
-.welcome-actions {
-  display: grid;
-  gap: 10px;
-  width: 100%;
-  max-width: 320px;
-  margin-top: 16px;
-}
-
-.welcome .welcome-actions {
-  justify-self: center;
-}
-
-/* The questions' buttons fit their words (the design's compact Continue / Start learning FSL). */
-.welcome:not(.welcome-landing) .welcome-actions {
-  justify-items: center;
-}
-
-.welcome:not(.welcome-landing) .welcome-actions .primary {
-  min-width: 132px;
-  padding-inline: 22px;
-}
-
-.welcome-landing .welcome-actions {
-  justify-self: start;
-}
-
-.choice-tiles {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 12px;
-  width: 100%;
-  margin-top: 8px;
-}
-
-/* Three across on wider screens, as in the design (six goals make two rows). */
-@media (min-width: 720px) {
-  .choice-tiles {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    max-width: 780px;
-  }
-}
-
-.choice-tiles .tile {
-  flex-direction: column;
-  gap: 8px;
-  min-height: 136px;
-  padding: 14px;
-  border-radius: var(--radius);
-  font-family: var(--font-body);
-  font-weight: 600;
-}
-
-.choice-tiles .tile svg {
-  box-sizing: content-box;
-  padding: 8px;
-  border-radius: 10px;
-  background: var(--soft);
-  color: var(--mahogany);
-}
-
-.choice-tiles .tile span {
-  font: 400 0.8125rem/1.35 var(--font-body);
-  color: var(--muted);
-}
-
-.choice-tiles .tile:only-child span,
-.choice-tiles:not(.choice-tiles-3) .tile span {
-  font: 600 0.875rem/1.3 var(--font-body);
-  color: inherit;
-}
-
-.choice-tiles .tile[aria-pressed='true'] {
-  background: var(--soft);
-  border-color: var(--mahogany);
-  color: var(--text);
-}
-
-.choice-tiles .tile[aria-pressed='true'] svg {
-  background: var(--mahogany);
-  color: var(--on-mahogany);
-}
-
 /* ---------- Home dashboard ---------- */
 
 .dashboard {
@@ -1711,36 +1568,6 @@ main .path > .path-node {
   }
 }
 
-/* Games. */
-.game-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 14px;
-}
-
-.game-card {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 18px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-  box-shadow: var(--shadow);
-}
-
-.game-card svg {
-  color: var(--mahogany);
-}
-
-.game-card p {
-  margin: 0;
-}
-
-.game-card button {
-  margin-top: auto;
-}
-
 /* ---------- Module page ---------- */
 
 .module-page {
@@ -2110,39 +1937,6 @@ button.stop-node {
 }
 
 /* ---------- Settings ---------- */
-
-.settings {
-  max-width: none;
-}
-
-.setting-row {
-  display: grid;
-  gap: 10px 20px;
-  padding: 16px 0;
-  border-top: 1px solid var(--border);
-}
-
-.setting-row h3 {
-  margin: 0;
-  font-size: 1rem;
-}
-
-.setting-row p {
-  margin: 4px 0 0;
-}
-
-.setting-row > div > p:not(:first-child),
-.setting-row h3 + p {
-  color: var(--muted);
-  font-size: 0.875rem;
-}
-
-@media (min-width: 720px) {
-  .setting-row:not(.setting-row-stack) {
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-  }
-}
 
 @media (prefers-reduced-motion: reduce) {
   * {
@@ -2646,21 +2440,6 @@ article.sign-intro {
   font: 700 var(--fs-md) var(--font-head);
 }
 
-.loading-mon {
-  display: block;
-  transform-origin: 70% 0;
-  animation: mon-swing 1.6s ease-in-out infinite alternate;
-}
-
-@keyframes mon-swing {
-  from {
-    rotate: -6deg;
-  }
-  to {
-    rotate: 6deg;
-  }
-}
-
 /* ---------- Camera check (lessons, quizzes, games): the design's Nov 29 pass ---------- */
 
 /* Centred: the photo and the camera side by side first, then one status row. */
@@ -2712,13 +2491,13 @@ article.sign-intro {
   font-weight: 500;
 }
 
-.lesson-camera .compare img,
+.lesson-camera .compare-item > img,
 .lesson-camera .camera-stage video:not([hidden]) {
   width: 280px;
   border-radius: var(--radius);
 }
 
-.lesson-camera .compare img {
+.lesson-camera .compare-item > img {
   border: 6px solid var(--surface);
   box-shadow: var(--shadow);
 }
@@ -3191,23 +2970,6 @@ button.boss-start {
   rotate: 45deg;
 }
 
-.boss-fight-stage .boss-turtle {
-  flex-direction: row-reverse;
-  gap: 14px;
-}
-
-.boss-fight-stage .boss-turtle .boss-bubble {
-  max-width: 300px;
-  text-align: left;
-}
-
-.boss-fight-stage .boss-turtle .boss-bubble::after {
-  top: calc(50% - 5px);
-  bottom: auto;
-  left: -6px;
-  rotate: 135deg;
-}
-
 @keyframes boss-hit {
   0%,
   100% {
@@ -3234,15 +2996,11 @@ button.boss-start {
   }
 }
 
-/* Narrow screens: the hero stacks (the boss and his line over the title); the fight bubble shrinks beside him. */
+/* Narrow screens: the hero stacks (the boss and his line over the title). */
 @media (max-width: 560px) {
   .boss-intro {
     flex-direction: column;
     text-align: center;
-  }
-
-  .boss-fight-stage .boss-turtle .boss-bubble {
-    max-width: calc(100vw - 150px);
   }
 }
 
@@ -4791,7 +4549,7 @@ article.sign-intro.is-compact {
   font-weight: 400;
 }
 
-.lesson-camera .compare img {
+.lesson-camera .compare-item > img {
   width: 300px;
   height: 300px;
   padding: 10px;
@@ -4975,7 +4733,7 @@ article.sign-intro.is-compact {
 }
 
 @media (max-width: 760px) {
-  .lesson-camera .compare img {
+  .lesson-camera .compare-item > img {
     width: min(300px, 100%);
     height: auto;
     aspect-ratio: 1;
@@ -6000,10 +5758,3718 @@ button.store-buy:disabled:hover {
   background: #ffffff;
 }
 
+/* ---------- Neon pass 4: Settings, Games, the welcome steps ---------- */
+
+/* A page title with its one-line lead (Settings, Games). */
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--sp-4);
+}
+
+.page-head h2 {
+  margin: 0 0 4px;
+  font-size: var(--fs-2xl);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+}
+
+.page-lead {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.90625rem;
+}
+
+/* Settings: preferences in one card, the progress file in another, Clear Device Progress apart. */
+.settings-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 820px;
+  margin: 8px auto 0;
+}
+
+.local-pill {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  margin: 0;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--mahogany-dark);
+  font: 700 0.75rem var(--font-head);
+  white-space: nowrap;
+}
+
+.local-pill svg {
+  color: var(--leaf);
+}
+
+.settings-card {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.settings-card .setting-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px var(--sp-6);
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--border);
+}
+
+.settings-card .setting-row:last-child {
+  border-bottom: 0;
+}
+
+.setting-info {
+  display: flex;
+  flex: 1 1 280px;
+  align-items: flex-start;
+  gap: 14px;
+  min-width: 0;
+}
+
+.setting-icon,
+.danger-icon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  margin-top: 2px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--soft);
+  color: var(--mahogany);
+}
+
+.setting-copy h3,
+.danger-info h3 {
+  margin: 0 0 2px;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.setting-copy p,
+.danger-info p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.84375rem;
+  line-height: 1.45;
+}
+
+.setting-copy p + p {
+  margin-top: 4px;
+}
+
+.setting-action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* Before the alphabet lessons are done, the nickname row says how to unlock it: quiet words that wrap. */
+.nickname-line.is-locked {
+  max-width: 300px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.setting-action > p,
+.nickname-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0;
+}
+
+.status-tag {
+  color: var(--muted);
+  font: 600 0.8125rem var(--font-head);
+  white-space: nowrap;
+}
+
+/* An on/off setting: the words say the state, the switch shows it. */
+button.switch {
+  gap: 10px;
+  padding: 0 14px 0 16px;
+  border-width: 1.5px 1.5px 3px;
+}
+
+.switch-track {
+  position: relative;
+  flex-shrink: 0;
+  width: 34px;
+  height: 20px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--track);
+}
+
+.switch-thumb {
+  position: absolute;
+  top: 1.5px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--muted);
+  transition: translate 140ms ease;
+}
+
+button.switch[aria-pressed='true'] {
+  border-color: var(--mahogany) var(--mahogany) var(--mahogany-dark);
+  background: var(--sunlight);
+  color: var(--mahogany-dark);
+}
+
+button.switch[aria-pressed='true'] .switch-track {
+  border-color: var(--mahogany-dark);
+  background: var(--mahogany);
+}
+
+button.switch[aria-pressed='true'] .switch-thumb {
+  background: var(--sunlight);
+  translate: 13px 0;
+}
+
+.progress-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px var(--sp-6);
+  padding: 18px 24px;
+}
+
+.backup-actions {
+  display: grid;
+  justify-items: end;
+  gap: 8px;
+}
+
+.backup-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0;
+}
+
+.backup-actions #backup-message {
+  max-width: 420px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.backup-actions #backup-message:empty {
+  display: none;
+}
+
+.backup-actions .confirm {
+  max-width: 420px;
+}
+
+.confirm {
+  border-color: var(--danger-border);
+  background: var(--danger-soft);
+}
+
+.confirm p {
+  margin: 0 0 8px;
+}
+
+/* Clear Device Progress: its own card, the destructive action apart; asked in place. */
+.danger-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px var(--sp-6);
+  padding: 16px 24px;
+  border: 1.5px solid var(--danger-border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.danger-info {
+  display: flex;
+  flex: 1 1 280px;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.danger-icon {
+  border-color: var(--danger-border);
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.danger-info h3 {
+  color: var(--danger);
+}
+
+.danger-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.danger-actions [role='status'] {
+  color: var(--leaf-dark);
+  font: 600 0.8125rem var(--font-head);
+}
+
+button.danger-outline {
+  border-width: 1.5px 1.5px 3px;
+  border-color: var(--danger) var(--danger) var(--danger-dark);
+  background: var(--surface);
+  color: var(--danger);
+}
+
+button.danger-outline:hover:not(:disabled) {
+  background: var(--danger-soft);
+}
+
+.danger-card.is-confirming {
+  flex-direction: column;
+  align-items: stretch;
+  border: 2px solid var(--danger);
+  background: var(--danger-soft);
+}
+
+/* Stacked, the question keeps its natural height (its 280 px basis is for the side-by-side row). */
+.danger-card.is-confirming .danger-info {
+  flex: none;
+}
+
+.danger-card.is-confirming h3 {
+  font-size: 1.0625rem;
+  font-weight: 800;
+}
+
+.danger-card.is-confirming .danger-info p {
+  color: var(--text);
+  font-size: 0.90625rem;
+  font-weight: 500;
+}
+
+.confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 12px;
+  padding-top: 4px;
+}
+
+button.danger,
+button.danger:hover:not(:disabled) {
+  border-width: 1.5px 1.5px 4px;
+  border-color: var(--danger-dark);
+  background: var(--danger);
+  color: var(--on-danger);
+}
+
+/* Games: two cards, each with its title, what it is and one action. */
+.dashboard-games {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.games-page .dashboard-games {
+  width: 100%;
+  max-width: 920px;
+  margin: 24px auto 0;
+}
+
+/* The Games page sits in the middle of the window, like the design. */
+@media (min-width: 900px) {
+  .games-page {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: calc(100vh - 72px - 52px);
+  }
+
+  .games-page .dashboard-games {
+    margin-top: 0;
+  }
+}
+
+.games-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-6);
+}
+
+.games-head h2 {
+  margin: 0 0 6px;
+  font-size: var(--fs-2xl);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+}
+
+.games-head .page-lead {
+  font-size: 0.9375rem;
+}
+
+.games-mon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 12px;
+}
+
+.games-bubble {
+  position: relative;
+  margin: 0;
+  padding: 8px 14px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow-subtle);
+  color: var(--mahogany-dark);
+  font: 700 0.84375rem var(--font-head);
+  white-space: nowrap;
+}
+
+.games-bubble::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: -6px;
+  width: 10px;
+  height: 10px;
+  border-top: 1.5px solid var(--border-strong);
+  border-right: 1.5px solid var(--border-strong);
+  background: var(--surface);
+  transform: translateY(-50%) rotate(45deg);
+}
+
+.game-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 24px;
+}
+
+.game-card {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-height: 368px;
+  padding: 28px;
+  border: 1.5px solid var(--border);
+  border-bottom: 4px solid var(--border-strong);
+  border-radius: 22px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.game-card.is-locked {
+  border: 1.5px dashed var(--border-strong);
+  border-bottom: 3px dashed var(--border-strong);
+  background: var(--soft);
+  box-shadow: none;
+}
+
+.game-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.game-emblem {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 16px;
+}
+
+.game-emblem.is-speed {
+  border: 1.5px solid #f0cfa6;
+  background: var(--chip-flame-bg);
+  color: var(--chip-flame-text);
+}
+
+.game-emblem.is-finale {
+  border: 1.5px solid var(--sunlight-dark);
+  background: var(--sunlight);
+  color: var(--mahogany-dark);
+}
+
+.game-emblem.is-locked {
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--muted);
+}
+
+.mode-badge,
+.meta-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 999px;
+  font: 700 0.75rem var(--font-head);
+  white-space: nowrap;
+}
+
+.mode-badge {
+  padding: 4px 11px;
+  border: 1px solid var(--leaf-border);
+  background: var(--leaf-soft);
+  color: var(--leaf-dark);
+}
+
+.mode-badge.is-locked {
+  border-color: var(--border-strong);
+  background: var(--surface);
+  color: var(--muted);
+}
+
+.game-card h3 {
+  margin: 0 0 6px;
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.game-card.is-locked h3 {
+  color: var(--muted);
+}
+
+.game-desc {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.game-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+}
+
+.meta-pill {
+  padding: 5px 11px;
+  border: 1px solid var(--border);
+  background: var(--soft);
+  color: var(--mahogany-dark);
+  font-size: 0.78125rem;
+}
+
+.meta-pill.is-best {
+  border-color: var(--sunlight-dark);
+  background: var(--sunlight);
+  color: var(--on-sunlight);
+}
+
+.lock-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-small);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 0.84375rem;
+  line-height: 1.45;
+}
+
+.lock-note svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--mahogany);
+}
+
+.lock-note strong {
+  color: var(--text);
+}
+
+.game-card-foot {
+  margin-top: auto;
+  padding-top: 6px;
+}
+
+.game-card-foot button {
+  width: 100%;
+  min-height: 48px;
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.game-locked {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  margin: 0;
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--radius-small);
+  background: var(--surface);
+  color: var(--muted);
+  font: 700 0.90625rem var(--font-head);
+}
+
+/* On home the games are a short row under the path, not the Games page's tall cards: a lone card keeps one column's
+   width instead of stretching across (user review, Dec 1). */
+.dashboard .dashboard-games {
+  gap: 14px;
+}
+
+.dashboard .games-head h2 {
+  margin: 0;
+}
+
+.dashboard .game-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+  gap: 16px;
+}
+
+.dashboard .game-card {
+  gap: 10px;
+  min-height: 0;
+  margin-block: 0;
+  padding: 18px 20px 20px;
+  border-radius: 18px;
+}
+
+.dashboard .game-emblem {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+}
+
+.dashboard .game-emblem svg {
+  width: 22px;
+  height: 22px;
+}
+
+.dashboard .game-card h3 {
+  margin-bottom: 4px;
+  font-size: 1.1875rem;
+}
+
+.dashboard .game-desc {
+  font-size: 0.875rem;
+}
+
+.dashboard .game-card-foot {
+  padding-top: 0;
+}
+
+.dashboard .game-card-foot button {
+  min-height: 44px;
+}
+
+/* The welcome steps: the warm page colour, centred in the window under the plain header. */
+.app-body.is-welcome {
+  display: flow-root;
+  min-height: calc(100vh - 72px);
+  background: var(--page);
+}
+
+.app-body.is-welcome main.focus-main {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(100vh - 72px);
+  padding: 32px 16px;
+}
+
+.app-header .brand-name {
+  color: var(--mahogany);
+  font: 800 1.375rem/1.2 var(--font-head);
+  letter-spacing: -0.025em;
+}
+
+.welcome {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+  width: 100%;
+  max-width: 920px;
+  text-align: center;
+}
+
+.welcome h2 {
+  margin: 0;
+  font-size: clamp(1.625rem, 4vw, 2.125rem);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+}
+
+.welcome > p {
+  max-width: 56ch;
+  margin: -14px 0 0;
+  color: var(--muted);
+  font-size: 0.96875rem;
+}
+
+.welcome > .mascot {
+  width: 84px;
+  height: 84px;
+  margin-bottom: -14px;
+}
+
+/* First screen: Mon and three sample signs beside the welcome. */
+.welcome-landing {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 40px;
+  max-width: 1080px;
+  text-align: left;
+}
+
+@media (min-width: 960px) {
+  .welcome-landing {
+    grid-template-columns: 460px minmax(0, 1fr);
+    align-items: center;
+    gap: 64px;
+  }
+}
+
+.welcome-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding: 32px 28px 24px;
+  border: 1.5px solid var(--border);
+  border-radius: 28px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.welcome-hero-mon {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 28px 20px 18px;
+  border-radius: 20px;
+  background: var(--soft);
+}
+
+.welcome-hero-mon .mascot {
+  width: min(224px, 60vw);
+  height: auto;
+}
+
+.welcome-bubble {
+  margin: 0;
+  padding: 6px 16px;
+  border: 1.5px solid var(--mahogany);
+  border-bottom: 3px solid var(--mahogany-dark);
+  border-radius: 999px;
+  background: var(--sunlight);
+  color: var(--on-sunlight);
+  font: 800 0.875rem var(--font-head);
+}
+
+.welcome-preview {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+
+.welcome-preview-sign {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--page);
+}
+
+.welcome-preview-sign img {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.welcome-preview-sign > span {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.welcome-preview-sign strong {
+  font: 800 0.9375rem var(--font-head);
+}
+
+.welcome-preview-sign span span {
+  color: var(--muted);
+  font-size: 0.6875rem;
+}
+
+/* Narrow phones: each sample sign stacks its photo over its name. */
+@media (max-width: 480px) {
+  .welcome-preview-sign {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .welcome-preview-sign > span {
+    align-items: center;
+  }
+}
+
+.welcome-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 18px;
+}
+
+.welcome-kicker {
+  margin: 0;
+  padding: 5px 13px;
+  border: 1px solid var(--sunlight-dark);
+  border-radius: 999px;
+  background: var(--sunlight);
+  color: var(--on-sunlight);
+  font: 800 0.78125rem var(--font-head);
+  letter-spacing: 0.03em;
+}
+
+.welcome-landing h2 {
+  font-size: clamp(2rem, 5vw, 3rem);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+}
+
+.sign-highlight {
+  display: inline-block;
+  padding: 0 8px 2px;
+  border-radius: 10px;
+  background: var(--sunlight);
+  color: var(--on-sunlight);
+}
+
+.welcome-body {
+  max-width: 490px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 1.09375rem;
+  line-height: 1.55;
+}
+
+.welcome-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  max-width: 390px;
+  margin-top: 6px;
+}
+
+.welcome-actions button {
+  min-height: 50px;
+  border-radius: 14px;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.welcome-actions button.primary {
+  min-height: 52px;
+}
+
+.welcome-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.welcome-note svg {
+  color: var(--leaf);
+}
+
+/* The two questions: a short step count, then the choices as tiles. */
+.step-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: var(--muted);
+  font: 700 0.78125rem var(--font-head);
+}
+
+.step-bars {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.step-bar {
+  width: 42px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--track);
+}
+
+.step-bar.is-active {
+  background: var(--mahogany);
+}
+
+.step-bar.is-done {
+  background: var(--leaf);
+}
+
+.choice-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 14px;
+  width: 100%;
+  max-width: 860px;
+}
+
+@media (min-width: 720px) {
+  .choice-tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .choice-tiles-3 {
+    max-width: 920px;
+    gap: 16px;
+  }
+}
+
+.choice-tiles .tile,
+.choice-tiles .tile:hover:not(:disabled) {
+  position: relative;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  padding: 22px 18px;
+  border: 1.5px solid var(--border);
+  border-bottom: 4px solid var(--border-strong);
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: var(--shadow-subtle);
+  color: var(--text);
+}
+
+.choice-tiles .tile:hover:not(:disabled) {
+  border-color: var(--mahogany) var(--mahogany) var(--border-strong);
+}
+
+.choice-tiles .tile[aria-pressed='true'],
+.choice-tiles .tile[aria-pressed='true']:hover:not(:disabled) {
+  border: 2px solid var(--mahogany);
+  border-bottom: 5px solid var(--mahogany-dark);
+  background: var(--sunlight);
+  color: var(--on-sunlight);
+}
+
+.choice-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: var(--soft);
+  color: var(--mahogany);
+}
+
+.choice-tiles .tile[aria-pressed='true'] .choice-icon {
+  border-color: var(--mahogany);
+  background: var(--surface);
+  color: var(--mahogany-dark);
+}
+
+.choice-title {
+  font: 700 1rem/1.25 var(--font-head);
+}
+
+.choice-detail {
+  color: var(--muted);
+  font: 400 0.84375rem/1.45 var(--font-body);
+}
+
+.choice-tiles .tile[aria-pressed='true'] .choice-detail {
+  color: var(--on-sunlight);
+}
+
+.choice-check {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--mahogany);
+  color: var(--on-mahogany);
+}
+
+.choice-tiles .tile[aria-pressed='true'] .choice-check {
+  display: flex;
+}
+
+.welcome .hint {
+  max-width: none;
+  margin: -6px 0 0;
+  font-size: 0.875rem;
+}
+
+.welcome > .step-indicator {
+  max-width: none;
+  margin: 0;
+}
+
+.welcome:not(.welcome-landing) .welcome-actions {
+  align-items: center;
+  gap: 8px;
+  margin-top: 0;
+}
+
+.welcome:not(.welcome-landing) .welcome-actions .primary {
+  min-width: 132px;
+  padding-inline: 32px;
+}
+
+.welcome .welcome-actions .link-button,
+.welcome .welcome-actions .link-button:hover:not(:disabled) {
+  min-height: 44px;
+  padding: 0 14px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+  font: 600 0.90625rem var(--font-head);
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 4px;
+}
+
+/* Phones: the header's stats and both toggles share one row under the name (two rows below 360 px). */
+@media (max-width: 599px) {
+  .app-header .header-tools {
+    gap: 6px;
+  }
+
+  .header-tools .tools-divider {
+    display: none;
+  }
+
+  .header-tools .chip {
+    gap: 5px;
+    padding: 0 10px;
+  }
+
+  .header-tools button:not(.chip) {
+    width: 44px;
+    padding: 0;
+  }
+}
+
+/* High contrast: the switches and the danger card keep full-contrast words. */
+:root[data-theme='high-contrast'] button.switch[aria-pressed='true'] {
+  border-color: var(--sunlight) var(--sunlight) var(--sunlight-dark);
+  color: var(--on-sunlight);
+}
+
+:root[data-theme='high-contrast'] button.switch[aria-pressed='true'] .switch-track {
+  border-color: var(--on-sunlight);
+  background: var(--on-sunlight);
+}
+
+:root[data-theme='high-contrast'] .switch-thumb {
+  background: var(--text);
+}
+
+:root[data-theme='high-contrast'] button.switch[aria-pressed='true'] .switch-thumb {
+  background: var(--sunlight);
+}
+
+:root[data-theme='high-contrast'] :is(.local-pill, .meta-pill, .games-bubble, .status-tag) {
+  color: var(--text);
+}
+
+:root[data-theme='high-contrast'] .mode-badge:not(.is-locked) {
+  color: var(--leaf);
+}
+
+:root[data-theme='high-contrast'] :is(.meta-pill.is-best, .welcome-bubble, .welcome-kicker, .sign-highlight) {
+  color: var(--on-sunlight);
+}
+
+:root[data-theme='high-contrast'] .setting-icon {
+  color: var(--sunlight);
+}
+
+:root[data-theme='high-contrast'] .settings-card {
+  border-width: 2px;
+}
+
+/* ---------- Neon pass 4: Sign Dictionary and Practice ---------- */
+
+/* Sign Dictionary: search and module side by side, one line of count, then a light grid of tiles. */
+.dictionary-page {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-width: 1020px;
+  margin: 8px auto 0;
+}
+
+.dictionary-page .page-head {
+  align-items: flex-start;
+}
+
+.dictionary-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 14px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.field.is-search {
+  flex: 1 1 280px;
+}
+
+.field.is-module {
+  flex: 0 1 250px;
+}
+
+.field label {
+  color: var(--muted);
+  font: 700 0.78125rem var(--font-body);
+  letter-spacing: 0.01em;
+}
+
+.field-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.field-box svg {
+  position: absolute;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.field.is-search .field-box svg {
+  left: 14px;
+}
+
+.field.is-module .field-box svg {
+  right: 12px;
+}
+
+.field-box input,
+.field-box select {
+  width: 100%;
+  min-height: 46px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--radius-small);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.field-box input {
+  padding: 0 14px 0 42px;
+  font: 400 0.9375rem var(--font-body);
+}
+
+.field-box select {
+  padding: 0 38px 0 14px;
+  font: 600 0.90625rem var(--font-head);
+  appearance: none;
+}
+
+.dictionary-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+}
+
+#dictionary-count {
+  margin: 0;
+  font: 700 0.90625rem var(--font-head);
+  font-variant-numeric: tabular-nums;
+}
+
+.proto-strip,
+.proto-pill {
+  margin: 0;
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--muted);
+  font: 600 0.75rem/1.3 var(--font-head);
+}
+
+.sign-grid.is-dictionary {
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 14px;
+  align-items: stretch;
+}
+
+@media (min-width: 900px) {
+  .sign-grid.is-dictionary {
+    grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+  }
+}
+
+article.sign-tile.is-dictionary {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+
+article.sign-tile.is-dictionary:hover {
+  border-color: var(--border-strong);
+}
+
+.tile-thumb {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 11px;
+  background: var(--soft);
+  object-fit: cover;
+}
+
+.tile-video {
+  display: flex;
+  align-items: center;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  border-radius: 11px;
+  background: #1a1715;
+}
+
+.tile-video video {
+  width: 100%;
+  border-radius: 0;
+}
+
+.tile-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 0 2px;
+}
+
+.sign-tile.is-dictionary h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.tile-mastered {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--leaf);
+  color: var(--on-leaf);
+}
+
+.tile-meanings {
+  margin: 0;
+  padding: 0 2px;
+  color: var(--muted);
+  font-size: 0.78125rem;
+  line-height: 1.35;
+}
+
+.tile-meanings strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.sign-tile.is-dictionary .about-reference {
+  margin: 0;
+  padding: 0 2px;
+}
+
+.sign-tile.is-dictionary .about-reference summary {
+  min-height: 32px;
+  font-size: 0.75rem;
+}
+
+.sign-tile.is-dictionary .about-reference p {
+  margin: 4px 0 6px;
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
+
+button.tile-practice {
+  width: 100%;
+  margin-top: auto;
+  padding-inline: 10px;
+  border-width: 1.5px 1.5px 3px;
+  border-color: var(--border) var(--border) var(--border-strong);
+  border-radius: 10px;
+  background: var(--soft);
+  color: var(--mahogany-dark);
+  font-size: 0.84375rem;
+  font-weight: 700;
+}
+
+button.tile-practice:hover:not(:disabled) {
+  border-color: var(--mahogany);
+  background: var(--sunlight);
+}
+
+/* No match: Mon thinking, and what to try. */
+.dictionary-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 48px 24px;
+  text-align: center;
+}
+
+.dictionary-empty h3 {
+  margin: 0;
+  font-size: 1.375rem;
+  font-weight: 800;
+}
+
+.dictionary-empty p {
+  max-width: 420px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+/* A sign's reference card (Practice, and the Dictionary's one result). */
+article.sign-reference {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0;
+  padding: 24px 26px;
+  border-radius: 22px;
+}
+
+.ref-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.sign-reference h3 {
+  margin: 0;
+  font-size: var(--fs-2xl);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+}
+
+.sign-reference h3.is-phrase {
+  font-size: 1.5rem;
+}
+
+.sign-reference .proto-pill {
+  font-size: 0.71875rem;
+  font-weight: 700;
+}
+
+.ref-figure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  border: 0;
+}
+
+.ref-photo {
+  display: block;
+  width: 248px;
+  height: 248px;
+  border: 1.5px solid var(--border);
+  border-radius: 16px;
+  background: var(--soft);
+  object-fit: cover;
+}
+
+.ref-figure video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 1.5px solid var(--mahogany-dark);
+  border-radius: 16px;
+  background: #1a1715;
+}
+
+.ref-figure figcaption {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.78125rem;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.meanings-list {
+  display: block;
+  margin: 0;
+  border-block: 1px solid var(--border);
+}
+
+.meanings-list > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 2px;
+  border-bottom: 1px solid var(--border);
+}
+
+.meanings-list > div:last-child {
+  border-bottom: 0;
+}
+
+.meanings-list dt {
+  color: var(--muted);
+  font-size: 0.84375rem;
+}
+
+.meanings-list dd {
+  margin: 0;
+  font: 700 1.0625rem var(--font-head);
+  text-align: right;
+}
+
+.sign-reference .about-reference {
+  margin: 0;
+}
+
+.sign-reference .fine-print {
+  margin: 0;
+  font-size: 0.8125rem;
+}
+
+/* The Dictionary's one result: the picture or video beside the words. */
+.dictionary-one {
+  max-width: 640px;
+}
+
+@media (min-width: 640px) {
+  article.sign-reference.is-featured {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    align-items: start;
+    gap: 12px 22px;
+  }
+
+  .sign-reference.is-featured > * {
+    grid-column: 2;
+  }
+
+  .sign-reference.is-featured > .ref-figure {
+    grid-row: 1 / span 6;
+    grid-column: 1;
+  }
+
+  .sign-reference.is-featured .ref-photo {
+    width: 240px;
+    height: 240px;
+  }
+}
+
+/* Practice: the camera stage and the reference side by side (with no camera: the reference first). */
+.practice-page .practice-status {
+  max-width: 1080px;
+  margin: 0 auto 8px;
+  color: var(--text);
+  font: 600 0.90625rem var(--font-head);
+}
+
+.practice-page .practice-status:empty {
+  margin: 0;
+}
+
+.practice-page .practice-split {
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  gap: 28px;
+  padding: 16px 0 36px;
+}
+
+@media (max-width: 599px) {
+  .stage-card,
+  article.sign-reference {
+    padding: 18px;
+  }
+}
+
+@media (min-width: 900px) {
+  .practice-page .practice-split {
+    grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.82fr);
+  }
+
+  .practice-page .practice-split.is-self-check {
+    grid-template-columns: minmax(0, 1.16fr) minmax(0, 0.84fr);
+  }
+}
+
+.stage-card {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 26px;
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.stage-card p {
+  margin: 0;
+}
+
+.stage-lead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 0.90625rem;
+}
+
+.stage-lead svg {
+  flex-shrink: 0;
+  color: var(--leaf);
+}
+
+/* The camera (or, before it runs, Mon over a dashed 4:3 box) fills the card's width. */
+.practice-page .camera-stage {
+  display: block;
+  width: 100%;
+  min-height: min(356px, 56vw);
+  aspect-ratio: 4 / 3;
+  max-height: 356px;
+  overflow: hidden;
+  border-radius: 16px;
+}
+
+.practice-page .camera-stage video:not([hidden]) {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #1a1715;
+}
+
+.practice-page .camera-placeholder {
+  gap: 12px;
+  border: 2px dashed var(--border-strong);
+  border-radius: 16px;
+  color: var(--mahogany-dark);
+  font-size: 0.96875rem;
+  font-weight: 700;
+}
+
+.guide-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--page);
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.hand-status {
+  color: var(--mahogany-dark);
+  font: 700 0.78125rem var(--font-head);
+  white-space: nowrap;
+}
+
+.practice-live {
+  display: grid;
+  gap: 6px;
+}
+
+.practice-live h3 {
+  margin: 0;
+}
+
+.stage-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.stage-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+/* Camera help reads as a quiet link at the end of the row; its list opens under the row. */
+.stage-foot .camera-help {
+  display: contents;
+}
+
+.stage-foot .camera-help > button,
+.stage-foot .camera-help > button:hover:not(:disabled) {
+  padding: 0 6px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 4px;
+}
+
+.stage-foot .camera-help > ul {
+  flex-basis: 100%;
+  margin: 0;
+  padding: 12px 16px 12px 28px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--page);
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+/* With no camera: what this mode is, one step to follow, then the two ratings. */
+.self-check-kicker {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--mahogany-dark);
+  font: 700 0.78125rem var(--font-head);
+}
+
+.self-check-card h3 {
+  margin: 0;
+  font-size: 1.375rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.self-check-card > p {
+  color: var(--muted);
+  font-size: 0.9375rem;
+  line-height: 1.55;
+}
+
+.self-check-card > p.self-check-step {
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--page);
+  color: var(--text);
+  font-weight: 500;
+}
+
+.self-check-rating {
+  display: grid;
+  gap: 10px;
+}
+
+.self-check-rating button {
+  min-height: 48px;
+}
+
+:root[data-theme='high-contrast'] :is(.proto-strip, .proto-pill, .self-check-kicker, .hand-status) {
+  color: var(--text);
+}
+
+/* ---------- Neon pass 4: Nickname, Alphabet Finale, Daily Review start ---------- */
+
+/* Nickname: the words, Mon beside the slots and a count, all 26 tiles in rows of nine, the actions in a bottom bar. */
+/* Centred between the top bar and the bottom bar (the two auto margins share the free space). */
+.nickname-screen .nickname-intro {
+  margin: auto 0 16px;
+  color: var(--muted);
+  font-size: 0.90625rem;
+  text-align: center;
+}
+
+.nickname-slots {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px 20px;
+  margin-bottom: 16px;
+}
+
+.nickname-slots .letter-slots {
+  margin: 0;
+}
+
+.nickname-count {
+  padding: 4px 11px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--muted);
+  font: 700 0.8125rem var(--font-head);
+  font-variant-numeric: tabular-nums;
+}
+
+.choices.letter-tiles {
+  grid-template-columns: repeat(auto-fill, minmax(68px, 1fr));
+  gap: 9px;
+  width: 100%;
+  max-width: 980px;
+  margin: 0 auto;
+}
+
+@media (min-width: 900px) {
+  .choices.letter-tiles {
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+  }
+}
+
+.choices.letter-tiles button {
+  flex-direction: column;
+  gap: 5px;
+  min-height: 0;
+  padding: 6px 6px 7px;
+  border-width: 1.5px 1.5px 3.5px;
+  border-color: var(--border) var(--border) var(--border-strong);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow-subtle);
+}
+
+.choices.letter-tiles button:hover:not(:disabled) {
+  border-color: var(--mahogany) var(--mahogany) var(--border-strong);
+  background: var(--soft);
+}
+
+.choices.letter-tiles img {
+  width: 72px;
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 1 / 1;
+  border-radius: 9px;
+  background: var(--soft);
+  object-fit: cover;
+}
+
+.choices.letter-tiles span {
+  color: var(--text);
+  font: 800 0.9375rem/1 var(--font-head);
+}
+
+/* The bar reaches the window's edges (like the lessons' feedback bar). */
+.nickname-bar {
+  margin-top: auto;
+  padding: 16px 0;
+  border-image: linear-gradient(var(--border) 0 1px, var(--surface) 0) fill 0 / 0 / 0 100vmax;
+}
+
+.nickname-screen .choices.letter-tiles {
+  margin-bottom: 16px;
+}
+
+.nickname-bar-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+}
+
+.nickname-bar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* The nickname's camera (Dec 1): no tiles to pick; the camera under the slots, and Mon's quick check under it when
+   look-alike letters are too close to call. */
+.nickname-screen .nickname-camera {
+  gap: 12px;
+  margin: 0 0 16px;
+}
+
+.nickname-camera .camera-instruction {
+  max-width: 560px;
+  font-size: var(--fs-sm);
+}
+
+.nickname-camera.lesson-camera .camera-stage video:not([hidden]) {
+  width: min(320px, calc(100vw - 36px));
+}
+
+.nickname-camera .compare {
+  align-items: center;
+  justify-content: center;
+}
+
+.read-check {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  max-width: 340px;
+}
+
+.read-check-ask {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.read-check-ask p {
+  margin: 0;
+  padding: 8px 14px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+  font: 700 1rem var(--font-head);
+}
+
+.read-check .choices.letter-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  max-width: none;
+  margin: 0;
+}
+
+.read-check .choices.letter-tiles button {
+  width: 88px;
+}
+
+.read-check .choices.letter-tiles .read-check-neither {
+  width: auto;
+  min-height: 44px;
+  padding-inline: 18px;
+  font: 700 0.9375rem var(--font-head);
+}
+
+/* Alphabet Finale: a briefing card (what, three rules, the No cue cards choice), then the run and its result. */
+.finale-start {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 100%;
+  max-width: 720px;
+  margin: auto;
+  padding: 28px;
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.finale-start p {
+  margin: 0;
+}
+
+.finale-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.finale-top > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.finale-lead {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.finale-trophy {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border: 1.5px solid var(--sunlight-dark);
+  border-radius: 14px;
+  background: var(--sunlight);
+  color: var(--on-sunlight);
+}
+
+.finale-rules {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.finale-rules li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  text-align: left;
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--page);
+}
+
+.finale-rules svg {
+  color: var(--mahogany);
+}
+
+.finale-rules strong {
+  font: 800 0.90625rem var(--font-head);
+}
+
+.finale-rules span {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+/* The No cue cards choice: the whole card is its label. */
+.cue-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 64px;
+  padding: 16px 20px;
+  border: 1.5px solid var(--border);
+  border-bottom: 3px solid var(--border-strong);
+  border-radius: 16px;
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.cue-card:has(input:checked) {
+  border-color: var(--mahogany) var(--mahogany) var(--mahogany-dark);
+  background: var(--sunlight);
+}
+
+.cue-card input {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--mahogany);
+}
+
+.cue-card strong {
+  display: block;
+  font: 800 0.96875rem var(--font-head);
+}
+
+.cue-card span span {
+  display: block;
+  color: var(--muted);
+  font-size: 0.84375rem;
+}
+
+.cue-card:has(input:checked) span span {
+  color: var(--on-sunlight);
+}
+
+.finale-note {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.finale-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.finale-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font: 600 0.875rem var(--font-head);
+}
+
+.finale-links .camera-help {
+  display: contents;
+}
+
+.finale-links .camera-help > button,
+.finale-links .camera-help > button:hover:not(:disabled) {
+  padding: 0 6px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 4px;
+}
+
+.finale-links .camera-help > ul {
+  flex-basis: 100%;
+  order: 1;
+  margin: 0;
+}
+
+.finale-proto {
+  align-self: flex-start;
+  margin: 0 0 8px;
+}
+
+.finale-run {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  margin-bottom: 12px;
+  text-align: center;
+}
+
+.finale-run p {
+  margin: 0;
+}
+
+.finale-position {
+  font: 800 1.75rem/1.1 var(--font-head);
+  letter-spacing: -0.02em;
+}
+
+.finale-trail {
+  color: var(--muted);
+  font: 600 0.875rem var(--font-head);
+}
+
+.finale-hold {
+  width: min(100%, 520px);
+  margin: 14px auto 0;
+}
+
+.finale-hold p {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 0 6px;
+  font: 700 0.90625rem var(--font-head);
+}
+
+.finale-hold p span:last-child {
+  color: var(--leaf-dark);
+  font-variant-numeric: tabular-nums;
+}
+
+.finale-guide {
+  color: var(--muted);
+  font-size: 0.84375rem;
+  text-align: center;
+}
+
+.finale-result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: 520px;
+  margin: 8px auto 24px;
+  padding: 30px 28px;
+  border: 1.5px solid var(--border);
+  border-radius: 24px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  text-align: center;
+}
+
+.finale-result.is-clear {
+  border-color: var(--leaf-border);
+}
+
+.finale-result h3 {
+  margin: 0;
+  font-size: 1.625rem;
+  font-weight: 800;
+}
+
+.finale-result p {
+  margin: 0;
+}
+
+.finale-banner {
+  width: 100%;
+  padding: 12px 16px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 14px;
+  background: var(--soft);
+  color: var(--mahogany-dark);
+  font: 800 0.96875rem var(--font-head);
+}
+
+.finale-banner.is-win {
+  border-color: var(--sunlight-dark);
+  background: var(--sunlight);
+  color: var(--on-sunlight);
+}
+
+.finale-proto-note {
+  color: var(--muted);
+  font-size: 0.78125rem;
+}
+
+/* Daily Review start: what sits under the camera question (Neon pass 4). */
+.review-intro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 0 40px;
+  text-align: center;
+}
+
+.review-intro p {
+  margin: 0;
+}
+
+.review-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 13px;
+  border: 1px solid var(--sunlight-dark);
+  border-radius: 999px;
+  background: var(--sunlight);
+  color: var(--on-sunlight);
+  font: 800 0.78125rem var(--font-head);
+}
+
+.review-bubble {
+  padding: 7px 16px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: var(--shadow-subtle);
+  color: var(--mahogany-dark);
+  font: 700 0.875rem var(--font-head);
+}
+
+.review-count {
+  font: 800 2.25rem/1.1 var(--font-head);
+  letter-spacing: -0.025em;
+}
+
+.review-lead {
+  max-width: 440px;
+  color: var(--muted);
+  font-size: 1rem;
+}
+
+.review-steps {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.review-steps li {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  border: 1.5px solid var(--border);
+  border-bottom: 3px solid var(--border-strong);
+  border-radius: 13px;
+  background: var(--surface);
+  color: var(--muted);
+  font: 800 0.9375rem var(--font-head);
+}
+
+:root[data-theme='high-contrast'] :is(.nickname-count, .review-bubble, .finale-trail) {
+  color: var(--text);
+}
+
+:root[data-theme='high-contrast'] :is(.review-kicker, .finale-banner.is-win, .cue-card:has(input:checked) span span) {
+  color: var(--on-sunlight);
+}
+
+/* ---------- Boss Fight arena: Pagong at Matsing (user's mockup, Dec 1) ---------- */
+
+/* The riverbank: Mon on the left, the turtle on the right, the turtle's line in the open sky. Animations move only
+   transform and opacity, run a few times then rest (nothing loops for more than ~5 s), and stop with reduced motion. */
+.boss-arena {
+  --fighter: clamp(96px, 15vw, 132px);
+  --travel: calc(74cqw - var(--fighter) * 1.3);
+  position: relative;
+  container-type: inline-size;
+  width: 100%;
+  height: clamp(190px, 26vw, 240px);
+  margin: 0 0 16px;
+  overflow: hidden;
+  border: 2px solid var(--border-strong);
+  border-bottom-width: 4px;
+  border-radius: 18px;
+  background: #f5dfae;
+  user-select: none;
+}
+
+.boss-arena .arena-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  border-radius: 0;
+  object-fit: cover;
+  object-position: center 74%;
+}
+
+/* High contrast: the riverbank dims so Mon, the turtle and the line stay clear. */
+:root[data-theme='high-contrast'] .boss-arena .arena-bg {
+  filter: brightness(0.42) contrast(1.15) saturate(0.75);
+}
+
+.arena-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.boss-arena.is-boss-hit .arena-flash {
+  background: radial-gradient(circle at 76% 65%, rgba(255, 243, 148, 0.6) 0%, transparent 55%);
+  animation: arena-flash 420ms ease-out;
+}
+
+.boss-arena.is-player-hit .arena-flash {
+  background: radial-gradient(circle at center, transparent 40%, rgba(210, 42, 30, 0.52) 100%);
+  animation: arena-flash 460ms ease-out;
+}
+
+.boss-arena.is-boss-hit,
+.boss-arena.is-player-hit {
+  animation: arena-shake 340ms ease-out;
+}
+
+.arena-bubble {
+  position: absolute;
+  top: 10%;
+  right: 26%;
+  z-index: 5;
+  max-width: min(330px, 54%);
+  margin: 0;
+  padding: 8px 13px;
+  border: 2px solid var(--border-strong);
+  border-bottom-width: 3px;
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: 0 4px 12px rgba(31, 24, 18, 0.12);
+  color: var(--text);
+  font: 700 0.8125rem/1.3 var(--font-head);
+  animation: arena-bubble-pop 240ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Its tail points right, at the turtle. */
+.arena-bubble::after {
+  content: '';
+  position: absolute;
+  right: -7px;
+  bottom: 12px;
+  width: 11px;
+  height: 11px;
+  border-right: 2px solid var(--border-strong);
+  border-bottom: 2px solid var(--border-strong);
+  background: var(--surface);
+  rotate: -45deg;
+}
+
+.fighter {
+  position: absolute;
+  bottom: 10%;
+  z-index: 3;
+  width: var(--fighter);
+  height: var(--fighter);
+  transform-origin: 50% 90%;
+}
+
+.fighter img {
+  display: block;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  border-radius: 0;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 4px rgba(31, 24, 18, 0.24));
+  pointer-events: none;
+}
+
+.fighter-mon {
+  left: 13%;
+}
+
+.fighter-boss {
+  right: 13%;
+}
+
+/* Idle: both breathe a little (twice, then rest until the next beat). */
+.fighter.is-breathe {
+  animation: arena-breathe 2.4s ease-in-out 2;
+}
+
+.fighter-boss.is-breathe {
+  animation-duration: 2.6s;
+  animation-direction: reverse;
+}
+
+.fighter.is-shiver {
+  animation: arena-shiver 0.9s ease-in-out 5;
+}
+
+.fighter-mon.is-lunge {
+  animation: arena-mon-lunge 520ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.fighter-boss.is-lunge {
+  animation: arena-boss-lunge 520ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.fighter.is-hurt {
+  animation: arena-mon-hurt 540ms ease-out;
+}
+
+.fighter.is-hit {
+  animation: arena-boss-hit 520ms ease-out;
+}
+
+.fighter.is-smirk {
+  animation: arena-smirk 1.6s ease-in-out;
+}
+
+.fighter.is-laugh {
+  animation: arena-laugh 420ms ease-in-out 4;
+}
+
+.fighter.is-hop {
+  animation: arena-hop 700ms cubic-bezier(0.34, 1.56, 0.64, 1) 3;
+}
+
+.fighter.is-droop {
+  animation: arena-droop 2.2s ease-in-out 2;
+}
+
+.fighter.is-wobble {
+  animation: arena-wobble 2.2s ease-in-out 2;
+}
+
+/* Mon's golden signing bolt flies right; the turtle's banana-leaf slash flies left; the damage number rises. */
+.fx-bolt,
+.fx-slash {
+  position: absolute;
+  bottom: 34%;
+  z-index: 5;
+  width: 56px;
+  height: 56px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.fx-bolt {
+  left: calc(13% + var(--fighter) * 0.75);
+  animation: arena-bolt 380ms cubic-bezier(0.22, 0.85, 0.36, 1) forwards;
+}
+
+.fx-bolt.is-boosted {
+  width: 78px;
+  height: 78px;
+}
+
+.fx-slash {
+  right: calc(13% + var(--fighter) * 0.75);
+  width: 66px;
+  height: 66px;
+  animation: arena-slash 380ms cubic-bezier(0.22, 0.85, 0.36, 1) forwards;
+}
+
+.fx-damage {
+  position: absolute;
+  right: calc(13% + var(--fighter) * 0.25);
+  bottom: 58%;
+  z-index: 7;
+  color: #fff394;
+  font: 900 1.625rem/1 var(--font-head);
+  letter-spacing: -0.02em;
+  text-shadow:
+    -2px -2px 0 #3b1c0e,
+    2px -2px 0 #3b1c0e,
+    -2px 2px 0 #3b1c0e,
+    2px 2px 0 #3b1c0e,
+    0 4px 10px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+  animation: arena-damage 760ms ease-out forwards;
+}
+
+.fx-damage.is-crit {
+  color: #ffcf40;
+  font-size: 2rem;
+}
+
+/* The heart a miss just emptied cracks in the top bar. */
+.hud-chip .heart.is-lost {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: arena-heart 460ms ease-out;
+}
+
+.boss-setup > .boss-arena {
+  margin-bottom: 4px;
+}
+
+/* The bottom bar has no Mon here (he fights in the arena): its ✓ or ✗ and line sit centred as one group. */
+.boss-page .step-actions {
+  justify-content: center;
+}
+
+.boss-page .step-actions > p {
+  flex: 0 1 auto;
+}
+
+/* The Boss HP keeps a readable width: on phones the lives, the timer and the two toggles wrap to a second row. */
+.boss-page .lesson-topbar-main {
+  flex: 1 1 200px;
+}
+
+/* Phones: a compact arena, the fighters at the edges, the line across the top of the sky (never over a head). */
+@media (max-width: 640px) {
+  .boss-arena {
+    --fighter: 84px;
+    --travel: calc(100cqw - 20px - var(--fighter) * 1.6);
+    height: 174px;
+  }
+
+  .boss-arena .arena-bg {
+    object-position: center 78%;
+  }
+
+  .fighter {
+    bottom: 8%;
+  }
+
+  .fighter-mon {
+    left: 10px;
+  }
+
+  .fighter-boss {
+    right: 10px;
+  }
+
+  .arena-bubble {
+    top: 8px;
+    right: 10px;
+    left: 10px;
+    max-width: none;
+    font-size: 0.75rem;
+    text-align: center;
+  }
+
+  .arena-bubble::after {
+    display: none;
+  }
+
+  .fx-bolt {
+    left: calc(10px + var(--fighter) * 0.75);
+  }
+
+  .fx-slash {
+    right: calc(10px + var(--fighter) * 0.75);
+  }
+
+  .fx-damage {
+    right: calc(10px + var(--fighter) * 0.2);
+  }
+}
+
+@keyframes arena-breathe {
+  0%,
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+  50% {
+    transform: translateY(-4px) scale(0.98, 1.03);
+  }
+}
+
+@keyframes arena-shiver {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  25% {
+    transform: translate(-2px, -2px) rotate(-1.5deg);
+  }
+  75% {
+    transform: translate(2px, -1px) rotate(1.5deg);
+  }
+}
+
+@keyframes arena-mon-lunge {
+  0% {
+    transform: translateX(0) scale(1);
+  }
+  28% {
+    transform: translate(62px, -10px) scale(1.09) rotate(4deg);
+  }
+  60% {
+    transform: translate(48px, -4px) scale(1.05);
+  }
+  100% {
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes arena-boss-lunge {
+  0% {
+    transform: translateX(0) scale(1);
+  }
+  30% {
+    transform: translate(-64px, -10px) scale(1.09) rotate(-5deg);
+  }
+  62% {
+    transform: translate(-46px, -3px) scale(1.04);
+  }
+  100% {
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes arena-mon-hurt {
+  0% {
+    transform: translateX(0) rotate(0deg);
+  }
+  20% {
+    transform: translate(-24px, -8px) rotate(-10deg);
+  }
+  55% {
+    transform: translateX(-14px) rotate(-6deg);
+  }
+  80% {
+    transform: translateX(4px) rotate(2deg);
+  }
+  100% {
+    transform: translateX(0) rotate(0deg);
+  }
+}
+
+@keyframes arena-boss-hit {
+  0% {
+    transform: translateX(0) rotate(0deg);
+  }
+  18% {
+    transform: translate(26px, -12px) rotate(11deg) scale(1.06);
+  }
+  45% {
+    transform: translate(18px, -4px) rotate(7deg);
+  }
+  75% {
+    transform: translateX(-5px) rotate(-2deg);
+  }
+  100% {
+    transform: translateX(0) rotate(0deg);
+  }
+}
+
+@keyframes arena-smirk {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  30%,
+  70% {
+    transform: translateY(-3px) rotate(-4deg) scale(1.03);
+  }
+}
+
+@keyframes arena-laugh {
+  0%,
+  100% {
+    transform: translateY(0) scaleY(1);
+  }
+  35% {
+    transform: translateY(-8px) scaleY(1.05) rotate(2deg);
+  }
+  70% {
+    transform: translateY(-2px) scaleY(0.96) rotate(-2deg);
+  }
+}
+
+@keyframes arena-hop {
+  0%,
+  100% {
+    transform: translateY(0) scaleY(1);
+  }
+  40% {
+    transform: translateY(-18px) scaleY(1.06);
+  }
+  70% {
+    transform: translateY(0) scaleY(0.94);
+  }
+}
+
+@keyframes arena-droop {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(3px) rotate(-2.5deg) scaleY(0.97);
+  }
+}
+
+@keyframes arena-wobble {
+  0%,
+  100% {
+    transform: rotate(-3deg) translateY(2px);
+  }
+  50% {
+    transform: rotate(3deg) translateY(0);
+  }
+}
+
+@keyframes arena-bolt {
+  0% {
+    transform: translateX(0) scale(0.55);
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  85% {
+    transform: translateX(var(--travel)) scale(1.22);
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(calc(var(--travel) + 30px)) scale(1.55);
+    opacity: 0;
+  }
+}
+
+@keyframes arena-slash {
+  0% {
+    transform: translateX(0) scale(0.6) rotate(12deg);
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  85% {
+    transform: translateX(calc(var(--travel) * -1)) scale(1.2) rotate(-14deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(calc(var(--travel) * -1 - 30px)) scale(1.45);
+    opacity: 0;
+  }
+}
+
+@keyframes arena-damage {
+  0% {
+    transform: translateY(10px) scale(0.75);
+    opacity: 0;
+  }
+  20% {
+    transform: translateY(-10px) scale(1.16);
+    opacity: 1;
+  }
+  75% {
+    transform: translateY(-28px) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-42px) scale(0.92);
+    opacity: 0;
+  }
+}
+
+@keyframes arena-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-6px);
+  }
+  45% {
+    transform: translateX(6px);
+  }
+  70% {
+    transform: translateX(-3px);
+  }
+}
+
+@keyframes arena-flash {
+  0% {
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes arena-bubble-pop {
+  0% {
+    transform: scale(0.92);
+  }
+  60% {
+    transform: scale(1.04);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes arena-heart {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  25% {
+    transform: scale(1.35) rotate(-12deg);
+  }
+  60% {
+    transform: scale(0.82) rotate(10deg);
+  }
+}
+
+/* ---------- Mon in motion across the site (user's mockup, Dec 1) ---------- */
+
+/* Only transform and opacity move; every loop stops within about 5 s (WCAG 2.2.2) except the loading swing, and the
+   reduced-motion rule above stops them all. */
+
+/* Waving: two stacked frames, swapped by the component (eight times, ending on the first), with a small bob. */
+/* Never wider than its place: on a small phone Mon shrinks with the column (square, by aspect ratio). */
+.waving-mon {
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+  width: min(var(--mon-size), 100%);
+  aspect-ratio: 1;
+  animation: mon-bob 2.2s ease-in-out 2;
+}
+
+.waving-mon .mascot,
+.peek-mon .mascot {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.waving-mon .mascot:last-child,
+.waving-mon.is-alt .mascot:first-child {
+  opacity: 0;
+}
+
+.waving-mon.is-alt .mascot:last-child {
+  opacity: 1;
+}
+
+/* Peeking: Mon covers his eyes; while the camera's button is hovered or focused he looks through his fingers. */
+.peek-mon {
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+  width: min(var(--mon-size), 100%);
+  aspect-ratio: 1;
+}
+
+.peek-mon > .mascot,
+.peek-mon .is-open {
+  transition: opacity 160ms ease-out;
+}
+
+.peek-mon .is-open {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
+.camera-dialog:has(.dialog-actions .primary:is(:hover, :focus-visible)) .peek-mon .is-open,
+.stage-card:has(.stage-actions .primary:is(:hover, :focus-visible)) .peek-mon .is-open {
+  opacity: 1;
+}
+
+.camera-dialog:has(.dialog-actions .primary:is(:hover, :focus-visible)) .peek-mon > .mascot,
+.stage-card:has(.stage-actions .primary:is(:hover, :focus-visible)) .peek-mon > .mascot {
+  opacity: 0;
+}
+
+/* Hanging from his vine: a pendulum from the vine's top. It swings a few times and settles; a jolt replays it. */
+.vine-mon {
+  position: relative;
+  display: block;
+  width: var(--mon-size);
+  transform-origin: 54% 0;
+  animation: vine-swing 1.2s ease-in-out 4 alternate;
+}
+
+.vine-mon.is-jolt {
+  animation:
+    vine-jolt 850ms ease-out,
+    vine-swing 1.2s ease-in-out 850ms 3 alternate;
+}
+
+.vine-mon.is-looping {
+  animation: vine-swing 1.6s ease-in-out infinite alternate;
+}
+
+.vine-mon .vine-img {
+  position: relative;
+  z-index: 0;
+  display: block;
+  width: calc(var(--mon-size) * 0.62);
+  max-width: none;
+  height: auto;
+  margin: 0 auto calc(var(--mon-size) * -0.6);
+  border-radius: 0;
+  pointer-events: none;
+}
+
+/* Mon grips the vine: he is drawn over it. */
+.vine-mon .mascot {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: var(--mon-size);
+  height: var(--mon-size);
+}
+
+/* The first unit's Mon keeps his place at the banner's corner; his vine reaches up into the banner, under its Open
+   button (the button stays on top). */
+.unit-banner .banner-hanger {
+  z-index: 0;
+}
+
+@media (max-width: 599px) {
+  .banner-hanger .vine-mon {
+    --mon-size: 64px;
+  }
+}
+
+.loading .vine-mon {
+  margin-inline: auto;
+}
+
+/* Along the path: Mon floats a little, and does a double hop after a lesson. */
+.path-mascot .mascot,
+.stop-mon:not(.is-boss) .mascot {
+  animation: mon-float 2.4s ease-in-out 2;
+}
+
+.path-mascot.is-celebrate .mascot,
+.stop-mon.is-celebrate .mascot {
+  animation: mon-hop 520ms cubic-bezier(0.34, 1.56, 0.64, 1) 2;
+}
+
+/* The Daily Review card: Mon thinks (a slow tilt), or droops when he is bored. */
+.card-mon {
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.card-mon .mascot {
+  display: block;
+}
+
+.card-mon.is-think .mascot {
+  transform-origin: 50% 85%;
+  animation: mon-think 3.4s ease-in-out;
+}
+
+.card-mon.is-droop .mascot {
+  transform-origin: 50% 90%;
+  animation: mon-droop 2.5s ease-in-out 2;
+}
+
+/* The lessons' and quizzes' bottom bar: a spring pop for a right answer, a shiver for a wrong one. */
+.step-mon-art {
+  display: block;
+  flex-shrink: 0;
+}
+
+.step-mon-art.is-pop {
+  animation: mon-pop 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.step-mon-art.is-shiver {
+  animation: mon-shiver 420ms ease-out;
+}
+
+@keyframes mon-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes vine-swing {
+  from {
+    rotate: -6.5deg;
+  }
+  to {
+    rotate: 6.5deg;
+  }
+}
+
+@keyframes vine-jolt {
+  0% {
+    rotate: 0deg;
+  }
+  25% {
+    rotate: 12deg;
+  }
+  55% {
+    rotate: -9deg;
+  }
+  80% {
+    rotate: 5deg;
+  }
+  100% {
+    rotate: -3deg;
+  }
+}
+
+@keyframes mon-float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-5px) rotate(1.5deg);
+  }
+}
+
+@keyframes mon-hop {
+  0%,
+  100% {
+    transform: translateY(0) scaleY(1);
+  }
+  40% {
+    transform: translateY(-18px) scaleY(1.06);
+  }
+  70% {
+    transform: translateY(0) scaleY(0.94);
+  }
+}
+
+@keyframes mon-think {
+  0%,
+  100% {
+    transform: rotate(-3deg);
+  }
+  50% {
+    transform: rotate(3.5deg);
+  }
+}
+
+@keyframes mon-droop {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(3px) rotate(-2.5deg) scaleY(0.97);
+  }
+}
+
+@keyframes mon-pop {
+  0% {
+    transform: scale(0.88) translateY(8px);
+  }
+  65% {
+    transform: scale(1.06) translateY(-4px);
+  }
+  100% {
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes mon-shiver {
+  0% {
+    transform: translateX(0) rotate(0deg);
+  }
+  20% {
+    transform: translate(-10px, -4px) rotate(-6deg);
+  }
+  55% {
+    transform: translateX(-5px) rotate(-3deg);
+  }
+  80% {
+    transform: translateX(3px) rotate(1.5deg);
+  }
+  100% {
+    transform: translateX(0) rotate(0deg);
+  }
+}
+
+/* ---------- Animation pass (Dec 1): cutscenes ---------- */
+
+/* A cutscene floats over the page, with no card behind it; a click (or Escape) skips it. Every move is a transform or
+   an opacity; the global reduced-motion rule turns the CSS motion off. */
+.cutscene {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+/* The VS clash: two halves meeting on a diagonal seam (60 % across the top, 40 % across the bottom); upright on a
+   tall screen (58 % down the left edge, 42 % down the right). Each half slams in from its own edge, then leaves. */
+.vs-half {
+  --vs-at: 24% 50%;
+  --vs-from: translateX(-100%);
+  --vs-out: translate(-66%, -6%);
+  --vs-line: rgba(255, 246, 220, 0.22);
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(0 0, 60% 0, 40% 100%, 0 100%);
+  background:
+    radial-gradient(circle at var(--vs-at), rgba(255, 216, 74, 0.6) 0, rgba(255, 216, 74, 0) 36%),
+    linear-gradient(115deg, #3e1d0f 0%, #73452d 46%, #b8691f 100%);
+  animation: vs-in 450ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.vs-half.is-boss {
+  --vs-at: 76% 50%;
+  --vs-from: translateX(100%);
+  --vs-out: translate(66%, 6%);
+  --vs-line: rgba(255, 236, 236, 0.18);
+  clip-path: polygon(60% 0, 100% 0, 100% 100%, 40% 100%);
+  background:
+    radial-gradient(circle at var(--vs-at), rgba(120, 200, 96, 0.45) 0, rgba(120, 200, 96, 0) 36%),
+    linear-gradient(115deg, #8a1428 0%, #4f0c19 48%, #123522 100%);
+}
+
+.vs-intro.is-split .vs-half {
+  animation: vs-out 550ms cubic-bezier(0.7, 0, 0.84, 0) both;
+}
+
+@keyframes vs-in {
+  0% {
+    transform: var(--vs-from);
+  }
+
+  80% {
+    transform: scale(1.02);
+  }
+
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes vs-out {
+  to {
+    transform: var(--vs-out);
+  }
+}
+
+/* Comic speedlines bursting from each fighter (clear around him). */
+.vs-lines {
+  position: absolute;
+  inset: 0;
+  background: repeating-conic-gradient(from 0deg at var(--vs-at), var(--vs-line) 0deg 1.4deg, transparent 1.4deg 6.5deg);
+  -webkit-mask-image: radial-gradient(circle at var(--vs-at), transparent 0 16%, #000 42%);
+  mask-image: radial-gradient(circle at var(--vs-at), transparent 0 16%, #000 42%);
+}
+
+.vs-intro.is-clash .vs-lines {
+  animation: vs-lines 1.2s ease-out both;
+}
+
+@keyframes vs-lines {
+  from {
+    transform: scale(1.12);
+  }
+}
+
+.vs-side {
+  position: absolute;
+  top: 50%;
+  left: 24%;
+  display: grid;
+  justify-items: center;
+  translate: -50% -50%;
+}
+
+.is-boss .vs-side {
+  left: 76%;
+}
+
+.vs-fighter {
+  display: block;
+  animation: vs-fighter 520ms 90ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.vs-fighter img {
+  display: block;
+  width: clamp(120px, 25vw, 320px);
+  max-width: none;
+  height: auto;
+  border-radius: 0;
+  filter: drop-shadow(0 10px 0 rgba(0, 0, 0, 0.3));
+}
+
+@keyframes vs-fighter {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+.vs-name {
+  margin: -6px 0 0;
+  color: #fff;
+  font: italic 900 clamp(2.25rem, 7vw, 5.5rem) / 0.95 var(--font-head);
+  letter-spacing: 0.01em;
+  -webkit-text-stroke: 3px #1d0d06;
+  paint-order: stroke fill;
+  text-shadow: 0 6px 0 rgba(0, 0, 0, 0.35);
+  animation: vs-name 380ms 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.vs-sub {
+  margin: 6px 0 0;
+  color: #ffe6a3;
+  font: 700 clamp(0.8rem, 1.6vw, 1.05rem) var(--font-head);
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
+  animation: vs-name 380ms 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes vs-name {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+/* The seam lights up as VS lands. */
+.vs-seam {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  overflow: visible;
+}
+
+.vs-seam line {
+  stroke: #fff6c8;
+  stroke-width: 6;
+  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 0 6px #ffd84a) drop-shadow(0 0 16px #ff8a00);
+}
+
+.vs-seam .is-tall {
+  display: none;
+}
+
+.vs-intro.is-clash .vs-seam {
+  animation: vs-seam 700ms ease-out both;
+}
+
+@keyframes vs-seam {
+  0% {
+    opacity: 0;
+  }
+
+  12% {
+    opacity: 1;
+  }
+
+  45% {
+    opacity: 0.5;
+  }
+
+  100% {
+    opacity: 0.9;
+  }
+}
+
+/* VS slams onto the seam over a spark burst; one soft flash of the whole screen, and a short shake. */
+.vs-center {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: clamp(150px, 24vw, 300px);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  opacity: 0;
+  transform: rotate(-8deg);
+}
+
+.vs-burst {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.vs-burst path {
+  fill: #ffd84a;
+  stroke: #3b1c0e;
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+.vs-badge {
+  position: relative;
+  margin: 0;
+  color: #fff;
+  font: italic 900 clamp(3.5rem, 10vw, 8rem) / 1 var(--font-head);
+  -webkit-text-stroke: 4px #3b1c0e;
+  paint-order: stroke fill;
+  text-shadow: 0 7px 0 #a3321f, 0 14px 22px rgba(0, 0, 0, 0.45);
+}
+
+.vs-intro.is-clash .vs-center {
+  opacity: 1;
+  animation: vs-slam 420ms cubic-bezier(0.3, 1.45, 0.5, 1) both;
+}
+
+.vs-intro.is-split .vs-center {
+  animation: vs-gone 240ms ease-in both;
+}
+
+@keyframes vs-slam {
+  0% {
+    opacity: 0;
+    transform: scale(3.2) rotate(-16deg);
+  }
+
+  55% {
+    opacity: 1;
+    transform: scale(0.88) rotate(-6deg);
+  }
+
+  100% {
+    opacity: 1;
+    transform: rotate(-8deg);
+  }
+}
+
+@keyframes vs-gone {
+  from {
+    opacity: 1;
+    transform: rotate(-8deg);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(1.5) rotate(-8deg);
+  }
+}
+
+.vs-intro::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #fff8dc;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.vs-intro.is-clash {
+  animation: cut-shake 340ms 90ms linear both;
+}
+
+.vs-intro.is-clash::after {
+  animation: vs-flash 300ms 60ms ease-out both;
+}
+
+@keyframes vs-flash {
+  30% {
+    opacity: 0.45;
+  }
+}
+
+@keyframes cut-shake {
+  20% {
+    transform: translate(-5px, 3px);
+  }
+
+  40% {
+    transform: translate(5px, -3px);
+  }
+
+  60% {
+    transform: translate(-4px, -2px);
+  }
+
+  80% {
+    transform: translate(3px, 2px);
+  }
+}
+
+/* A tall screen (phones): Mon above, Pagong below. */
+@media (max-aspect-ratio: 4/5) {
+  .vs-half {
+    --vs-at: 50% 25%;
+    --vs-from: translateY(-100%);
+    --vs-out: translate(-6%, -66%);
+    clip-path: polygon(0 0, 100% 0, 100% 42%, 0 58%);
+  }
+
+  .vs-half.is-boss {
+    --vs-at: 50% 75%;
+    --vs-from: translateY(100%);
+    --vs-out: translate(6%, 66%);
+    clip-path: polygon(0 58%, 100% 42%, 100% 100%, 0 100%);
+  }
+
+  .vs-side {
+    top: 25%;
+    left: 50%;
+  }
+
+  .is-boss .vs-side {
+    top: 75%;
+    left: 50%;
+  }
+
+  .vs-fighter img {
+    width: clamp(100px, 25vh, 220px);
+  }
+
+  .vs-seam .is-wide {
+    display: none;
+  }
+
+  .vs-seam .is-tall {
+    display: inline;
+  }
+}
+
+/* The Boss Fight unlock: over the dimmed, blurred page (no card), Pagong beside a big red crossed-swords emblem, his
+   line under them; then the emblem flies into the node (script motion). Every part that leaves has its end state as
+   its plain style, so with reduced motion each beat simply cuts. */
+.boss-unlock {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: clamp(12px, 3vh, 28px);
+  padding: 24px 16px;
+}
+
+.unlock-scrim {
+  position: absolute;
+  inset: 0;
+  background: rgba(24, 10, 6, 0.66);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  animation: cut-fade-in 300ms ease-out both;
+}
+
+.boss-unlock.is-impact .unlock-scrim {
+  opacity: 0;
+  animation: cut-fade-out 380ms ease-in both;
+}
+
+@keyframes cut-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes cut-fade-out {
+  from {
+    opacity: 1;
+  }
+}
+
+.unlock-stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 3vw, 40px);
+}
+
+/* A clean radial energy glow behind the two (breathing twice). */
+.unlock-glow {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(600px, 130vw);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 96, 48, 0.55) 0, rgba(255, 150, 60, 0.22) 36%, rgba(255, 150, 60, 0) 68%);
+  translate: -50% -50%;
+  animation: unlock-glow 820ms ease-in-out 2 alternate both;
+}
+
+@keyframes unlock-glow {
+  from {
+    opacity: 0.55;
+    transform: scale(0.86);
+  }
+}
+
+.unlock-boss {
+  position: relative;
+  animation: unlock-rise 450ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.unlock-boss img {
+  display: block;
+  width: clamp(130px, 20vw, 250px);
+  max-width: none;
+  height: auto;
+  border-radius: 0;
+  filter: drop-shadow(0 10px 0 rgba(0, 0, 0, 0.3));
+}
+
+@keyframes unlock-rise {
+  from {
+    opacity: 0;
+    transform: translateY(40px) scale(0.7);
+  }
+}
+
+/* The emblem: the Boss Fight button, oversized (a 3D red disc with crossed swords). */
+.unlock-emblem {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: clamp(120px, 30vw, 170px);
+  aspect-ratio: 1;
+  border: 5px solid #5c0e0e;
+  border-bottom-width: 11px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 30%, #e85a40 0, #b3261e 55%, #7a1414 100%);
+  color: #fff;
+  box-shadow:
+    0 0 0 6px rgba(255, 196, 120, 0.35),
+    0 0 52px rgba(255, 90, 40, 0.7);
+  animation: unlock-slam 460ms 80ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.unlock-emblem svg {
+  width: 46%;
+  height: 46%;
+}
+
+@keyframes unlock-slam {
+  from {
+    opacity: 0;
+    transform: scale(2.2);
+  }
+}
+
+.boss-unlock.is-fly .unlock-emblem {
+  animation: none;
+}
+
+.boss-unlock.is-impact .unlock-emblem {
+  opacity: 0;
+  animation: none;
+}
+
+/* Pagong's taunt (or, in Classroom Mode, what happened): big, bold, floating. */
+.unlock-line {
+  position: relative;
+  max-width: min(92vw, 760px);
+  margin: 0;
+  color: #fff;
+  font: 900 clamp(2rem, 5.5vw, 3.75rem) / 1.05 var(--font-head);
+  text-align: center;
+  -webkit-text-stroke: 2px #2a0a06;
+  paint-order: stroke fill;
+  text-shadow:
+    0 5px 0 #8a1428,
+    0 10px 24px rgba(0, 0, 0, 0.5);
+  opacity: 0;
+}
+
+.boss-unlock.is-taunt .unlock-line {
+  opacity: 1;
+  animation: unlock-line 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes unlock-line {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.85);
+  }
+}
+
+/* The flight: Pagong, the glow and the line leave; only the emblem flies. */
+.boss-unlock:is(.is-fly, .is-impact) :is(.unlock-boss, .unlock-glow, .unlock-line) {
+  opacity: 0;
+}
+
+.boss-unlock.is-fly :is(.unlock-boss, .unlock-glow, .unlock-line) {
+  animation: unlock-leave 320ms ease-in both;
+}
+
+@keyframes unlock-leave {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    transform: translateY(16px) scale(0.92);
+  }
+}
+
+/* The Boss Fight node: red once open (the emblem lands on it), glowing (user review, Dec 1: a glow, not flames). */
+.path-stop.is-big {
+  isolation: isolate;
+}
+
+.path-stop.is-big button.stop-node {
+  position: relative;
+}
+
+.path-stop.is-big.is-open button.stop-node {
+  border-color: var(--danger-dark);
+  background: var(--danger);
+  color: var(--on-danger);
+  box-shadow:
+    0 0 0 4px rgba(255, 176, 46, 0.45),
+    0 0 26px 6px rgba(255, 96, 40, 0.5);
+}
+
+/* A soft warm halo behind the node. */
+.boss-glow {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: -1;
+  width: 170px;
+  height: 170px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 110, 40, 0.55) 0, rgba(255, 140, 50, 0.22) 44%, rgba(255, 140, 50, 0) 70%);
+  translate: -50% -50%;
+  pointer-events: none;
+}
+
+/* The hit: the halo flares from nothing, then breathes three times and rests (about 4 s in all, WCAG 2.2.2). */
+.path-stop.fx-lit .boss-glow {
+  animation:
+    glow-flare 900ms ease-out both,
+    glow-breathe 1s 900ms ease-in-out 3 alternate;
+}
+
+@keyframes glow-flare {
+  0% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+
+  40% {
+    opacity: 1;
+    transform: scale(1.45);
+  }
+}
+
+@keyframes glow-breathe {
+  to {
+    opacity: 0.6;
+    transform: scale(0.88);
+  }
+}
+
+/* The padlock over the node until the hit; then it shatters into four shards behind a shockwave ring. */
+.stop-seal,
+.seal-shard {
+  position: absolute;
+  inset: -2px -2px -5px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--border);
+  border-bottom-width: 5px;
+  border-radius: 50%;
+  background: var(--soft);
+  color: var(--disabled-text);
+  pointer-events: none;
+}
+
+.seal-shard {
+  opacity: 0;
+  animation: shard-fly 560ms cubic-bezier(0.2, 0.7, 0.4, 1) both;
+}
+
+.seal-shard.is-0 {
+  --dx: 0px;
+  --dy: -36px;
+  --rot: -24deg;
+  clip-path: polygon(50% 50%, 0 0, 100% 0);
+}
+
+.seal-shard.is-1 {
+  --dx: 36px;
+  --dy: 0px;
+  --rot: 30deg;
+  clip-path: polygon(50% 50%, 100% 0, 100% 100%);
+}
+
+.seal-shard.is-2 {
+  --dx: 0px;
+  --dy: 36px;
+  --rot: 20deg;
+  clip-path: polygon(50% 50%, 100% 100%, 0 100%);
+}
+
+.seal-shard.is-3 {
+  --dx: -36px;
+  --dy: 0px;
+  --rot: -30deg;
+  clip-path: polygon(50% 50%, 0 100%, 0 0);
+}
+
+@keyframes shard-fly {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+
+  to {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) rotate(var(--rot)) scale(0.8);
+  }
+}
+
+.stop-shock {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 2;
+  width: 96px;
+  height: 96px;
+  border: 5px solid #ffb02e;
+  border-radius: 50%;
+  translate: -50% -50%;
+  opacity: 0;
+  pointer-events: none;
+  animation: stop-shock 650ms ease-out both;
+}
+
+@keyframes stop-shock {
+  from {
+    opacity: 1;
+    transform: scale(0.8);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}
+
+/* The path takes the hit: a 4â€“5 px shake. */
+.module-path.is-impact {
+  animation: cut-shake 320ms linear both;
+}
+
 /* ==========================================================================
    Character Motion Choreography — Mon & Grumpy Turtle Boss
    GPU-composited properties only (translate, scale, rotate, opacity, filter).
    Zero layout shift; strict prefers-reduced-motion compliance below.
+   Merged with staging (Dec 1): keyframes prefixed cm- (staging has its own mon-bob and mon-droop).
    ========================================================================== */
 
 .mascot {
@@ -6015,8 +9481,8 @@ button.store-buy:disabled:hover {
 
 .mascot[data-motion='bob'] {
   animation:
-    mon-enter 260ms cubic-bezier(0.22, 1, 0.36, 1) both,
-    mon-bob 3.2s ease-in-out 260ms infinite;
+    cm-mon-enter 260ms cubic-bezier(0.22, 1, 0.36, 1) both,
+    cm-mon-bob 3.2s ease-in-out 260ms infinite;
 }
 
 .mascot[data-motion='swing'] {
@@ -6028,33 +9494,33 @@ button.store-buy:disabled:hover {
 
 .mascot[data-motion='peek'] {
   transform-origin: 50% 100%;
-  animation: mon-peek 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: cm-mon-peek 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .mascot[data-motion='celebrate'] {
   transform-origin: 50% 90%;
-  animation: mon-celebrate 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: cm-mon-celebrate 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .mascot[data-motion='droop'] {
   transform-origin: 50% 90%;
-  animation: mon-droop 300ms ease-out both;
+  animation: cm-mon-droop 300ms ease-out both;
 }
 
 .mascot[data-motion='tilt'] {
   transform-origin: 50% 80%;
-  animation: mon-tilt 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: cm-mon-tilt 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .mascot[data-motion='settle'] {
   transform-origin: 50% 85%;
-  animation: mon-settle 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: cm-mon-settle 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* Synchronized speech-bubble text pop-in (keeps aria-live container mounted) */
 .mon-bubble .bubble-pop {
   display: inline-block;
-  animation: bubble-pop-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: cm-bubble-pop-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* ---------- Grumpy Turtle Boss: Unified Motion ---------- */
@@ -6068,47 +9534,47 @@ button.store-buy:disabled:hover {
 .boss-mascot[data-boss-motion='sway'] {
   transform-origin: 50% 92%;
   animation:
-    mon-enter 280ms cubic-bezier(0.22, 1, 0.36, 1) both,
-    boss-sway 3.4s ease-in-out 280ms infinite;
+    cm-mon-enter 280ms cubic-bezier(0.22, 1, 0.36, 1) both,
+    cm-boss-sway 3.4s ease-in-out 280ms infinite;
 }
 
 .boss-mascot[data-boss-motion='pulse'] {
   transform-origin: 50% 90%;
-  animation: boss-pulse 2.8s ease-in-out infinite;
+  animation: cm-boss-pulse 2.8s ease-in-out infinite;
 }
 
 .boss-mascot[data-boss-motion='settle'] {
   transform-origin: 50% 88%;
-  animation: boss-settle 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: cm-boss-settle 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .boss-mascot[data-boss-motion='hit'] {
   transform-origin: 50% 85%;
-  animation: boss-hit-flash 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: cm-boss-hit-flash 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .boss-turtle.is-low-hp .boss-mascot[data-boss-motion='hit'] {
-  animation: boss-hit-critical 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: cm-boss-hit-critical 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .boss-mascot[data-boss-motion='taunt'] {
   transform-origin: 50% 92%;
-  animation: boss-taunt-hop 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: cm-boss-taunt-hop 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .boss-mascot[data-boss-motion='defeated-fierce'] {
   transform-origin: 50% 90%;
-  animation: boss-defeated-fierce 380ms ease-out both;
+  animation: cm-boss-defeated-fierce 380ms ease-out both;
 }
 
 .boss-mascot[data-boss-motion='defeated-nod'] {
   transform-origin: 50% 92%;
-  animation: boss-defeated-nod 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: cm-boss-defeated-nod 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .boss-mascot[data-boss-motion='defeated-droop'] {
   transform-origin: 50% 95%;
-  animation: boss-defeated-droop 360ms ease-out both;
+  animation: cm-boss-defeated-droop 360ms ease-out both;
 }
 
 /* Boss HP low-health urgency cue (<= 30% HP, zero layout shift, high-contrast safe) */
@@ -6117,7 +9583,7 @@ button.store-buy:disabled:hover {
 }
 
 .boss-hp-wrap.is-low-hp .boss-avatar {
-  animation: boss-low-hp-alert 1.4s ease-in-out infinite;
+  animation: cm-boss-low-hp-alert 1.4s ease-in-out infinite;
 }
 
 .boss-hp-wrap.is-low-hp progress.boss-hp {
@@ -6130,7 +9596,7 @@ button.store-buy:disabled:hover {
 
 /* ---------- Keyframes ---------- */
 
-@keyframes mon-enter {
+@keyframes cm-mon-enter {
   from {
     opacity: 0;
     translate: 0 6px;
@@ -6143,7 +9609,7 @@ button.store-buy:disabled:hover {
   }
 }
 
-@keyframes mon-bob {
+@keyframes cm-mon-bob {
   0%,
   100% {
     translate: 0 0;
@@ -6153,7 +9619,7 @@ button.store-buy:disabled:hover {
   }
 }
 
-@keyframes mon-peek {
+@keyframes cm-mon-peek {
   from {
     opacity: 0;
     translate: 0 10px;
@@ -6166,7 +9632,7 @@ button.store-buy:disabled:hover {
   }
 }
 
-@keyframes mon-celebrate {
+@keyframes cm-mon-celebrate {
   0% {
     translate: 0 4px;
     scale: 0.92;
@@ -6185,7 +9651,7 @@ button.store-buy:disabled:hover {
   }
 }
 
-@keyframes mon-droop {
+@keyframes cm-mon-droop {
   0% {
     translate: 0 0;
     rotate: 0deg;
@@ -6204,7 +9670,7 @@ button.store-buy:disabled:hover {
   }
 }
 
-@keyframes mon-tilt {
+@keyframes cm-mon-tilt {
   0% {
     rotate: 0deg;
     scale: 0.97;
@@ -6219,7 +9685,7 @@ button.store-buy:disabled:hover {
   }
 }
 
-@keyframes mon-settle {
+@keyframes cm-mon-settle {
   from {
     opacity: 0.85;
     translate: 0 3px;
@@ -6232,7 +9698,7 @@ button.store-buy:disabled:hover {
   }
 }
 
-@keyframes bubble-pop-in {
+@keyframes cm-bubble-pop-in {
   from {
     opacity: 0;
     translate: 0 4px;
@@ -6243,7 +9709,7 @@ button.store-buy:disabled:hover {
   }
 }
 
-@keyframes boss-sway {
+@keyframes cm-boss-sway {
   0%,
   100% {
     translate: 0 0;
@@ -6255,7 +9721,7 @@ button.store-buy:disabled:hover {
   }
 }
 
-@keyframes boss-pulse {
+@keyframes cm-boss-pulse {
   0%,
   100% {
     scale: 1;
@@ -6265,7 +9731,7 @@ button.store-buy:disabled:hover {
   }
 }
 
-@keyframes boss-settle {
+@keyframes cm-boss-settle {
   from {
     opacity: 0.88;
     scale: 0.95;
@@ -6278,7 +9744,7 @@ button.store-buy:disabled:hover {
   }
 }
 
-@keyframes boss-hit-flash {
+@keyframes cm-boss-hit-flash {
   0% {
     translate: 0 0;
     filter: brightness(1);
@@ -6305,7 +9771,7 @@ button.store-buy:disabled:hover {
   }
 }
 
-@keyframes boss-hit-critical {
+@keyframes cm-boss-hit-critical {
   0% {
     translate: 0 0;
     filter: brightness(1);
@@ -6332,7 +9798,7 @@ button.store-buy:disabled:hover {
   }
 }
 
-@keyframes boss-taunt-hop {
+@keyframes cm-boss-taunt-hop {
   0% {
     translate: 0 0;
     scale: 1;
@@ -6351,7 +9817,7 @@ button.store-buy:disabled:hover {
   }
 }
 
-@keyframes boss-defeated-fierce {
+@keyframes cm-boss-defeated-fierce {
   0%,
   100% {
     translate: 0 0;
@@ -6371,7 +9837,7 @@ button.store-buy:disabled:hover {
   }
 }
 
-@keyframes boss-defeated-nod {
+@keyframes cm-boss-defeated-nod {
   0% {
     translate: 0 -2px;
     rotate: 0deg;
@@ -6386,7 +9852,7 @@ button.store-buy:disabled:hover {
   }
 }
 
-@keyframes boss-defeated-droop {
+@keyframes cm-boss-defeated-droop {
   0% {
     translate: 0 0;
     scale: 1;
@@ -6401,7 +9867,7 @@ button.store-buy:disabled:hover {
   }
 }
 
-@keyframes boss-low-hp-alert {
+@keyframes cm-boss-low-hp-alert {
   0%,
   100% {
     opacity: 1;
@@ -6425,11 +9891,11 @@ button.store-buy:disabled:hover {
   }
 
   .mon-bubble .bubble-pop {
-    animation: reduced-fade 120ms ease both !important;
+    animation: cm-reduced-fade 120ms ease both !important;
   }
 }
 
-@keyframes reduced-fade {
+@keyframes cm-reduced-fade {
   from {
     opacity: 0;
   }

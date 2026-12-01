@@ -49,6 +49,17 @@ test.describe('first visit', () => {
     expect(layout.overflow).toBeLessThanOrEqual(0);
   });
 
+  test('the landing: Mon says hello over three sample signs; the two questions say which step they are', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByText('Kumusta! Ready to sign?')).toBeVisible();
+    for (const letter of ['a', 'b', 'c']) await expect(page.locator(`img[src$="letter-${letter}.jpg"]`)).toBeVisible();
+    await expect(page.getByText('Saved right on this device · No account needed', { exact: true })).toBeVisible();
+    await button(page, 'Get started').click();
+    await expect(page.getByText('Step 1 of 2', { exact: true })).toBeVisible();
+    await button(page, 'Continue').click();
+    await expect(page.getByText('Step 2 of 2', { exact: true })).toBeVisible();
+  });
+
   test('"I already have progress here" goes straight home without answers', async ({ page }) => {
     await page.goto('/');
     await button(page, 'I already have progress here').click();
@@ -115,6 +126,60 @@ test.describe('navigation', () => {
     await expect(page.getByText('Nothing to review yet: finish a lesson first.')).toBeVisible();
   });
 
+  test('Games: each game has its title; the Speedrun shows your best; a locked Finale says how to unlock it', async ({ page }) => {
+    await page.addInitScript(() => {
+      if (sessionStorage.getItem('seeded')) return;
+      sessionStorage.setItem('seeded', '1');
+      const items = { BROWNOUT_PASS: 0, KAPE: 0, PANDESAL: 0, PAMATO: 0 };
+      const record = { v: 1, lessons: {}, cleared: [], signs: {}, streak: { current: 0, best: 0, last: null }, speedrunBest: { timed: 28, relaxed: 0 }, barya: 0, items };
+      localStorage.setItem('handson.progress', JSON.stringify(record));
+    });
+    await page.goto('/');
+    await button(page, 'Games').click();
+    await expect(page.getByText('Tara, laro tayo!')).toBeVisible();
+    const speedrun = page.getByRole('article', { name: 'Fingerspell Speedrun' });
+    await expect(speedrun).toContainText('Best: 28 letters');
+    await expect(speedrun.getByRole('button', { name: 'Open Fingerspell Speedrun' })).toBeVisible();
+    const finale = page.getByRole('article', { name: 'Alphabet Finale' });
+    await expect(finale).toContainText('Beat both alphabet Boss Fights to unlock it.');
+    await expect(button(page, 'Open Alphabet Finale')).toHaveCount(0);
+    await page.getByRole('banner').getByRole('button', { name: 'Classroom Mode', exact: true }).click();
+    await expect(page.getByText('Choose an activity to practise.')).toBeVisible();
+  });
+
+  test('home: the Games section stays compact, a card not stretched across the column (user review, Dec 1)', async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 840 });
+    await page.goto('/');
+    await expect(page.getByRole('article', { name: 'Fingerspell Speedrun' })).toBeVisible();
+    // One measurement, after the fonts: a late font swap moves everything between two separate reads.
+    const { section, card, gap } = await page.evaluate(async () => {
+      await document.fonts.ready;
+      const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+      const c = box('[aria-labelledby="game-speedrun"]');
+      return { section: box('.dashboard-games').width, card: { width: c.width, height: c.height }, gap: c.top - box('#games-heading').bottom };
+    });
+    expect(card.width).toBeLessThan(section * 0.6);
+    expect(card.height).toBeLessThanOrEqual(260);
+    expect(gap).toBeLessThanOrEqual(20);
+  });
+
+  test('Settings: Clear Device Progress stands apart from the backup and asks in place, Cancel first', async ({ page }) => {
+    await page.goto('/');
+    await button(page, 'Settings').click();
+    const backup = page.getByRole('region', { name: 'Device progress', exact: true });
+    await expect(backup.getByRole('button', { name: 'Download my progress', exact: true })).toBeVisible();
+    await expect(backup.getByRole('button', { name: 'Clear Device Progress', exact: true })).toHaveCount(0);
+    const danger = page.getByRole('region', { name: 'Clear Device Progress', exact: true });
+    await expect(danger).toContainText('Deletes lessons, streaks, Barya, store items and nickname on this device. Theme and Classroom Mode stay.');
+    await danger.getByRole('button', { name: 'Clear Device Progress', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Clear Device Progress?', exact: true })).toBeVisible();
+    await expect(button(page, 'Cancel')).toBeFocused();
+    const gap = (await button(page, 'Cancel').boundingBox())!.y - (await page.locator('#clear-warning').evaluate((p) => p.getBoundingClientRect().bottom));
+    expect(gap).toBeLessThan(40); // the answers sit right under the question, not below an empty band
+    await page.keyboard.press('Escape');
+    await expect(button(page, 'Clear Device Progress')).toBeFocused();
+  });
+
   test('Settings: Classroom Mode and High contrast toggle and stay in step with the header', async ({ page }) => {
     await page.goto('/');
     await button(page, 'Settings').click();
@@ -136,6 +201,23 @@ test.describe('navigation', () => {
     await button(page, 'Continue').click();
     await button(page, 'Start learning FSL').click();
     await expect(page.getByText('Every sign brings you closer to family and friends. Pick up your next lesson.')).toBeVisible();
+  });
+
+  test('on a phone the header keeps its three stats and both toggles on one row under the name', async ({ page }) => {
+    await page.addInitScript(() => {
+      if (sessionStorage.getItem('seeded')) return;
+      sessionStorage.setItem('seeded', '1');
+      const items = { BROWNOUT_PASS: 0, KAPE: 0, PANDESAL: 0, PAMATO: 0 };
+      const record = { v: 1, lessons: {}, cleared: [], signs: {}, streak: { current: 12, best: 12, last: null }, speedrunBest: { timed: 0, relaxed: 0 }, barya: 100, items };
+      localStorage.setItem('handson.progress', JSON.stringify(record));
+    });
+    await page.setViewportSize({ width: 360, height: 700 });
+    await page.goto('/');
+    const banner = page.getByRole('banner');
+    const row = (await banner.getByRole('button', { name: '100 Barya — open the Sari-Sari Store', exact: true }).boundingBox())!.y;
+    for (const name of ['Classroom Mode', 'High contrast']) {
+      expect(Math.abs((await banner.getByRole('button', { name, exact: true }).boundingBox())!.y - row), name).toBeLessThanOrEqual(2);
+    }
   });
 
   test('on a phone the navigation is a bottom tab bar with large targets', async ({ page }) => {
@@ -160,6 +242,7 @@ test.describe('home learning path', () => {
     await expect(first).toBeFocused();
     await first.click();
     await expect(page.getByRole('progressbar', { name: 'Lesson progress' })).toBeVisible();
+    await expect(page.locator('dialog[open]')).toHaveCount(0); // the camera offer is answered first (fixtures), or Escape would only close it
     await page.keyboard.press('Escape');
     await expect(button(page, 'Start Lesson 1')).toBeFocused();
   });

@@ -1,5 +1,6 @@
-import { ArrowRight, Clock, Coffee, HeartPlus, Heart, Info, Shield, Swords, Zap, type LucideIcon } from 'lucide-react';
-import { BossMascot, Mascot } from './Mascot';
+import { ArrowRight, Check, Clock, Coffee, HeartPlus, Heart, Info, Shield, Swords, X, Zap, type LucideIcon } from 'lucide-react';
+import { BossMascot } from './Mascot';
+import { BossArena } from './BossArena';
 import { StatusText } from './StatusText';
 import { ActivityTopBar } from './ActivityTopBar';
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
@@ -15,7 +16,9 @@ import { CameraConsentDialog, useCameraChoice } from './CameraChoice';
 import { CameraHelp } from './CameraHelp';
 import { isCameraScorable } from '../../../domain/lesson/lessonSteps';
 import { bossDisplayFor } from './bossMascot';
-import { bossMotionFor, isBossLowHp, monMotionFor } from './characterMotion';
+import { bossMotionFor, isBossLowHp } from './characterMotion';
+import { usePrefersReducedMotion } from './useReducedMotion';
+import { VsIntro } from './VsIntro';
 
 export interface BossFightViewProps {
   boss: BossFightPort;
@@ -61,8 +64,12 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
   const answered = run ? run.hits + run.misses : 0;
 
   useEffect(() => heading.current?.focus(), []);
+  // Each prompt starts at the top of the screen, so the arena (and the beat of the last answer) is in view: on a phone
+  // the learner scrolled down to Start Boss Fight. Focus then shows the prompt, scrolling only if it is still hidden.
   useEffect(() => {
-    if (fighting) prompt.current?.focus();
+    if (!fighting) return;
+    window.scrollTo({ top: 0 });
+    prompt.current?.focus();
   }, [fighting, answered]);
   useEffect(() => {
     if (run && !fighting) endHeading.current?.focus();
@@ -80,7 +87,13 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
   // Stable per-fight roll for choosing the turtle boss's win/lose banter line (12 = lcm(3, 4)).
   const [outcomeRoll, setOutcomeRoll] = useState(() => Math.floor(Math.random() * 12));
   const toggleBooster = (id: StoreItemId, on: boolean) => setChosen((c) => (on ? [...c, id] : c.filter((x) => x !== id)));
+  // The VS clash (the animation pass, Dec 1): after Start Boss Fight only (Retry goes straight in), never with reduced
+  // motion. The prompt timer waits for it.
+  const reduce = usePrefersReducedMotion();
+  const [intro, setIntro] = useState(false);
+  const endIntro = useCallback(() => setIntro(false), []);
   const start = () => {
+    setIntro(run === null && !reduce);
     setSigningAt(null);
     setCardPickAt(null);
     setOutcomeRoll(Math.floor(Math.random() * 12));
@@ -115,13 +128,16 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
   const readyChanged = useCallback((ready: boolean) => setCameraReady(ready), []);
   const waiting = signing && !cameraReady;
   useEffect(() => {
-    if (fighting) setRun(boss.setBossTimerPaused(waiting));
-  }, [fighting, waiting, answered, boss]);
+    if (fighting) setRun(boss.setBossTimerPaused(waiting || intro));
+  }, [fighting, waiting, intro, answered, boss]);
   const cameraTarget: CameraTarget | null = signing && run?.sign ? { sign: run.sign, purpose: 'SIGN_IT' } : null;
   const bossDisplay = bossDisplayFor(run, tone, { signing, waiting, outcomeRoll });
   const bossMotion = bossMotionFor(bossDisplay, !run ? 'pre-fight' : 'battle');
   const lowHp = isBossLowHp(run);
-  const monBarPose = fighting ? (run.last ? (run.last.correct ? 'thumbs-up' : 'worried') : 'fierce') : run?.outcome === 'CLEARED' ? 'cheer' : 'worried';
+  // The arena (the user's mockup, Dec 1): Mon and the turtle over the prompt, and at the end of a fight.
+  const arena = run && <BossArena run={run} tone={tone} display={bossDisplay} answered={answered} signing={signing} />;
+  // The heart a miss just emptied cracks (once per answer).
+  const lostHeart = run?.last && !run.last.correct ? run.lives : -1;
   // The grumpy turtle boss and his line (the codev's design, Nov 30): in the hero before and after a fight, over the
   // prompt during it. Decoration: every fight state is also written as text.
   const bossStage = (
@@ -174,7 +190,11 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
           <>
             <span className="hud-chip" aria-hidden="true">
               {Array.from({ length: run.maxLives }, (_, i) => (
-                <Heart key={i} size={16} className={i < run.lives ? 'heart is-full' : 'heart'} />
+                <Heart
+                  key={`${i}-${answered}`}
+                  size={16}
+                  className={i < run.lives ? 'heart is-full' : i === lostHeart ? 'heart is-lost' : 'heart'}
+                />
               ))}{' '}
               {run.lives} / {run.maxLives} lives
             </span>
@@ -190,8 +210,10 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
         <>
           {/* The design (Nov 29): one centred column: the boss beside the title, three rule chips, the options, then Start. */}
           <div className="boss-setup">
+          {/* After a fight the arena shows how it ended (Mon cheering or drooping); before one, the turtle waves. */}
+          {arena}
           <div className="boss-intro">
-            {bossStage}
+            {!run && bossStage}
             <div>
               <p className="boss-kicker">
                 <Swords aria-hidden="true" size={13} strokeWidth={2.4} /> Boss Fight
@@ -287,14 +309,14 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
       )}
       {fighting && run.prompt && (
         <div className="lesson-stage boss-fight-stage">
-          {bossStage}
+          {arena}
           <p className="boss-stats visually-hidden">
             Boss HP: {run.hp} of {run.maxHp} · Lives: {run.lives} of {run.maxLives}
           </p>
           {run.boosters.length > 0 && <p className="boss-boosters">Boosters: {run.boosters.map(boosterName).join(', ')}</p>}
           {run.remainingMs !== null && (
             <p className="visually-hidden">
-              Time left: {Math.ceil(run.remainingMs / 1000)} s{run.timerPaused ? ' — paused until the camera sees your hand' : ''}
+              Time left: {Math.ceil(run.remainingMs / 1000)} s{run.timerPaused && !intro ? ' — paused until the camera sees your hand' : ''}
             </p>
           )}
           {signItByCamera && run.sign ? (
@@ -308,7 +330,8 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
               </button>
             </div>
           ) : run.prompt.kind === 'SPELL_WORD' ? (
-            <div role="group" aria-labelledby="exercise-prompt">
+            // The lesson's spelling layout: the full width, so the tiles sit in rows (user review, Dec 1).
+            <div role="group" aria-labelledby="exercise-prompt" className="spell-word">
               <h3 id="exercise-prompt" ref={prompt} tabIndex={-1}>
                 Fingerspell “{run.prompt.word}”
               </h3>
@@ -387,22 +410,21 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
           onShow={choice.prepare}
         />
       )}
+      {intro && fighting && <VsIntro onDone={endIntro} />}
       {run && !fighting && (
         <h3 ref={endHeading} tabIndex={-1}>
           {run.outcome === 'CLEARED' ? 'Boss defeated' : 'Out of lives'}
         </h3>
       )}
       {run && (
-        // The lessons' bottom bar: Mon ready to fight; green after a hit, red after a miss (the words say it too).
+        // The lessons' bottom bar: green after a hit, red after a miss, with the lessons' ✓ or ✗ (never colour alone);
+        // centred, since Mon fights in the arena instead.
         <div className={`step-actions${fighting && run.last ? (run.last.correct ? ' is-correct' : ' is-wrong') : ''}`}>
-          <div className="step-mon">
-            <Mascot
-              key={`${run.outcome}-${answered}-${monBarPose}`}
-              pose={monBarPose}
-              size={120}
-              motion={monMotionFor(monBarPose, 'reaction')}
-            />
-          </div>
+          {fighting && run.last && (
+            <span className="feedback-icon" aria-hidden="true">
+              {run.last.correct ? <Check size={22} strokeWidth={3} /> : <X size={22} strokeWidth={3} />}
+            </span>
+          )}
           <p role="status">
             <StatusText text={fighting ? lastLine(run) : endLine(run)} />
           </p>

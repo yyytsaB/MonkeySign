@@ -4,7 +4,7 @@ import type { FslSignItem } from '../../../domain/content/catalog.types';
 import type { PracticeSessionPort } from '../../../ports/inbound/practiceSessionPort';
 import { PrivacyNotice } from './PrivacyNotice';
 import { CameraHelp, cameraAdvice } from './CameraHelp';
-import { Mascot } from './Mascot';
+import { PeekMon } from './Mascot';
 
 /**
  * The camera offered once at the start of a lesson or review (user request, Nov 23): started only by an explicit
@@ -172,7 +172,7 @@ export function CameraConsentDialog({ title, lead, confirmLabel, declineLabel, s
       }}
     >
       <div className="dialog-head">
-        <Mascot pose="peek" size={84} motion="peek" />
+        <PeekMon size={84} />
         <div>
           <h2 id={titleId}>{title}</h2>
           <p>{lead}</p>

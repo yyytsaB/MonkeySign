@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { createJsonCatalogRepository } from './jsonCatalogRepositoryAdapter';
 import { createCatalogService } from '../../../application/catalog/catalogService';
+import { matchLetters } from '../../../domain/pose/letterReader';
 import { normalizeLandmarks, scorePoseSimilarity } from '../../../domain/pose/poseMath';
 import { WEBCAM_FLAT_PALM, WEBCAM_LETTER_C, WEBCAM_LETTER_G } from './webcamSamples.testdata';
 
@@ -105,6 +106,16 @@ describe('authored FSL seed inventory', () => {
 
   it('does not accept a real flat open palm as Letter C, whose fingers are bent', () => {
     expect(scorePoseSimilarity(normalizeLandmarks(WEBCAM_FLAT_PALM, 'RIGHT'), targetOf('C')).passes).toBe(false);
+  });
+
+  it('reading any letter (the nickname): real webcam C and G read as themselves; M and N are too close to call', () => {
+    const letters = alphabet.map((s) => ({ id: s.fslGloss, pose: targetOf(s.fslGloss) }));
+    const read = (frame: typeof WEBCAM_LETTER_C) => matchLetters(normalizeLandmarks(frame, 'RIGHT'), letters)!.close;
+    expect(read(WEBCAM_LETTER_C)).toEqual(['C']);
+    expect(read(WEBCAM_LETTER_G)).toEqual(['G']);
+    expect(read(WEBCAM_FLAT_PALM)).toEqual([]);
+    expect(matchLetters(targetOf('A'), letters)!.close).toEqual(['A']);
+    expect(matchLetters(targetOf('M'), letters)!.close).toEqual(['M', 'N']);
   });
 
   it.each(['AM', 'AN', 'AS', 'MN', 'MS', 'NS', 'RU', 'RV', 'UV', 'IY', 'QX', 'TX'])(

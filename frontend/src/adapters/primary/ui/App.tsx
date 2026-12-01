@@ -13,7 +13,7 @@ import type { MascotTone } from '../../../domain/lesson/mascotLines';
 import type { Theme, ThemeStoragePort } from '../../../ports/outbound/themeStoragePort';
 import type { ToneStoragePort } from '../../../ports/outbound/toneStoragePort';
 import type { DevRecorder } from './PoseRecorder';
-import { CircleCheck, Coins, Contrast, Flame, GraduationCap, Lock } from 'lucide-react';
+import { CircleCheck, Coins, Contrast, Flame, GraduationCap } from 'lucide-react';
 import type { WelcomeStoragePort } from '../../../ports/outbound/welcomeStoragePort';
 import { welcomeLine, type WelcomeAnswers } from '../../../domain/welcome/welcome';
 import { AppNav, type NavDestination } from './AppNav';
@@ -168,9 +168,23 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
     setPracticeId(signId);
   };
   const closePractice = () => setPracticeId(null);
+  // A lesson just finished: Mon beside the trail does a double hop on the next path he appears on (Dec 1 motion pass).
+  const [celebrate, setCelebrate] = useState(false);
+  // The lesson that opens a module's Boss Fight plays its unlock show once, on that module's page (the animation pass,
+  // Dec 1): whether the fight was open is noted when a lesson starts. Kept in memory only.
+  const bossWasOpen = useRef(true);
+  const [bossUnlock, setBossUnlock] = useState<string | null>(null);
   const openLesson = (n: number) => {
     lessonOpener.current = n;
+    bossWasOpen.current = selectedSlug === null || boss.isBossFightAvailable(selectedSlug);
+    setCelebrate(false);
     setLessonNumber(n);
+  };
+  const lessonFinished = (slug: string) => {
+    setCelebrate(true);
+    if (bossWasOpen.current || !boss.isBossFightAvailable(slug)) return;
+    bossWasOpen.current = true;
+    setBossUnlock(slug);
   };
   const closeLesson = () => setLessonNumber(null);
   const openQuiz = () => {
@@ -280,6 +294,8 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
   const startLessonFromPath = (slug: string, n: number) => {
     returnFocusTo.current = slug;
     lessonOpener.current = n;
+    bossWasOpen.current = boss.isBossFightAvailable(slug);
+    setCelebrate(false);
     setSelectedSlug(slug);
     setLessonNumber(n);
   };
@@ -419,7 +435,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
     // Escape on the Games or Settings page goes back home (an open question answers Escape first).
     if (page !== 'HOME') {
       const onKey = (event: KeyboardEvent) => {
-        if (event.key !== 'Escape' || document.querySelector('.confirm')) return;
+        if (event.key !== 'Escape' || document.querySelector('.confirm, .danger-card.is-confirming')) return;
         navFocus.current = true;
         setPage('HOME');
       };
@@ -444,10 +460,10 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
       : undefined;
   const focusMode = welcomeOpen || nicknameOpen || finaleOpen || reviewOpen || speedrunOpen || Boolean(practiceId) || Boolean(lessonNumber) || bossOpen || quizOpen;
   const navCurrent: NavDestination = storeOpen ? 'STORE' : dictionaryOpen || selected ? 'LESSONS' : page;
-  const wide = !(welcomeOpen || nicknameOpen || dictionaryOpen || finaleOpen || storeOpen || reviewOpen || speedrunOpen || practiceId || lessonNumber || bossOpen || quizOpen);
+  const wide = !(welcomeOpen || nicknameOpen || finaleOpen || storeOpen || reviewOpen || speedrunOpen || practiceId || lessonNumber || bossOpen || quizOpen);
   let view;
   if (welcomeOpen) {
-    view = <WelcomeFlow initial={welcome} replay={welcome !== null} onDone={finishWelcome} />;
+    view = <WelcomeFlow initial={welcome} greeting={lessons.mascotLine({ kind: 'WELCOME_HELLO' }, tone)} replay={welcome !== null} onDone={finishWelcome} />;
   } else if (nicknameOpen) {
     view = (
       <Suspense fallback={<Loading label="Loading the nickname screen…" />}>
@@ -491,6 +507,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
       <Suspense fallback={<Loading label="Loading Daily Review…" />}>
         <QuizView
           source={reviewSource}
+          greeting={lessons.mascotLine({ kind: 'REVIEW_HELLO' }, tone)}
           title="Daily Review"
           unavailableText="Nothing to review yet: finish a lesson first."
           backLabel="Back to home"
@@ -536,6 +553,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
           cameraOff={lessonCameraOff}
           onCameraOffChange={setLessonCameraOff}
           onBack={closeLesson}
+          onFinished={() => lessonFinished(selected.slug)}
           onChooseNickname={alphabetLetters.length > 0 ? chooseNicknameFromLesson : undefined}
         />
       </Suspense>
@@ -569,6 +587,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
     view = (
       <ModuleDetail
         module={selected}
+        celebrate={celebrate}
         nickname={progress.getNickname()}
         tone={tone}
         lessons={lessons.listLessons(selected.slug)}
@@ -588,6 +607,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
         onPractice={openPractice}
         practiceButtonRef={(id, el) => void (practiceButtons.current[id] = el)}
         isMastered={(id) => progress.isSignMastered(id)}
+        bossUnlock={bossUnlock === selected.slug ? { onDone: () => setBossUnlock(null) } : undefined}
       />
     );
   } else if (modules.length === 0) {
@@ -617,21 +637,19 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
       <div className="games-page">
         <GamesPanel
           headingRef={pageHeading}
+          mascotLine={lessons.mascotLine({ kind: 'GAMES_HELLO' }, tone)}
           speedrunAvailable={speedrunAvailable}
           onOpenSpeedrun={openSpeedrun}
           speedrunButtonRef={speedrunButton}
+          speedrunBest={progress.speedrunBest(false)}
           finaleOpen={finaleAvailability === 'OPEN'}
+          finaleLocked={finaleAvailability === 'LOCKED'}
           finaleDone={finaleRecord.done}
           finaleBest={finaleRecord.bestMs > 0 ? clockTime(finaleRecord.bestMs) : null}
           onOpenFinale={() => openFinale('GAMES')}
           finaleButtonRef={finaleGamesButton}
         />
-        {!speedrunAvailable && finaleAvailability !== 'OPEN' && <p>No games in this version yet.</p>}
-        {finaleAvailability === 'LOCKED' && (
-          <p className="fine-print">
-            <Lock aria-hidden="true" size={16} /> Alphabet Finale: beat both alphabet Boss Fights to unlock it.
-          </p>
-        )}
+        {!speedrunAvailable && finaleAvailability === 'HIDDEN' && <p>No games in this version yet.</p>}
       </div>
     );
   } else {
@@ -650,6 +668,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
         />
         <LearningPath
           modules={modules}
+          celebrate={celebrate}
           lessonsOf={(slug) => lessons.listLessons(slug)}
           isCleared={(slug) => progress.isModuleCleared(slug)}
           onOpenModule={openModule}
@@ -669,6 +688,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
             speedrunAvailable={speedrunAvailable}
             onOpenSpeedrun={openSpeedrun}
             speedrunButtonRef={speedrunButton}
+            speedrunBest={progress.speedrunBest(false)}
             finaleOpen={finaleAvailability === 'OPEN'}
             finaleDone={finaleRecord.done}
             finaleBest={finaleRecord.bestMs > 0 ? clockTime(finaleRecord.bestMs) : null}

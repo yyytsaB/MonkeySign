@@ -1,6 +1,6 @@
 import type { MascotTone } from '../../../domain/lesson/mascotLines';
 import type { BossRun } from '../../../ports/inbound/bossFightPort';
-import type { BossPose } from './Mascot';
+import type { BossPose, MascotPose } from './Mascot';
 
 export type BossReaction = 'idle' | 'hit' | 'taunt' | 'defeated';
 
@@ -89,4 +89,49 @@ export function bossDisplayFor(
     return { pose: 'sign', reaction: 'idle', line: COPY.sign[tone] };
   }
   return { pose: 'fierce', reaction: 'idle', line: COPY.fierce[tone] };
+}
+
+/**
+ * The arena's beats (the user's Pagong at Matsing mockup, Dec 1): SETTLED between answers; a hit or a miss plays for
+ * about half a second; after a miss the turtle may GLOAT; while waiting for an answer he may SMIRK or LAUGH once.
+ */
+export type ArenaBeat = 'SETTLED' | 'BOSS_HIT' | 'PLAYER_HIT' | 'GLOAT' | 'SMIRK' | 'LAUGH';
+export type MonMotion = 'breathe' | 'lunge' | 'hurt' | 'hop' | 'droop';
+export type BossMotion = 'breathe' | 'shiver' | 'smirk' | 'laugh' | 'hit' | 'lunge' | 'wobble';
+
+export interface ArenaState {
+  mon: MascotPose;
+  monMotion: MonMotion;
+  boss: BossPose;
+  bossMotion: BossMotion;
+  /** The comic damage number over the turtle during a hit ("-10", "-20!" when doubled); decoration only. */
+  damage: string | null;
+}
+
+/** The turtle's waiting taunts (Pinoy tone only; draft copy for the team to edit). */
+export const BOSS_IDLE_TAUNTS_PINOY: Record<'SMIRK' | 'LAUGH', string> = {
+  SMIRK: 'Hehe… kinakabahan ka na ba?',
+  LAUGH: 'Bwahaha! Ang tagal mo namang sumagot!',
+};
+
+/**
+ * What Mon and the turtle show in the arena. Settled, the turtle keeps the pose bossDisplayFor gives him (worried
+ * after a hit, cheering after a miss), so the fight's states stay the same; the beats only play over them.
+ * Classroom Mode never gloats, smirks or laughs.
+ */
+export function arenaFor(run: BossRun | null, tone: MascotTone, beat: ArenaBeat, display: BossDisplay): ArenaState {
+  const calm = tone === 'CLASSROOM' && (beat === 'GLOAT' || beat === 'SMIRK' || beat === 'LAUGH');
+  const b: ArenaBeat = calm ? 'SETTLED' : beat;
+  const ready = { mon: 'fierce' as const, monMotion: 'breathe' as const, damage: null };
+  if (run?.outcome === 'CLEARED' && b === 'SETTLED') return { mon: 'cheer', monMotion: 'hop', boss: display.pose, bossMotion: 'wobble', damage: null };
+  if (run?.outcome === 'LOST' && b === 'SETTLED')
+    return tone === 'PINOY'
+      ? { mon: 'worried', monMotion: 'droop', boss: 'laugh', bossMotion: 'laugh', damage: null }
+      : { mon: 'worried', monMotion: 'droop', boss: display.pose, bossMotion: 'breathe', damage: null };
+  if (b === 'BOSS_HIT' && run) return { mon: 'attack', monMotion: 'lunge', boss: 'hit', bossMotion: 'hit', damage: `-${run.damage}${run.damage > 10 ? '!' : ''}` };
+  if (b === 'PLAYER_HIT') return { mon: 'hurt', monMotion: 'hurt', boss: 'attack', bossMotion: 'lunge', damage: null };
+  if (b === 'GLOAT' || b === 'LAUGH') return { ...ready, boss: 'laugh', bossMotion: 'laugh' };
+  if (b === 'SMIRK') return { ...ready, boss: 'smirk', bossMotion: 'smirk' };
+  const lowHp = run !== null && run.outcome === 'FIGHTING' && run.hp <= 30 && display.pose !== 'cheer';
+  return lowHp ? { ...ready, boss: 'worried', bossMotion: 'shiver' } : { ...ready, boss: display.pose, bossMotion: 'breathe' };
 }
