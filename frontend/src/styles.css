@@ -9469,12 +9469,13 @@ article.sign-reference {
    Character Motion Choreography — Mon & Grumpy Turtle Boss
    GPU-composited properties only (translate, scale, rotate, opacity, filter).
    Zero layout shift; strict prefers-reduced-motion compliance below.
-   Merged with staging (Dec 1): keyframes prefixed cm- (staging has its own mon-bob and mon-droop).
+   Merged with staging (Dec 1): keyframes prefixed cm- (staging has its own mon-bob and mon-droop). Every loop
+   stops after a few cycles: nothing moves longer than 5 s (WCAG 2.2.2), like the rest of the site's motion.
    ========================================================================== */
 
-.mascot {
+.mascot[data-motion],
+.boss-mascot[data-boss-motion] {
   transform-origin: 50% 85%;
-  will-change: transform, opacity;
 }
 
 /* ---------- Mon: Idle (non-exercise screens) ---------- */
@@ -9482,12 +9483,7 @@ article.sign-reference {
 .mascot[data-motion='bob'] {
   animation:
     cm-mon-enter 260ms cubic-bezier(0.22, 1, 0.36, 1) both,
-    cm-mon-bob 3.2s ease-in-out 260ms infinite;
-}
-
-.mascot[data-motion='swing'] {
-  transform-origin: 70% 0;
-  animation: mon-swing 1.8s ease-in-out infinite alternate;
+    cm-mon-bob 1.6s ease-in-out 260ms 2;
 }
 
 /* ---------- Mon: Contextual & Reaction Motions ---------- */
@@ -9535,12 +9531,12 @@ article.sign-reference {
   transform-origin: 50% 92%;
   animation:
     cm-mon-enter 280ms cubic-bezier(0.22, 1, 0.36, 1) both,
-    cm-boss-sway 3.4s ease-in-out 280ms infinite;
+    cm-boss-sway 1.7s ease-in-out 280ms 2;
 }
 
 .boss-mascot[data-boss-motion='pulse'] {
   transform-origin: 50% 90%;
-  animation: cm-boss-pulse 2.8s ease-in-out infinite;
+  animation: cm-boss-pulse 1.4s ease-in-out 2;
 }
 
 .boss-mascot[data-boss-motion='settle'] {
@@ -9583,7 +9579,7 @@ article.sign-reference {
 }
 
 .boss-hp-wrap.is-low-hp .boss-avatar {
-  animation: cm-boss-low-hp-alert 1.4s ease-in-out infinite;
+  animation: cm-boss-low-hp-alert 1.4s ease-in-out 3;
 }
 
 .boss-hp-wrap.is-low-hp progress.boss-hp {
