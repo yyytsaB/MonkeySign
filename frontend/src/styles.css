@@ -1903,12 +1903,20 @@ button.stop-node {
     translate: none;
   }
 
-  .stop-card,
-  .stop-tip {
+  .stop-card {
     position: static;
     width: 100%;
     max-width: 340px;
     margin-top: 10px;
+  }
+
+  /* The tip floats under its stop, out of the flow: showing it on a press must never move the node away from the
+     pointer (it did, and the press opened nothing; Dec 1). */
+  .stop-tip {
+    top: 100%;
+    left: 50%;
+    width: min(340px, calc(100vw - 32px));
+    translate: -50% 6px;
   }
 
   .stop-card::before {

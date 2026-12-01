@@ -1,4 +1,5 @@
 import { expect, test, type Page } from './support/fixtures';
+import { finishLesson } from './support/lessonSteps';
 import { prepare, SCREENS, widestOverflow } from './support/screens';
 
 /** Every visible button is a comfortable target (at least 44 px tall). */
@@ -13,6 +14,18 @@ const expectNoHorizontalScroll = async (page: Page) =>
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 
 test.describe('low-fidelity layout', () => {
+  test('a narrow screen: a pointer press on a path node opens it at once (its tip never pushes it away; Dec 1)', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.clock.install({ time: new Date('2026-11-23T08:00:00') });
+    await page.goto('/?module=everyday-greetings');
+    await finishLesson(page, 1); // back on the module page, scrolled to Lesson 1
+    await page.getByRole('button', { name: 'Start Module quiz', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Module quiz — Everyday Greetings' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Start Boss Fight', exact: true }).click();
+    await expect(page.getByRole('heading', { level: 2, name: 'Boss Fight — Everyday Greetings' })).toBeVisible();
+  });
+
   test('the sidebar runs the full height of a long page, scrolled or not (user audit, Nov 29)', async ({ page }) => {
     await page.setViewportSize({ width: 1366, height: 840 });
     await page.goto('/?module=alphabet-a-m'); // a long page: the path and every sign
