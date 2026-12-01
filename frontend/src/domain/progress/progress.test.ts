@@ -137,6 +137,8 @@ describe('parseProgress', () => {
     streak: { current: 2, best: 5, last: '2026-11-22' },
     speedrunBest: { timed: 14, relaxed: 20 },
     barya: 35,
+    xp: 250,
+    achievements: { powerupsUsed: 3, bossFlawlessWins: 1, bossLossStreak: 0, maxBossLossStreak: 2 },
     items: { BROWNOUT_PASS: 1, KAPE: 0, PANDESAL: 2, PAMATO: 0 },
     daily: { day: '2026-11-22', barya: 12, reviewed: true },
     alphabetRun: { done: true, bestMs: 81_500 },
@@ -189,6 +191,8 @@ describe('parseProgress', () => {
     expect(parsed).toEqual({
       ...emptyProgress(),
       barya: valid.barya,
+      xp: valid.xp,
+      achievements: valid.achievements,
       items: valid.items,
       daily: valid.daily,
       alphabetRun: valid.alphabetRun,

@@ -1,17 +1,21 @@
 import {
+  addXp,
   emptyProgress,
   MAX_MASTERY,
   parseProgress,
   recordActivity,
   recordAlphabetFinale,
+  recordBossOutcome,
   recordLessonDone,
   recordModuleCleared,
+  recordPowerupUsed,
   recordSignAttempt,
   recordSpeedrun,
   settleStreak,
   type LocalDate,
   type ProgressState,
 } from '../../domain/progress/progress';
+import { evaluateAchievements, XP_REWARDS } from '../../domain/progress/achievements';
 import { backupFileName, readBackup, toBackup } from '../../domain/progress/backup';
 import { displayNickname, isNickname } from '../../domain/progress/nickname';
 import { getDailyReviewQueue, getProgressSummary } from '../../domain/progress/review';
@@ -61,33 +65,45 @@ export function createProgressService(catalog: CatalogQueryPort, storage: Progre
     lessonDone(slug, lessonNumber) {
       const replay = state.lessons[slug]?.includes(lessonNumber) ?? false;
       const day = today();
-      change(earnBarya(recordActivity(recordLessonDone(state, slug, lessonNumber), 'LESSON', day), replay ? BARYA.LESSON_REPLAY : BARYA.LESSON, day));
+      const earned = earnBarya(recordActivity(recordLessonDone(state, slug, lessonNumber), 'LESSON', day), replay ? BARYA.LESSON_REPLAY : BARYA.LESSON, day);
+      change(addXp(earned, replay ? XP_REWARDS.LESSON_REPLAY : XP_REWARDS.LESSON));
     },
     moduleCleared(slug) {
       const again = state.cleared.includes(slug);
-      change(earnBarya(recordModuleCleared(state, slug), again ? BARYA.BOSS_REWIN : BARYA.BOSS_WIN, today()));
+      const earned = earnBarya(recordModuleCleared(state, slug), again ? BARYA.BOSS_REWIN : BARYA.BOSS_WIN, today());
+      change(addXp(earned, again ? XP_REWARDS.BOSS_REWIN : XP_REWARDS.BOSS_WIN));
+    },
+    bossFightFinished(outcome) {
+      change(recordBossOutcome(state, outcome));
     },
     activityDone(kind, rightAnswers = 0) {
       const day = today();
       const done = recordActivity(state, kind, day);
-      if (kind === 'REVIEW') change(recordReviewReward(done, day));
-      else change(earnBarya(done, kind === 'QUIZ' ? rightAnswers * BARYA.QUIZ_RIGHT_ANSWER : 0, day));
+      if (kind === 'REVIEW') change(addXp(recordReviewReward(done, day), XP_REWARDS.DAILY_REVIEW));
+      else {
+        const baryaNext = earnBarya(done, kind === 'QUIZ' ? rightAnswers * BARYA.QUIZ_RIGHT_ANSWER : 0, day);
+        const xpGain = kind === 'QUIZ' ? rightAnswers * XP_REWARDS.QUIZ_RIGHT_ANSWER : 0;
+        change(addXp(baryaNext, xpGain));
+      }
     },
     signAnswered(signId, evidence, correct) {
       change(recordSignAttempt(state, { signId, evidence, correct }, today()));
     },
     speedrunFinished(letters, relaxed) {
       const day = today();
-      change(earnBarya(recordActivity(recordSpeedrun(state, letters, relaxed), 'SPEEDRUN', day), speedrunBarya(letters, relaxed), day));
+      const earned = earnBarya(recordActivity(recordSpeedrun(state, letters, relaxed), 'SPEEDRUN', day), speedrunBarya(letters, relaxed), day);
+      change(addXp(earned, XP_REWARDS.SPEEDRUN_BASE + letters * XP_REWARDS.SPEEDRUN_PER_LETTER));
     },
     alphabetFinaleFinished(run) {
       const day = today();
       const firstClear = run.cleared && !state.alphabetRun.done;
       const done = recordActivity(recordAlphabetFinale(state, run), 'ALPHABET_FINALE', day);
-      change(earnBarya(done, finaleBarya(run.signed, run.cueCards, firstClear), day));
+      const earned = earnBarya(done, finaleBarya(run.signed, run.cueCards, firstClear), day);
+      change(addXp(earned, run.cleared ? (firstClear ? XP_REWARDS.FINALE_FIRST_CLEAR : XP_REWARDS.FINALE_REPLAY) : Math.max(10, run.signed)));
     },
     alphabetFinale: () => state.alphabetRun,
     getSummary: () => getProgressSummary(state, signIds(), today()),
+    getAchievements: () => evaluateAchievements(state),
     isSignMastered: (signId) => state.signs[signId]?.m === MAX_MASTERY,
     reviewQueue: () => getDailyReviewQueue(state, signIds(), today()),
     speedrunBest: (relaxed) => state.speedrunBest[relaxed ? 'relaxed' : 'timed'],
@@ -96,7 +112,7 @@ export function createProgressService(catalog: CatalogQueryPort, storage: Progre
     itemsOwned: () => state.items,
     useItem(id) {
       if (state.items[id] < 1) return false;
-      change(useItem(state, id));
+      change(recordPowerupUsed(useItem(state, id)));
       return true;
     },
     buy(id) {

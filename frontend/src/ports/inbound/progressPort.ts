@@ -1,3 +1,4 @@
+import type { AchievementOverview } from '../../domain/progress/achievements';
 import type { BackupError } from '../../domain/progress/backup';
 import type { LocalDate } from '../../domain/progress/progress';
 import type { ProgressSummary } from '../../domain/progress/review';
@@ -11,6 +12,8 @@ export type RestorePreview =
 export interface ProgressPort {
   /** Streak, mastered and due counts over the signs the catalog shows now. */
   getSummary(): ProgressSummary;
+  /** Lifetime XP, Banana Growth stage, and Earned / In-Progress / Not-Started badges. */
+  getAchievements(): AchievementOverview;
   /** This sign reached full mastery on this device (the "mastered" tick on sign cards). */
   isSignMastered(signId: string): boolean;
   isModuleCleared(moduleSlug: string): boolean;
