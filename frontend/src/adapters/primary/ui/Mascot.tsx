@@ -1,4 +1,5 @@
 import { useEffect, useState, type CSSProperties } from 'react';
+import type { BossMotion, MonMotion } from './characterMotion';
 import { usePrefersReducedMotion } from './useReducedMotion';
 
 /** Mon's poses, as named in the design (one image each in public/media/mascot/). */
@@ -26,11 +27,12 @@ export type BossPose = 'wave' | 'sign' | 'cheer' | 'think' | 'thumbs-up' | 'worr
  * Mon, the salakot-wearing monkey. Decorative only: every mascot message is also written as text. The images are
  * interim cut-outs from the team's sprite sheet (about 260 px each); final exports replace the files, same names.
  */
-export function Mascot({ pose = 'wave', size = 96 }: { pose?: MascotPose; size?: number }) {
+export function Mascot({ pose = 'wave', size = 96, motion }: { pose?: MascotPose; size?: number; motion?: MonMotion }) {
   return (
     <img
       className="mascot"
       data-pose={pose}
+      data-motion={motion && motion !== 'none' ? motion : undefined}
       src={`/media/mascot/${pose}.png`}
       width={size}
       height={size}
@@ -43,11 +45,22 @@ export function Mascot({ pose = 'wave', size = 96 }: { pose?: MascotPose; size?:
 }
 
 /** The grumpy turtle boss for Boss Fights. Decorative only: every fight state is also written as text. */
-export function BossMascot({ pose = 'fierce', size = 112, className }: { pose?: BossPose; size?: number; className?: string }) {
+export function BossMascot({
+  pose = 'fierce',
+  size = 112,
+  className,
+  motion,
+}: {
+  pose?: BossPose;
+  size?: number;
+  className?: string;
+  motion?: BossMotion;
+}) {
   return (
     <img
       className={className ? `mascot boss-mascot ${className}` : 'mascot boss-mascot'}
       data-boss-pose={pose}
+      data-boss-motion={motion && motion !== 'none' ? motion : undefined}
       src={`/media/boss/${pose}.png`}
       width={size}
       height={size}

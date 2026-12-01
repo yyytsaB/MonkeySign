@@ -1903,12 +1903,20 @@ button.stop-node {
     translate: none;
   }
 
-  .stop-card,
-  .stop-tip {
+  .stop-card {
     position: static;
     width: 100%;
     max-width: 340px;
     margin-top: 10px;
+  }
+
+  /* The tip floats under its stop, out of the flow: showing it on a press must never move the node away from the
+     pointer (it did, and the press opened nothing; Dec 1). */
+  .stop-tip {
+    top: 100%;
+    left: 50%;
+    width: min(340px, calc(100vw - 32px));
+    translate: -50% 6px;
   }
 
   .stop-card::before {
@@ -7841,6 +7849,18 @@ article.sign-reference {
   font-variant-numeric: tabular-nums;
 }
 
+/* The reference photo and the camera, centred under the letter like the rest of the run (user review, Dec 1). */
+.finale-compare {
+  justify-content: center;
+}
+
+.finale-pause-note {
+  margin: 8px 0 0;
+  color: var(--text);
+  font: 700 0.9375rem var(--font-head);
+  text-align: center;
+}
+
 .finale-guide {
   color: var(--muted);
   font-size: 0.84375rem;
@@ -8799,5 +8819,1795 @@ article.sign-reference {
   }
   100% {
     transform: translateX(0) rotate(0deg);
+  }
+}
+
+/* ---------- Animation pass (Dec 1): cutscenes ---------- */
+
+/* A cutscene floats over the page, with no card behind it; a click (or Escape) skips it. Every move is a transform or
+   an opacity; the global reduced-motion rule turns the CSS motion off. */
+.cutscene {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+/* The VS clash: two halves meeting on a diagonal seam (60 % across the top, 40 % across the bottom); upright on a
+   tall screen (58 % down the left edge, 42 % down the right). Each half slams in from its own edge, then leaves. */
+.vs-half {
+  --vs-at: 24% 50%;
+  --vs-from: translateX(-100%);
+  --vs-out: translate(-66%, -6%);
+  --vs-line: rgba(255, 246, 220, 0.22);
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(0 0, 60% 0, 40% 100%, 0 100%);
+  background:
+    radial-gradient(circle at var(--vs-at), rgba(255, 216, 74, 0.6) 0, rgba(255, 216, 74, 0) 36%),
+    linear-gradient(115deg, #3e1d0f 0%, #73452d 46%, #b8691f 100%);
+  animation: vs-in 450ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.vs-half.is-boss {
+  --vs-at: 76% 50%;
+  --vs-from: translateX(100%);
+  --vs-out: translate(66%, 6%);
+  --vs-line: rgba(255, 236, 236, 0.18);
+  clip-path: polygon(60% 0, 100% 0, 100% 100%, 40% 100%);
+  background:
+    radial-gradient(circle at var(--vs-at), rgba(120, 200, 96, 0.45) 0, rgba(120, 200, 96, 0) 36%),
+    linear-gradient(115deg, #8a1428 0%, #4f0c19 48%, #123522 100%);
+}
+
+.vs-intro.is-split .vs-half {
+  animation: vs-out 550ms cubic-bezier(0.7, 0, 0.84, 0) both;
+}
+
+@keyframes vs-in {
+  0% {
+    transform: var(--vs-from);
+  }
+
+  80% {
+    transform: scale(1.02);
+  }
+
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes vs-out {
+  to {
+    transform: var(--vs-out);
+  }
+}
+
+/* Comic speedlines bursting from each fighter (clear around him). */
+.vs-lines {
+  position: absolute;
+  inset: 0;
+  background: repeating-conic-gradient(from 0deg at var(--vs-at), var(--vs-line) 0deg 1.4deg, transparent 1.4deg 6.5deg);
+  -webkit-mask-image: radial-gradient(circle at var(--vs-at), transparent 0 16%, #000 42%);
+  mask-image: radial-gradient(circle at var(--vs-at), transparent 0 16%, #000 42%);
+}
+
+.vs-intro.is-clash .vs-lines {
+  animation: vs-lines 1.2s ease-out both;
+}
+
+@keyframes vs-lines {
+  from {
+    transform: scale(1.12);
+  }
+}
+
+.vs-side {
+  position: absolute;
+  top: 50%;
+  left: 24%;
+  display: grid;
+  justify-items: center;
+  translate: -50% -50%;
+}
+
+.is-boss .vs-side {
+  left: 76%;
+}
+
+.vs-fighter {
+  display: block;
+  animation: vs-fighter 520ms 90ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.vs-fighter img {
+  display: block;
+  width: clamp(120px, 25vw, 320px);
+  max-width: none;
+  height: auto;
+  border-radius: 0;
+  filter: drop-shadow(0 10px 0 rgba(0, 0, 0, 0.3));
+}
+
+@keyframes vs-fighter {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+.vs-name {
+  margin: -6px 0 0;
+  color: #fff;
+  font: italic 900 clamp(2.25rem, 7vw, 5.5rem) / 0.95 var(--font-head);
+  letter-spacing: 0.01em;
+  -webkit-text-stroke: 3px #1d0d06;
+  paint-order: stroke fill;
+  text-shadow: 0 6px 0 rgba(0, 0, 0, 0.35);
+  animation: vs-name 380ms 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.vs-sub {
+  margin: 6px 0 0;
+  color: #ffe6a3;
+  font: 700 clamp(0.8rem, 1.6vw, 1.05rem) var(--font-head);
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
+  animation: vs-name 380ms 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes vs-name {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+/* The seam lights up as VS lands. */
+.vs-seam {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  overflow: visible;
+}
+
+.vs-seam line {
+  stroke: #fff6c8;
+  stroke-width: 6;
+  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 0 6px #ffd84a) drop-shadow(0 0 16px #ff8a00);
+}
+
+.vs-seam .is-tall {
+  display: none;
+}
+
+.vs-intro.is-clash .vs-seam {
+  animation: vs-seam 700ms ease-out both;
+}
+
+@keyframes vs-seam {
+  0% {
+    opacity: 0;
+  }
+
+  12% {
+    opacity: 1;
+  }
+
+  45% {
+    opacity: 0.5;
+  }
+
+  100% {
+    opacity: 0.9;
+  }
+}
+
+/* VS slams onto the seam over a spark burst; one soft flash of the whole screen, and a short shake. */
+/* Centred by its insets and auto margins, not `translate`: it also has a `transform`, and the build's minifier keeps
+   only one of the two (the badge sat half its size off centre in the hosted build; user review, Dec 1). */
+.vs-center {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  width: clamp(150px, 24vw, 300px);
+  height: clamp(150px, 24vw, 300px);
+  margin: auto;
+  opacity: 0;
+  transform: rotate(-8deg);
+}
+
+.vs-burst {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.vs-burst path {
+  fill: #ffd84a;
+  stroke: #3b1c0e;
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+/* Centred on its ink: the italic letters lean about 0.11 em past their box to the right (user review, Dec 1). */
+.vs-badge {
+  position: relative;
+  margin: 0;
+  translate: -0.11em 0;
+  color: #fff;
+  font: italic 900 clamp(3.5rem, 10vw, 8rem) / 1 var(--font-head);
+  -webkit-text-stroke: 4px #3b1c0e;
+  paint-order: stroke fill;
+  text-shadow: 0 7px 0 #a3321f, 0 14px 22px rgba(0, 0, 0, 0.45);
+}
+
+.vs-intro.is-clash .vs-center {
+  opacity: 1;
+  animation: vs-slam 420ms cubic-bezier(0.3, 1.45, 0.5, 1) both;
+}
+
+.vs-intro.is-split .vs-center {
+  animation: vs-gone 240ms ease-in both;
+}
+
+@keyframes vs-slam {
+  0% {
+    opacity: 0;
+    transform: scale(3.2) rotate(-16deg);
+  }
+
+  55% {
+    opacity: 1;
+    transform: scale(0.88) rotate(-6deg);
+  }
+
+  100% {
+    opacity: 1;
+    transform: rotate(-8deg);
+  }
+}
+
+@keyframes vs-gone {
+  from {
+    opacity: 1;
+    transform: rotate(-8deg);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(1.5) rotate(-8deg);
+  }
+}
+
+.vs-intro::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #fff8dc;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.vs-intro.is-clash {
+  animation: cut-shake 340ms 90ms linear both;
+}
+
+.vs-intro.is-clash::after {
+  animation: vs-flash 300ms 60ms ease-out both;
+}
+
+@keyframes vs-flash {
+  30% {
+    opacity: 0.45;
+  }
+}
+
+@keyframes cut-shake {
+  20% {
+    transform: translate(-5px, 3px);
+  }
+
+  40% {
+    transform: translate(5px, -3px);
+  }
+
+  60% {
+    transform: translate(-4px, -2px);
+  }
+
+  80% {
+    transform: translate(3px, 2px);
+  }
+}
+
+/* A tall screen (phones): Mon above, Pagong below. */
+@media (max-aspect-ratio: 4/5) {
+  .vs-half {
+    --vs-at: 50% 25%;
+    --vs-from: translateY(-100%);
+    --vs-out: translate(-6%, -66%);
+    clip-path: polygon(0 0, 100% 0, 100% 42%, 0 58%);
+  }
+
+  .vs-half.is-boss {
+    --vs-at: 50% 75%;
+    --vs-from: translateY(100%);
+    --vs-out: translate(6%, 66%);
+    clip-path: polygon(0 58%, 100% 42%, 100% 100%, 0 100%);
+  }
+
+  .vs-side {
+    top: 25%;
+    left: 50%;
+  }
+
+  .is-boss .vs-side {
+    top: 75%;
+    left: 50%;
+  }
+
+  .vs-fighter img {
+    width: clamp(100px, 25vh, 220px);
+  }
+
+  .vs-seam .is-wide {
+    display: none;
+  }
+
+  .vs-seam .is-tall {
+    display: inline;
+  }
+}
+
+/* The celebrations that wait for Continue (the streak ignition, the milestone spotlight): a full-screen modal dialog
+   with no card, its parts floating over the dimmed, blurred page. */
+dialog.spotlight {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 24px 16px;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  overflow: auto;
+}
+
+dialog.spotlight[open] {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: clamp(8px, 2vh, 18px);
+  text-align: center;
+}
+
+dialog.spotlight::backdrop {
+  background: rgba(24, 10, 6, 0.72);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+dialog.spotlight > button.primary {
+  min-width: 200px;
+  margin-top: 8px;
+}
+
+/* The streak ignition: the flame burns, then surges with golden sparks as the count rolls over (at 0.55 s); today's
+   dot is checked in. The plain styles are the end state, so with reduced motion it simply shows the new count. */
+.streak-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: clamp(130px, 30vh, 190px);
+  aspect-ratio: 3 / 4;
+}
+
+.streak-glow {
+  position: absolute;
+  top: 58%;
+  left: 50%;
+  width: 260%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 140, 40, 0.55) 0, rgba(255, 170, 60, 0.2) 38%, rgba(255, 170, 60, 0) 66%);
+  translate: -50% -50%;
+  animation: streak-glow 900ms 550ms ease-out both;
+}
+
+@keyframes streak-glow {
+  0% {
+    opacity: 0.55;
+    transform: scale(0.85);
+  }
+
+  40% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+}
+
+.streak-flame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transform-origin: 50% 96%;
+  animation: streak-surge 760ms 550ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes streak-surge {
+  0% {
+    transform: none;
+  }
+
+  40% {
+    transform: scale(1.18, 1.3);
+  }
+}
+
+.streak-flame path {
+  stroke: #8a1d0c;
+  stroke-width: 3;
+  stroke-linejoin: round;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+.streak-flame .flame-outer {
+  fill: #ff5a1f;
+  animation: flame-lick 460ms ease-in-out 6 alternate;
+}
+
+.streak-flame .flame-mid {
+  fill: #ff9a1f;
+  stroke: none;
+  animation: flame-lick 380ms 90ms ease-in-out 8 alternate;
+}
+
+.streak-flame .flame-core {
+  fill: #ffd84a;
+  stroke: none;
+  animation: flame-lick 320ms 40ms ease-in-out 8 alternate;
+}
+
+.streak-flame .flame-side {
+  fill: #ff7a1a;
+  animation: flame-lick 420ms 160ms ease-in-out 6 alternate;
+}
+
+@keyframes flame-lick {
+  to {
+    transform: scale(0.9, 1.1) skewX(3deg);
+  }
+}
+
+.streak-spark {
+  position: absolute;
+  top: 30%;
+  left: 50%;
+  width: 9px;
+  height: 9px;
+  margin: -4.5px;
+  border-radius: 50%;
+  background: #ffe27a;
+  box-shadow: 0 0 8px #ffb02e;
+  opacity: 0;
+  animation: streak-spark 700ms 560ms ease-out both;
+}
+
+@keyframes streak-spark {
+  from {
+    opacity: 1;
+    transform: rotate(var(--a)) translateY(0) scale(1);
+  }
+
+  to {
+    opacity: 0;
+    transform: rotate(var(--a)) translateY(-110px) scale(0.4);
+  }
+}
+
+.streak-title {
+  display: grid;
+  justify-items: center;
+  margin: -10px 0 0;
+  color: #fff;
+}
+
+/* The odometer: the old count over the new one in a one-line slot; the reel rolls up and springs into place. */
+.odometer {
+  display: block;
+  height: 1em;
+  overflow: hidden;
+  font: 900 clamp(4rem, 13vh, 6.5rem) / 1 var(--font-head);
+  -webkit-text-stroke: 3px #3a1406;
+  paint-order: stroke fill;
+  text-shadow: 0 6px 0 #a3321f;
+}
+
+.odo-reel {
+  display: grid;
+  transform: translateY(-50%);
+  animation: odo-roll 640ms 550ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.odo-reel > span {
+  height: 1em;
+}
+
+@keyframes odo-roll {
+  from {
+    transform: translateY(0);
+  }
+}
+
+.streak-unit {
+  font: 800 clamp(1.1rem, 2.6vw, 1.4rem) var(--font-head);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: #ffd98a;
+}
+
+/* The week under it, on the dark page: today's dot is checked in with a pop. */
+.streak-week {
+  width: min(320px, 100%);
+  color: #fff;
+}
+
+.streak-week .weekly-head {
+  display: none;
+}
+
+/* The day names read on the dark page (the weekly row's own colours are for the light sidebar). */
+.streak-week .weekly-days li,
+.streak-week .weekly-days li.is-active {
+  color: #f3e2d0;
+}
+
+.streak-week .is-stamp .weekly-dot {
+  animation: day-stamp 420ms 1200ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes day-stamp {
+  from {
+    opacity: 0;
+    transform: scale(2.2);
+  }
+}
+
+.streak-line {
+  max-width: 420px;
+  margin: 0;
+  color: #fff;
+  font-weight: 600;
+}
+
+/* Barya coins: small gold coins arcing into the header's Barya chip (script motion), then the chip bumps as its number
+   counts up. Never in the way: no pointer events. */
+.coin-flight {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  pointer-events: none;
+}
+
+.coin {
+  position: absolute;
+  top: 55%;
+  left: 50%;
+  width: 16px;
+  height: 16px;
+  margin: -8px;
+  border: 2px solid #a5740f;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff3b0 0, #f2c53d 55%, #c8901a 100%);
+  box-shadow: 0 0 6px rgba(255, 200, 60, 0.7);
+}
+
+.coin:nth-child(2) {
+  top: calc(55% + 10px);
+  left: calc(50% - 22px);
+}
+
+.coin:nth-child(3) {
+  top: calc(55% + 6px);
+  left: calc(50% + 20px);
+}
+
+.coin:nth-child(4) {
+  top: calc(55% + 22px);
+  left: calc(50% - 6px);
+}
+
+.coin-flight.is-tick .coin {
+  opacity: 0;
+}
+
+.chip-barya.is-bump {
+  animation: chip-bump 360ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes chip-bump {
+  40% {
+    transform: scale(1.14);
+  }
+}
+
+/* The milestone spotlight: a golden sunburst turning slowly behind the centrepiece (it stops after about 4.5 s),
+   confetti falling once, a golden kicker, the title, the stats and Continue. The plain styles are the end state. */
+.confetti-field {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.confetti {
+  position: absolute;
+  top: -20px;
+  left: var(--x);
+  width: 10px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--c);
+  opacity: 0;
+  animation: confetti-fall 2600ms var(--d) cubic-bezier(0.3, 0.6, 0.6, 1) both;
+}
+
+@keyframes confetti-fall {
+  0% {
+    opacity: 1;
+    transform: translateY(0) rotate(0deg);
+  }
+
+  85% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(105vh) rotate(var(--r));
+  }
+}
+
+.milestone-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: clamp(160px, 30vh, 220px);
+  aspect-ratio: 1;
+  margin-bottom: 6px;
+}
+
+.sunburst {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(620px, 160vw);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, rgba(255, 210, 100, 0.34) 0deg 8deg, rgba(255, 210, 100, 0) 8deg 20deg);
+  -webkit-mask-image: radial-gradient(circle, #000 0 22%, transparent 64%);
+  mask-image: radial-gradient(circle, #000 0 22%, transparent 64%);
+  translate: -50% -50%;
+  animation: sunburst-turn 4500ms cubic-bezier(0.2, 0.6, 0.4, 1) both;
+}
+
+@keyframes sunburst-turn {
+  from {
+    opacity: 0;
+    transform: rotate(0deg) scale(0.6);
+  }
+
+  15% {
+    opacity: 1;
+  }
+
+  to {
+    transform: rotate(60deg);
+  }
+}
+
+.milestone-centre {
+  position: relative;
+  animation: unlock-rise 520ms 120ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+/* Today's placeholder medal (the badge art is not decided yet): a gold disc with a ribbon medal. */
+.medal-placeholder {
+  display: grid;
+  place-items: center;
+  width: clamp(130px, 24vh, 170px);
+  aspect-ratio: 1;
+  border: 5px solid #8a5a14;
+  border-bottom-width: 11px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 30%, #fff4b8 0, #f2c53d 45%, #c08a1e 100%);
+  color: #5c3d0c;
+  box-shadow:
+    0 0 0 6px rgba(255, 230, 150, 0.4),
+    0 0 48px rgba(255, 200, 60, 0.65);
+}
+
+.medal-placeholder svg {
+  width: 50%;
+  height: 50%;
+}
+
+.milestone-kicker {
+  margin: 0;
+  color: #ffd36b;
+  font: 800 0.95rem var(--font-head);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  animation: unlock-line 420ms 260ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.milestone-title {
+  margin: 0;
+  color: #fff;
+  font: 900 clamp(2rem, 5vw, 3rem) / 1.1 var(--font-head);
+  text-shadow: 0 4px 0 rgba(0, 0, 0, 0.35);
+  animation: unlock-line 420ms 340ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.milestone-stats {
+  margin: 0;
+  color: #f3e2d0;
+  font-weight: 600;
+}
+
+/* The Alphabet Finale unlock: the Boss Fight unlock's floating format, in gold. The sealed trophy under its title; the
+   brass padlock rattles, pops its shackle and bursts into sparks; the trophy gleams, then flies to its stop. Every part
+   that leaves has its end state as its plain style, so with reduced motion each beat simply cuts. */
+.finale-unlock {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: clamp(10px, 2.5vh, 24px);
+  padding: 24px 16px;
+}
+
+.finale-unlock-title {
+  position: relative;
+  max-width: min(92vw, 760px);
+  margin: 0;
+  color: #ffe9a8;
+  font: 900 clamp(1.9rem, 5vw, 3.4rem) / 1.05 var(--font-head);
+  text-align: center;
+  -webkit-text-stroke: 2px #3a2504;
+  paint-order: stroke fill;
+  text-shadow:
+    0 5px 0 #8a5a14,
+    0 10px 24px rgba(0, 0, 0, 0.5);
+  animation: unlock-line 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.finale-unlock-sub {
+  position: relative;
+  margin: 0;
+  color: #fff;
+  font: 800 clamp(1rem, 2.4vw, 1.35rem) var(--font-head);
+  text-align: center;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
+  opacity: 0;
+}
+
+.finale-unlock.is-unlock .finale-unlock-sub {
+  opacity: 1;
+  animation: unlock-line 420ms 220ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.finale-unlock-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: clamp(150px, 36vw, 210px);
+  aspect-ratio: 1;
+}
+
+.finale-aura {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(600px, 130vw);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 214, 90, 0.6) 0, rgba(255, 200, 80, 0.22) 36%, rgba(255, 200, 80, 0) 68%);
+  translate: -50% -50%;
+  animation: unlock-glow 820ms ease-in-out 2 alternate both;
+}
+
+.unlock-trophy {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  border: 5px solid #8a5a14;
+  border-bottom-width: 11px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 30%, #fff4b8 0, #f2c53d 45%, #c08a1e 100%);
+  color: #5c3d0c;
+  box-shadow:
+    0 0 0 6px rgba(255, 230, 150, 0.4),
+    0 0 56px rgba(255, 200, 60, 0.75);
+  animation: unlock-slam 460ms 80ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.unlock-trophy > svg {
+  width: 46%;
+  height: 46%;
+}
+
+/* A metallic sheen sweeping across once (the trophy as it opens, the stop as the trophy lands). */
+.trophy-sheen,
+.finale-sheen {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.trophy-sheen::before,
+.finale-sheen::before {
+  content: '';
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: -60%;
+  width: 40%;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0));
+  opacity: 0;
+  transform: rotate(18deg);
+}
+
+.finale-unlock.is-unlock .trophy-sheen::before {
+  animation: trophy-sheen 700ms 520ms ease-in-out both;
+}
+
+.finale-stop.fx-lit .finale-sheen::before {
+  animation: trophy-sheen 800ms 160ms ease-in-out both;
+}
+
+@keyframes trophy-sheen {
+  from {
+    opacity: 1;
+    transform: translateX(0) rotate(18deg);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(420%) rotate(18deg);
+  }
+}
+
+/* The brass padlock over the trophy: it drops on, rattles, its shackle pops, and it bursts into sparks. */
+.finale-lock {
+  position: absolute;
+  top: 56%;
+  left: 50%;
+  width: 58%;
+  translate: -50% -50%;
+}
+
+.brass-lock {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  filter: drop-shadow(0 6px 0 rgba(0, 0, 0, 0.3));
+}
+
+.finale-unlock.is-enter .finale-lock {
+  animation: lock-drop 460ms 260ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes lock-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-44px) scale(1.3);
+  }
+}
+
+.finale-unlock:is(.is-unlock, .is-fly, .is-impact) .finale-lock {
+  opacity: 0;
+}
+
+.finale-unlock.is-unlock .finale-lock {
+  animation: lock-open 560ms ease-in both;
+}
+
+@keyframes lock-open {
+  0% {
+    opacity: 1;
+    transform: none;
+  }
+
+  12% {
+    transform: rotate(-9deg);
+  }
+
+  24% {
+    transform: rotate(8deg);
+  }
+
+  36% {
+    transform: rotate(-6deg);
+  }
+
+  48% {
+    transform: rotate(4deg);
+  }
+
+  72% {
+    opacity: 1;
+    transform: none;
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}
+
+.finale-unlock.is-unlock .lock-shackle {
+  transform-box: fill-box;
+  transform-origin: 100% 100%;
+  animation: shackle-pop 280ms 290ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes shackle-pop {
+  to {
+    transform: translateY(-14px) rotate(-16deg);
+  }
+}
+
+.lock-spark {
+  position: absolute;
+  top: 56%;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  margin: -5px;
+  border-radius: 50%;
+  background: #ffe27a;
+  box-shadow: 0 0 8px #ffb02e;
+  opacity: 0;
+}
+
+.finale-unlock.is-unlock .lock-spark {
+  animation: lock-spark 640ms 420ms ease-out both;
+}
+
+@keyframes lock-spark {
+  from {
+    opacity: 1;
+    transform: rotate(var(--a)) translateY(0) scale(1);
+  }
+
+  to {
+    opacity: 0;
+    transform: rotate(var(--a)) translateY(-120px) scale(0.4);
+  }
+}
+
+/* The flight: the words and the aura leave; only the trophy flies (script motion). */
+.finale-unlock:is(.is-fly, .is-impact) :is(.finale-unlock-title, .finale-unlock-sub, .finale-aura) {
+  opacity: 0;
+}
+
+.finale-unlock.is-fly :is(.finale-unlock-title, .finale-unlock-sub, .finale-aura) {
+  animation: unlock-leave 320ms ease-in both;
+}
+
+.finale-unlock:is(.is-fly, .is-impact) .unlock-trophy {
+  animation: none;
+}
+
+.finale-unlock.is-impact .unlock-trophy {
+  opacity: 0;
+}
+
+.finale-unlock.is-impact .unlock-scrim {
+  opacity: 0;
+  animation: cut-fade-out 380ms ease-in both;
+}
+
+/* The Finale stop: padlocked until the trophy lands, then a golden ripple and one sheen; open, it keeps a soft glow. */
+button.node.finale-node {
+  position: relative;
+}
+
+.finale-stop.is-open button.node.finale-node {
+  box-shadow:
+    0 0 0 4px rgba(255, 226, 120, 0.5),
+    0 0 24px 4px rgba(242, 197, 61, 0.5);
+}
+
+.finale-node .stop-seal {
+  inset: -3px -3px -7px;
+  border-width: 3px;
+  border-bottom-width: 7px;
+}
+
+.finale-ripple {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 2;
+  width: 92px;
+  height: 92px;
+  border: 5px solid #f2c53d;
+  border-radius: 50%;
+  translate: -50% -50%;
+  opacity: 0;
+  pointer-events: none;
+  animation: stop-shock 700ms ease-out both;
+}
+
+/* The Boss Fight unlock: over the dimmed, blurred page (no card), Pagong beside a big red crossed-swords emblem, his
+   line under them; then the emblem flies into the node (script motion). Every part that leaves has its end state as
+   its plain style, so with reduced motion each beat simply cuts. */
+.boss-unlock {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: clamp(12px, 3vh, 28px);
+  padding: 24px 16px;
+}
+
+.unlock-scrim {
+  position: absolute;
+  inset: 0;
+  background: rgba(24, 10, 6, 0.66);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  animation: cut-fade-in 300ms ease-out both;
+}
+
+.boss-unlock.is-impact .unlock-scrim {
+  opacity: 0;
+  animation: cut-fade-out 380ms ease-in both;
+}
+
+@keyframes cut-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes cut-fade-out {
+  from {
+    opacity: 1;
+  }
+}
+
+.unlock-stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 3vw, 40px);
+}
+
+/* A clean radial energy glow behind the two (breathing twice). */
+.unlock-glow {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(600px, 130vw);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 96, 48, 0.55) 0, rgba(255, 150, 60, 0.22) 36%, rgba(255, 150, 60, 0) 68%);
+  translate: -50% -50%;
+  animation: unlock-glow 820ms ease-in-out 2 alternate both;
+}
+
+@keyframes unlock-glow {
+  from {
+    opacity: 0.55;
+    transform: scale(0.86);
+  }
+}
+
+.unlock-boss {
+  position: relative;
+  animation: unlock-rise 450ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.unlock-boss img {
+  display: block;
+  width: clamp(130px, 20vw, 250px);
+  max-width: none;
+  height: auto;
+  border-radius: 0;
+  filter: drop-shadow(0 10px 0 rgba(0, 0, 0, 0.3));
+}
+
+@keyframes unlock-rise {
+  from {
+    opacity: 0;
+    transform: translateY(40px) scale(0.7);
+  }
+}
+
+/* The emblem: the Boss Fight button, oversized (a 3D red disc with crossed swords). */
+.unlock-emblem {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: clamp(120px, 30vw, 170px);
+  aspect-ratio: 1;
+  border: 5px solid #5c0e0e;
+  border-bottom-width: 11px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 30%, #e85a40 0, #b3261e 55%, #7a1414 100%);
+  color: #fff;
+  box-shadow:
+    0 0 0 6px rgba(255, 196, 120, 0.35),
+    0 0 52px rgba(255, 90, 40, 0.7);
+  animation: unlock-slam 460ms 80ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.unlock-emblem svg {
+  width: 46%;
+  height: 46%;
+}
+
+@keyframes unlock-slam {
+  from {
+    opacity: 0;
+    transform: scale(2.2);
+  }
+}
+
+.boss-unlock.is-fly .unlock-emblem {
+  animation: none;
+}
+
+.boss-unlock.is-impact .unlock-emblem {
+  opacity: 0;
+  animation: none;
+}
+
+/* Pagong's taunt (or, in Classroom Mode, what happened): big, bold, floating. */
+.unlock-line {
+  position: relative;
+  max-width: min(92vw, 760px);
+  margin: 0;
+  color: #fff;
+  font: 900 clamp(2rem, 5.5vw, 3.75rem) / 1.05 var(--font-head);
+  text-align: center;
+  -webkit-text-stroke: 2px #2a0a06;
+  paint-order: stroke fill;
+  text-shadow:
+    0 5px 0 #8a1428,
+    0 10px 24px rgba(0, 0, 0, 0.5);
+  opacity: 0;
+}
+
+.boss-unlock.is-taunt .unlock-line {
+  opacity: 1;
+  animation: unlock-line 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes unlock-line {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.85);
+  }
+}
+
+/* The flight: Pagong, the glow and the line leave; only the emblem flies. */
+.boss-unlock:is(.is-fly, .is-impact) :is(.unlock-boss, .unlock-glow, .unlock-line) {
+  opacity: 0;
+}
+
+.boss-unlock.is-fly :is(.unlock-boss, .unlock-glow, .unlock-line) {
+  animation: unlock-leave 320ms ease-in both;
+}
+
+@keyframes unlock-leave {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    transform: translateY(16px) scale(0.92);
+  }
+}
+
+/* The Boss Fight node: red once open (the emblem lands on it), glowing (user review, Dec 1: a glow, not flames). */
+.path-stop.is-big {
+  isolation: isolate;
+}
+
+.path-stop.is-big button.stop-node {
+  position: relative;
+}
+
+.path-stop.is-big.is-open button.stop-node {
+  border-color: var(--danger-dark);
+  background: var(--danger);
+  color: var(--on-danger);
+  box-shadow:
+    0 0 0 4px rgba(255, 176, 46, 0.45),
+    0 0 26px 6px rgba(255, 96, 40, 0.5);
+}
+
+/* A soft warm halo behind the node. */
+.boss-glow {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: -1;
+  width: 170px;
+  height: 170px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 110, 40, 0.55) 0, rgba(255, 140, 50, 0.22) 44%, rgba(255, 140, 50, 0) 70%);
+  translate: -50% -50%;
+  pointer-events: none;
+}
+
+/* The hit: the halo flares from nothing, then breathes three times and rests (about 4 s in all, WCAG 2.2.2). */
+.path-stop.fx-lit .boss-glow {
+  animation:
+    glow-flare 900ms ease-out both,
+    glow-breathe 1s 900ms ease-in-out 3 alternate;
+}
+
+@keyframes glow-flare {
+  0% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+
+  40% {
+    opacity: 1;
+    transform: scale(1.45);
+  }
+}
+
+@keyframes glow-breathe {
+  to {
+    opacity: 0.6;
+    transform: scale(0.88);
+  }
+}
+
+/* The padlock over the node until the hit; then it shatters into four shards behind a shockwave ring. */
+.stop-seal,
+.seal-shard {
+  position: absolute;
+  inset: -2px -2px -5px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--border);
+  border-bottom-width: 5px;
+  border-radius: 50%;
+  background: var(--soft);
+  color: var(--disabled-text);
+  pointer-events: none;
+}
+
+.seal-shard {
+  opacity: 0;
+  animation: shard-fly 560ms cubic-bezier(0.2, 0.7, 0.4, 1) both;
+}
+
+.seal-shard.is-0 {
+  --dx: 0px;
+  --dy: -36px;
+  --rot: -24deg;
+  clip-path: polygon(50% 50%, 0 0, 100% 0);
+}
+
+.seal-shard.is-1 {
+  --dx: 36px;
+  --dy: 0px;
+  --rot: 30deg;
+  clip-path: polygon(50% 50%, 100% 0, 100% 100%);
+}
+
+.seal-shard.is-2 {
+  --dx: 0px;
+  --dy: 36px;
+  --rot: 20deg;
+  clip-path: polygon(50% 50%, 100% 100%, 0 100%);
+}
+
+.seal-shard.is-3 {
+  --dx: -36px;
+  --dy: 0px;
+  --rot: -30deg;
+  clip-path: polygon(50% 50%, 0 100%, 0 0);
+}
+
+@keyframes shard-fly {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+
+  to {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) rotate(var(--rot)) scale(0.8);
+  }
+}
+
+.stop-shock {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 2;
+  width: 96px;
+  height: 96px;
+  border: 5px solid #ffb02e;
+  border-radius: 50%;
+  translate: -50% -50%;
+  opacity: 0;
+  pointer-events: none;
+  animation: stop-shock 650ms ease-out both;
+}
+
+@keyframes stop-shock {
+  from {
+    opacity: 1;
+    transform: scale(0.8);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}
+
+/* The path takes the hit: a 4â€“5 px shake. */
+.module-path.is-impact {
+  animation: cut-shake 320ms linear both;
+}
+
+/* ==========================================================================
+   Character Motion Choreography — Mon & Grumpy Turtle Boss
+   GPU-composited properties only (translate, scale, rotate, opacity, filter).
+   Zero layout shift; strict prefers-reduced-motion compliance below.
+   Merged with staging (Dec 1): keyframes prefixed cm- (staging has its own mon-bob and mon-droop). Every loop
+   stops after a few cycles: nothing moves longer than 5 s (WCAG 2.2.2), like the rest of the site's motion.
+   ========================================================================== */
+
+.mascot[data-motion],
+.boss-mascot[data-boss-motion] {
+  transform-origin: 50% 85%;
+}
+
+/* ---------- Mon: Idle (non-exercise screens) ---------- */
+
+.mascot[data-motion='bob'] {
+  animation:
+    cm-mon-enter 260ms cubic-bezier(0.22, 1, 0.36, 1) both,
+    cm-mon-bob 1.6s ease-in-out 260ms 2;
+}
+
+/* ---------- Mon: Contextual & Reaction Motions ---------- */
+
+.mascot[data-motion='peek'] {
+  transform-origin: 50% 100%;
+  animation: cm-mon-peek 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.mascot[data-motion='celebrate'] {
+  transform-origin: 50% 90%;
+  animation: cm-mon-celebrate 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.mascot[data-motion='droop'] {
+  transform-origin: 50% 90%;
+  animation: cm-mon-droop 300ms ease-out both;
+}
+
+.mascot[data-motion='tilt'] {
+  transform-origin: 50% 80%;
+  animation: cm-mon-tilt 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.mascot[data-motion='settle'] {
+  transform-origin: 50% 85%;
+  animation: cm-mon-settle 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Synchronized speech-bubble text pop-in (keeps aria-live container mounted) */
+.mon-bubble .bubble-pop {
+  display: inline-block;
+  animation: cm-bubble-pop-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* ---------- Grumpy Turtle Boss: Unified Motion ---------- */
+
+/* Single source of truth on .boss-mascot[data-boss-motion] to avoid double-transforms */
+.boss-turtle.is-hit .boss-sprite,
+.boss-turtle.is-taunt .boss-sprite {
+  animation: none;
+}
+
+.boss-mascot[data-boss-motion='sway'] {
+  transform-origin: 50% 92%;
+  animation:
+    cm-mon-enter 280ms cubic-bezier(0.22, 1, 0.36, 1) both,
+    cm-boss-sway 1.7s ease-in-out 280ms 2;
+}
+
+.boss-mascot[data-boss-motion='pulse'] {
+  transform-origin: 50% 90%;
+  animation: cm-boss-pulse 1.4s ease-in-out 2;
+}
+
+.boss-mascot[data-boss-motion='settle'] {
+  transform-origin: 50% 88%;
+  animation: cm-boss-settle 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.boss-mascot[data-boss-motion='hit'] {
+  transform-origin: 50% 85%;
+  animation: cm-boss-hit-flash 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.boss-turtle.is-low-hp .boss-mascot[data-boss-motion='hit'] {
+  animation: cm-boss-hit-critical 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.boss-mascot[data-boss-motion='taunt'] {
+  transform-origin: 50% 92%;
+  animation: cm-boss-taunt-hop 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.boss-mascot[data-boss-motion='defeated-fierce'] {
+  transform-origin: 50% 90%;
+  animation: cm-boss-defeated-fierce 380ms ease-out both;
+}
+
+.boss-mascot[data-boss-motion='defeated-nod'] {
+  transform-origin: 50% 92%;
+  animation: cm-boss-defeated-nod 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.boss-mascot[data-boss-motion='defeated-droop'] {
+  transform-origin: 50% 95%;
+  animation: cm-boss-defeated-droop 360ms ease-out both;
+}
+
+/* Boss HP low-health urgency cue (<= 30% HP, zero layout shift, high-contrast safe) */
+.boss-avatar {
+  border-radius: 6px;
+}
+
+.boss-hp-wrap.is-low-hp .boss-avatar {
+  animation: cm-boss-low-hp-alert 1.4s ease-in-out 3;
+}
+
+.boss-hp-wrap.is-low-hp progress.boss-hp {
+  filter: saturate(1.18);
+}
+
+:root[data-theme='high-contrast'] .boss-hp-wrap.is-low-hp .boss-hp-head span:first-child {
+  color: var(--danger);
+}
+
+/* ---------- Keyframes ---------- */
+
+@keyframes cm-mon-enter {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+    scale: 0.96;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+@keyframes cm-mon-bob {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -3px;
+  }
+}
+
+@keyframes cm-mon-peek {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+    scale: 0.96;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+@keyframes cm-mon-celebrate {
+  0% {
+    translate: 0 4px;
+    scale: 0.92;
+  }
+  45% {
+    translate: 0 -8px;
+    scale: 1.06 1.04;
+  }
+  75% {
+    translate: 0 1px;
+    scale: 0.99;
+  }
+  100% {
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+@keyframes cm-mon-droop {
+  0% {
+    translate: 0 0;
+    rotate: 0deg;
+  }
+  25% {
+    translate: -3px 2px;
+    rotate: -2.5deg;
+  }
+  55% {
+    translate: 2px 3px;
+    rotate: 1.5deg;
+  }
+  100% {
+    translate: 0 0;
+    rotate: 0deg;
+  }
+}
+
+@keyframes cm-mon-tilt {
+  0% {
+    rotate: 0deg;
+    scale: 0.97;
+  }
+  55% {
+    rotate: -2.5deg;
+    scale: 1.01;
+  }
+  100% {
+    rotate: 0deg;
+    scale: 1;
+  }
+}
+
+@keyframes cm-mon-settle {
+  from {
+    opacity: 0.85;
+    translate: 0 3px;
+    scale: 0.97;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+@keyframes cm-bubble-pop-in {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes cm-boss-sway {
+  0%,
+  100% {
+    translate: 0 0;
+    rotate: -1deg;
+  }
+  50% {
+    translate: 0 -2px;
+    rotate: 1.2deg;
+  }
+}
+
+@keyframes cm-boss-pulse {
+  0%,
+  100% {
+    scale: 1;
+  }
+  50% {
+    scale: 1.03 1.02;
+  }
+}
+
+@keyframes cm-boss-settle {
+  from {
+    opacity: 0.88;
+    scale: 0.95;
+    translate: 0 3px;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes cm-boss-hit-flash {
+  0% {
+    translate: 0 0;
+    filter: brightness(1);
+  }
+  20% {
+    translate: -7px 0;
+    rotate: -3deg;
+    filter: brightness(1.38);
+  }
+  45% {
+    translate: 6px 0;
+    rotate: 2.5deg;
+    filter: brightness(1.18);
+  }
+  70% {
+    translate: -3px 0;
+    rotate: -1deg;
+    filter: brightness(1);
+  }
+  100% {
+    translate: 0 0;
+    rotate: 0deg;
+    filter: brightness(1);
+  }
+}
+
+@keyframes cm-boss-hit-critical {
+  0% {
+    translate: 0 0;
+    filter: brightness(1);
+  }
+  18% {
+    translate: -8px -1px;
+    rotate: -4deg;
+    filter: brightness(1.45) contrast(1.08);
+  }
+  40% {
+    translate: 7px 1px;
+    rotate: 3.5deg;
+    filter: brightness(1.25);
+  }
+  65% {
+    translate: -4px 0;
+    rotate: -1.5deg;
+    filter: brightness(1.08);
+  }
+  100% {
+    translate: 0 0;
+    rotate: 0deg;
+    filter: brightness(1);
+  }
+}
+
+@keyframes cm-boss-taunt-hop {
+  0% {
+    translate: 0 0;
+    scale: 1;
+  }
+  38% {
+    translate: 0 -8px;
+    scale: 1.05 1.04;
+  }
+  70% {
+    translate: 0 1px;
+    scale: 0.98 1.01;
+  }
+  100% {
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+@keyframes cm-boss-defeated-fierce {
+  0%,
+  100% {
+    translate: 0 0;
+    rotate: 0deg;
+  }
+  20% {
+    translate: -3px 1px;
+    rotate: -2deg;
+  }
+  45% {
+    translate: 3px 2px;
+    rotate: 2deg;
+  }
+  70% {
+    translate: -2px 2px;
+    rotate: -1deg;
+  }
+}
+
+@keyframes cm-boss-defeated-nod {
+  0% {
+    translate: 0 -2px;
+    rotate: 0deg;
+  }
+  45% {
+    translate: 0 4px;
+    rotate: 2.5deg;
+  }
+  100% {
+    translate: 0 1px;
+    rotate: 0deg;
+  }
+}
+
+@keyframes cm-boss-defeated-droop {
+  0% {
+    translate: 0 0;
+    scale: 1;
+  }
+  55% {
+    translate: 0 5px;
+    scale: 0.97 0.94;
+  }
+  100% {
+    translate: 0 3px;
+    scale: 0.98 0.96;
+  }
+}
+
+@keyframes cm-boss-low-hp-alert {
+  0%,
+  100% {
+    opacity: 1;
+    scale: 1;
+  }
+  50% {
+    opacity: 0.72;
+    scale: 1.08;
+  }
+}
+
+/* ---------- Reduced Motion Safety (WCAG 2.3.3 & 2.2.2) ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .mascot,
+  .boss-mascot,
+  .loading-mon,
+  .boss-sprite,
+  .boss-hp-wrap.is-low-hp .boss-avatar {
+    animation: none !important;
+    transition: opacity 120ms ease !important;
+  }
+
+  .mon-bubble .bubble-pop {
+    animation: cm-reduced-fade 120ms ease both !important;
+  }
+}
+
+@keyframes cm-reduced-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
   }
 }

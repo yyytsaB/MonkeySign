@@ -263,7 +263,7 @@ export default function LessonView(props: LessonViewProps) {
       {run?.finished && (
         // The finished lesson: Mon cheers (decoration; the bar below announces the result in words).
         <div className="lesson-done" aria-hidden="true">
-          <Mascot pose="cheer" size={150} />
+          <Mascot pose="cheer" size={150} motion="celebrate" />
           <p className="lesson-done-title">{run.bonus ? 'Bonus round complete!' : 'Lesson complete!'}</p>
           {run.score.total > 0 && (
             <p className="lesson-done-score">
@@ -334,10 +334,10 @@ export default function LessonView(props: LessonViewProps) {
             {/* Mon's speech bubble: alongside, never instead of, the written feedback; always mounted so it is announced. */}
             <p className="mascot-line mon-bubble" aria-live="polite">
               {monLine ? (
-                <>
+                <span key={monLine} className="bubble-pop">
                   <span className="visually-hidden">Mascot: </span>
                   {monLine}
-                </>
+                </span>
               ) : (
                 ''
               )}

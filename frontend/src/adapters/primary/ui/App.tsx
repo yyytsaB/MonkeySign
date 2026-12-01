@@ -20,6 +20,9 @@ import { AppNav, type NavDestination } from './AppNav';
 import { GamesPanel, LearningPath, ProgressRail, WelcomeBanner } from './HomeView';
 import { ModuleDetail } from './ModuleView';
 import { Loading, Mascot } from './Mascot';
+import { StreakIgnition } from './StreakIgnition';
+import { CoinFlight, TickingCount } from './CoinFlight';
+import { usePrefersReducedMotion } from './useReducedMotion';
 import { ShellSettings } from './ShellSettings';
 import { SettingsView } from './SettingsView';
 import { WelcomeFlow } from './WelcomeFlow';
@@ -170,10 +173,21 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
   const closePractice = () => setPracticeId(null);
   // A lesson just finished: Mon beside the trail does a double hop on the next path he appears on (Dec 1 motion pass).
   const [celebrate, setCelebrate] = useState(false);
+  // The lesson that opens a module's Boss Fight plays its unlock show once, on that module's page (the animation pass,
+  // Dec 1): whether the fight was open is noted when a lesson starts. Kept in memory only.
+  const bossWasOpen = useRef(true);
+  const [bossUnlock, setBossUnlock] = useState<string | null>(null);
   const openLesson = (n: number) => {
     lessonOpener.current = n;
+    bossWasOpen.current = selectedSlug === null || boss.isBossFightAvailable(selectedSlug);
     setCelebrate(false);
     setLessonNumber(n);
+  };
+  const lessonFinished = (slug: string) => {
+    setCelebrate(true);
+    if (bossWasOpen.current || !boss.isBossFightAvailable(slug)) return;
+    bossWasOpen.current = true;
+    setBossUnlock(slug);
   };
   const closeLesson = () => setLessonNumber(null);
   const openQuiz = () => {
@@ -181,8 +195,11 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
     setQuizOpen(true);
   };
   const closeQuiz = () => setQuizOpen(false);
+  // Whether the module was cleared before this fight: its first win gets the milestone spotlight.
+  const bossFirstClear = useRef(false);
   const openBoss = () => {
     bossOpener.current = true;
+    bossFirstClear.current = selectedSlug !== null && !progress.isModuleCleared(selectedSlug);
     setBossOpen(true);
   };
   const closeBoss = () => setBossOpen(false);
@@ -239,6 +256,9 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
     setPracticeId(signId);
   };
   const finaleAvailability = finale.availability();
+  // The Alphabet Finale's unlock show (the animation pass, Dec 1): it opened while an activity was open (the second
+  // alphabet Boss Fight won); played once on the home path. Kept in memory only.
+  const [finaleUnlock, setFinaleUnlock] = useState(false);
   /** The module to continue: the first one with an open lesson not done yet (else the first module). */
   const currentModule = () =>
     modules.find((m) => lessons.listLessons(m.slug).some((l) => l.available && !l.completed))?.slug ?? modules[0]?.slug;
@@ -283,6 +303,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
   const startLessonFromPath = (slug: string, n: number) => {
     returnFocusTo.current = slug;
     lessonOpener.current = n;
+    bossWasOpen.current = boss.isBossFightAvailable(slug);
     setCelebrate(false);
     setSelectedSlug(slug);
     setLessonNumber(n);
@@ -447,9 +468,40 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
         }
       : undefined;
   const focusMode = welcomeOpen || nicknameOpen || finaleOpen || reviewOpen || speedrunOpen || Boolean(practiceId) || Boolean(lessonNumber) || bossOpen || quizOpen;
+  // What changed while an activity was open, seen on the way back to a page with the header (the animation pass,
+  // Dec 1). A restored or cleared record is a new starting point, not something to celebrate (see `rebase`).
+  const snapshot = (s: { streak: number; activeToday: boolean; barya: number }, open: boolean) => ({
+    finaleOpen: open,
+    streak: s.streak,
+    activeToday: s.activeToday,
+    barya: s.barya,
+  });
+  const seen = useRef(snapshot(summary, finaleAvailability === 'OPEN'));
+  // The streak ignition (the first activity of a new day raised the streak) plays first; the unlock shows wait for it.
+  const [streakShow, setStreakShow] = useState<{ from: number; to: number } | null>(null);
+  const streakRise = !focusMode && !seen.current.activeToday && summary.activeToday && summary.streak > seen.current.streak;
+  const waiting = streakRise || streakShow !== null;
+  // Barya earned meanwhile fly into the header's chip once nothing else is showing (never with reduced motion).
+  const reduceMotion = usePrefersReducedMotion();
+  const [coins, setCoins] = useState<{ from: number; to: number } | null>(null);
+  const [coinsLanded, setCoinsLanded] = useState(false);
+  useEffect(() => {
+    if (focusMode) return;
+    const before = seen.current;
+    const now = snapshot(summary, finaleAvailability === 'OPEN');
+    seen.current = now;
+    if (!before.finaleOpen && now.finaleOpen) setFinaleUnlock(true);
+    if (!before.activeToday && now.activeToday && now.streak > before.streak) setStreakShow({ from: before.streak, to: now.streak });
+    if (now.barya > before.barya && !reduceMotion) setCoins((c) => ({ from: c?.from ?? before.barya, to: now.barya }));
+  }, [focusMode, finaleAvailability, summary, reduceMotion]);
+  const rebase = () => {
+    seen.current = snapshot(progress.getSummary(), finale.availability() === 'OPEN');
+  };
   const navCurrent: NavDestination = storeOpen ? 'STORE' : dictionaryOpen || selected ? 'LESSONS' : page;
   const wide = !(welcomeOpen || nicknameOpen || finaleOpen || storeOpen || reviewOpen || speedrunOpen || practiceId || lessonNumber || bossOpen || quizOpen);
   let view;
+  // The page under the header, for the unlock shows that play on it (the coins wait for them).
+  let shows: 'MODULE' | 'HOME' | null = null;
   if (welcomeOpen) {
     view = <WelcomeFlow initial={welcome} greeting={lessons.mascotLine({ kind: 'WELCOME_HELLO' }, tone)} replay={welcome !== null} onDone={finishWelcome} />;
   } else if (nicknameOpen) {
@@ -541,7 +593,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
           cameraOff={lessonCameraOff}
           onCameraOffChange={setLessonCameraOff}
           onBack={closeLesson}
-          onFinished={() => setCelebrate(true)}
+          onFinished={() => lessonFinished(selected.slug)}
           onChooseNickname={alphabetLetters.length > 0 ? chooseNicknameFromLesson : undefined}
         />
       </Suspense>
@@ -549,7 +601,15 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
   } else if (selected && bossOpen) {
     view = (
       <Suspense fallback={<Loading label="Loading Boss Fight…" />}>
-        <BossFightView boss={boss} practice={lessonPractice} cameraVideo={cameraVideo} module={selected} tone={tone} onBack={closeBoss} />
+        <BossFightView
+          boss={boss}
+          practice={lessonPractice}
+          cameraVideo={cameraVideo}
+          module={selected}
+          tone={tone}
+          firstClear={bossFirstClear.current}
+          onBack={closeBoss}
+        />
       </Suspense>
     );
   } else if (selected && quizOpen && quizSource) {
@@ -572,6 +632,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
       </Suspense>
     );
   } else if (selected) {
+    shows = 'MODULE';
     view = (
       <ModuleDetail
         module={selected}
@@ -595,6 +656,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
         onPractice={openPractice}
         practiceButtonRef={(id, el) => void (practiceButtons.current[id] = el)}
         isMastered={(id) => progress.isSignMastered(id)}
+        bossUnlock={bossUnlock === selected.slug ? { play: !waiting, onDone: () => setBossUnlock(null) } : undefined}
       />
     );
   } else if (modules.length === 0) {
@@ -611,9 +673,13 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
         onOpenWelcome={() => setWelcomeOpen(true)}
         welcomeButtonRef={welcomeButton}
         backup={progress}
-        onRestored={() => setProgressVersion((v) => v + 1)}
+        onRestored={() => {
+          rebase();
+          setProgressVersion((v) => v + 1);
+        }}
         onClear={() => {
           progress.clearProgress();
+          rebase();
           setProgressVersion((v) => v + 1);
         }}
         offlineReady={offline.ready}
@@ -640,6 +706,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
       </div>
     );
   } else {
+    shows = 'HOME';
     view = (
       <div className="dashboard">
         <WelcomeBanner nickname={progress.getNickname()} tone={tone} line={welcomeLine(welcome ?? { motivation: null, experience: null })} />
@@ -667,7 +734,13 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
           finale={
             finaleAvailability === 'HIDDEN'
               ? undefined
-              : { open: finaleAvailability === 'OPEN', done: finaleRecord.done, onStart: () => openFinale('PATH'), buttonRef: finalePathButton }
+              : {
+                  open: finaleAvailability === 'OPEN',
+                  done: finaleRecord.done,
+                  onStart: () => openFinale('PATH'),
+                  buttonRef: finalePathButton,
+                  unlock: finaleUnlock ? { play: !waiting, onDone: () => setFinaleUnlock(false) } : undefined,
+                }
           }
         />
         {(speedrunAvailable || finaleAvailability === 'OPEN') && (
@@ -687,6 +760,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
     );
   }
 
+  const unlockShowing = (shows === 'MODULE' && bossUnlock !== null && bossUnlock === selected?.slug) || (shows === 'HOME' && finaleUnlock && finaleAvailability !== 'HIDDEN');
   return (
     <>
       {welcomeOpen ? (
@@ -734,8 +808,14 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
               <span className="chip chip-streak" role="img" aria-label={`Streak: ${days(summary.streak)} · Best: ${summary.bestStreak}`}>
                 <Flame aria-hidden="true" size={16} /> {summary.streak}
               </span>
-              <button type="button" ref={storeChip} className="chip chip-barya" aria-label={`${summary.barya} Barya — open the Sari-Sari Store`} onClick={() => openStore('CHIP')}>
-                <Coins aria-hidden="true" size={16} /> {summary.barya}
+              <button
+                type="button"
+                ref={storeChip}
+                className={`chip chip-barya${coinsLanded ? ' is-bump' : ''}`}
+                aria-label={`${summary.barya} Barya — open the Sari-Sari Store`}
+                onClick={() => openStore('CHIP')}
+              >
+                <Coins aria-hidden="true" size={16} /> {coins ? <TickingCount from={coins.from} to={coins.to} run={coinsLanded} /> : summary.barya}
               </button>
               <span className="chip chip-mastered" role="img" aria-label={`Signs mastered: ${summary.mastered} of ${summary.total}`}>
                 <CircleCheck aria-hidden="true" size={16} /> {summary.mastered}/{summary.total}
@@ -763,6 +843,26 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
           </ShellSettings.Provider>
         </main>
       </div>
+      {coins && !focusMode && !waiting && !unlockShowing && (
+        <CoinFlight
+          target={storeChip}
+          onLanded={() => setCoinsLanded(true)}
+          onDone={() => {
+            setCoins(null);
+            setCoinsLanded(false);
+          }}
+        />
+      )}
+      {streakShow && !focusMode && (
+        <StreakIgnition
+          from={streakShow.from}
+          to={streakShow.to}
+          week={summary.week}
+          today={(new Date().getDay() + 6) % 7}
+          tone={tone}
+          onDone={() => setStreakShow(null)}
+        />
+      )}
     </>
   );
 }

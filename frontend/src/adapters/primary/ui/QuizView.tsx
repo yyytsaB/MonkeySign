@@ -233,10 +233,10 @@ export default function QuizView(props: QuizViewProps) {
             </span>
             <p className="mascot-line mon-bubble" aria-live="polite">
               {run.answer && !run.finished && say ? (
-                <>
+                <span key={`${run.index}-${run.answer.correct}`} className="bubble-pop">
                   <span className="visually-hidden">Mascot: </span>
                   {say(run.answer.correct)}
-                </>
+                </span>
               ) : (
                 ''
               )}

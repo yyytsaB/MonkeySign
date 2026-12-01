@@ -1,6 +1,7 @@
 import { BookOpen, Pause, SkipForward, Timer, Trophy } from 'lucide-react';
 import { ActivityTopBar } from './ActivityTopBar';
 import { Mascot } from './Mascot';
+import { MilestoneSpotlight, PlaceholderMedal } from './MilestoneSpotlight';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { FslSignItem } from '../../../domain/content/catalog.types';
 import type { AlphabetFinalePort, FinaleRun } from '../../../ports/inbound/alphabetFinalePort';
@@ -57,6 +58,12 @@ export default function AlphabetFinaleView({ finale, practice, cameraVideo, onBa
   const live = useRef<{ run: FinaleRun | null; readyAt: number }>({ run: null, readyAt: 0 });
   const running = snapshot?.camera === 'RUNNING';
   const playing = run !== null && !run.finished;
+  // The first clear: the milestone spotlight (the animation pass, Dec 1), once, before the result; focus then goes to
+  // the result (once the dialog is gone: nothing behind a modal dialog takes focus).
+  const [spotlit, setSpotlit] = useState(false);
+  useEffect(() => {
+    if (spotlit) resultHeading.current?.focus();
+  }, [spotlit]);
 
   useEffect(() => heading.current?.focus(), []);
   useEffect(() => {
@@ -212,7 +219,7 @@ export default function AlphabetFinaleView({ finale, practice, cameraVideo, onBa
             <li>
               <Pause aria-hidden="true" size={18} />
               <strong>Short pause between</strong>
-              <span>A short pause follows so you can get ready for the next.</span>
+              <span>A short pause follows on purpose, so you can get ready. The site is not lagging.</span>
             </li>
             <li>
               <SkipForward aria-hidden="true" size={18} />
@@ -221,7 +228,9 @@ export default function AlphabetFinaleView({ finale, practice, cameraVideo, onBa
             </li>
           </ul>
           {!playing && cueToggle}
-          <p className="finale-note">The letter targets are unreviewed prototypes.</p>
+          <p className="finale-note">
+            The letter targets are unreviewed prototypes. How fast the camera reads your hand depends on your device.
+          </p>
           <div className="finale-links">
             <CameraHelp open={snapshot?.camera === 'FAILED'} />
             <a href="/?module=alphabet-a-m">
@@ -241,6 +250,16 @@ export default function AlphabetFinaleView({ finale, practice, cameraVideo, onBa
             />
           )}
         </div>
+      )}
+      {run?.finished && run.result?.firstClear && !spotlit && (
+        <MilestoneSpotlight
+          kicker="Alphabet complete"
+          title="Alphabet Finale"
+          stats={`26 letters in ${clockTime(run.result.timeMs)} · ${run.skipped.length ? `${run.skipped.length} skipped` : 'none skipped'}`}
+          onContinue={() => setSpotlit(true)}
+        >
+          <PlaceholderMedal />
+        </MilestoneSpotlight>
       )}
       {run?.finished && run.result && (
         <div className={run.result.cleared ? 'finale-result is-clear' : 'finale-result'}>
@@ -270,8 +289,8 @@ export default function AlphabetFinaleView({ finale, practice, cameraVideo, onBa
           )}
         </div>
       )}
-      {/* Reference and camera side by side (stacked on narrow screens); both mirrored so they compare directly. */}
-      <div className="compare">
+      {/* Reference and camera side by side, centred (stacked on narrow screens); both mirrored so they compare directly. */}
+      <div className="compare finale-compare">
         {photo && letter && <img src={photo} alt={`Reference photo for ${letter.englishMeaning}`} width={240} className="mirrored-preview" />}
         <div className="camera-stage">
           <video ref={cameraVideo} className="mirrored-preview" hidden={!running || !playing} autoPlay muted playsInline />
@@ -286,6 +305,8 @@ export default function AlphabetFinaleView({ finale, practice, cameraVideo, onBa
           <progress aria-label="Hold progress" value={snapshot.holdProgress} max={1} />
         </div>
       )}
+      {/* The pause between letters is on purpose: said so, so it never reads as the site lagging (user review, Dec 1). */}
+      {playing && gettingReady && <p className="finale-pause-note">A short pause on purpose, so you can get ready.</p>}
       {playing && (
         <p className="finale-guide">
           {run.cueCards
