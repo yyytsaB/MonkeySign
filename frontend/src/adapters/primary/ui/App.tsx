@@ -170,10 +170,21 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
   const closePractice = () => setPracticeId(null);
   // A lesson just finished: Mon beside the trail does a double hop on the next path he appears on (Dec 1 motion pass).
   const [celebrate, setCelebrate] = useState(false);
+  // The lesson that opens a module's Boss Fight plays its unlock show once, on that module's page (the animation pass,
+  // Dec 1): whether the fight was open is noted when a lesson starts. Kept in memory only.
+  const bossWasOpen = useRef(true);
+  const [bossUnlock, setBossUnlock] = useState<string | null>(null);
   const openLesson = (n: number) => {
     lessonOpener.current = n;
+    bossWasOpen.current = selectedSlug === null || boss.isBossFightAvailable(selectedSlug);
     setCelebrate(false);
     setLessonNumber(n);
+  };
+  const lessonFinished = (slug: string) => {
+    setCelebrate(true);
+    if (bossWasOpen.current || !boss.isBossFightAvailable(slug)) return;
+    bossWasOpen.current = true;
+    setBossUnlock(slug);
   };
   const closeLesson = () => setLessonNumber(null);
   const openQuiz = () => {
@@ -283,6 +294,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
   const startLessonFromPath = (slug: string, n: number) => {
     returnFocusTo.current = slug;
     lessonOpener.current = n;
+    bossWasOpen.current = boss.isBossFightAvailable(slug);
     setCelebrate(false);
     setSelectedSlug(slug);
     setLessonNumber(n);
@@ -541,7 +553,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
           cameraOff={lessonCameraOff}
           onCameraOffChange={setLessonCameraOff}
           onBack={closeLesson}
-          onFinished={() => setCelebrate(true)}
+          onFinished={() => lessonFinished(selected.slug)}
           onChooseNickname={alphabetLetters.length > 0 ? chooseNicknameFromLesson : undefined}
         />
       </Suspense>
@@ -595,6 +607,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
         onPractice={openPractice}
         practiceButtonRef={(id, el) => void (practiceButtons.current[id] = el)}
         isMastered={(id) => progress.isSignMastered(id)}
+        bossUnlock={bossUnlock === selected.slug ? { onDone: () => setBossUnlock(null) } : undefined}
       />
     );
   } else if (modules.length === 0) {

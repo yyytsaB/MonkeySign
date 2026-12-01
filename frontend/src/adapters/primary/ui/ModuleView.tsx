@@ -1,12 +1,15 @@
-import { useId, type ReactNode, type RefObject } from 'react';
+import { useId, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { ArrowRight, Award, Check, ClipboardCheck, Info, Lock, Play, Star, Swords } from 'lucide-react';
 import type { LessonModule } from '../../../domain/content/catalog.types';
 import type { MascotTone } from '../../../domain/lesson/mascotLines';
 import type { LessonSummary } from '../../../ports/inbound/lessonQuizPort';
 import { BossMascot, Mascot } from './Mascot';
+import { BossUnlockCutscene } from './BossUnlockCutscene';
 import { SignCard } from './SignReference';
 
 type StopState = 'done' | 'open' | 'locked';
+/** The Boss Fight node during its unlock show: still padlocked, then hit (the padlock shatters, the node ignites). */
+type StopFx = 'sealed' | 'igniting';
 
 interface PathStopProps {
   state: StopState;
@@ -30,16 +33,76 @@ interface PathStopProps {
   /** Mon beside the trail with a short cheer (decoration). */
   companion?: ReactNode;
   big?: boolean;
+  fx?: StopFx;
+  /** The open Boss Fight burns (still flames; they flare and flicker while it ignites). */
+  fire?: boolean;
+}
+
+/** One flame tongue pointing up from its base: `h` tall, `w` half-wide. */
+const tongue = (h: number, w: number) => `M${-w} 0C${-w} ${-h * 0.5} ${-w * 0.2} ${-h * 0.72} 0 ${-h}C${w * 0.2} ${-h * 0.72} ${w} ${-h * 0.5} ${w} 0Z`;
+/** Tongues around the node's rim, from low on the left over the top to low on the right; taller at the top, side ones leaning out. */
+const TONGUES = [160, -168, -146, -124, -102, -80, -58, -36, -14, 20].map((deg, i) => {
+  const rad = (deg * Math.PI) / 180;
+  const top = Math.max(0, -Math.sin(rad));
+  return { i, x: 45 * Math.cos(rad), y: 45 * Math.sin(rad), lean: 30 * Math.cos(rad), h: 14 + 22 * top + (i % 2) * 6 };
+});
+
+/** The Boss Fight's fire (the animation pass, Dec 1): flame tongues licking up from the node's rim, a glowing rim, embers. */
+function BossFire() {
+  return (
+    <>
+      <span className="fire-glow" aria-hidden="true" />
+      <svg className="boss-fire" viewBox="-80 -100 160 160" aria-hidden="true">
+        <circle className="fire-rim" r="45.5" />
+        {TONGUES.map((t) => (
+          <g key={t.i} transform={`translate(${t.x.toFixed(1)} ${t.y.toFixed(1)}) rotate(${t.lean.toFixed(1)})`}>
+            <path className="flame" style={{ '--i': t.i } as CSSProperties} d={tongue(t.h, 8.5)} />
+            <path className="flame-core" style={{ '--i': t.i } as CSSProperties} d={tongue(t.h * 0.55, 4.2)} />
+          </g>
+        ))}
+        {[-22, -8, 6, 18, 30].map((x, i) => (
+          <circle key={x} className="ember" style={{ '--i': i } as CSSProperties} cx={x} cy={-52 - (i % 2) * 8} r={i % 2 ? 2 : 2.6} />
+        ))}
+      </svg>
+    </>
+  );
+}
+
+/** The padlock over the node until the emblem hits; then four shards of it fly off, behind a shockwave ring. */
+function Seal({ fx }: { fx: StopFx }) {
+  if (fx === 'sealed')
+    return (
+      <span className="stop-seal" aria-hidden="true">
+        <Lock size={26} />
+      </span>
+    );
+  return (
+    <>
+      {[0, 1, 2, 3].map((i) => (
+        <span key={i} className={`seal-shard is-${i}`} aria-hidden="true">
+          <Lock size={26} />
+        </span>
+      ))}
+      <span className="stop-shock" aria-hidden="true" />
+    </>
+  );
 }
 
 /**
  * One stop on a module's path: a round node, its name and state under it, and its details beside it. The node is
  * the stop's button; for the current stop the open card's button is (the node then only repeats it for the mouse).
  */
-function PathStop({ state, icon, title, note, detail, label, onStart, buttonRef, current = false, cardTitle, badge, companion, big = false }: PathStopProps) {
+function PathStop({ state, icon, title, note, detail, label, onStart, buttonRef, current = false, cardTitle, badge, companion, big = false, fx, fire = false }: PathStopProps) {
   const tipId = useId();
+  const node = (
+    <>
+      {fire && <BossFire />}
+      {icon}
+      {fx && <Seal fx={fx} />}
+    </>
+  );
   return (
-    <li className={`path-stop is-${state}${current ? ' is-current' : ''}${big ? ' is-big' : ''}`}>
+    <li className={`path-stop is-${state}${current ? ' is-current' : ''}${big ? ' is-big' : ''}${fx ? ` fx-${fx}` : ''}`}>
       {current && (
         <span className="start-cue" aria-hidden="true">
           Up next
@@ -47,11 +110,11 @@ function PathStop({ state, icon, title, note, detail, label, onStart, buttonRef,
       )}
       {current ? (
         <button type="button" className="stop-node" tabIndex={-1} aria-hidden="true" onClick={onStart}>
-          {icon}
+          {node}
         </button>
       ) : (
         <button type="button" className="stop-node" ref={buttonRef} aria-label={label} aria-describedby={tipId} disabled={state === 'locked'} onClick={onStart}>
-          {icon}
+          {node}
         </button>
       )}
       <h4 className="stop-title">{title}</h4>
@@ -129,6 +192,8 @@ export interface ModuleDetailProps {
   practiceButtonRef: (signId: string, el: HTMLButtonElement | null) => void;
   /** A sign reached full mastery on this device. */
   isMastered: (signId: string) => boolean;
+  /** The lesson just finished opened the Boss Fight: play its unlock show once (the animation pass, Dec 1). */
+  bossUnlock?: { onDone: () => void };
 }
 
 const setRef = (ref: RefObject<HTMLButtonElement | null>) => (el: HTMLButtonElement | null) => void (ref.current = el);
@@ -136,7 +201,13 @@ const setRef = (ref: RefObject<HTMLButtonElement | null>) => (el: HTMLButtonElem
 /** A module: its header, the module tabs, one winding path of stops on the page, then every sign's reference card. */
 export function ModuleDetail(props: ModuleDetailProps) {
   const { module, nickname, tone, lessons, celebrate = false, onStartLesson, lessonButtonRef, quizAvailable, onStartQuiz, quizButtonRef, bossAvailable, cleared, onStartBoss, bossButtonRef } = props;
-  const { headingRef, modules, onSwitch, onBack, onPractice, practiceButtonRef, isMastered } = props;
+  const { headingRef, modules, onSwitch, onBack, onPractice, practiceButtonRef, isMastered, bossUnlock } = props;
+  // The Boss Fight node during its unlock show; a skipped show leaves it simply open.
+  const [bossFx, setBossFx] = useState<StopFx | undefined>(() => (bossUnlock ? 'sealed' : undefined));
+  const endUnlock = () => {
+    setBossFx((fx) => (fx === 'sealed' ? undefined : fx));
+    bossUnlock?.onDone();
+  };
   const current = lessons.find((l) => l.available && !l.completed)?.number;
   const alphabet = module.signs.some((s) => s.category === 'ALPHABET');
   /** "Letters F, G, H, I" for the alphabet, the signs' meanings elsewhere. */
@@ -188,7 +259,7 @@ export function ModuleDetail(props: ModuleDetailProps) {
         </div>
       )}
       {/* The path sits on the page itself (no box around it), as in the design. */}
-      <div className="module-path">
+      <div className={`module-path${bossFx === 'igniting' ? ' is-impact' : ''}`}>
         <h3 className="visually-hidden">Lessons</h3>
         <ol className="lesson-path">
           {lessons.map((l, i) => {
@@ -253,9 +324,12 @@ export function ModuleDetail(props: ModuleDetailProps) {
             onStart={onStartBoss}
             buttonRef={setRef(bossButtonRef)}
             companion={<Companion pose="fierce" line={cheers.boss} side="right" boss />}
+            fx={bossFx}
+            fire={bossAvailable && !cleared && bossFx !== 'sealed'}
           />
         </ol>
       </div>
+      {bossUnlock && <BossUnlockCutscene tone={tone} target={bossButtonRef} onImpact={() => setBossFx('igniting')} onDone={endUnlock} />}
       <div className="module-signs">
         <div className="section-head">
           <h3>All signs</h3>

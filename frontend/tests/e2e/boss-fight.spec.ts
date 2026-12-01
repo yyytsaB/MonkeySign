@@ -1,6 +1,6 @@
 import { expect, test, type Page, answerBossOfferWithout, answerCameraOfferMyself, useCameraInBossFights, watchCutscenesMyself } from './support/fixtures';
 import { GREETING_SAMPLES } from '../../src/domain/pose/greetingSamples.testdata';
-import { answer, finishLesson, prompt, status } from './support/lessonSteps';
+import { answer, finishLesson, playLesson, prompt, status } from './support/lessonSteps';
 import { injectLandmarks } from './support/practiceFixtures';
 import { seedMathRandom } from './support/seededRandom';
 
@@ -185,6 +185,96 @@ test.describe('VS clash intro', () => {
     await answerBossOfferWithout(page);
     await expect(prompt(page)).toBeFocused();
     await expect(vsIntro(page)).toHaveCount(0);
+  });
+});
+
+// The unlock show (the animation pass, Dec 1): the lesson that opens a module's Boss Fight plays it once, on the way back.
+const unlockShow = (page: Page) => page.locator('.boss-unlock');
+const bossStop = (page: Page) => page.locator('.path-stop.is-big');
+const centre = (box: { x: number; y: number; width: number; height: number } | null) => ({ x: box!.x + box!.width / 2, y: box!.y + box!.height / 2 });
+/** Plays Everyday Greetings' only lesson to its summary, then goes back with the clock stopped (the show's beats wait). */
+async function lastLessonThenBack(page: Page) {
+  await page.clock.install({ time: new Date('2026-11-23T08:00:00') });
+  await page.goto('/?module=everyday-greetings');
+  await watchCutscenesMyself(page);
+  await playLesson(page, 1);
+  await pauseClock(page);
+  await button(page, 'Back to lessons').click();
+}
+test.describe('Boss Fight unlock', () => {
+  test("the last lesson plays it once: Pagong and the swords emblem, his taunt, the emblem flies into the node, the padlock shatters and the node ignites", async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 840 });
+    await lastLessonThenBack(page);
+    await expect(unlockShow(page)).toHaveAttribute('data-beat', 'ENTER');
+    await expect(unlockShow(page).locator('[data-boss-pose]')).toHaveAttribute('data-boss-pose', 'smirk');
+    await expect(bossStop(page).locator('.stop-seal')).toBeVisible(); // still padlocked under the scrim
+    await page.clock.runFor(450);
+    await expect(unlockShow(page)).toHaveAttribute('data-beat', 'TAUNT');
+    await expect(unlockShow(page).locator('[data-boss-pose]')).toHaveAttribute('data-boss-pose', 'fierce');
+    await expect(unlockShow(page).getByText("Subukan mo 'ko.", { exact: true })).toBeVisible();
+    await expect(unlockShow(page).getByRole('status')).toHaveText('Boss Fight unlocked.');
+    await page.clock.runFor(1650);
+    await expect(unlockShow(page)).toHaveAttribute('data-beat', 'FLY');
+    // The emblem flies on its own clock (the page's motion) and lands on the node.
+    const emblem = unlockShow(page).locator('.unlock-emblem');
+    const node = bossStop(page).locator('button.stop-node');
+    await expect.poll(async () => {
+      const [a, b] = [centre(await emblem.boundingBox()), centre(await node.boundingBox())];
+      return Math.hypot(a.x - b.x, a.y - b.y);
+    }).toBeLessThan(4);
+    await page.clock.runFor(850);
+    await expect(unlockShow(page)).toHaveAttribute('data-beat', 'IMPACT');
+    await expect(bossStop(page)).toHaveClass(/fx-igniting/);
+    await expect(bossStop(page).locator('.stop-seal')).toHaveCount(0);
+    await expect(bossStop(page).locator('.seal-shard')).toHaveCount(4);
+    await page.clock.runFor(450);
+    await expect(unlockShow(page)).toHaveCount(0);
+    await expect(node).toBeEnabled();
+    await expect(bossStop(page).locator('.boss-fire')).toBeVisible();
+    // Once: the module page again shows the open node, burning still, with no show.
+    await button(page, 'Back to modules').click();
+    await button(page, 'Open Everyday Greetings').click();
+    await expect(bossStop(page).locator('.boss-fire')).toBeVisible();
+    await expect(bossStop(page)).not.toHaveClass(/fx-/);
+    await expect(unlockShow(page)).toHaveCount(0);
+  });
+
+  test('Classroom Mode says what happened instead of the taunt', async ({ page }) => {
+    await page.clock.install({ time: new Date('2026-11-23T08:00:00') });
+    await page.goto('/?module=everyday-greetings');
+    await button(page, 'Classroom Mode').click();
+    await watchCutscenesMyself(page);
+    await playLesson(page, 1);
+    await pauseClock(page);
+    await button(page, 'Back to lessons').click();
+    await page.clock.runFor(450);
+    await expect(unlockShow(page).getByText('Module Boss Fight Unlocked', { exact: true })).toBeVisible();
+    await expect(unlockShow(page).getByText("Subukan mo 'ko.")).toHaveCount(0);
+  });
+
+  test('Escape skips it and stays on the module page; replaying a lesson later plays nothing', async ({ page }) => {
+    await lastLessonThenBack(page);
+    await expect(unlockShow(page)).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(unlockShow(page)).toHaveCount(0);
+    await expect(page.getByRole('heading', { level: 2, name: 'Everyday Greetings' })).toBeVisible();
+    await expect(bossStop(page).locator('.stop-seal')).toHaveCount(0);
+    await expect(bossStop(page).locator('button.stop-node')).toBeEnabled();
+    await page.clock.resume();
+    await finishLesson(page, 1); // the Boss Fight was already open: no show
+    await expect(page.getByRole('heading', { level: 2, name: 'Everyday Greetings' })).toBeVisible();
+    await expect(unlockShow(page)).toHaveCount(0);
+  });
+
+  test('with reduced motion it cuts from beat to beat: no flight, no burning', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await lastLessonThenBack(page);
+    await page.clock.runFor(450 + 1650);
+    await expect(unlockShow(page)).toHaveAttribute('data-beat', 'FLY');
+    expect(await unlockShow(page).locator('.unlock-emblem').evaluate((e) => e.getAnimations().length)).toBe(0);
+    await page.clock.runFor(850 + 450);
+    await expect(unlockShow(page)).toHaveCount(0);
+    await expect(bossStop(page).locator('button.stop-node')).toBeEnabled();
   });
 });
 
