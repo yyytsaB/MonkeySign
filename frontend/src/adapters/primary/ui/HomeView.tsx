@@ -512,16 +512,10 @@ export function GamesPanel({ speedrunAvailable, onOpenSpeedrun, speedrunButtonRe
               <span className={finaleOpen ? 'game-emblem is-finale' : 'game-emblem is-locked'} aria-hidden="true">
                 {finaleOpen ? <Trophy size={28} /> : <Lock size={26} />}
               </span>
-              {!finaleOpen ? (
-                <span className="mode-badge is-locked">
-                  <Lock aria-hidden="true" size={14} /> Locked
+              {finaleOpen && finaleDone && (
+                <span className="mode-badge">
+                  <Check aria-hidden="true" size={14} /> Alphabet complete
                 </span>
-              ) : (
-                finaleDone && (
-                  <span className="mode-badge">
-                    <Check aria-hidden="true" size={14} /> Alphabet complete
-                  </span>
-                )
               )}
             </div>
             <div>

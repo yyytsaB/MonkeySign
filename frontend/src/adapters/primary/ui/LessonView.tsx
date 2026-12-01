@@ -1,4 +1,4 @@
-import { Camera, Check, Clock, Crown, EyeOff, Hand, Heart, X } from 'lucide-react';
+import { Camera, Check, Clock, EyeOff, Hand, Heart, X } from 'lucide-react';
 import { StatusText } from './StatusText';
 import { ActivityTopBar } from './ActivityTopBar';
 import { Mascot } from './Mascot';
@@ -257,14 +257,9 @@ export default function LessonView(props: LessonViewProps) {
         <div className="boss-setup master-setup">
           <div className="boss-intro">
             <Mascot pose="sign" size={96} motion="settle" />
-            <div>
-              <p className="boss-kicker">
-                <Crown aria-hidden="true" size={13} strokeWidth={2.4} /> Master
-              </p>
-              <p>
-                Sign every {alphabet ? 'letter' : 'sign'} of Lesson {lessonNumber} from memory. Master it to turn the lesson gold.
-              </p>
-            </div>
+            <p>
+              Sign every {alphabet ? 'letter' : 'sign'} of Lesson {lessonNumber} from memory. Master it to turn the lesson gold.
+            </p>
           </div>
           <ul className="boss-rules">
             <li>
@@ -385,6 +380,7 @@ export default function LessonView(props: LessonViewProps) {
       {run?.finished && (
         // The finished lesson: Mon cheers (decoration; the bar below announces the result in words).
         <div className="lesson-done" aria-hidden="true">
+          {monLine && <p className="mon-bubble lesson-done-line">{monLine}</p>}
           {run.outOfHearts ? <Mascot pose="worried" size={150} /> : <Mascot pose="cheer" size={150} motion="celebrate" />}
           <p className="lesson-done-title">{run.outOfHearts ? 'Out of hearts' : run.bonus ? 'Bonus round complete!' : DONE_TITLE[run.stage]}</p>
           {run.outOfHearts ? (
@@ -453,7 +449,7 @@ export default function LessonView(props: LessonViewProps) {
       {run && (
         // Duolingo-style bottom bar: the one announced message (feedback or the summary) beside Continue.
         // Green after a right answer, red after a wrong one; the icon and the words say it too (never colour alone).
-        <div className={`step-actions${run.answer && !run.finished ? (run.answer.correct ? ' is-correct' : ' is-wrong') : ''}`}>
+        <div className={`step-actions${run.finished ? ' is-summary' : run.answer ? (run.answer.correct ? ' is-correct' : ' is-wrong') : ''}`}>
           <div className="step-mon">
             <span key={`${monPose}-${run.stepIndex}`} className={`step-mon-art${monMotion}`}>
               <Mascot pose={monPose} size={120} />

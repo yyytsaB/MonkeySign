@@ -1,4 +1,4 @@
-import { ArrowRight, Check, Clock, Coffee, HeartPlus, Heart, Info, Shield, Swords, X, Zap, type LucideIcon } from 'lucide-react';
+import { ArrowRight, Check, Clock, Coffee, HeartPlus, Heart, Info, Shield, X, Zap, type LucideIcon } from 'lucide-react';
 import { BossMascot } from './Mascot';
 import { BossArena } from './BossArena';
 import { StatusText } from './StatusText';
@@ -224,9 +224,6 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
           <div className="boss-intro">
             {!run && bossStage}
             <div>
-              <p className="boss-kicker">
-                <Swords aria-hidden="true" size={13} strokeWidth={2.4} /> Boss Fight
-              </p>
               <h2 id="boss-heading" ref={heading} tabIndex={-1}>
                 Boss Fight — {module.titleEnglish}
               </h2>

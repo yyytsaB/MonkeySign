@@ -1,4 +1,4 @@
-import { Contrast, Download, GraduationCap, RotateCcw, ShieldCheck, UserRound, type LucideIcon } from 'lucide-react';
+import { Contrast, Download, GraduationCap, RotateCcw, UserRound, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { ProgressPort } from '../../../ports/inbound/progressPort';
 import { ProgressBackup } from './ProgressBackup';
@@ -65,9 +65,6 @@ export function SettingsView({ headingRef, classroom, onToggleClassroom, highCon
           </h2>
           <p className="page-lead">All preferences and progress are stored locally in this browser. Nothing about you is collected.</p>
         </div>
-        <p className="local-pill">
-          <ShieldCheck aria-hidden="true" size={15} /> On this device only
-        </p>
       </div>
 
       <div className="settings-card">

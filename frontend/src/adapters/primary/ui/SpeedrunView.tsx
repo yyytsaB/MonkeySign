@@ -79,7 +79,6 @@ export default function SpeedrunView({ speedrun, practice, cameraVideo, onBack }
         title="Fingerspell Speedrun"
         leaveLabel="Back to home"
         onLeave={onBack}
-        progress={running ? <progress aria-label="Time left" value={run.remainingMs} max={run.durationMs} /> : undefined}
       />
       {!running && (
         <>
@@ -122,7 +121,7 @@ export default function SpeedrunView({ speedrun, practice, cameraVideo, onBack }
               <h3 id="speedrun-word" ref={wordHeading} tabIndex={-1}>
                 Fingerspell “{run.word}”
               </h3>
-              <p className="word-sub">
+              <p className={run.paused ? 'word-sub' : 'word-sub visually-hidden'}>
                 Time left: {seconds} s{run.paused ? ' — paused until the camera sees your hand' : ''}
               </p>
             </div>

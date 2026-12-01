@@ -2433,6 +2433,22 @@ article.sign-intro {
   font: 700 var(--fs-lg) var(--font-head);
 }
 
+/* M11 audit: the summary shows Mon once. His line sits over the big centre Mon; the bar's small Mon steps aside, its
+   speech kept in the page (visually hidden) so it is still announced. */
+.lesson-done .lesson-done-line {
+  justify-self: center;
+  margin: 0 0 4px;
+}
+
+.step-actions.is-summary .step-mon {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* Loading a screen: Mon hangs about, swinging a little from his raised hand. Centred in the window (user review,
    Dec 1): the height under the header (72 px) and the page padding (20 + 32 px), or the whole window in an activity. */
 .loading {
@@ -5808,26 +5824,6 @@ button.store-buy:disabled:hover {
   margin: 8px auto 0;
 }
 
-.local-pill {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 6px;
-  height: 32px;
-  margin: 0;
-  padding: 0 12px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--soft);
-  color: var(--mahogany-dark);
-  font: 700 0.75rem var(--font-head);
-  white-space: nowrap;
-}
-
-.local-pill svg {
-  color: var(--leaf);
-}
-
 .settings-card {
   overflow: hidden;
   border: 1px solid var(--border);
@@ -6841,7 +6837,7 @@ button.danger:hover:not(:disabled) {
   background: var(--sunlight);
 }
 
-:root[data-theme='high-contrast'] :is(.local-pill, .meta-pill, .games-bubble, .status-tag) {
+:root[data-theme='high-contrast'] :is(.meta-pill, .games-bubble, .status-tag) {
   color: var(--text);
 }
 
