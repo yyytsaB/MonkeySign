@@ -148,6 +148,9 @@ test.describe('VS clash intro', () => {
     await pauseClock(page);
     await answerBossOfferWithout(page);
     await expect(vsIntro(page)).toBeVisible();
+    // A screenshot shortcut (Shift, the Windows key, Print Screen) is not a skip (user review, Dec 1).
+    for (const key of ['Shift', 'Meta', 'Control', 'Alt', 'PrintScreen']) await page.keyboard.press(key);
+    await expect(vsIntro(page)).toBeVisible();
     await page.keyboard.press('1');
     await expect(vsIntro(page)).toHaveCount(0);
     await expect(health(page)).toHaveText('Boss HP: 100 of 100 · Lives: 3 of 3');

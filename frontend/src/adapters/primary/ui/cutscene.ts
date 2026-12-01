@@ -29,9 +29,13 @@ export function useBeats<B extends string>(timeline: Timeline<B>, onDone: () => 
 /** A click that skips a cutscene leaves focus where it was (on the prompt, say), not on the page body. */
 export const keepFocus = (event: { preventDefault: () => void }) => event.preventDefault();
 
+/** Keys that are never a skip: held for a shortcut (a screenshot, say), not pressed to move on (user review, Dec 1). */
+const NOT_A_SKIP = new Set(['Shift', 'Control', 'Alt', 'Meta', 'OS', 'AltGraph', 'CapsLock', 'PrintScreen']);
+
 /**
- * Escape skips a cutscene (with `anyKey`, every key does). The key is taken before the app sees it: Escape must not
- * also leave the screen under the cutscene, and a number key must not also answer a question.
+ * Escape skips a cutscene (with `anyKey`, every key but a modifier or Print Screen does). The key is taken before the
+ * app sees it: Escape must not also leave the screen under the cutscene, and a number key must not also answer a
+ * question.
  */
 export function useSkipKeys(onSkip: () => void, anyKey = false) {
   const skip = useRef(onSkip);
@@ -40,7 +44,7 @@ export function useSkipKeys(onSkip: () => void, anyKey = false) {
   });
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (!anyKey && event.key !== 'Escape') return;
+      if (anyKey ? NOT_A_SKIP.has(event.key) : event.key !== 'Escape') return;
       event.preventDefault();
       event.stopPropagation();
       skip.current();
