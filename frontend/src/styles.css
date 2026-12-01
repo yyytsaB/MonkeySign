@@ -1544,13 +1544,13 @@ main .path > .path-node {
 .callout {
   margin: 0;
   padding: var(--sp-3) var(--sp-4);
-  border-left: 4px solid var(--mahogany);
+  border: 1.5px solid var(--mahogany);
   border-radius: var(--radius-small);
   background: var(--soft);
 }
 
 .callout-warn {
-  border-left-color: var(--danger);
+  border-color: var(--danger);
 }
 
 /* Phones have no sidebar: the week shows inside the Daily Review card instead. */
@@ -1634,7 +1634,7 @@ main .module-tabs li {
   align-items: flex-start;
   gap: 10px;
   padding: 12px 16px;
-  border-left: 4px solid var(--mahogany);
+  border: 1.5px solid var(--mahogany);
   border-radius: var(--radius-small);
   background: var(--soft);
 }
