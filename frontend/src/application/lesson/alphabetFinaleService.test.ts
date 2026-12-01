@@ -35,6 +35,7 @@ describe('AlphabetFinalePort', () => {
     clearAlphabet();
     let run = port.start({ cueCards: true })!;
     expect(run).toMatchObject({ position: 1, total: 26, cueCards: true, finished: false, result: null });
+    expect(glosses(run.letters)).toBe('ABCDEFGHIJKLMNOPQRSTUVWXYZ'); // the whole run, for its A–Z strip
     expect(run.letter?.fslGloss).toBe('A');
     run = port.letterMatched(run.letter!.id);
     expect(run.letter?.fslGloss).toBe('B');

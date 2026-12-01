@@ -10,6 +10,8 @@ export interface FinaleRun {
   /** 1-based position of `letter` (total + 1 once finished). */
   position: number;
   total: number;
+  /** Every letter of the run, in order (the A–Z strip on screen). */
+  letters: readonly FslSignItem[];
   /** Letters signed and skipped so far, in order. */
   signed: readonly FslSignItem[];
   skipped: readonly FslSignItem[];
