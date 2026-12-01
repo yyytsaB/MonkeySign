@@ -325,7 +325,7 @@ export function LearningPath({ modules, lessonsOf, isCleared, onOpenModule, open
                       {nodeCount % 5 === 2 && (
                         <span className={`path-mascot${nodeCount % 10 === 7 ? ' is-right' : ''}${celebrate ? ' is-celebrate' : ''}`} aria-hidden="true">
                           <span className="mon-bubble">{CHEERS[tone][Math.floor(nodeCount / 5) % CHEERS[tone].length]}</span>
-                          <Mascot pose={nodeCount % 10 === 7 ? 'cheer' : 'thumbs-up'} size={76} />
+                          <Mascot pose={nodeCount % 10 === 7 ? 'cheer' : 'thumbs-up'} size={76} motion="bob" />
                         </span>
                       )}
                     </li>

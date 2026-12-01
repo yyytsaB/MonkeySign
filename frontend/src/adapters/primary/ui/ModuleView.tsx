@@ -125,7 +125,7 @@ function Companion({ pose, line, side, boss = false, celebrate = false }: { pose
   return (
     <span className={`stop-mon is-${side}${boss ? ' is-boss' : ''}${celebrate ? ' is-celebrate' : ''}`} aria-hidden="true">
       <span className="mon-bubble">{line}</span>
-      {boss ? <BossMascot pose={pose} size={84} /> : <Mascot pose={pose} size={84} />}
+      {boss ? <BossMascot pose={pose} size={84} motion="pulse" /> : <Mascot pose={pose} size={84} motion="bob" />}
     </span>
   );
 }
@@ -192,7 +192,7 @@ export function ModuleDetail(props: ModuleDetailProps) {
   return (
     <section aria-labelledby="module-heading" className="module-page">
       <div className="module-intro">
-        <Mascot pose="sign" size={72} />
+        <Mascot pose="sign" size={72} motion="settle" />
         <div>
           <h2 id="module-heading" ref={headingRef} tabIndex={-1}>
             {module.titleEnglish}

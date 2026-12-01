@@ -10161,3 +10161,438 @@ button.node.finale-node {
 .module-path.is-impact {
   animation: cut-shake 320ms linear both;
 }
+
+/* ==========================================================================
+   Character Motion Choreography — Mon & Grumpy Turtle Boss
+   GPU-composited properties only (translate, scale, rotate, opacity, filter).
+   Zero layout shift; strict prefers-reduced-motion compliance below.
+   Merged with staging (Dec 1): keyframes prefixed cm- (staging has its own mon-bob and mon-droop). Every loop
+   stops after a few cycles: nothing moves longer than 5 s (WCAG 2.2.2), like the rest of the site's motion.
+   ========================================================================== */
+
+.mascot[data-motion],
+.boss-mascot[data-boss-motion] {
+  transform-origin: 50% 85%;
+}
+
+/* ---------- Mon: Idle (non-exercise screens) ---------- */
+
+.mascot[data-motion='bob'] {
+  animation:
+    cm-mon-enter 260ms cubic-bezier(0.22, 1, 0.36, 1) both,
+    cm-mon-bob 1.6s ease-in-out 260ms 2;
+}
+
+/* ---------- Mon: Contextual & Reaction Motions ---------- */
+
+.mascot[data-motion='peek'] {
+  transform-origin: 50% 100%;
+  animation: cm-mon-peek 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.mascot[data-motion='celebrate'] {
+  transform-origin: 50% 90%;
+  animation: cm-mon-celebrate 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.mascot[data-motion='droop'] {
+  transform-origin: 50% 90%;
+  animation: cm-mon-droop 300ms ease-out both;
+}
+
+.mascot[data-motion='tilt'] {
+  transform-origin: 50% 80%;
+  animation: cm-mon-tilt 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.mascot[data-motion='settle'] {
+  transform-origin: 50% 85%;
+  animation: cm-mon-settle 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Synchronized speech-bubble text pop-in (keeps aria-live container mounted) */
+.mon-bubble .bubble-pop {
+  display: inline-block;
+  animation: cm-bubble-pop-in 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* ---------- Grumpy Turtle Boss: Unified Motion ---------- */
+
+/* Single source of truth on .boss-mascot[data-boss-motion] to avoid double-transforms */
+.boss-turtle.is-hit .boss-sprite,
+.boss-turtle.is-taunt .boss-sprite {
+  animation: none;
+}
+
+.boss-mascot[data-boss-motion='sway'] {
+  transform-origin: 50% 92%;
+  animation:
+    cm-mon-enter 280ms cubic-bezier(0.22, 1, 0.36, 1) both,
+    cm-boss-sway 1.7s ease-in-out 280ms 2;
+}
+
+.boss-mascot[data-boss-motion='pulse'] {
+  transform-origin: 50% 90%;
+  animation: cm-boss-pulse 1.4s ease-in-out 2;
+}
+
+.boss-mascot[data-boss-motion='settle'] {
+  transform-origin: 50% 88%;
+  animation: cm-boss-settle 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.boss-mascot[data-boss-motion='hit'] {
+  transform-origin: 50% 85%;
+  animation: cm-boss-hit-flash 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.boss-turtle.is-low-hp .boss-mascot[data-boss-motion='hit'] {
+  animation: cm-boss-hit-critical 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.boss-mascot[data-boss-motion='taunt'] {
+  transform-origin: 50% 92%;
+  animation: cm-boss-taunt-hop 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.boss-mascot[data-boss-motion='defeated-fierce'] {
+  transform-origin: 50% 90%;
+  animation: cm-boss-defeated-fierce 380ms ease-out both;
+}
+
+.boss-mascot[data-boss-motion='defeated-nod'] {
+  transform-origin: 50% 92%;
+  animation: cm-boss-defeated-nod 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.boss-mascot[data-boss-motion='defeated-droop'] {
+  transform-origin: 50% 95%;
+  animation: cm-boss-defeated-droop 360ms ease-out both;
+}
+
+/* Boss HP low-health urgency cue (<= 30% HP, zero layout shift, high-contrast safe) */
+.boss-avatar {
+  border-radius: 6px;
+}
+
+.boss-hp-wrap.is-low-hp .boss-avatar {
+  animation: cm-boss-low-hp-alert 1.4s ease-in-out 3;
+}
+
+.boss-hp-wrap.is-low-hp progress.boss-hp {
+  filter: saturate(1.18);
+}
+
+:root[data-theme='high-contrast'] .boss-hp-wrap.is-low-hp .boss-hp-head span:first-child {
+  color: var(--danger);
+}
+
+/* ---------- Keyframes ---------- */
+
+@keyframes cm-mon-enter {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+    scale: 0.96;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+@keyframes cm-mon-bob {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -3px;
+  }
+}
+
+@keyframes cm-mon-peek {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+    scale: 0.96;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+@keyframes cm-mon-celebrate {
+  0% {
+    translate: 0 4px;
+    scale: 0.92;
+  }
+  45% {
+    translate: 0 -8px;
+    scale: 1.06 1.04;
+  }
+  75% {
+    translate: 0 1px;
+    scale: 0.99;
+  }
+  100% {
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+@keyframes cm-mon-droop {
+  0% {
+    translate: 0 0;
+    rotate: 0deg;
+  }
+  25% {
+    translate: -3px 2px;
+    rotate: -2.5deg;
+  }
+  55% {
+    translate: 2px 3px;
+    rotate: 1.5deg;
+  }
+  100% {
+    translate: 0 0;
+    rotate: 0deg;
+  }
+}
+
+@keyframes cm-mon-tilt {
+  0% {
+    rotate: 0deg;
+    scale: 0.97;
+  }
+  55% {
+    rotate: -2.5deg;
+    scale: 1.01;
+  }
+  100% {
+    rotate: 0deg;
+    scale: 1;
+  }
+}
+
+@keyframes cm-mon-settle {
+  from {
+    opacity: 0.85;
+    translate: 0 3px;
+    scale: 0.97;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+@keyframes cm-bubble-pop-in {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes cm-boss-sway {
+  0%,
+  100% {
+    translate: 0 0;
+    rotate: -1deg;
+  }
+  50% {
+    translate: 0 -2px;
+    rotate: 1.2deg;
+  }
+}
+
+@keyframes cm-boss-pulse {
+  0%,
+  100% {
+    scale: 1;
+  }
+  50% {
+    scale: 1.03 1.02;
+  }
+}
+
+@keyframes cm-boss-settle {
+  from {
+    opacity: 0.88;
+    scale: 0.95;
+    translate: 0 3px;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes cm-boss-hit-flash {
+  0% {
+    translate: 0 0;
+    filter: brightness(1);
+  }
+  20% {
+    translate: -7px 0;
+    rotate: -3deg;
+    filter: brightness(1.38);
+  }
+  45% {
+    translate: 6px 0;
+    rotate: 2.5deg;
+    filter: brightness(1.18);
+  }
+  70% {
+    translate: -3px 0;
+    rotate: -1deg;
+    filter: brightness(1);
+  }
+  100% {
+    translate: 0 0;
+    rotate: 0deg;
+    filter: brightness(1);
+  }
+}
+
+@keyframes cm-boss-hit-critical {
+  0% {
+    translate: 0 0;
+    filter: brightness(1);
+  }
+  18% {
+    translate: -8px -1px;
+    rotate: -4deg;
+    filter: brightness(1.45) contrast(1.08);
+  }
+  40% {
+    translate: 7px 1px;
+    rotate: 3.5deg;
+    filter: brightness(1.25);
+  }
+  65% {
+    translate: -4px 0;
+    rotate: -1.5deg;
+    filter: brightness(1.08);
+  }
+  100% {
+    translate: 0 0;
+    rotate: 0deg;
+    filter: brightness(1);
+  }
+}
+
+@keyframes cm-boss-taunt-hop {
+  0% {
+    translate: 0 0;
+    scale: 1;
+  }
+  38% {
+    translate: 0 -8px;
+    scale: 1.05 1.04;
+  }
+  70% {
+    translate: 0 1px;
+    scale: 0.98 1.01;
+  }
+  100% {
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+@keyframes cm-boss-defeated-fierce {
+  0%,
+  100% {
+    translate: 0 0;
+    rotate: 0deg;
+  }
+  20% {
+    translate: -3px 1px;
+    rotate: -2deg;
+  }
+  45% {
+    translate: 3px 2px;
+    rotate: 2deg;
+  }
+  70% {
+    translate: -2px 2px;
+    rotate: -1deg;
+  }
+}
+
+@keyframes cm-boss-defeated-nod {
+  0% {
+    translate: 0 -2px;
+    rotate: 0deg;
+  }
+  45% {
+    translate: 0 4px;
+    rotate: 2.5deg;
+  }
+  100% {
+    translate: 0 1px;
+    rotate: 0deg;
+  }
+}
+
+@keyframes cm-boss-defeated-droop {
+  0% {
+    translate: 0 0;
+    scale: 1;
+  }
+  55% {
+    translate: 0 5px;
+    scale: 0.97 0.94;
+  }
+  100% {
+    translate: 0 3px;
+    scale: 0.98 0.96;
+  }
+}
+
+@keyframes cm-boss-low-hp-alert {
+  0%,
+  100% {
+    opacity: 1;
+    scale: 1;
+  }
+  50% {
+    opacity: 0.72;
+    scale: 1.08;
+  }
+}
+
+/* ---------- Reduced Motion Safety (WCAG 2.3.3 & 2.2.2) ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .mascot,
+  .boss-mascot,
+  .loading-mon,
+  .boss-sprite,
+  .boss-hp-wrap.is-low-hp .boss-avatar {
+    animation: none !important;
+    transition: opacity 120ms ease !important;
+  }
+
+  .mon-bubble .bubble-pop {
+    animation: cm-reduced-fade 120ms ease both !important;
+  }
+}
+
+@keyframes cm-reduced-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
