@@ -2433,14 +2433,20 @@ article.sign-intro {
   font: 700 var(--fs-lg) var(--font-head);
 }
 
-/* Loading a screen: Mon hangs about, swinging a little from his raised hand. */
+/* Loading a screen: Mon hangs about, swinging a little from his raised hand. Centred in the window (user review,
+   Dec 1): the height under the header (72 px) and the page padding (20 + 32 px), or the whole window in an activity. */
 .loading {
   display: grid;
+  align-content: center;
   justify-items: center;
   gap: var(--sp-2);
-  padding: var(--sp-12) 0;
+  min-height: calc(100vh - 124px);
   color: var(--muted);
   text-align: center;
+}
+
+.app-body.focus .loading {
+  min-height: 100vh;
 }
 
 .loading p {
@@ -3641,6 +3647,15 @@ h4 {
 }
 
 .lesson-screen > .lesson-stage ~ .step-actions {
+  margin-top: 0;
+}
+
+/* The finished lesson sits in the middle too, between the two bars (user review, Dec 1). */
+.lesson-screen > .lesson-done {
+  margin-block: auto;
+}
+
+.lesson-screen > .lesson-done ~ .step-actions {
   margin-top: 0;
 }
 

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from './support/fixtures';
-import { finishLesson } from './support/lessonSteps';
+import { cont, finishLesson, prompt, solve, start, status } from './support/lessonSteps';
 import { prepare, SCREENS, widestOverflow } from './support/screens';
 
 /** Every visible button is a comfortable target (at least 44 px tall). */
@@ -14,6 +14,37 @@ const expectNoHorizontalScroll = async (page: Page) =>
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 
 test.describe('low-fidelity layout', () => {
+  test('a loading screen and the lesson-complete screen sit in the middle of the window, not at its top (user review, Dec 1)', async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 840 });
+    await page.goto('/?module=everyday-greetings');
+    // Hold the lesson's code back, so its loading screen stays up to be measured.
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route('**/LessonView.tsx*', async (route) => {
+      await held;
+      await route.continue();
+    });
+    await start(page, 1).click();
+    const loading = page.locator('.loading');
+    await expect(loading).toBeVisible();
+    const middle = (el: Element) => {
+      const parts = [...el.children].map((c) => c.getBoundingClientRect());
+      return (Math.min(...parts.map((b) => b.top)) + Math.max(...parts.map((b) => b.bottom))) / 2;
+    };
+    expect(Math.abs((await loading.evaluate(middle)) - 840 / 2)).toBeLessThan(4);
+    release();
+    while (!/ complete — /.test((await status(page).textContent()) ?? '')) {
+      if ((await prompt(page).count()) === 0) await cont(page).click();
+      else await solve(page);
+    }
+    const { done, between } = await page.evaluate(() => {
+      const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+      const d = box('.lesson-done');
+      return { done: (d.top + d.bottom) / 2, between: (box('.lesson-topbar').bottom + box('.lesson-screen .step-actions').top) / 2 };
+    });
+    expect(Math.abs(done - between)).toBeLessThan(6); // the top bar keeps its 8 px margin below it
+  });
+
   test('a narrow screen: a pointer press on a path node opens it at once (its tip never pushes it away; Dec 1)', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.clock.install({ time: new Date('2026-11-23T08:00:00') });
