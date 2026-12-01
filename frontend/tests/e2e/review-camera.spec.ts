@@ -5,6 +5,7 @@ import { stub, stubCamera } from './support/cameraStubs';
 import { answer, askedSign, cont, kindOf, prompt, signs, status } from './support/lessonSteps';
 import { injectLandmarks, setVisibility, type Frame } from './support/practiceFixtures';
 import { seedMathRandom } from './support/seededRandom';
+import { letterFrames } from './support/letterSigning';
 
 // Daily Review "sign it": about half of the camera-scorable signs are signed from memory; card pick without a camera.
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
@@ -80,9 +81,10 @@ test.describe('Daily Review with the camera', () => {
     const meaning = /“(.+)”/.exec((await prompt(page).textContent()) ?? '')![1];
     await expect(button(page, 'Enable camera')).toHaveCount(0); // started once, at the start
     let t = 0;
+    // Held still, or with its movement when the review asks a J (letters A to J are seeded; no fixed seed here).
     await page.evaluate(
       (records) => (window as unknown as { __HANDSON_TEST_LANDMARKS__: unknown[] }).__HANDSON_TEST_LANDMARKS__.push(...records),
-      Array.from({ length: 24 }, () => ({ timestampMs: (t += 80), inferenceMs: 20, frame: targetOf(meaning), handedness: 'RIGHT', luminance: { meanLuminance: 0.6 } })),
+      letterFrames(meaning.replace(/^Letter /, ''), targetOf(meaning), 24).map((frame) => ({ timestampMs: (t += 80), inferenceMs: 20, frame, handedness: 'RIGHT', luminance: { meanLuminance: 0.6 } })),
     );
     await expect(status(page)).toHaveText('Correct');
     await cont(page).click();

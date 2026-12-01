@@ -1,5 +1,6 @@
 import { expect, test, type Page, enableCamera } from './support/fixtures';
 import { signs, tileFor, tilesOf, status } from './support/lessonSteps';
+import { letterFrames } from './support/letterSigning';
 import { injectLandmarks, type Frame } from './support/practiceFixtures';
 import { seedMathRandom } from './support/seededRandom';
 
@@ -59,6 +60,15 @@ test.describe('Fingerspell Speedrun', () => {
     await expect(status(page)).toHaveText(/ — Baguhan \(relaxed timing\) \(prototype run/);
   });
 
+  /** Signs the word's first letter to the camera: held still, or with its movement for J and Z. */
+  async function signFirstLetter(page: Page, letter: string) {
+    let t = 0;
+    await page.evaluate(
+      (records) => (window as unknown as { __HANDSON_TEST_LANDMARKS__: unknown[] }).__HANDSON_TEST_LANDMARKS__.push(...records),
+      letterFrames(letter, targetOf(letter), 20).map((frame) => ({ timestampMs: (t += 80), inferenceMs: 20, frame, handedness: 'RIGHT', luminance: { meanLuminance: 0.6 } })),
+    );
+  }
+
   test('by camera: the clock waits until the camera sees a ready hand, then a signed letter counts', async ({ page }) => {
     await injectLandmarks(page, []);
     await openSpeedrun(page);
@@ -68,11 +78,21 @@ test.describe('Fingerspell Speedrun', () => {
     await page.clock.runFor(10_000); // the camera is not on yet: paused
     await expect(timeLeft(page)).toHaveText('Time left: 60 s — paused until the camera sees your hand');
     await enableCamera(page);
-    let t = 0;
-    await page.evaluate(
-      (records) => (window as unknown as { __HANDSON_TEST_LANDMARKS__: unknown[] }).__HANDSON_TEST_LANDMARKS__.push(...records),
-      Array.from({ length: 20 }, () => ({ timestampMs: (t += 80), inferenceMs: 20, frame: targetOf(first[0]), handedness: 'RIGHT', luminance: { meanLuminance: 0.6 } })),
-    );
+    await signFirstLetter(page, first[0]);
+    await page.clock.runFor(3_000);
+    await expect(status(page)).toHaveText('Correct');
+    await expect(page.getByText(/Letters signed: 1$/)).toBeVisible();
+  });
+
+  test('by camera: a J is signed with its movement (a word starting with J, seed 7: JOWA)', async ({ page }) => {
+    await injectLandmarks(page, []);
+    await seedMathRandom(page, 7);
+    await openSpeedrun(page);
+    await button(page, 'Start Speedrun').click();
+    await expect(page.locator('#speedrun-word')).toHaveText('Fingerspell “JOWA”');
+    await button(page, 'Spell with the camera').click();
+    await enableCamera(page);
+    await signFirstLetter(page, 'J');
     await page.clock.runFor(3_000);
     await expect(status(page)).toHaveText('Correct');
     await expect(page.getByText(/Letters signed: 1$/)).toBeVisible();
