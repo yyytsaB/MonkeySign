@@ -7077,7 +7077,7 @@ article.sign-tile.has-link {
   position: relative;
 }
 
-article.sign-tile.has-link:hover {
+article.sign-tile.has-link:hover:not(:has(.about-reference:hover, video:hover)) {
   border-color: var(--mahogany);
 }
 
@@ -7107,7 +7107,7 @@ article.sign-tile button.tile-link::after {
 }
 
 article.sign-tile button.tile-link:hover:not(:disabled),
-article.sign-tile.has-link:hover button.tile-link {
+article.sign-tile.has-link:hover:not(:has(.about-reference:hover, video:hover)) button.tile-link {
   background: none;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -7115,6 +7115,13 @@ article.sign-tile.has-link:hover button.tile-link {
 
 article.sign-tile button.tile-link:focus-visible {
   outline: none;
+}
+
+/* About this reference is its own control (user, Dec 2): it shows its own hover, and hovering it (or a tile's video)
+   no longer lights up the tile's Practice link. */
+.sign-tile.has-link .about-reference summary:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 article.sign-tile button.tile-link:focus-visible::after {
@@ -11114,4 +11121,25 @@ main .module-tabs ul {
   .lesson-stage .choices.balanced-tiles:not(.choice-exercise .choices) {
     grid-template-columns: repeat(var(--cols, 5), 126px);
   }
+}
+
+/* The Speedrun and Master setups (user, Dec 2): the description in the page's own text colour and size, easy to read;
+   their one Start button centred. */
+.speedrun-setup .boss-intro p,
+.master-setup .boss-intro p {
+  color: var(--text);
+  font-size: var(--fs-md);
+}
+
+.speedrun-setup .setup-cta-row,
+.master-setup .setup-cta-row {
+  justify-content: center;
+}
+
+/* High contrast: a hovered main button brightens instead of darkening, so its label keeps at least 7:1 (the darker
+   hover gave 6:1; found when Start Master moved under the pointer, Dec 2). */
+:root[data-theme='high-contrast'] button.primary:hover:not(:disabled) {
+  border-color: var(--sunlight-dark);
+  background: var(--sunlight);
+  color: var(--on-sunlight);
 }
