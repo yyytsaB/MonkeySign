@@ -10,15 +10,30 @@ import { HangingMon, Mascot, WavingMon } from './Mascot';
 import { FinaleUnlockCutscene } from './FinaleUnlockCutscene';
 import type { MascotTone } from '../../../domain/lesson/mascotLines';
 
-/** Mon's greeting at the top of the home page, in the learner's tone (decorative mascot; the words are plain text). */
-export function WelcomeBanner({ nickname, tone, line }: { nickname: string | null; tone: MascotTone; line: string }) {
+/** The warning when the streak is at risk, in the learner's tone. */
+const AT_RISK: Record<MascotTone, (days: number) => string> = {
+  PINOY: (days) => `Ingat! Mawawala ang ${days}-day streak mo mamayang hatinggabi. Mag-practice ka muna.`,
+  CLASSROOM: (days) => `Your ${days}-day streak ends at midnight. Practise once today to keep it.`,
+};
+
+/**
+ * Mon's greeting at the top of the home page, in the learner's tone (decorative mascot; the words are plain text).
+ * `atRisk` (the streak's days, in the evening when it is not kept today): Mon worries and says so instead.
+ */
+export function WelcomeBanner({ nickname, tone, line, atRisk }: { nickname: string | null; tone: MascotTone; line: string; atRisk?: number }) {
   const greeting = !nickname ? 'Welcome to MonkeySign!' : tone === 'CLASSROOM' ? `Welcome back, ${nickname}.` : `Kumusta, ${nickname}!`;
   return (
-    <div className="welcome-banner">
-      <WavingMon size={76} />
+    <div className={atRisk ? 'welcome-banner is-at-risk' : 'welcome-banner'}>
+      {atRisk ? (
+        <span className="card-mon is-droop">
+          <Mascot pose="worried" size={76} />
+        </span>
+      ) : (
+        <WavingMon size={76} />
+      )}
       <div>
         <p className="banner-title">{greeting}</p>
-        <p>{line}</p>
+        <p>{atRisk ? AT_RISK[tone](atRisk) : line}</p>
       </div>
     </div>
   );

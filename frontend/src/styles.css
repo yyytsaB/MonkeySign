@@ -9494,6 +9494,113 @@ dialog.spotlight > button.primary {
   font-weight: 600;
 }
 
+/* The streak lost (user decision, Dec 1): sad Mon beside a flame that dies down to an ember, the count rolling down
+   to 0. Transform and opacity only; the plain styles are the end state (a small dim ember, 0), so with reduced motion
+   it simply shows them. */
+.lost-stage {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: clamp(8px, 3vw, 28px);
+}
+
+.lost-mon {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+
+.lost-mon .mascot {
+  animation: mon-shiver 520ms 700ms ease-out both;
+}
+
+.lost-bubble {
+  justify-self: center;
+  max-width: 220px;
+  margin: 0;
+  font-size: 0.9375rem;
+  animation: unlock-line 420ms 200ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.lost-flame {
+  position: relative;
+  width: clamp(72px, 14vh, 100px);
+  aspect-ratio: 3 / 4;
+  opacity: 0.45;
+  transform: scale(0.4);
+  transform-origin: 50% 100%;
+  animation: flame-out 1100ms 400ms ease-in both;
+}
+
+/* The ignition's own surge is not this flame's: it only flickers as it dies. */
+.lost-flame .streak-flame {
+  animation: none;
+}
+
+@keyframes flame-out {
+  0% {
+    opacity: 1;
+    transform: none;
+  }
+
+  30% {
+    opacity: 1;
+    transform: scale(1.06, 0.92);
+  }
+}
+
+.lost-smoke {
+  position: absolute;
+  top: 20%;
+  left: 44%;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: rgba(214, 204, 194, 0.6);
+  opacity: 0;
+  animation: smoke-rise 1600ms 900ms ease-out both;
+}
+
+.lost-smoke + .lost-smoke {
+  left: 56%;
+  animation-delay: 1250ms;
+}
+
+@keyframes smoke-rise {
+  from {
+    opacity: 0.75;
+    transform: translateY(0) scale(0.6);
+  }
+
+  to {
+    opacity: 0;
+    transform: translateY(-80px) scale(1.7);
+  }
+}
+
+.lost-count {
+  display: grid;
+  justify-items: center;
+  margin: 0;
+}
+
+.lost-count .odometer {
+  color: #f3e2d0;
+  text-shadow: 0 6px 0 #5c4a3d;
+}
+
+.lost-title {
+  margin: 0;
+  color: #fff;
+  font: 800 clamp(1.4rem, 3.5vw, 2rem) / 1.2 var(--font-head);
+}
+
+.lost-best {
+  margin: 0;
+  color: #ffd98a;
+  font: 700 0.9375rem var(--font-head);
+}
+
 /* Barya coins: small gold coins arcing into the header's Barya chip (script motion), then the chip bumps as its number
    counts up. Never in the way: no pointer events. */
 .coin-flight {

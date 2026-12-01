@@ -47,6 +47,15 @@ describe('getProgressSummary', () => {
     expect(streak('2026-11-21')).toMatchObject({ streak: 0, bestStreak: 7, bored: true });
     expect(streak(null)).toMatchObject({ streak: 0, activeToday: false, bored: false });
   });
+
+  it('reports a streak that ended and is not settled yet (the streak-lost scene), and none while alive or settled', () => {
+    const lost = (streak: ProgressState['streak'], passes = 0) =>
+      getProgressSummary(withSigns({}, { streak, items: { ...emptyProgress().items, BROWNOUT_PASS: passes } }), ids, TODAY).lostStreak;
+    expect(lost({ current: 5, best: 7, last: '2026-11-20' })).toBe(5); // away 3 days, no passes
+    expect(lost({ current: 5, best: 7, last: '2026-11-22' })).toBe(0); // alive: active yesterday
+    expect(lost({ current: 5, best: 7, last: '2026-11-21' }, 1)).toBe(0); // a Brownout Pass covers the missed day
+    expect(lost({ current: 0, best: 7, last: null })).toBe(0); // already settled
+  });
 });
 
 describe('getProgressSummary week', () => {

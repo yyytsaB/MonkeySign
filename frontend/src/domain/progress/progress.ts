@@ -135,6 +135,18 @@ export function settleStreak(state: ProgressState, today: LocalDate): ProgressSt
   return { ...state, streak: { current: 0, best, last: null } };
 }
 
+/**
+ * The streak-lost scene was shown (user decision, Dec 1): a streak whose missed days no Brownout Pass covers goes to 0,
+ * so the scene shows once. The last active day stays (Mon stays bored until the next activity), and so does the best.
+ */
+export function endLostStreak(state: ProgressState, today: LocalDate): ProgressState {
+  const { last, current } = state.streak;
+  if (last === null || current === 0) return state;
+  const missed = daysBetween(last, today) - 1;
+  if (missed <= 0 || missed <= state.items.BROWNOUT_PASS) return state;
+  return { ...state, streak: { ...state.streak, current: 0 } };
+}
+
 /** A scored answer about a sign: right +1, wrong −1; a self-check counts as practice up to mastery 2. */
 export function recordSignAttempt(
   state: ProgressState,

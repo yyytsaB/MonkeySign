@@ -3,6 +3,7 @@ import {
   addDays,
   daysBetween,
   emptyProgress,
+  endLostStreak,
   parseProgress,
   recordActivity,
   recordAlphabetFinale,
@@ -30,6 +31,22 @@ describe('local dates', () => {
     expect(daysBetween('2028-02-28', '2028-03-01')).toBe(2);
     expect(daysBetween('2026-11-24', '2026-11-23')).toBe(-1);
     expect(addDays('2026-12-30', 4)).toBe('2027-01-03');
+  });
+});
+
+describe('endLostStreak (the streak-lost scene was shown)', () => {
+  const at = (current: number, last: string | null, passes = 0): ProgressState =>
+    frozen({ ...emptyProgress(), streak: { current, best: 7, last }, items: { ...emptyProgress().items, BROWNOUT_PASS: passes } });
+
+  it('ends a streak whose missed days no pass covers: the count goes, the last day (Mon stays bored) and the best stay', () => {
+    expect(endLostStreak(at(5, '2026-11-20'), '2026-11-23').streak).toEqual({ current: 0, best: 7, last: '2026-11-20' });
+  });
+
+  it('leaves a living streak, one passes can still cover, and an already ended one as they are', () => {
+    expect(endLostStreak(at(5, '2026-11-22'), '2026-11-23').streak.current).toBe(5); // active yesterday
+    expect(endLostStreak(at(5, '2026-11-21', 1), '2026-11-23').streak.current).toBe(5); // a pass covers 22 Nov
+    const ended = at(0, '2026-11-20');
+    expect(endLostStreak(ended, '2026-11-23')).toBe(ended);
   });
 });
 

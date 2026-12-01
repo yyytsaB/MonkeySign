@@ -12,6 +12,9 @@ const home = (page: Page) => page.getByRole('heading', { level: 1, name: 'Learn 
 const SAVED = JSON.stringify({ v: 1, lessons: { 'alphabet-a-m': [1] }, cleared: [], signs: {}, streak: { current: 2, best: 2, last: '2026-11-25' }, speedrunBest: { timed: 0, relaxed: 0 } });
 
 async function seed(page: Page, theme: 'standard' | 'high-contrast' = 'standard') {
+  // The seeded record's own day: its streak is alive (on a later real date it would have ended and the streak-lost
+  // scene, closed by the test fixture, would settle it and change the record these tests keep).
+  await page.clock.setFixedTime(new Date('2026-11-25T09:00:00'));
   await page.addInitScript(
     ([record, t]) => {
       if (sessionStorage.getItem('seeded')) return;
