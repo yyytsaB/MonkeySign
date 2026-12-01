@@ -18,6 +18,7 @@ import { isCameraScorable } from '../../../domain/lesson/lessonSteps';
 import { bossDisplayFor } from './bossMascot';
 import { usePrefersReducedMotion } from './useReducedMotion';
 import { VsIntro } from './VsIntro';
+import { MilestoneSpotlight, PlaceholderMedal } from './MilestoneSpotlight';
 
 export interface BossFightViewProps {
   boss: BossFightPort;
@@ -26,6 +27,8 @@ export interface BossFightViewProps {
   cameraVideo: RefObject<HTMLVideoElement | null>;
   module: LessonModule;
   tone: MascotTone;
+  /** The module was not cleared yet when the fight opened: its first win gets the milestone spotlight. */
+  firstClear?: boolean;
   onBack: () => void;
 }
 
@@ -49,7 +52,7 @@ const BOOSTER_ICON: Partial<Record<StoreItemId, LucideIcon>> = { KAPE: Coffee, P
 /** The card's short effect line (the checkbox's name keeps the store's full sentence). */
 const BOOSTER_SHORT: Partial<Record<StoreItemId, string>> = { KAPE: '+5 s every prompt', PANDESAL: 'One extra life', PAMATO: 'Double damage' };
 
-export default function BossFightView({ boss, practice, cameraVideo, module, tone, onBack }: BossFightViewProps) {
+export default function BossFightView({ boss, practice, cameraVideo, module, tone, firstClear = false, onBack }: BossFightViewProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   const prompt = useRef<HTMLHeadingElement>(null);
   const endHeading = useRef<HTMLHeadingElement>(null);
@@ -91,6 +94,12 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
   const reduce = usePrefersReducedMotion();
   const [intro, setIntro] = useState(false);
   const endIntro = useCallback(() => setIntro(false), []);
+  // The module's first win: the milestone spotlight (the animation pass, Dec 1), once, before the result; focus then
+  // goes to the result (once the dialog is gone: nothing behind a modal dialog takes focus).
+  const [spotlit, setSpotlit] = useState(false);
+  useEffect(() => {
+    if (spotlit) endHeading.current?.focus();
+  }, [spotlit]);
   const start = () => {
     setIntro(run === null && !reduce);
     setSigningAt(null);
@@ -401,6 +410,16 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
         />
       )}
       {intro && fighting && <VsIntro onDone={endIntro} />}
+      {run?.outcome === 'CLEARED' && firstClear && !spotlit && (
+        <MilestoneSpotlight
+          kicker="Module cleared"
+          title={module.titleEnglish}
+          stats={`Boss defeated in ${run.hits + run.misses} prompts · ${run.lives} of ${run.maxLives} lives left`}
+          onContinue={() => setSpotlit(true)}
+        >
+          <PlaceholderMedal />
+        </MilestoneSpotlight>
+      )}
       {run && !fighting && (
         <h3 ref={endHeading} tabIndex={-1}>
           {run.outcome === 'CLEARED' ? 'Boss defeated' : 'Out of lives'}

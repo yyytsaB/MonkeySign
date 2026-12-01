@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 
 /** A cutscene's beats in order, each with how long it plays (ms). */
 export type Timeline<B extends string> = readonly (readonly [B, number])[];
@@ -48,4 +48,40 @@ export function useSkipKeys(onSkip: () => void, anyKey = false) {
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
   }, [anyKey]);
+}
+
+/**
+ * A flight onto a target (the emblem onto its node, the trophy onto its stop, a coin into the Barya chip): points
+ * along a curve that rises `lift` px before it drops (a quadratic Bézier from the item's centre to the target's),
+ * speeding up into the hit; `land` shrinks the item to the target's size on the way.
+ */
+export function flightKeyframes(from: DOMRect, to: DOMRect, { lift = 160, land = true } = {}): Keyframe[] {
+  const dx = to.left + to.width / 2 - (from.left + from.width / 2);
+  const dy = to.top + to.height / 2 - (from.top + from.height / 2);
+  const scale = land ? to.width / from.width : 1;
+  const control = { x: dx * 0.35, y: Math.min(0, dy) - lift };
+  return Array.from({ length: 17 }, (_, i) => {
+    const t = i / 16;
+    const u = 0.25 * t + 0.75 * t * t; // eases in: the slam is the fastest part
+    const x = 2 * (1 - u) * u * control.x + u * u * dx;
+    const y = 2 * (1 - u) * u * control.y + u * u * dy;
+    const s = 1 + (scale - 1) * u;
+    return { transform: `translate(${x}px, ${y}px) rotate(${-14 * Math.sin(Math.PI * u)}deg) scale(${s})` };
+  });
+}
+
+/**
+ * A celebration that waits for the learner (Continue): a modal dialog, so focus moves in and the page behind waits.
+ * Focus goes back where it was when it closes. Where it was is noted once, on the first render: an effect run twice
+ * (React's development check) would otherwise note the dialog's own button.
+ */
+export function useModal(dialog: RefObject<HTMLDialogElement | null>) {
+  const [opener] = useState(() => (document.activeElement instanceof HTMLElement ? document.activeElement : null));
+  useEffect(() => {
+    const d = dialog.current;
+    if (d && !d.open) d.showModal();
+    return () => {
+      if (opener?.isConnected) opener.focus();
+    };
+  }, [dialog, opener]);
 }

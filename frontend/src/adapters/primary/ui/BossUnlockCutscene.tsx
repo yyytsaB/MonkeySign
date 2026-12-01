@@ -2,7 +2,7 @@ import { useEffect, useRef, type RefObject } from 'react';
 import { Swords } from 'lucide-react';
 import type { MascotTone } from '../../../domain/lesson/mascotLines';
 import { BossMascot } from './Mascot';
-import { keepFocus, useBeats, useSkipKeys, type Timeline } from './cutscene';
+import { flightKeyframes, keepFocus, useBeats, useSkipKeys, type Timeline } from './cutscene';
 import { usePrefersReducedMotion } from './useReducedMotion';
 
 type UnlockBeat = 'ENTER' | 'TAUNT' | 'FLY' | 'IMPACT';
@@ -15,25 +15,6 @@ const TIMELINE: Timeline<UnlockBeat> = [
 ];
 const FLIGHT_MS = 800;
 const LINE: Record<MascotTone, string> = { PINOY: "Subukan mo 'ko.", CLASSROOM: 'Module Boss Fight Unlocked' };
-
-/**
- * The emblem's flight onto the node: points along a curve that rises before it drops (a quadratic Bézier from the
- * emblem's centre to the node's), shrinking to the node's size and speeding up into the hit.
- */
-function flightKeyframes(from: DOMRect, to: DOMRect): Keyframe[] {
-  const dx = to.left + to.width / 2 - (from.left + from.width / 2);
-  const dy = to.top + to.height / 2 - (from.top + from.height / 2);
-  const scale = to.width / from.width;
-  const control = { x: dx * 0.35, y: Math.min(0, dy) - 160 };
-  return Array.from({ length: 17 }, (_, i) => {
-    const t = i / 16;
-    const u = 0.25 * t + 0.75 * t * t; // eases in: the slam is the fastest part
-    const x = 2 * (1 - u) * u * control.x + u * u * dx;
-    const y = 2 * (1 - u) * u * control.y + u * u * dy;
-    const s = 1 + (scale - 1) * u;
-    return { transform: `translate(${x}px, ${y}px) rotate(${-14 * Math.sin(Math.PI * u)}deg) scale(${s})` };
-  });
-}
 
 export interface BossUnlockCutsceneProps {
   tone: MascotTone;

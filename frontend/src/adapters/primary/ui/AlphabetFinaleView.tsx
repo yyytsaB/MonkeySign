@@ -1,6 +1,7 @@
 import { BookOpen, Pause, SkipForward, Timer, Trophy } from 'lucide-react';
 import { ActivityTopBar } from './ActivityTopBar';
 import { Mascot } from './Mascot';
+import { MilestoneSpotlight, PlaceholderMedal } from './MilestoneSpotlight';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { FslSignItem } from '../../../domain/content/catalog.types';
 import type { AlphabetFinalePort, FinaleRun } from '../../../ports/inbound/alphabetFinalePort';
@@ -57,6 +58,12 @@ export default function AlphabetFinaleView({ finale, practice, cameraVideo, onBa
   const live = useRef<{ run: FinaleRun | null; readyAt: number }>({ run: null, readyAt: 0 });
   const running = snapshot?.camera === 'RUNNING';
   const playing = run !== null && !run.finished;
+  // The first clear: the milestone spotlight (the animation pass, Dec 1), once, before the result; focus then goes to
+  // the result (once the dialog is gone: nothing behind a modal dialog takes focus).
+  const [spotlit, setSpotlit] = useState(false);
+  useEffect(() => {
+    if (spotlit) resultHeading.current?.focus();
+  }, [spotlit]);
 
   useEffect(() => heading.current?.focus(), []);
   useEffect(() => {
@@ -241,6 +248,16 @@ export default function AlphabetFinaleView({ finale, practice, cameraVideo, onBa
             />
           )}
         </div>
+      )}
+      {run?.finished && run.result?.firstClear && !spotlit && (
+        <MilestoneSpotlight
+          kicker="Alphabet complete"
+          title="Alphabet Finale"
+          stats={`26 letters in ${clockTime(run.result.timeMs)} · ${run.skipped.length ? `${run.skipped.length} skipped` : 'none skipped'}`}
+          onContinue={() => setSpotlit(true)}
+        >
+          <PlaceholderMedal />
+        </MilestoneSpotlight>
       )}
       {run?.finished && run.result && (
         <div className={run.result.cleared ? 'finale-result is-clear' : 'finale-result'}>
