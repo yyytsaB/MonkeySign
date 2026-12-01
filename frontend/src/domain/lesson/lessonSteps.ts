@@ -1,4 +1,5 @@
 import type { FslSignItem } from '../content/catalog.types';
+import { normalizeLandmarks, scorePoseSimilarity, type NormalizedPose } from '../pose/poseMath';
 import type { SituationalPrompt } from './lessonContent';
 
 /**
@@ -127,6 +128,8 @@ function lessonKit(
     withPictures,
     /** "Pick the meaning", for a sign with media of its own. */
     meaning: (s: FslSignItem) => (meaningSubjects.has(s.id) ? choose('PICK_MEANING', s.id, everyone) : undefined),
+    /** The sign has a picture of its own to pick (among four distinct pictures in the module). */
+    hasPicture: (s: FslSignItem) => withPictures && pictured.has(s.id),
     /** "Pick the picture". */
     picture: (s: FslSignItem) => (withPictures && pictured.has(s.id) ? choose('PICK_SIGN', s.id, pictured) : undefined),
     /** Its daily-life scenario, when it has one. */
@@ -187,6 +190,71 @@ export function buildPracticeSteps(
   const recalls = shuffle(lesson, random).flatMap((s) => kit.situation(s) ?? kit.picture(s) ?? kit.meaning(s) ?? []);
   const signIts = shuffle(lesson.filter(kit.signable), random).map(kit.signIt);
   return [...recalls, ...signIts, ...kit.match()];
+}
+
+/** A target pose, normalized; undefined for a sign without a usable one. */
+const poseOf = (sign: FslSignItem): NormalizedPose | undefined => {
+  try {
+    return sign.targetPose && normalizeLandmarks(sign.targetPose.frame, sign.targetPose.handedness);
+  } catch {
+    return undefined;
+  }
+};
+
+/**
+ * Look-alike options (spec 010, Master): the sign among the three signs of `everySign` with pictures of their own whose
+ * target poses score closest to its own (M, N and S for A), in a seeded order. Undefined for a sign without a target pose
+ * or without three such signs.
+ */
+function lookAlikePicker(everySign: readonly FslSignItem[], random: () => number) {
+  const pictured = withOwnMedia(everySign, everySign, pictureOf);
+  const poses = new Map<string, NormalizedPose>();
+  for (const s of everySign) {
+    const pose = pictured.has(s.id) ? poseOf(s) : undefined;
+    if (pose) poses.set(s.id, pose);
+  }
+  const similarity = (a: NormalizedPose, b: NormalizedPose) => {
+    try {
+      return scorePoseSimilarity(a, b).score;
+    } catch {
+      return 0;
+    }
+  };
+  return (sign: FslSignItem): string[] | undefined => {
+    const own = poses.get(sign.id);
+    if (!own) return undefined;
+    const closest = [...poses]
+      .filter(([id]) => id !== sign.id)
+      .map(([id, pose]) => ({ id, score: similarity(own, pose) }))
+      .sort((a, b) => b.score - a.score)
+      .slice(0, MAX_OPTIONS - 1)
+      .map((c) => c.id);
+    return closest.length < MAX_OPTIONS - 1 ? undefined : shuffle([sign.id, ...closest], random);
+  };
+}
+
+/**
+ * Master, a lesson's third stage (spec 010): the challenge, with nothing to lean on (no introductions, no match). Each
+ * sign once in a recall exercise (its scenario, else its picture pick, else its meaning pick), then "sign it" from memory
+ * for every sign that allows it; picture picks and the card picks behind "sign it" offer look-alikes (see
+ * `lookAlikePicker`).
+ */
+export function buildMasterSteps(
+  lesson: readonly FslSignItem[],
+  module: readonly FslSignItem[],
+  random: () => number,
+  everySign: readonly FslSignItem[] = module,
+  prompts: readonly SituationalPrompt[] = [],
+): LessonStep[] {
+  const kit = lessonKit(lesson, module, random, everySign, prompts);
+  const lookAlikes = lookAlikePicker(everySign, random);
+  const alike = (kind: 'PICK_SIGN' | 'SIGN_IT', s: FslSignItem): Exercise => {
+    const optionIds = lookAlikes(s);
+    return optionIds ? { kind, signId: s.id, optionIds } : kind === 'SIGN_IT' ? kit.signIt(s) : kit.picture(s)!;
+  };
+  const recalls = shuffle(lesson, random).flatMap((s) => kit.situation(s) ?? (kit.hasPicture(s) ? alike('PICK_SIGN', s) : kit.meaning(s)) ?? []);
+  const signIts = shuffle(lesson.filter(kit.signable), random).map((s) => alike('SIGN_IT', s));
+  return [...recalls, ...signIts];
 }
 
 /**

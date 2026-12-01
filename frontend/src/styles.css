@@ -8348,6 +8348,31 @@ main .finale-strip li,
   flex: 1 1 200px;
 }
 
+/* Master (spec 010) on phones: the progress keeps a readable width; the hearts, the clock and the two toggles share the
+   second row and the camera pill takes the third, so the bar stays three rows tall, as in Learn. */
+@media (max-width: 480px) {
+  .lesson-screen.is-master .lesson-topbar {
+    gap: var(--sp-2);
+  }
+
+  .lesson-screen.is-master .lesson-topbar-main {
+    flex: 1 1 120px;
+  }
+
+  .lesson-screen.is-master .lesson-topbar .camera-pill {
+    order: 1;
+  }
+
+  .lesson-screen.is-master .hud-chip {
+    padding: 0 10px;
+  }
+
+  /* The hearts alone (filled or empty: a shape, not only a colour); the count stays for screen readers in the stage. */
+  .lesson-screen.is-master .hud-count {
+    display: none;
+  }
+}
+
 /* Phones: a compact arena, the fighters at the edges, the line across the top of the sky (never over a head). */
 @media (max-width: 640px) {
   .boss-arena {

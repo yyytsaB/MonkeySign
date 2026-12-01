@@ -26,7 +26,10 @@ export interface LessonRun {
   lessonNumber: number;
   /** This run is the module's bonus spelling round. */
   bonus: boolean;
-  /** Which of the lesson's stages this run is (spec 010): 1 Learn, 2 Practice (no introductions, every sign signed). */
+  /**
+   * Which of the lesson's stages this run is (spec 010): 1 Learn, 2 Practice (no introductions, every sign signed),
+   * 3 Master (no hints, look-alike choices, hearts and a clock).
+   */
   stage: 1 | 2 | 3;
   stepIndex: number;
   stepCount: number;
@@ -65,8 +68,21 @@ export interface LessonRun {
   score: { correct: number; total: number; cameraMatches: number; cardPicks: number; shownReferences: number; retried: number };
   /** This step asks a missed exercise again (retries do not change the score). */
   isRetry: boolean;
-  /** A step before this one can be shown again (not on the first step or the summary). */
+  /** A step before this one can be shown again (not on the first step, the summary, or in Master). */
   canGoBack: boolean;
+  /** Master's hearts (null in Learn and Practice): a mistake or a time-out costs one; none left ends the run. */
+  hearts: { left: number; max: number } | null;
+  /**
+   * Master's time left on this step (null elsewhere, in Relaxed timing, and once the step is answered): 10 s to pick,
+   * 15 s to sign to the camera. Read with tickLesson.
+   */
+  remainingMs: number | null;
+  /** The clock waits (setLessonTimerPaused), e.g. until the camera sees a hand. */
+  timerPaused: boolean;
+  /** This step's time ran out (it counts as a wrong answer). */
+  timedOut: boolean;
+  /** Master ended early: no hearts left (`finished` is then true; the stage is not reached). */
+  outOfHearts: boolean;
   /** On a "sign it" step: whether it became a card pick, and whether Show me was used (null elsewhere). */
   signIt: { cardPick: boolean; shownReference: boolean } | null;
   /** An unanswered scenario whose answer sign the camera can score: it may be signed (recordCameraMatch) instead of picked. */
@@ -106,14 +122,19 @@ export interface LessonQuizPort {
   /** Every lesson of every alphabet module is done (bonus rounds not needed); false when there is no alphabet module. */
   alphabetLessonsDone(): boolean;
   /**
-   * Starts the lesson's next stage (spec 010): Learn while it is new, Practice once learned (a bonus round is always
-   * Learn). Undefined for an unknown or still-locked lesson.
+   * Starts the lesson's next stage (spec 010): Learn while it is new, Practice once learned, Master once practised (and
+   * again once mastered); a bonus round is always Learn. `relaxed`: Master without its clock.
+   * Undefined for an unknown or still-locked lesson.
    */
-  startLesson(moduleSlug: string, lessonNumber: number): LessonRun | undefined;
+  startLesson(moduleSlug: string, lessonNumber: number, options?: { relaxed?: boolean }): LessonRun | undefined;
   /** Answers the current multiple-choice step by sign id; only the first answer counts. Throws NOT_A_CHOICE elsewhere. */
   answerStep(choiceId: string): LessonRun;
-  /** "Sign it": reveal the hidden reference; the summary counts it. Throws NOT_A_SIGN_IT elsewhere. */
+  /** "Sign it": reveal the hidden reference; the summary counts it. Throws NOT_A_SIGN_IT elsewhere, NO_HINTS in Master. */
   showReference(): LessonRun;
+  /** Reads Master's clock (call a few times a second): a step whose time ran out is answered wrong. */
+  tickLesson(): LessonRun;
+  /** Stops or restarts Master's clock (while the camera cannot see a hand, or a dialog is open). */
+  setLessonTimerPaused(paused: boolean): LessonRun;
   /**
    * "Sign it": the camera matched the asked sign (the practice screen checks it with PracticeSessionPort), so the
    * step is answered correctly; on a spelling step, the camera signed the next letter (as spellLetter); on a

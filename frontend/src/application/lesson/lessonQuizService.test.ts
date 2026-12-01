@@ -39,11 +39,11 @@ const letter = (l: string) => ({
 const letters = { slug: 'letters', titleFilipino: 'Titik', titleEnglish: 'Letters', notes: [], signs: ['a', 'b', 'c', 'd'].map(letter) };
 // SYNTHETIC_TEST_ONLY: a bonus round for the letters module (no scenarios unless a test adds them).
 const BONUS = { situations: [], spellWords: [{ moduleSlug: 'letters', draft: true, words: ['BAD', 'CAB'] }] };
-const lessons = (random: () => number = () => 0.5, content: unknown = BONUS, progress?: ProgressRecorderPort) => {
+const lessons = (random: () => number = () => 0.5, content: unknown = BONUS, progress?: ProgressRecorderPort, now: () => number = () => 0) => {
   const catalog = createCatalogService({
     readRawCatalog: () => ({ schemaVersion: 1, modules: [module('phrases', 7), module('greetings', 3), letters] }),
   });
-  return createLessonQuizService(catalog, random, { readRawLessonContent: () => content }, progress ?? createSessionProgress(catalog));
+  return createLessonQuizService(catalog, random, { readRawLessonContent: () => content }, progress ?? createSessionProgress(catalog), now);
 };
 /** A recorder that starts from the given completed lessons and logs every report. */
 const spyRecorder = (done: Record<string, number[]> = {}, stages: Record<string, Record<number, 2 | 3>> = {}) => {
@@ -109,7 +109,7 @@ describe('LessonQuizPort — lesson path', () => {
 
   it('alphabetLessonsDone() is false without an alphabet module (a reviewed-only build)', () => {
     const catalog = createCatalogService({ readRawCatalog: () => ({ schemaVersion: 1, modules: [module('phrases', 7)] }) });
-    const port = createLessonQuizService(catalog, () => 0.5, { readRawLessonContent: () => BONUS }, spyRecorder({ phrases: [1, 2] }).recorder);
+    const port = createLessonQuizService(catalog, () => 0.5, { readRawLessonContent: () => BONUS }, spyRecorder({ phrases: [1, 2] }).recorder, () => 0);
     expect(port.alphabetLessonsDone()).toBe(false);
   });
 
@@ -213,6 +213,94 @@ describe('LessonQuizPort — stages (spec 010)', () => {
     expect(run).toMatchObject({ stage: 2, score: { correct: 9, total: 9, cameraMatches: 4 } });
     expect(log.filter((l) => l.startsWith('lesson') || l.startsWith('stage'))).toEqual(['stage letters 1 2']);
     expect(log).toContain('sign letter-a CAMERA true'); // answers count as mastery evidence, as in Learn
+  });
+});
+
+describe('LessonQuizPort — Master (spec 010)', () => {
+  type Port = ReturnType<typeof lessons>;
+  type Run = NonNullable<ReturnType<Port['startLesson']>>;
+  /** A practised letters lesson (Master is next), with a clock the test moves. */
+  const practised = () => {
+    const clock = { t: 0 };
+    const { recorder, log } = spyRecorder({ letters: [1] }, { letters: { 1: 2 } });
+    return { port: lessons(undefined, undefined, recorder, () => clock.t), clock, log };
+  };
+  const right = (port: Port, run: Run) => {
+    const step = run.step!;
+    if (step.kind === 'SIGN_IT') port.recordCameraMatch();
+    else if ('signId' in step) port.answerStep(step.signId);
+    return port.continueLesson();
+  };
+  const wrong = (port: Port, run: Run) => {
+    const step = run.step!;
+    if (step.kind === 'SIGN_IT') port.useCardPick();
+    if ('optionIds' in step) port.answerStep(step.optionIds.find((id) => id !== step.signId)!);
+    return port.continueLesson();
+  };
+
+  it('Learn and Practice have no hearts and no timer', () => {
+    expect(lessons().startLesson('letters', 1)).toMatchObject({ hearts: null, remainingMs: null, outOfHearts: false });
+    const { recorder } = spyRecorder({ letters: [1] });
+    expect(lessons(undefined, undefined, recorder).startLesson('letters', 1)).toMatchObject({ stage: 2, hearts: null, remainingMs: null });
+  });
+
+  it('a practised lesson starts Master: every sign picked then signed, 3 hearts; finishing with hearts left reports stage 3', () => {
+    const { port, log } = practised();
+    let run = port.startLesson('letters', 1)!;
+    expect(run).toMatchObject({ stage: 3, stepCount: 8, hearts: { left: 3, max: 3 }, canGoBack: false });
+    while (!run.finished) run = right(port, run);
+    expect(run).toMatchObject({ outOfHearts: false, hearts: { left: 3 }, score: { correct: 8, total: 8, cameraMatches: 4 } });
+    expect(log.filter((l) => /^(lesson|stage|activity)/.test(l))).toEqual(['stage letters 1 3']);
+  });
+
+  it('a mistake costs a heart and is not asked again; out of hearts ends the run (the activity counts, not the stage)', () => {
+    const { port, log } = practised();
+    let run = port.startLesson('letters', 1)!;
+    run = wrong(port, run);
+    expect(run).toMatchObject({ stepCount: 8, hearts: { left: 2 }, isRetry: false });
+    run = right(port, run);
+    run = wrong(port, run);
+    expect(run.hearts?.left).toBe(1);
+    port.answerStep((run.step as { optionIds: readonly string[] }).optionIds.find((id) => id !== (run.step as { signId: string }).signId)!);
+    expect(port.continueLesson()).toMatchObject({ finished: true, outOfHearts: true, hearts: { left: 0 }, step: null });
+    expect(log.filter((l) => /^(lesson|stage|activity)/.test(l))).toEqual(['activity LESSON']);
+  });
+
+  it('gives 10 s to pick and 15 s to sign by camera; the clock waits while paused; running out costs a heart', () => {
+    const { port, clock, log } = practised();
+    let run = port.startLesson('letters', 1)!;
+    expect(run).toMatchObject({ step: { kind: 'PICK_SIGN' }, remainingMs: 10_000, timerPaused: false });
+    clock.t = 4_000;
+    expect(port.tickLesson().remainingMs).toBe(6_000);
+    port.setLessonTimerPaused(true);
+    clock.t = 60_000;
+    expect(port.tickLesson()).toMatchObject({ remainingMs: 6_000, timerPaused: true });
+    port.setLessonTimerPaused(false);
+    clock.t = 66_000;
+    run = port.tickLesson();
+    expect(run).toMatchObject({ answer: { correct: false }, timedOut: true, hearts: { left: 2 }, remainingMs: null });
+    const asked = (run.step as { signId: string }).signId;
+    expect(port.answerStep(asked).answer).toMatchObject({ correct: false }); // too late: the time-out stands
+    expect(log.filter((l) => l.startsWith('sign '))).toEqual([]); // a time-out is not evidence (the learner may not have looked)
+    run = port.continueLesson();
+    expect(run).toMatchObject({ remainingMs: 10_000, timedOut: false }); // a fresh clock for every step
+    while (run.step?.kind !== 'SIGN_IT') run = right(port, run);
+    expect(run.remainingMs).toBe(15_000);
+    expect(port.useCardPick().remainingMs).toBe(10_000); // a card pick is a pick
+  });
+
+  it('Relaxed timing has no clock; the hearts stay', () => {
+    const { port, clock } = practised();
+    expect(port.startLesson('letters', 1, { relaxed: true })).toMatchObject({ remainingMs: null, hearts: { left: 3 } });
+    clock.t = 600_000;
+    expect(port.tickLesson()).toMatchObject({ answer: null, hearts: { left: 3 } });
+  });
+
+  it('gives no hints: Show me is refused', () => {
+    const { port } = practised();
+    let run = port.startLesson('letters', 1)!;
+    while (run.step?.kind !== 'SIGN_IT') run = right(port, run);
+    expect(() => port.showReference()).toThrow('NO_HINTS');
   });
 });
 
