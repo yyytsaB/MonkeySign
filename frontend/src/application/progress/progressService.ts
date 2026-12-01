@@ -9,6 +9,7 @@ import {
   recordSignAttempt,
   recordSpeedrun,
   settleStreak,
+  endLostStreak,
   type LocalDate,
   type ProgressState,
 } from '../../domain/progress/progress';
@@ -102,6 +103,9 @@ export function createProgressService(catalog: CatalogQueryPort, storage: Progre
     buy(id) {
       change(buyItem(settleStreak(state, today()), id, store().shelvesOpen));
       return store();
+    },
+    settleLostStreak() {
+      change(endLostStreak(state, today()));
     },
     clearProgress() {
       storage.clear();

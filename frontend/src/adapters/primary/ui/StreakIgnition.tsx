@@ -13,7 +13,7 @@ const LINE: Record<MascotTone, (days: number) => string> = {
 const SPARKS = [-70, -48, -26, -8, 10, 30, 52, 72];
 
 /** A layered cartoon flame: outer tongue, a gold middle, a yellow heart, and a tongue on each side. */
-const Flame = () => (
+export const Flame = () => (
   <svg className="streak-flame" viewBox="0 0 120 160" aria-hidden="true">
     <path className="flame-side is-left" d="M33 96c-12-8-16-26-8-40 2 12 9 18 17 22z" />
     <path className="flame-side is-right" d="M87 96c12-8 16-26 8-40-2 12-9 18-17 22z" />

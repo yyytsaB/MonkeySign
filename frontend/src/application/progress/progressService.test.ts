@@ -228,6 +228,14 @@ describe('ProgressService', () => {
     expect(() => progress.buy('KAPE')).toThrow('NOT_ENOUGH_BARYA');
   });
 
+  it('settles a lost streak once its scene was shown: the count goes, the best stays', () => {
+    const { box, progress } = setup({ ...emptyProgress(), streak: { current: 5, best: 7, last: '2026-11-20' } });
+    expect(progress.getSummary().lostStreak).toBe(5);
+    progress.settleLostStreak();
+    expect(progress.getSummary()).toMatchObject({ streak: 0, bestStreak: 7, lostStreak: 0, bored: true }); // Mon stays bored
+    expect(box.stored).toMatchObject({ streak: { current: 0, best: 7, last: '2026-11-20' } });
+  });
+
   it('settles a broken streak before a purchase: Brownout Passes bought after the missed days do not rescue it', () => {
     const { progress } = setup({ ...emptyProgress(), barya: 100, cleared: ['alphabet-a-m'], streak: { current: 6, best: 6, last: '2026-11-20' } });
     expect(progress.getSummary().streak).toBe(0); // away 3 days, no passes

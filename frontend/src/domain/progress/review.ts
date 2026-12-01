@@ -24,6 +24,8 @@ export interface ProgressSummary {
   brownoutPasses: number;
   /** Monday to Sunday of this week: true on the days of the live streak. */
   week: boolean[];
+  /** A streak that ended (days missed, no passes to cover them) and is not settled yet: its length, else 0. */
+  lostStreak: number;
 }
 
 /**
@@ -60,6 +62,7 @@ export function getProgressSummary(state: ProgressState, signIds: readonly strin
     baryaToday: dailyOf(state, today).barya,
     brownoutPasses: state.items.BROWNOUT_PASS,
     week: streakWeek(streak, last, today),
+    lostStreak: streak === 0 && last !== null ? current : 0,
   };
 }
 

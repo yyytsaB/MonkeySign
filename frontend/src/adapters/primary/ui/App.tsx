@@ -21,6 +21,7 @@ import { GamesPanel, LearningPath, ProgressRail, WelcomeBanner } from './HomeVie
 import { ModuleDetail } from './ModuleView';
 import { Loading, Mascot } from './Mascot';
 import { StreakIgnition } from './StreakIgnition';
+import { StreakLost } from './StreakLost';
 import { CoinFlight, TickingCount } from './CoinFlight';
 import { usePrefersReducedMotion } from './useReducedMotion';
 import { ShellSettings } from './ShellSettings';
@@ -480,7 +481,8 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
   // The streak ignition (the first activity of a new day raised the streak) plays first; the unlock shows wait for it.
   const [streakShow, setStreakShow] = useState<{ from: number; to: number } | null>(null);
   const streakRise = !focusMode && !seen.current.activeToday && summary.activeToday && summary.streak > seen.current.streak;
-  const waiting = streakRise || streakShow !== null;
+  // The streak-lost scene (it opens on the first page with the header) is waited for too.
+  const waiting = streakRise || streakShow !== null || summary.lostStreak > 0;
   // Barya earned meanwhile fly into the header's chip once nothing else is showing (never with reduced motion).
   const reduceMotion = usePrefersReducedMotion();
   const [coins, setCoins] = useState<{ from: number; to: number } | null>(null);
@@ -715,7 +717,13 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
     shows = 'HOME';
     view = (
       <div className="dashboard">
-        <WelcomeBanner nickname={progress.getNickname()} tone={tone} line={welcomeLine(welcome ?? { motivation: null, experience: null })} />
+        <WelcomeBanner
+          nickname={progress.getNickname()}
+          tone={tone}
+          line={welcomeLine(welcome ?? { motivation: null, experience: null })}
+          // In the evening a streak not kept today: Mon worries (user decision, Dec 1: evening only).
+          atRisk={summary.streak > 0 && !summary.activeToday && new Date().getHours() >= EVENING_HOUR ? summary.streak : undefined}
+        />
         <ProgressRail
           summary={summary}
           saved={progress.isSaved()}
@@ -859,6 +867,18 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
           }}
         />
       )}
+      {summary.lostStreak > 0 && !focusMode && (
+        <StreakLost
+          days={summary.lostStreak}
+          best={summary.bestStreak}
+          tone={tone}
+          onDone={() => {
+            progress.settleLostStreak();
+            rebase();
+            setProgressVersion((v) => v + 1);
+          }}
+        />
+      )}
       {streakShow && !focusMode && (
         <StreakIgnition
           from={streakShow.from}
@@ -879,4 +899,6 @@ const clockTime = (ms: number) => {
 };
 
 const days = (n: number) => `${n} day${n === 1 ? '' : 's'}`;
+/** From 6 pm a streak not kept today is at risk (it ends at midnight). */
+const EVENING_HOUR = 18;
 
