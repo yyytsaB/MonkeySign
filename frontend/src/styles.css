@@ -3825,13 +3825,6 @@ article.sign-tile {
   color: var(--leaf);
 }
 
-.tile-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--border);
-}
-
 .sign-tile button {
   min-height: 44px;
   font-size: 13px;
@@ -7082,22 +7075,55 @@ article.sign-tile.is-dictionary:hover {
   line-height: 1.35;
 }
 
-button.tile-practice {
-  width: 100%;
-  margin-top: auto;
-  padding-inline: 10px;
-  border-width: 1.5px 1.5px 3px;
-  border-color: var(--border) var(--border) var(--border-strong);
-  border-radius: 10px;
-  background: var(--soft);
-  color: var(--mahogany-dark);
-  font-size: 0.84375rem;
-  font-weight: 700;
+/* M11 audit: a sign tile opens its practice from anywhere on it. Its quiet Practice link stretches over the whole tile
+   (no boxed button on every tile); a video's controls and About this reference stay above the link. */
+article.sign-tile.has-link {
+  position: relative;
 }
 
-button.tile-practice:hover:not(:disabled) {
+article.sign-tile.has-link:hover {
   border-color: var(--mahogany);
-  background: var(--sunlight);
+}
+
+.sign-tile.has-link video,
+.sign-tile.has-link .about-reference {
+  position: relative;
+  z-index: 1;
+}
+
+article.sign-tile button.tile-link {
+  justify-content: flex-start;
+  gap: 2px;
+  width: auto;
+  margin-top: auto;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: var(--link);
+  font: 700 var(--fs-sm) / 1.2 var(--font-head);
+}
+
+article.sign-tile button.tile-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+}
+
+article.sign-tile button.tile-link:hover:not(:disabled),
+article.sign-tile.has-link:hover button.tile-link {
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+article.sign-tile button.tile-link:focus-visible {
+  outline: none;
+}
+
+article.sign-tile button.tile-link:focus-visible::after {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
 }
 
 /* No match: Mon thinking, and what to try. */
