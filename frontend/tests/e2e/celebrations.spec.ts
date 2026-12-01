@@ -139,7 +139,7 @@ test.describe('Daily streak ignition', () => {
     await expect(page.locator('.boss-unlock')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.locator('.boss-unlock')).toHaveCount(0);
-    await expect(button(page, 'Start Lesson 1')).toBeFocused(); // focus came back where it was
+    await expect(button(page, 'Start Lesson 1 · Practice')).toBeFocused(); // focus came back where it was (its next stage now)
     // Once a day: today's next lesson lights nothing.
     await page.clock.resume();
     await finishLesson(page, 1);

@@ -35,11 +35,12 @@ const PRACTISED = { 'alphabet-a-m': { 1: 2 } };
 const startMaster = (page: Page) => page.getByRole('button', { name: 'Start Master', exact: true }).click();
 const relaxed = (page: Page) => page.getByLabel('Relaxed timing (no timer)');
 const hud = (page: Page, text: string | RegExp) => page.locator('.lesson-stage p.visually-hidden').filter({ hasText: text });
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 
 test.describe('lesson stages', () => {
   test('a learned lesson starts Practice: each letter recalled, every letter signed from memory, a match to close; +5 Barya', async ({ page }) => {
     await openWithLessons(page, { 'alphabet-a-m': [1] });
-    await start(page, 1).click();
+    await button(page, 'Start Lesson 1 · Practice').click();
     await expect(page.getByRole('heading', { level: 2, name: 'Lesson 1 · Practice — FSL Alphabet: A–M' })).toBeAttached();
     // No intro cards: the first screen is already an exercise.
     await expect(page.getByText('Step 1 of 11', { exact: true })).toBeVisible();
@@ -54,7 +55,7 @@ test.describe('lesson stages', () => {
 
   test('a practised lesson opens Master: its rules, then every letter picked among look-alikes and signed, no Show me; +10 Barya', async ({ page }) => {
     await openWithLessons(page, { 'alphabet-a-m': [1] }, PRACTISED);
-    await start(page, 1).click();
+    await button(page, 'Start Lesson 1 · Master').click();
     await expect(page.getByRole('heading', { level: 2, name: 'Lesson 1 · Master — FSL Alphabet: A–M' })).toBeFocused();
     await expect(page.getByText('3 hearts', { exact: true })).toBeVisible();
     await relaxed(page).check();
@@ -110,6 +111,30 @@ test.describe('lesson stages', () => {
     await expect(hud(page, 'Time left')).toHaveText('Hearts: 2 of 3 · Time left: 15 s — paused until the camera sees your hand');
     await cardPick(page).click();
     await expect(hud(page, 'Time left')).toHaveText('Hearts: 2 of 3 · Time left: 10 s'); // a picture pick is a pick
+  });
+
+  test("the paths show each lesson's stage: a ring filling a third per stage, the next stage in words, gold with a crown once mastered", async ({ page }) => {
+    await openWithLessons(page, { 'alphabet-a-m': [1, 2, 3] }, { 'alphabet-a-m': { 2: 2, 3: 3 } });
+    // The module page: a done lesson's button starts its next stage.
+    await expect(button(page, 'Start Lesson 1 · Practice')).toHaveAccessibleDescription(/ · Practice next$/);
+    await expect(button(page, 'Start Lesson 2 · Master')).toHaveAccessibleDescription(/ · Master next$/);
+    await expect(button(page, 'Play Lesson 3 · Master again')).toHaveAccessibleDescription(/ · Mastered$/);
+    const stop = (n: number) => page.locator('.path-stop').filter({ has: page.getByRole('heading', { level: 4, name: `Lesson ${n}`, exact: true }) });
+    for (const n of [1, 2, 3]) await expect(stop(n).locator('.stage-ring path.is-filled')).toHaveCount(n);
+    await expect(page.locator('.path-stop .stage-ring')).toHaveCount(3); // done lessons only: no ring on the bonus round
+    await expect(page.locator('.path-stop.is-mastered')).toHaveCount(1);
+    await expect(stop(3)).toContainText('4 signs · Mastered');
+    // The home path says the same, in its tooltips and captions.
+    await page.goto('/');
+    const node = (n: number) => button(page, `Lesson ${n} of FSL Alphabet: A–M`);
+    await expect(node(1)).toHaveAccessibleDescription(/ Learned · Start Practice$/);
+    await expect(node(2)).toHaveAccessibleDescription(/ Practised · Start Master$/);
+    await expect(node(3)).toHaveAccessibleDescription(/ Mastered · Play Master again$/);
+    await expect(page.getByText('Lesson 1 · Practice next', { exact: true })).toBeVisible();
+    await expect(page.getByText('Lesson 3 · Mastered', { exact: true })).toBeVisible();
+    await expect(page.locator('.path-node.is-mastered .stage-ring path.is-filled')).toHaveCount(3);
+    await node(3).click(); // a mastered lesson plays Master again
+    await expect(page.getByRole('heading', { level: 2, name: 'Lesson 3 · Master — FSL Alphabet: A–M' })).toBeFocused();
   });
 
   test('a new lesson is still the Learn lesson, intro cards first', async ({ page }) => {
