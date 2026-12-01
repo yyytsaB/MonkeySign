@@ -99,13 +99,60 @@ function mix(queues: Exercise[][]): Exercise[] {
 }
 
 /**
+ * The exercises a lesson's signs allow, each built on request (`random` is drawn only then). Options come from the
+ * lesson's signs first, then the rest of the module (for scenarios: of every sign with a scenario). `everySign` (the
+ * whole catalog; defaults to the module) is where shared placeholder media are looked for.
+ */
+function lessonKit(
+  lesson: readonly FslSignItem[],
+  module: readonly FslSignItem[],
+  random: () => number,
+  everySign: readonly FslSignItem[],
+  prompts: readonly SituationalPrompt[],
+) {
+  const pick = optionPicker(new Set(lesson.map((s) => s.id)), random);
+  const choose = (kind: ExerciseKind, signId: string, eligible: ReadonlySet<string>): Exercise => ({
+    kind,
+    signId,
+    optionIds: pick(signId, eligible, module),
+  });
+  const everyone = new Set(module.map((s) => s.id));
+  const meaningSubjects = withOwnMedia(module, everySign, (s) => s.referenceMedia[0]?.src);
+  const pictured = withOwnMedia(module, everySign, pictureOf);
+  /** Picture picks need four distinct pictures in the module. */
+  const withPictures = pictured.size >= MAX_OPTIONS;
+  const promptOf = new Map(prompts.map((p) => [p.signId, p]));
+  const prompted = new Set(everySign.filter((s) => promptOf.has(s.id)).map((s) => s.id));
+  return {
+    withPictures,
+    /** "Pick the meaning", for a sign with media of its own. */
+    meaning: (s: FslSignItem) => (meaningSubjects.has(s.id) ? choose('PICK_MEANING', s.id, everyone) : undefined),
+    /** "Pick the picture". */
+    picture: (s: FslSignItem) => (withPictures && pictured.has(s.id) ? choose('PICK_SIGN', s.id, pictured) : undefined),
+    /** Its daily-life scenario, when it has one. */
+    situation: (s: FslSignItem): Exercise | undefined => {
+      const prompt = promptOf.get(s.id);
+      return prompt && { kind: 'SITUATION', signId: s.id, prompt, optionIds: pick(s.id, prompted, everySign) };
+    },
+    /** "Sign it" is for camera-scorable signs that also have a picture card pick (used without a camera). */
+    signable: (s: FslSignItem) => withPictures && pictured.has(s.id) && isCameraScorable(s),
+    signIt: (s: FslSignItem) => choose('SIGN_IT', s.id, pictured),
+    /** One "match the pairs" of up to four of the lesson's signs (none with fewer than two). */
+    match: (): Exercise[] => {
+      const pairIds = shuffle(lesson.filter((s) => !withPictures || pictured.has(s.id)), random)
+        .slice(0, MAX_PAIRS)
+        .map((s) => s.id);
+      return pairIds.length >= 2 ? [{ kind: 'MATCH_PAIRS', leftIds: pairIds, rightIds: shuffle(pairIds, random), withPictures }] : [];
+    },
+  };
+}
+
+/**
  * The screens of a lesson: each new sign introduced in catalog order, then the exercises mixed (see `mix`):
  * "pick the meaning" for every sign with its own media, one "match the pairs" of up to four lesson signs,
  * "pick the picture" when the module has at least four distinct pictures, and a scenario for every sign with
- * one in `prompts`; then, last, "sign it" for up to two camera-scorable signs that also have a picture card pick.
- * Options come from the lesson's signs first, then the rest of the module (for scenarios: of every sign with
- * a scenario); `random` (0 <= r < 1) orders them.
- * `everySign` (the whole catalog; defaults to the module) is where shared placeholder media are looked for.
+ * one in `prompts`; then, last, "sign it" for up to two signs that allow it (see `lessonKit`).
+ * `random` (0 <= r < 1) orders them and their options.
  */
 export function buildLessonSteps(
   lesson: readonly FslSignItem[],
@@ -114,39 +161,32 @@ export function buildLessonSteps(
   everySign: readonly FslSignItem[] = module,
   prompts: readonly SituationalPrompt[] = [],
 ): LessonStep[] {
-  const pick = optionPicker(new Set(lesson.map((s) => s.id)), random);
-  const optionsFor = (signId: string, eligible: ReadonlySet<string>, pool = module) => pick(signId, eligible, pool);
-  const choose = (kind: ExerciseKind, signId: string, eligible: ReadonlySet<string>): Exercise => ({
-    kind,
-    signId,
-    optionIds: optionsFor(signId, eligible),
-  });
-
-  const everyone = new Set(module.map((s) => s.id));
-  const meaningSubjects = withOwnMedia(module, everySign, (s) => s.referenceMedia[0]?.src);
-  const pictured = withOwnMedia(module, everySign, pictureOf);
-  const withPictures = pictured.size >= MAX_OPTIONS;
+  const kit = lessonKit(lesson, module, random, everySign, prompts);
   const order = shuffle(lesson, random); // picking the picture follows the order meanings were asked in
-  const meanings = order.filter((s) => meaningSubjects.has(s.id)).map((s) => choose('PICK_MEANING', s.id, everyone));
-  const pictures = withPictures ? order.filter((s) => pictured.has(s.id)).map((s) => choose('PICK_SIGN', s.id, pictured)) : [];
-  const pairIds = shuffle(lesson.filter((s) => !withPictures || pictured.has(s.id)), random)
-    .slice(0, MAX_PAIRS)
-    .map((s) => s.id);
-  const match: Exercise[] =
-    pairIds.length >= 2 ? [{ kind: 'MATCH_PAIRS', leftIds: pairIds, rightIds: shuffle(pairIds, random), withPictures }] : [];
-  const promptOf = new Map(prompts.map((p) => [p.signId, p]));
-  const prompted = new Set(everySign.filter((s) => promptOf.has(s.id)).map((s) => s.id));
-  const situations = order.flatMap((s): Exercise[] => {
-    const prompt = promptOf.get(s.id);
-    return prompt ? [{ kind: 'SITUATION', signId: s.id, prompt, optionIds: optionsFor(s.id, prompted, everySign) }] : [];
-  });
-  const signIts = withPictures
-    ? shuffle(lesson, random)
-        .filter((s) => isCameraScorable(s) && pictured.has(s.id))
-        .slice(0, MAX_SIGN_IT)
-        .map((s) => choose('SIGN_IT', s.id, pictured))
-    : [];
+  const meanings = order.flatMap((s) => kit.meaning(s) ?? []);
+  const pictures = order.flatMap((s) => kit.picture(s) ?? []);
+  const match = kit.match();
+  const situations = order.flatMap((s) => kit.situation(s) ?? []);
+  const signIts = kit.withPictures ? shuffle(lesson, random).filter(kit.signable).slice(0, MAX_SIGN_IT).map(kit.signIt) : [];
   return [...lesson.map((s): LessonStep => ({ kind: 'INTRO', signId: s.id })), ...mix([meanings, match, pictures, situations]), ...signIts];
+}
+
+/**
+ * Practice, a learned lesson's second stage (spec 010): no introductions. Each sign once in a recall exercise (its
+ * scenario, else its picture pick, else its meaning pick) in a seeded order; then "sign it" from memory for every sign
+ * that allows it (Learn has two); then one "match the pairs" to close.
+ */
+export function buildPracticeSteps(
+  lesson: readonly FslSignItem[],
+  module: readonly FslSignItem[],
+  random: () => number,
+  everySign: readonly FslSignItem[] = module,
+  prompts: readonly SituationalPrompt[] = [],
+): LessonStep[] {
+  const kit = lessonKit(lesson, module, random, everySign, prompts);
+  const recalls = shuffle(lesson, random).flatMap((s) => kit.situation(s) ?? kit.picture(s) ?? kit.meaning(s) ?? []);
+  const signIts = shuffle(lesson.filter(kit.signable), random).map(kit.signIt);
+  return [...recalls, ...signIts, ...kit.match()];
 }
 
 /**

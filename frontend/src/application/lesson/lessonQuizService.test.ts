@@ -182,6 +182,40 @@ describe('LessonQuizPort — lesson path', () => {
   });
 });
 
+describe('LessonQuizPort — stages (spec 010)', () => {
+  type Port = ReturnType<typeof lessons>;
+  /** Plays the started lesson to its summary, every answer right ("sign it" by a camera match); returns the steps seen. */
+  const playAll = (port: Port, run = port.startLesson('letters', 1)!) => {
+    const kinds: string[] = [];
+    while (!run.finished) {
+      const step = run.step!;
+      kinds.push(step.kind);
+      if (step.kind === 'MATCH_PAIRS') for (const id of step.leftIds) port.matchPair(id, id);
+      else if (step.kind === 'SIGN_IT') port.recordCameraMatch();
+      else if (step.kind !== 'INTRO' && 'signId' in step) port.answerStep(step.signId);
+      run = port.continueLesson();
+    }
+    return { kinds, run };
+  };
+
+  it('a new lesson, and a bonus round, start at Learn (stage 1)', () => {
+    expect(lessons().startLesson('letters', 1)).toMatchObject({ stage: 1, step: { kind: 'INTRO' } });
+    const { recorder } = spyRecorder({ letters: [1] });
+    expect(lessons(undefined, undefined, recorder).startLesson('letters', 2)).toMatchObject({ bonus: true, stage: 1 });
+  });
+
+  it('a learned lesson starts at Practice: each sign recalled, every one signed, a match to close; its finish is reported as the stage', () => {
+    const { recorder, log } = spyRecorder({ letters: [1] });
+    const port = lessons(undefined, undefined, recorder);
+    expect(port.startLesson('letters', 1)).toMatchObject({ lessonNumber: 1, stage: 2, stepCount: 9 });
+    const { kinds, run } = playAll(port);
+    expect(kinds).toEqual([...Array(4).fill('PICK_SIGN'), ...Array(4).fill('SIGN_IT'), 'MATCH_PAIRS']);
+    expect(run).toMatchObject({ stage: 2, score: { correct: 9, total: 9, cameraMatches: 4 } });
+    expect(log.filter((l) => l.startsWith('lesson') || l.startsWith('stage'))).toEqual(['stage letters 1 2']);
+    expect(log).toContain('sign letter-a CAMERA true'); // answers count as mastery evidence, as in Learn
+  });
+});
+
 describe('LessonQuizPort — exercises', () => {
   type Port = ReturnType<typeof lessons>;
   type Run = NonNullable<ReturnType<Port['startLesson']>>;

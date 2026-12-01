@@ -4,6 +4,7 @@ import { buildLessonPath, isLessonAvailable } from '../../domain/lesson/lessonPa
 import { mascotLine } from '../../domain/lesson/mascotLines';
 import {
   buildLessonSteps,
+  buildPracticeSteps,
   buildQuizQuestions,
   buildSpellSteps,
   checkAnswer,
@@ -22,6 +23,7 @@ interface ActiveLesson {
   moduleSlug: string;
   lessonNumber: number;
   bonus: boolean;
+  stage: LessonRun['stage'];
   /** The built steps, then one retry appended for every wrong answer (retries of retries too). */
   steps: LessonStep[];
   /** How many steps were built; later ones are retries. */
@@ -100,6 +102,7 @@ export function createLessonQuizService(
       moduleSlug: a.moduleSlug,
       lessonNumber: a.lessonNumber,
       bonus: a.bonus,
+      stage: a.stage,
       stepIndex: a.stepIndex,
       stepCount: a.steps.length,
       step,
@@ -244,19 +247,17 @@ export function createLessonQuizService(
       const bonus = path?.bonus?.number === lessonNumber;
       if (!path || !(lesson || bonus) || !isLessonAvailable(lessonNumber, completedIn(moduleSlug))) return undefined;
       const all = everySign();
+      // The lesson's next stage (spec 010): Learn while new (bonus rounds have no other), then Practice.
+      const stage = lesson && progress.lessonStage(moduleSlug, lessonNumber) >= 1 ? 2 : 1;
+      const build = stage === 2 ? buildPracticeSteps : buildLessonSteps;
       const steps = lesson
-        ? buildLessonSteps(
-            path.module.signs.filter((s) => lesson.signIds.includes(s.id)),
-            path.module.signs,
-            random,
-            all,
-            lessonContent().situations,
-          )
+        ? build(path.module.signs.filter((s) => lesson.signIds.includes(s.id)), path.module.signs, random, all, lessonContent().situations)
         : path.spelling(random);
       active = {
         moduleSlug,
         lessonNumber,
         bonus,
+        stage,
         steps,
         builtCount: steps.length,
         signs: new Map(all.map((s) => [s.id, s])), // scenario options and bonus letters come from other modules
@@ -362,7 +363,9 @@ export function createLessonQuizService(
       if (step && step.kind !== 'INTRO' && !a.answers.has(a.stepIndex)) throw new Error('ANSWER_REQUIRED');
       if (a.stepIndex === a.steps.length) return snapshot(a);
       a.stepIndex += 1;
-      if (a.stepIndex === a.steps.length) progress.lessonDone(a.moduleSlug, a.lessonNumber);
+      if (a.stepIndex < a.steps.length) return snapshot(a);
+      if (a.stage === 1) progress.lessonDone(a.moduleSlug, a.lessonNumber);
+      else progress.stageDone(a.moduleSlug, a.lessonNumber, a.stage);
       return snapshot(a);
     },
   };

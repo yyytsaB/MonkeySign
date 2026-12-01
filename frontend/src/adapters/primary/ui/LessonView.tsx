@@ -36,8 +36,12 @@ export interface LessonViewProps {
 
 
 const LABEL = 'prototype references, pending FSL educator review';
-const lessonDone = ({ lessonNumber, score, bonus }: LessonRun) => {
-  const name = bonus ? 'Bonus round' : `Lesson ${lessonNumber}`;
+const STAGE_NAME: Record<LessonRun['stage'], string> = { 1: '', 2: ' · Practice', 3: ' · Master' };
+/** "Lesson 2", "Lesson 2 · Practice" (spec 010), or "Bonus round". */
+const runName = ({ bonus, lessonNumber, stage }: LessonRun) => (bonus ? 'Bonus round' : `Lesson ${lessonNumber}${STAGE_NAME[stage]}`);
+const lessonDone = (run: LessonRun) => {
+  const { score } = run;
+  const name = runName(run);
   if (score.total === 0) return `${name} complete — ${LABEL}`;
   const notes = [
     score.cameraMatches > 0 ? `; ${score.cameraMatches} signed to the camera` : '',
@@ -127,7 +131,7 @@ export default function LessonView(props: LessonViewProps) {
     setRun(lessons.backLesson());
   };
 
-  const title = `${run?.bonus ? 'Bonus round' : `Lesson ${lessonNumber}`} — ${module.titleEnglish}`;
+  const title = `${run ? runName(run) : `Lesson ${lessonNumber}`} — ${module.titleEnglish}`;
   const step = run?.step;
   // Without the camera, "sign it" is a picture pick from the start (the camera can be turned on again).
   const pendingSignIt = step?.kind === 'SIGN_IT' && !run?.signIt?.cardPick && !run?.answer;
@@ -264,7 +268,7 @@ export default function LessonView(props: LessonViewProps) {
         // The finished lesson: Mon cheers (decoration; the bar below announces the result in words).
         <div className="lesson-done" aria-hidden="true">
           <Mascot pose="cheer" size={150} motion="celebrate" />
-          <p className="lesson-done-title">{run.bonus ? 'Bonus round complete!' : 'Lesson complete!'}</p>
+          <p className="lesson-done-title">{run.bonus ? 'Bonus round complete!' : run.stage === 2 ? 'Practice complete!' : 'Lesson complete!'}</p>
           {run.score.total > 0 && (
             <p className="lesson-done-score">
               {run.score.correct} of {run.score.total} correct

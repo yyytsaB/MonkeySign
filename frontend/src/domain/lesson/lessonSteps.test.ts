@@ -4,7 +4,7 @@ import promptsJson from '../../content/prompts.json';
 import type { FslCatalog, FslSignItem } from '../content/catalog.types';
 import { validateLessonContent } from './lessonContent';
 import { buildLessonPath } from './lessonPath';
-import { buildLessonSteps, buildQuizQuestions, buildSignItSteps, buildSpellSteps, checkAnswer, checkLetter, retryStep, type LessonStep } from './lessonSteps';
+import { buildLessonSteps, buildPracticeSteps, buildQuizQuestions, buildSignItSteps, buildSpellSteps, checkAnswer, checkLetter, retryStep, type LessonStep } from './lessonSteps';
 
 const catalog = catalogJson as unknown as FslCatalog;
 const { situations: prompts, spellWords } = validateLessonContent(promptsJson);
@@ -170,6 +170,54 @@ describe('buildLessonSteps', () => {
       }
     }
   });
+});
+
+describe("buildPracticeSteps (a learned lesson's second stage)", () => {
+  const everySign = catalog.modules.flatMap((m) => m.signs);
+  const practice = (slug: string, n: number, seed: number, withPrompts = true) => {
+    const { lesson, pool } = lessonSigns(slug, n);
+    return { lesson, steps: buildPracticeSteps(lesson, pool, seeded(seed), everySign, withPrompts ? prompts : []) };
+  };
+
+  it('is reproducible for the same random seed, and has no introductions', () => {
+    expect(practice('alphabet-a-m', 1, 7).steps).toEqual(practice('alphabet-a-m', 1, 7).steps);
+    expect(practice('alphabet-a-m', 1, 7).steps.some((s) => s.kind === 'INTRO')).toBe(false);
+  });
+
+  it('letters: each one picked by its picture once, then every letter signed from memory, then one match to close', () => {
+    const { lesson, steps } = practice('alphabet-a-m', 1, 3);
+    const ids = lesson.map((s) => s.id).sort();
+    expect(steps.map((s) => s.kind)).toEqual([...Array(5).fill('PICK_SIGN'), ...Array(5).fill('SIGN_IT'), 'MATCH_PAIRS']);
+    expect([...kindsOf(steps, 'PICK_SIGN')].sort()).toEqual(ids);
+    expect([...kindsOf(steps, 'SIGN_IT')].sort()).toEqual(ids); // every sign, not just two as in Learn
+    for (const step of choices(steps)) expect(step.optionIds).toContain(step.signId); // a picture card pick in reserve
+    expect(matches(steps)[0].withPictures).toBe(true);
+  });
+
+  it('greetings: each one in its scenario (signable to the camera there), no "sign it" without pictures, a match to close', () => {
+    const { steps } = practice('everyday-greetings', 1, 4);
+    expect(steps.map((s) => s.kind)).toEqual(['SITUATION', 'SITUATION', 'SITUATION', 'MATCH_PAIRS']);
+    expect([...kindsOf(steps, 'SITUATION')].sort()).toEqual(['good-morning', 'goodbye', 'hello']);
+  });
+
+  it('without a scenario or a picture, recalls by meaning; a sign with shared placeholder media is only in the match', () => {
+    const { steps } = practice('common-phrases', 1, 5, false); // thank-you, sorry (placeholder), yes, no
+    expect([...kindsOf(steps, 'PICK_MEANING')].sort()).toEqual(['no', 'thank-you', 'yes']);
+    expect([...matches(steps)[0].leftIds].sort()).toEqual(['no', 'sorry', 'thank-you', 'yes']);
+  });
+
+  // Every shipped lesson, several seeds: every option list holds its answer once, among distinct options.
+  it.each(catalog.modules.flatMap((m) => buildLessonPath(m.signs.map((s) => s.id)).map((l) => [m.slug, l.number] as const)))(
+    '%s lesson %i: well-formed options on every seed',
+    (slug, n) => {
+      for (let seed = 0; seed < 20; seed++) {
+        for (const step of choices(practice(slug, n, seed).steps)) {
+          expect(new Set(step.optionIds).size).toBe(step.optionIds.length);
+          expect(step.optionIds.filter((id) => id === step.signId)).toHaveLength(1);
+        }
+      }
+    },
+  );
 });
 
 describe('buildSpellSteps', () => {

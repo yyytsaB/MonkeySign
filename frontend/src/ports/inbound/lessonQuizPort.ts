@@ -26,6 +26,8 @@ export interface LessonRun {
   lessonNumber: number;
   /** This run is the module's bonus spelling round. */
   bonus: boolean;
+  /** Which of the lesson's stages this run is (spec 010): 1 Learn, 2 Practice (no introductions, every sign signed). */
+  stage: 1 | 2 | 3;
   stepIndex: number;
   stepCount: number;
   step: LessonStep | null;
@@ -103,7 +105,10 @@ export interface LessonQuizPort {
   listLessons(moduleSlug: string): LessonSummary[];
   /** Every lesson of every alphabet module is done (bonus rounds not needed); false when there is no alphabet module. */
   alphabetLessonsDone(): boolean;
-  /** Undefined for an unknown or still-locked lesson. */
+  /**
+   * Starts the lesson's next stage (spec 010): Learn while it is new, Practice once learned (a bonus round is always
+   * Learn). Undefined for an unknown or still-locked lesson.
+   */
   startLesson(moduleSlug: string, lessonNumber: number): LessonRun | undefined;
   /** Answers the current multiple-choice step by sign id; only the first answer counts. Throws NOT_A_CHOICE elsewhere. */
   answerStep(choiceId: string): LessonRun;
