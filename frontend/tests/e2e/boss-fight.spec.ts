@@ -1,4 +1,4 @@
-import { expect, test, type Page, answerCameraOfferMyself, useCameraInBossFights } from './support/fixtures';
+import { expect, test, type Page, answerBossOfferWithout, answerCameraOfferMyself, useCameraInBossFights, watchCutscenesMyself } from './support/fixtures';
 import { GREETING_SAMPLES } from '../../src/domain/pose/greetingSamples.testdata';
 import { answer, finishLesson, prompt, status } from './support/lessonSteps';
 import { injectLandmarks } from './support/practiceFixtures';
@@ -108,6 +108,83 @@ test.describe('Boss Fight arena', () => {
     await expect(arena(page).getByText('-10', { exact: true })).toHaveCount(0);
     await page.clock.runFor(9000);
     await expect(bossInArena(page)).toHaveAttribute('data-boss-pose', 'worried');
+  });
+});
+
+// The VS clash before a fight (the animation pass, Dec 1): after Start Boss Fight only, never on Retry.
+const vsIntro = (page: Page) => page.locator('.vs-intro');
+test.describe('VS clash intro', () => {
+  test('Start plays the clash over the arena: the halves slam in, VS lands, they split; the timer waits for it', async ({ page }) => {
+    await unlockGreetings(page);
+    await watchCutscenesMyself(page);
+    await startBoss(page).click();
+    await pauseClock(page);
+    await answerBossOfferWithout(page);
+    await expect(vsIntro(page)).toHaveAttribute('data-beat', 'ENTER');
+    await expect(vsIntro(page)).toHaveAttribute('aria-hidden', 'true');
+    await expect(vsIntro(page).locator('.vs-half.is-mon [data-pose]')).toHaveAttribute('data-pose', 'fierce');
+    await expect(vsIntro(page).locator('.vs-half.is-boss [data-boss-pose]')).toHaveAttribute('data-boss-pose', 'smirk');
+    await expect(vsIntro(page).getByText('MON', { exact: true })).toBeVisible();
+    await expect(vsIntro(page).getByText('PAGONG', { exact: true })).toBeVisible();
+    await expect(prompt(page)).toBeFocused(); // the fight is under it, ready
+    await page.clock.runFor(450);
+    await expect(vsIntro(page)).toHaveAttribute('data-beat', 'CLASH');
+    await expect(vsIntro(page).locator('.vs-badge')).toHaveText('VS');
+    await expect(vsIntro(page).locator('.vs-half.is-boss [data-boss-pose]')).toHaveAttribute('data-boss-pose', 'fierce');
+    await page.clock.runFor(1200);
+    await expect(vsIntro(page)).toHaveAttribute('data-beat', 'SPLIT');
+    await page.clock.runFor(550);
+    await expect(vsIntro(page)).toHaveCount(0);
+    await expect(prompt(page)).toBeFocused();
+    await expect(page.getByText(/^Time left: (10|20) s$/)).toBeAttached(); // 2.2 s went by: none of it counted
+  });
+
+  test('a key skips the clash and is not taken as an answer; Escape skips it without leaving the fight', async ({ page }) => {
+    await unlockGreetings(page);
+    await watchCutscenesMyself(page);
+    await page.getByLabel('Relaxed timing (no timer)').check();
+    await startBoss(page).click();
+    await pauseClock(page);
+    await answerBossOfferWithout(page);
+    await expect(vsIntro(page)).toBeVisible();
+    await page.keyboard.press('1');
+    await expect(vsIntro(page)).toHaveCount(0);
+    await expect(health(page)).toHaveText('Boss HP: 100 of 100 · Lives: 3 of 3');
+    await expect(status(page)).toHaveText('');
+    await page.keyboard.press('Escape'); // now Escape leaves the fight, as before
+    await expect(startBoss(page)).toBeFocused();
+    await startBoss(page).click(); // a fresh fight screen: the clash again, and Escape only skips it
+    await startBoss(page).click();
+    await expect(vsIntro(page)).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(vsIntro(page)).toHaveCount(0);
+    await expect(prompt(page)).toBeFocused();
+  });
+
+  test('Retry goes straight back into the arena', async ({ page }) => {
+    await unlockGreetings(page);
+    await watchCutscenesMyself(page);
+    await page.getByLabel('Relaxed timing (no timer)').check();
+    await startBoss(page).click();
+    await pauseClock(page);
+    await answerBossOfferWithout(page);
+    await vsIntro(page).click();
+    await expect(vsIntro(page)).toHaveCount(0);
+    for (let i = 0; i < 3; i++) await pick(page, false);
+    await expect(page.getByRole('heading', { level: 3, name: 'Out of lives' })).toBeFocused();
+    await button(page, 'Retry Boss Fight').click();
+    await expect(prompt(page)).toBeFocused();
+    await expect(vsIntro(page)).toHaveCount(0);
+  });
+
+  test('with reduced motion there is no clash: the fight starts at once', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await unlockGreetings(page);
+    await watchCutscenesMyself(page);
+    await startBoss(page).click();
+    await answerBossOfferWithout(page);
+    await expect(prompt(page)).toBeFocused();
+    await expect(vsIntro(page)).toHaveCount(0);
   });
 });
 
