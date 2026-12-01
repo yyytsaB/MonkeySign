@@ -1,6 +1,7 @@
 import { Check, X } from 'lucide-react';
 import { ActivityTopBar } from './ActivityTopBar';
-import { Mascot } from './Mascot';
+import { Mascot, type MascotPose } from './Mascot';
+import { monMotionFor } from './characterMotion';
 import { StatusText } from './StatusText';
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import type { MascotTone } from '../../../domain/lesson/mascotLines';
@@ -201,13 +202,23 @@ export default function QuizView(props: QuizViewProps) {
         // icon and the words say it too (never colour alone).
         <div className={`step-actions${run.answer && !run.finished ? (run.answer.correct ? ' is-correct' : ' is-wrong') : ''}`}>
           <div className="step-mon">
-            <Mascot pose={run.result ? 'cheer' : run.answer ? (run.answer.correct ? 'thumbs-up' : 'worried') : 'sign'} size={120} />
+            {(() => {
+              const quizPose: MascotPose = run.result ? 'cheer' : run.answer ? (run.answer.correct ? 'thumbs-up' : 'worried') : 'sign';
+              return (
+                <Mascot
+                  key={`${run.index}-${quizPose}-${Boolean(run.answer)}`}
+                  pose={quizPose}
+                  size={120}
+                  motion={monMotionFor(quizPose, 'reaction')}
+                />
+              );
+            })()}
             <p className="mascot-line mon-bubble" aria-live="polite">
               {run.answer && !run.finished && say ? (
-                <>
+                <span key={`${run.index}-${run.answer.correct}`} className="bubble-pop">
                   <span className="visually-hidden">Mascot: </span>
                   {say(run.answer.correct)}
-                </>
+                </span>
               ) : (
                 ''
               )}

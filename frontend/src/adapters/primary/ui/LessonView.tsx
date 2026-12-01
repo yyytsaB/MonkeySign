@@ -1,7 +1,8 @@
 import { Camera, Check, Hand, X } from 'lucide-react';
 import { StatusText } from './StatusText';
 import { ActivityTopBar } from './ActivityTopBar';
-import { Mascot } from './Mascot';
+import { Mascot, type MascotPose } from './Mascot';
+import { monMotionFor } from './characterMotion';
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import type { LessonModule } from '../../../domain/content/catalog.types';
 import { isCameraScorable, type LessonStep } from '../../../domain/lesson/lessonSteps';
@@ -253,7 +254,7 @@ export default function LessonView(props: LessonViewProps) {
       {run?.finished && (
         // The finished lesson: Mon cheers (decoration; the bar below announces the result in words).
         <div className="lesson-done" aria-hidden="true">
-          <Mascot pose="cheer" size={150} />
+          <Mascot pose="cheer" size={150} motion="celebrate" />
           <p className="lesson-done-title">{run.bonus ? 'Bonus round complete!' : 'Lesson complete!'}</p>
           {run.score.total > 0 && (
             <p className="lesson-done-score">
@@ -318,14 +319,32 @@ export default function LessonView(props: LessonViewProps) {
         // Green after a right answer, red after a wrong one; the icon and the words say it too (never colour alone).
         <div className={`step-actions${run.answer && !run.finished ? (run.answer.correct ? ' is-correct' : ' is-wrong') : ''}`}>
           <div className="step-mon">
-            <Mascot pose={run.finished ? 'cheer' : run.answer ? (run.answer.correct ? 'thumbs-up' : 'worried') : cameraLine ? 'think' : 'sign'} size={120} />
+            {(() => {
+              const stepPose: MascotPose = run.finished
+                ? 'cheer'
+                : run.answer
+                  ? run.answer.correct
+                    ? 'thumbs-up'
+                    : 'worried'
+                  : cameraLine
+                    ? 'think'
+                    : 'sign';
+              return (
+                <Mascot
+                  key={`${run.stepIndex}-${stepPose}-${Boolean(run.answer)}`}
+                  pose={stepPose}
+                  size={120}
+                  motion={monMotionFor(stepPose, 'reaction')}
+                />
+              );
+            })()}
             {/* Mon's speech bubble: alongside, never instead of, the written feedback; always mounted so it is announced. */}
             <p className="mascot-line mon-bubble" aria-live="polite">
               {monLine ? (
-                <>
+                <span key={monLine} className="bubble-pop">
                   <span className="visually-hidden">Mascot: </span>
                   {monLine}
-                </>
+                </span>
               ) : (
                 ''
               )}

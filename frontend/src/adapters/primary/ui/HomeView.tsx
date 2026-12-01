@@ -14,7 +14,7 @@ export function WelcomeBanner({ nickname, tone, line }: { nickname: string | nul
   const greeting = !nickname ? 'Welcome to MonkeySign!' : tone === 'CLASSROOM' ? `Welcome back, ${nickname}.` : `Kumusta, ${nickname}!`;
   return (
     <div className="welcome-banner">
-      <Mascot pose="wave" size={76} />
+      <Mascot pose="wave" size={76} motion="bob" />
       <div>
         <p className="banner-title">{greeting}</p>
         <p>{line}</p>
@@ -246,7 +246,7 @@ export function LearningPath({ modules, lessonsOf, isCleared, onOpenModule, open
                 </button>
                 {unitIndex === 0 && (
                   <span className="banner-hanger" aria-hidden="true">
-                    <Mascot pose="hanging" size={84} />
+                    <Mascot pose="hanging" size={84} motion="swing" />
                   </span>
                 )}
               </div>
@@ -290,7 +290,7 @@ export function LearningPath({ modules, lessonsOf, isCleared, onOpenModule, open
                       {nodeCount % 5 === 2 && (
                         <span className={`path-mascot${nodeCount % 10 === 7 ? ' is-right' : ''}`} aria-hidden="true">
                           <span className="mon-bubble">{CHEERS[tone][Math.floor(nodeCount / 5) % CHEERS[tone].length]}</span>
-                          <Mascot pose={nodeCount % 10 === 7 ? 'cheer' : 'thumbs-up'} size={76} />
+                          <Mascot pose={nodeCount % 10 === 7 ? 'cheer' : 'thumbs-up'} size={76} motion="bob" />
                         </span>
                       )}
                     </li>
@@ -329,7 +329,7 @@ export function ProgressRail({ summary, saved, awayLine, reviewAvailable, onStar
       {!saved && <p className="callout callout-warn">This browser can&apos;t save progress: it lasts until you close this page.</p>}
       <div className="home-card daily-card">
         <div className="card-head">
-          <Mascot pose={summary.bored ? 'worried' : 'think'} size={64} />
+          <Mascot pose={summary.bored ? 'worried' : 'think'} size={64} motion={summary.bored ? 'droop' : 'tilt'} />
           <div>
             <h3>Daily Review</h3>
             <p>Keep learned signs fresh with a quick check.</p>

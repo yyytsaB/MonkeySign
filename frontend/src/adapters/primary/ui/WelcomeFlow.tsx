@@ -47,7 +47,7 @@ export function WelcomeFlow({ initial, onDone, replay = false }: WelcomeFlowProp
     return (
       <section aria-labelledby="welcome-heading" className="welcome welcome-landing">
         <div className="welcome-art">
-          <Mascot pose="wave" size={180} />
+          <Mascot pose="wave" size={180} motion="bob" />
         </div>
         <div>
           <h2 id="welcome-heading" ref={heading} tabIndex={-1}>
@@ -69,7 +69,7 @@ export function WelcomeFlow({ initial, onDone, replay = false }: WelcomeFlowProp
   if (step === 'MOTIVATION')
     return (
       <section aria-labelledby="welcome-heading" className="welcome">
-        <Mascot pose="think" size={72} />
+        <Mascot pose="think" size={72} motion="tilt" />
         <h2 id="welcome-heading" ref={heading} tabIndex={-1}>
           Why are you learning FSL?
         </h2>
@@ -102,7 +102,7 @@ export function WelcomeFlow({ initial, onDone, replay = false }: WelcomeFlowProp
 
   return (
     <section aria-labelledby="welcome-heading" className="welcome">
-      <Mascot pose="sign" size={72} />
+      <Mascot pose="sign" size={72} motion="settle" />
       <h2 id="welcome-heading" ref={heading} tabIndex={-1}>
         Do you have any experience in sign language?
       </h2>

@@ -15,6 +15,7 @@ import { CameraConsentDialog, useCameraChoice } from './CameraChoice';
 import { CameraHelp } from './CameraHelp';
 import { isCameraScorable } from '../../../domain/lesson/lessonSteps';
 import { bossDisplayFor } from './bossMascot';
+import { bossMotionFor, isBossLowHp, monMotionFor } from './characterMotion';
 
 export interface BossFightViewProps {
   boss: BossFightPort;
@@ -118,16 +119,25 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
   }, [fighting, waiting, answered, boss]);
   const cameraTarget: CameraTarget | null = signing && run?.sign ? { sign: run.sign, purpose: 'SIGN_IT' } : null;
   const bossDisplay = bossDisplayFor(run, tone, { signing, waiting, outcomeRoll });
+  const bossMotion = bossMotionFor(bossDisplay, !run ? 'pre-fight' : 'battle');
+  const lowHp = isBossLowHp(run);
+  const monBarPose = fighting ? (run.last ? (run.last.correct ? 'thumbs-up' : 'worried') : 'fierce') : run?.outcome === 'CLEARED' ? 'cheer' : 'worried';
   // The grumpy turtle boss and his line (the codev's design, Nov 30): in the hero before and after a fight, over the
   // prompt during it. Decoration: every fight state is also written as text.
   const bossStage = (
-    <div className={`boss-turtle is-${bossDisplay.reaction}`} data-boss-reaction={bossDisplay.reaction}>
+    <div
+      className={`boss-turtle is-${bossDisplay.reaction}${lowHp ? ' is-low-hp' : ''}`}
+      data-boss-reaction={bossDisplay.reaction}
+      data-boss-motion={bossMotion}
+    >
       <p className="mon-bubble boss-bubble">
-        <span className="visually-hidden">Boss: </span>
-        {bossDisplay.line}
+        <span key={bossDisplay.line} className="bubble-pop">
+          <span className="visually-hidden">Boss: </span>
+          {bossDisplay.line}
+        </span>
       </p>
-      <span key={`${run?.outcome ?? 'intro'}-${answered}`} className="boss-sprite">
-        <BossMascot pose={bossDisplay.pose} size={fighting ? 96 : 112} />
+      <span key={`${run?.outcome ?? 'intro'}-${answered}-${bossDisplay.pose}`} className="boss-sprite">
+        <BossMascot pose={bossDisplay.pose} size={fighting ? 96 : 112} motion={bossMotion} />
       </span>
     </div>
   );
@@ -145,9 +155,10 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
         progress={
           fighting && run.prompt ? (
             // The design (Nov 29): the boss's HP over its bar; the written line below says it for screen readers.
-            <div className="boss-hp-wrap">
+            <div className={`boss-hp-wrap${lowHp ? ' is-low-hp' : ''}`}>
               <p className="boss-hp-head" aria-hidden="true">
                 <span>
+                  <BossMascot pose="avatar" size={20} className="boss-avatar" />
                   <Shield size={14} /> Boss HP
                 </span>
                 <span>
@@ -385,7 +396,12 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
         // The lessons' bottom bar: Mon ready to fight; green after a hit, red after a miss (the words say it too).
         <div className={`step-actions${fighting && run.last ? (run.last.correct ? ' is-correct' : ' is-wrong') : ''}`}>
           <div className="step-mon">
-            <Mascot pose={fighting ? 'fierce' : run.outcome === 'CLEARED' ? 'cheer' : 'worried'} size={120} />
+            <Mascot
+              key={`${run.outcome}-${answered}-${monBarPose}`}
+              pose={monBarPose}
+              size={120}
+              motion={monMotionFor(monBarPose, 'reaction')}
+            />
           </div>
           <p role="status">
             <StatusText text={fighting ? lastLine(run) : endLine(run)} />

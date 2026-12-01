@@ -172,7 +172,7 @@ export function CameraConsentDialog({ title, lead, confirmLabel, declineLabel, s
       }}
     >
       <div className="dialog-head">
-        <Mascot pose="peek" size={84} />
+        <Mascot pose="peek" size={84} motion="peek" />
         <div>
           <h2 id={titleId}>{title}</h2>
           <p>{lead}</p>
