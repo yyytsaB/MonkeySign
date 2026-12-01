@@ -4,6 +4,8 @@ import { buildLessonPath, isLessonAvailable } from '../../domain/lesson/lessonPa
 import { mascotLine } from '../../domain/lesson/mascotLines';
 import {
   buildLessonSteps,
+  buildMasterSteps,
+  buildPracticeSteps,
   buildQuizQuestions,
   buildSpellSteps,
   checkAnswer,
@@ -22,6 +24,7 @@ interface ActiveLesson {
   moduleSlug: string;
   lessonNumber: number;
   bonus: boolean;
+  stage: LessonRun['stage'];
   /** The built steps, then one retry appended for every wrong answer (retries of retries too). */
   steps: LessonStep[];
   /** How many steps were built; later ones are retries. */
@@ -38,6 +41,15 @@ interface ActiveLesson {
   spells: Map<number, NonNullable<LessonRun['spell']>>;
   /** Scenarios answered by signing to the camera, by step index. */
   signedScenarios: Set<number>;
+  /** Master only (spec 010): hearts left (null in Learn and Practice); a mistake costs one instead of a retry. */
+  hearts: number | null;
+  /** Master's clock (none in Relaxed timing): time spent on the current step, paused time excluded. */
+  relaxed: boolean;
+  stepMs: number;
+  lastReadMs: number;
+  paused: boolean;
+  /** Steps whose time ran out (each answered wrong), by step index. */
+  timeouts: Set<number>;
 }
 
 interface ActiveQuiz {
@@ -51,6 +63,11 @@ interface ActiveQuiz {
 
 const SIGN_IT_START: NonNullable<LessonRun['signIt']> = { cardPick: false, shownReference: false };
 
+/** Master (spec 010): hearts, and time per step; signing to the camera takes longer than picking. */
+const MASTER_HEARTS = 3;
+const PICK_MS = 10_000;
+const SIGN_MS = 15_000;
+
 const NO_MATCH_YET: NonNullable<LessonRun['match']> = { matchedIds: [], mistakes: 0, lastTry: null };
 const NOT_SPELLED_YET: NonNullable<LessonRun['spell']> = { spelledCount: 0, mistakes: 0, lastTry: null };
 
@@ -58,12 +75,14 @@ const NOT_SPELLED_YET: NonNullable<LessonRun['spell']> = { spelledCount: 0, mist
  * `random` (0 <= r < 1) orders each lesson's exercises and options; the composition root passes Math.random.
  * `content` supplies the draft scenarios and bonus spelling words (validated on first use).
  * `progress` holds completed lessons and takes every scored answer (saved on this device in the app).
+ * `now` is the injected clock (ms) for Master's time per step.
  */
 export function createLessonQuizService(
   catalog: CatalogQueryPort,
   random: () => number,
   content: LessonContentRepositoryPort,
   progress: ProgressRecorderPort,
+  now: () => number,
 ): LessonQuizPort {
   let active: ActiveLesson | null = null;
   let quiz: ActiveQuiz | null = null;
@@ -100,6 +119,7 @@ export function createLessonQuizService(
       moduleSlug: a.moduleSlug,
       lessonNumber: a.lessonNumber,
       bonus: a.bonus,
+      stage: a.stage,
       stepIndex: a.stepIndex,
       stepCount: a.steps.length,
       step,
@@ -134,9 +154,34 @@ export function createLessonQuizService(
       signIt: step?.kind === 'SIGN_IT' ? (a.signIts.get(a.stepIndex) ?? SIGN_IT_START) : null,
       cameraAnswer: step?.kind === 'SITUATION' && !a.answers.has(a.stepIndex) && isCameraScorable(signOf(step.signId)),
       isRetry: step !== null && !built(a.stepIndex),
-      canGoBack: step !== null && a.stepIndex > 0,
+      canGoBack: step !== null && a.stepIndex > 0 && a.hearts === null,
+      hearts: a.hearts === null ? null : { left: a.hearts, max: MASTER_HEARTS },
+      remainingMs: timed(a) ? Math.max(0, limitOf(a) - a.stepMs) : null,
+      timerPaused: a.paused,
+      timedOut: a.timeouts.has(a.stepIndex),
+      outOfHearts: a.hearts === 0,
       finished: step === null,
     };
+  };
+
+  /** Master's clock runs on an unanswered step (not in Relaxed timing). */
+  const timed = (a: ActiveLesson) => a.hearts !== null && !a.relaxed && a.stepIndex < a.steps.length && !a.answers.has(a.stepIndex);
+  /** Signing to the camera ("sign it", or a scenario the camera can score) gets longer than a pick. */
+  const limitOf = (a: ActiveLesson) => {
+    const step = a.steps[a.stepIndex];
+    const byCamera =
+      (step?.kind === 'SIGN_IT' && !a.signIts.get(a.stepIndex)?.cardPick) || (step?.kind === 'SITUATION' && isCameraScorable(a.signs.get(step.signId)));
+    return byCamera ? SIGN_MS : PICK_MS;
+  };
+  /** Reads the clock: a Master step whose time ran out is answered wrong (it costs a heart). */
+  const readClock = (a: ActiveLesson) => {
+    const t = now();
+    const running = timed(a) && !a.paused;
+    if (running) a.stepMs += Math.max(0, t - a.lastReadMs);
+    a.lastReadMs = Math.max(a.lastReadMs, t);
+    if (!running || a.stepMs < limitOf(a)) return;
+    a.timeouts.add(a.stepIndex);
+    record(a, { choiceId: '', correct: false });
   };
 
   /** Signs of the module's lessons done (the bonus round adds none). */
@@ -175,12 +220,17 @@ export function createLessonQuizService(
     return quiz;
   };
 
-  /** Keeps the first answer to the current step; a wrong one is asked again at the end of the lesson. */
+  /**
+   * Keeps the first answer to the current step; a wrong one is asked again at the end of the lesson, or in Master costs
+   * a heart instead.
+   */
   const record = (a: ActiveLesson, answer: { choiceId: string; correct: boolean }) => {
     if (a.answers.has(a.stepIndex)) return;
     a.answers.set(a.stepIndex, answer);
     reportSign(a, answer.correct);
-    if (!answer.correct) a.steps.push(retryStep(a.steps[a.stepIndex], random));
+    if (answer.correct) return;
+    if (a.hearts === null) a.steps.push(retryStep(a.steps[a.stepIndex], random));
+    else a.hearts -= 1;
   };
 
   /**
@@ -190,6 +240,7 @@ export function createLessonQuizService(
   const reportSign = (a: ActiveLesson, correct: boolean) => {
     const step = a.steps[a.stepIndex];
     if (!step || !(step.kind === 'PICK_MEANING' || step.kind === 'PICK_SIGN' || step.kind === 'SITUATION' || step.kind === 'SIGN_IT')) return;
+    if (a.timeouts.has(a.stepIndex)) return; // the learner may not have looked
     const byCamera = step.kind === 'SIGN_IT' ? !a.signIts.get(a.stepIndex)?.cardPick : a.signedScenarios.has(a.stepIndex);
     progress.signAnswered(step.signId, byCamera ? 'CAMERA' : 'CARD', correct);
   };
@@ -202,6 +253,7 @@ export function createLessonQuizService(
   const signIt = (change: Partial<NonNullable<LessonRun['signIt']>>) => {
     const a = current();
     if (a.steps[a.stepIndex]?.kind !== 'SIGN_IT') throw new Error('NOT_A_SIGN_IT');
+    readClock(a);
     if (!a.answers.has(a.stepIndex)) a.signIts.set(a.stepIndex, { ...(a.signIts.get(a.stepIndex) ?? SIGN_IT_START), ...change });
     return snapshot(a);
   };
@@ -227,31 +279,35 @@ export function createLessonQuizService(
       if (!path) return [];
       const entries = path.lessons.map((l) => ({ number: l.number, signCount: l.signIds.length, signIds: l.signIds, bonus: false }));
       if (path.bonus) entries.push({ number: path.bonus.number, signCount: path.bonus.size, signIds: [], bonus: true });
-      return entries.map((l) => ({ ...l, available: isLessonAvailable(l.number, done), completed: done.has(l.number) }));
+      return entries.map((l) => ({
+        ...l,
+        available: isLessonAvailable(l.number, done),
+        completed: done.has(l.number),
+        stage: l.bonus ? (done.has(l.number) ? 1 : 0) : progress.lessonStage(moduleSlug, l.number),
+      }));
     },
     alphabetLessonsDone() {
       const alphabet = catalog.loadFslCatalog().modules.filter((m) => m.signs.some((s) => s.category === 'ALPHABET'));
       return alphabet.length > 0 && alphabet.every((m) => (pathOf(m.slug)?.lessons ?? []).every((l) => completedIn(m.slug).has(l.number)));
     },
-    startLesson(moduleSlug, lessonNumber) {
+    startLesson(moduleSlug, lessonNumber, { relaxed = false } = {}) {
       const path = pathOf(moduleSlug);
       const lesson = path?.lessons.find((l) => l.number === lessonNumber);
       const bonus = path?.bonus?.number === lessonNumber;
       if (!path || !(lesson || bonus) || !isLessonAvailable(lessonNumber, completedIn(moduleSlug))) return undefined;
       const all = everySign();
+      // The lesson's next stage (spec 010): Learn while new (bonus rounds have no other), then Practice, then Master.
+      const done = lesson ? progress.lessonStage(moduleSlug, lessonNumber) : 0;
+      const stage = done >= 2 ? 3 : done === 1 ? 2 : 1;
+      const build = stage === 3 ? buildMasterSteps : stage === 2 ? buildPracticeSteps : buildLessonSteps;
       const steps = lesson
-        ? buildLessonSteps(
-            path.module.signs.filter((s) => lesson.signIds.includes(s.id)),
-            path.module.signs,
-            random,
-            all,
-            lessonContent().situations,
-          )
+        ? build(path.module.signs.filter((s) => lesson.signIds.includes(s.id)), path.module.signs, random, all, lessonContent().situations)
         : path.spelling(random);
       active = {
         moduleSlug,
         lessonNumber,
         bonus,
+        stage,
         steps,
         builtCount: steps.length,
         signs: new Map(all.map((s) => [s.id, s])), // scenario options and bonus letters come from other modules
@@ -261,6 +317,12 @@ export function createLessonQuizService(
         signIts: new Map(),
         spells: new Map(),
         signedScenarios: new Set(),
+        hearts: stage === 3 ? MASTER_HEARTS : null,
+        relaxed,
+        stepMs: 0,
+        lastReadMs: now(),
+        paused: false,
+        timeouts: new Set(),
       };
       return snapshot(active);
     },
@@ -270,15 +332,18 @@ export function createLessonQuizService(
       const cardPick = step?.kind === 'SIGN_IT' && a.signIts.get(a.stepIndex)?.cardPick;
       const choice = step?.kind === 'PICK_MEANING' || step?.kind === 'PICK_SIGN' || step?.kind === 'SITUATION';
       if (!choice && !cardPick) throw new Error('NOT_A_CHOICE');
+      readClock(a);
       record(a, { choiceId, correct: checkAnswer(step, choiceId) });
       return snapshot(a);
     },
     showReference() {
+      if (current().hearts !== null) throw new Error('NO_HINTS');
       return signIt({ shownReference: true });
     },
     recordCameraMatch() {
       const a = current();
       const step = a.steps[a.stepIndex];
+      readClock(a);
       if (step?.kind === 'SPELL_WORD') return spellNext(a, step, step.letterIds[a.spells.get(a.stepIndex)?.spelledCount ?? 0] ?? '');
       if (step?.kind === 'SITUATION' && isCameraScorable(a.signs.get(step.signId))) {
         if (!a.answers.has(a.stepIndex)) {
@@ -324,6 +389,17 @@ export function createLessonQuizService(
       }
       return quizSnapshot(q);
     },
+    tickLesson() {
+      const a = current();
+      readClock(a);
+      return snapshot(a);
+    },
+    setLessonTimerPaused(paused) {
+      const a = current();
+      readClock(a);
+      a.paused = paused;
+      return snapshot(a);
+    },
     spellLetter(letterId) {
       const a = current();
       const step = a.steps[a.stepIndex];
@@ -356,8 +432,15 @@ export function createLessonQuizService(
       const step = a.steps[a.stepIndex];
       if (step && step.kind !== 'INTRO' && !a.answers.has(a.stepIndex)) throw new Error('ANSWER_REQUIRED');
       if (a.stepIndex === a.steps.length) return snapshot(a);
-      a.stepIndex += 1;
-      if (a.stepIndex === a.steps.length) progress.lessonDone(a.moduleSlug, a.lessonNumber);
+      // Out of hearts, Master ends here: nothing is lost, and the practice still counts for the day.
+      a.stepIndex = a.hearts === 0 ? a.steps.length : a.stepIndex + 1;
+      a.stepMs = 0;
+      a.lastReadMs = now();
+      a.paused = false; // the screen pauses the new step's clock again while it waits for the camera
+      if (a.stepIndex < a.steps.length) return snapshot(a);
+      if (a.hearts === 0) progress.activityDone('LESSON');
+      else if (a.stage === 1) progress.lessonDone(a.moduleSlug, a.lessonNumber);
+      else progress.stageDone(a.moduleSlug, a.lessonNumber, a.stage);
       return snapshot(a);
     },
   };

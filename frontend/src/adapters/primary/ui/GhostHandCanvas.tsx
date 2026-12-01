@@ -2,7 +2,7 @@ import type { Ref } from 'react';
 import type { FslSignItem, Landmark, TargetPoseSpec } from '../../../domain/content/catalog.types';
 import { FINGER_CHAINS, normalizeLandmarks } from '../../../domain/pose/poseMath';
 import type { PracticeSnapshot } from '../../../ports/inbound/practiceSessionPort';
-import { motionArrow, targetGuide, type Point2D } from './ghostHandGeometry';
+import { motionPath, targetGuide, type Point2D } from './ghostHandGeometry';
 
 const EMPTY_SIZE = { width: 320, height: 240 };
 const DASHED = [6, 4];
@@ -78,15 +78,16 @@ export function drawGhostHand(canvas: HTMLCanvasElement, snapshot: PracticeSnaps
     drawSkeleton(ctx, targetGuide(canonical(target), live, snapshot.practiceHand, canvas), style.target, DASHED, 2);
   }
   if (motion && guiding) {
-    const arrow = motionArrow(live, motion, snapshot.practiceHand, canvas);
+    const [from, ...corners] = motionPath(live, motion, snapshot.practiceHand, canvas);
+    const to = corners[corners.length - 1];
     ctx.setLineDash(DASHED);
     ctx.beginPath();
-    ctx.moveTo(arrow.from.x, arrow.from.y);
-    ctx.lineTo(arrow.to.x, arrow.to.y);
+    ctx.moveTo(from.x, from.y);
+    for (const p of corners) ctx.lineTo(p.x, p.y);
     ctx.stroke();
     ctx.setLineDash([]);
     ctx.beginPath();
-    ctx.arc(arrow.to.x, arrow.to.y, 4, 0, 2 * Math.PI);
+    ctx.arc(to.x, to.y, 4, 0, 2 * Math.PI);
     ctx.fillStyle = style.target;
     ctx.fill();
   }

@@ -1,11 +1,12 @@
 import { useId, useState, type ReactNode, type RefObject } from 'react';
-import { ArrowRight, Award, Check, ClipboardCheck, Info, Lock, Play, Star, Swords } from 'lucide-react';
+import { ArrowRight, Award, Check, ClipboardCheck, Crown, Info, Lock, Play, Star, Swords } from 'lucide-react';
 import type { LessonModule } from '../../../domain/content/catalog.types';
 import type { MascotTone } from '../../../domain/lesson/mascotLines';
 import type { LessonSummary } from '../../../ports/inbound/lessonQuizPort';
 import { BossMascot, Mascot } from './Mascot';
 import { BossUnlockCutscene } from './BossUnlockCutscene';
 import { SignCard } from './SignReference';
+import { StageRing, STAGE_NOTE } from './StageRing';
 
 type StopState = 'done' | 'open' | 'locked';
 /** The Boss Fight node during its unlock show: still padlocked, then hit (the padlock shatters, the node lights up). */
@@ -36,6 +37,8 @@ interface PathStopProps {
   fx?: StopFx;
   /** The open Boss Fight glows (a steady halo; it flares and breathes a few times as it lights up). */
   glow?: boolean;
+  /** A done lesson's stage (spec 010), shown as a ring around the node; mastered turns the node gold. */
+  ring?: LessonSummary['stage'];
 }
 
 /** The padlock over the node until the emblem hits; then four shards of it fly off, behind a shockwave ring. */
@@ -62,28 +65,31 @@ function Seal({ fx }: { fx: StopFx }) {
  * One stop on a module's path: a round node, its name and state under it, and its details beside it. The node is
  * the stop's button; for the current stop the open card's button is (the node then only repeats it for the mouse).
  */
-function PathStop({ state, icon, title, note, detail, label, onStart, buttonRef, current = false, cardTitle, badge, companion, big = false, fx, glow = false }: PathStopProps) {
+function PathStop({ state, icon, title, note, detail, label, onStart, buttonRef, current = false, cardTitle, badge, companion, big = false, fx, glow = false, ring }: PathStopProps) {
   const tipId = useId();
   const node = (
     <>
       {glow && <span className="boss-glow" aria-hidden="true" />}
       {icon}
       {fx && <Seal fx={fx} />}
+      {ring !== undefined && <StageRing stage={ring} />}
     </>
   );
+  const nodeClass = `stop-node${ring !== undefined ? ' has-ring' : ''}`;
+  const mastered = ring !== undefined && ring >= 3;
   return (
-    <li className={`path-stop is-${state}${current ? ' is-current' : ''}${big ? ' is-big' : ''}${fx ? ` fx-${fx}` : ''}`}>
+    <li className={`path-stop is-${state}${current ? ' is-current' : ''}${big ? ' is-big' : ''}${fx ? ` fx-${fx}` : ''}${mastered ? ' is-mastered' : ''}`}>
       {current && (
         <span className="start-cue" aria-hidden="true">
           Up next
         </span>
       )}
       {current ? (
-        <button type="button" className="stop-node" tabIndex={-1} aria-hidden="true" onClick={onStart}>
+        <button type="button" className={nodeClass} tabIndex={-1} aria-hidden="true" onClick={onStart}>
           {node}
         </button>
       ) : (
-        <button type="button" className="stop-node" ref={buttonRef} aria-label={label} aria-describedby={tipId} disabled={state === 'locked'} onClick={onStart}>
+        <button type="button" className={nodeClass} ref={buttonRef} aria-label={label} aria-describedby={tipId} disabled={state === 'locked'} onClick={onStart}>
           {node}
         </button>
       )}
@@ -125,7 +131,7 @@ function Companion({ pose, line, side, boss = false, celebrate = false }: { pose
   return (
     <span className={`stop-mon is-${side}${boss ? ' is-boss' : ''}${celebrate ? ' is-celebrate' : ''}`} aria-hidden="true">
       <span className="mon-bubble">{line}</span>
-      {boss ? <BossMascot pose={pose} size={84} /> : <Mascot pose={pose} size={84} />}
+      {boss ? <BossMascot pose={pose} size={84} motion="pulse" /> : <Mascot pose={pose} size={84} motion="bob" />}
     </span>
   );
 }
@@ -162,11 +168,18 @@ export interface ModuleDetailProps {
   practiceButtonRef: (signId: string, el: HTMLButtonElement | null) => void;
   /** A sign reached full mastery on this device. */
   isMastered: (signId: string) => boolean;
-  /** The lesson just finished opened the Boss Fight: play its unlock show once (the animation pass, Dec 1). */
-  bossUnlock?: { onDone: () => void };
+  /**
+   * The lesson just finished opened the Boss Fight: its unlock show plays once (the animation pass, Dec 1), as soon as
+   * `play` (nothing else is showing); the node stays padlocked until then.
+   */
+  bossUnlock?: { play: boolean; onDone: () => void };
 }
 
 const setRef = (ref: RefObject<HTMLButtonElement | null>) => (el: HTMLButtonElement | null) => void (ref.current = el);
+
+/** What a lesson's button starts (spec 010): the lesson while new, then its next stage; Master again once mastered. */
+const startLabel = (n: number, stage: LessonSummary['stage']) =>
+  stage >= 3 ? `Play Lesson ${n} · Master again` : stage === 2 ? `Start Lesson ${n} · Master` : stage === 1 ? `Start Lesson ${n} · Practice` : `Start Lesson ${n}`;
 
 /** A module: its header, the module tabs, one winding path of stops on the page, then every sign's reference card. */
 export function ModuleDetail(props: ModuleDetailProps) {
@@ -189,7 +202,7 @@ export function ModuleDetail(props: ModuleDetailProps) {
   return (
     <section aria-labelledby="module-heading" className="module-page">
       <div className="module-intro">
-        <Mascot pose="sign" size={72} />
+        <Mascot pose="sign" size={72} motion="settle" />
         <div>
           <h2 id="module-heading" ref={headingRef} tabIndex={-1}>
             {module.titleEnglish}
@@ -234,19 +247,35 @@ export function ModuleDetail(props: ModuleDetailProps) {
         <ol className="lesson-path">
           {lessons.map((l, i) => {
             const state: StopState = l.completed ? 'done' : l.available ? 'open' : 'locked';
-            const label = l.bonus ? 'Start Bonus round' : `Start Lesson ${l.number}`;
+            // A done lesson goes on to its next stage (a bonus round has only the one).
+            const stage = l.bonus ? 0 : l.stage;
+            const label = l.bonus ? 'Start Bonus round' : startLabel(l.number, stage);
             const count = l.bonus ? `${l.signCount} slang words to spell` : `${l.signCount} signs`;
             return (
               <PathStop
                 key={l.number}
                 state={state}
                 current={l.number === current}
-                icon={l.completed ? <Check size={28} strokeWidth={3} /> : !l.available ? <Lock size={24} /> : l.bonus ? <Star size={28} /> : <Play size={28} fill="currentColor" />}
+                icon={
+                  l.completed ? (
+                    stage >= 3 ? (
+                      <Crown size={28} strokeWidth={2.4} />
+                    ) : (
+                      <Check size={28} strokeWidth={3} />
+                    )
+                  ) : !l.available ? (
+                    <Lock size={24} />
+                  ) : l.bonus ? (
+                    <Star size={28} />
+                  ) : (
+                    <Play size={28} fill="currentColor" />
+                  )
+                }
                 title={l.bonus ? 'Bonus' : `Lesson ${l.number}`}
                 note={
                   l.completed ? (
                     <>
-                      {count} · <span>Done</span>
+                      {count} · <span>{STAGE_NOTE[stage]}</span>
                     </>
                   ) : l.available ? (
                     count
@@ -258,8 +287,9 @@ export function ModuleDetail(props: ModuleDetailProps) {
                 detail={
                   l.number === current
                     ? `${l.bonus ? 'Fingerspell modern Filipino slang' : taught(l)} · Ready to start`
-                    : `${count} · ${l.bonus ? 'Fingerspell modern Filipino slang' : taught(l)} · ${l.completed ? 'Done' : 'Locked'}`
+                    : `${count} · ${l.bonus ? 'Fingerspell modern Filipino slang' : taught(l)} · ${l.completed ? STAGE_NOTE[stage] : 'Locked'}`
                 }
+                ring={l.completed && !l.bonus ? stage : undefined}
                 label={label}
                 onStart={() => onStartLesson(l.number)}
                 buttonRef={(el) => lessonButtonRef(l.number, el)}
@@ -299,7 +329,7 @@ export function ModuleDetail(props: ModuleDetailProps) {
           />
         </ol>
       </div>
-      {bossUnlock && <BossUnlockCutscene tone={tone} target={bossButtonRef} onImpact={() => setBossFx('lit')} onDone={endUnlock} />}
+      {bossUnlock?.play && <BossUnlockCutscene tone={tone} target={bossButtonRef} onImpact={() => setBossFx('lit')} onDone={endUnlock} />}
       <div className="module-signs">
         <div className="section-head">
           <h3>All signs</h3>

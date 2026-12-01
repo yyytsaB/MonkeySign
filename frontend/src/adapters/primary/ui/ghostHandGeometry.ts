@@ -6,7 +6,7 @@ export interface Point2D {
   y: number;
 }
 type Size = { width: number; height: number };
-type ArrowSpec = Pick<MotionTrajectorySpec, 'trackedPointIndex' | 'expectedDisplacement'>;
+type PathSpec = Pick<MotionTrajectorySpec, 'trackedPointIndex' | 'expectedDisplacement' | 'segments'>;
 
 /** Live 3D palm length (wrist to middle base) in common width units. */
 function livePalm(live: RawLandmarkFrame): number {
@@ -26,14 +26,17 @@ function offsetPixel(anchor: Landmark, px: number, py: number, live: RawLandmark
 export const targetGuide = (canonical: readonly Landmark[], live: RawLandmarkFrame, hand: HandednessMode, canvas: Size): Point2D[] =>
   canonical.map((p) => offsetPixel(live.landmarks[0], p.x, p.y, live, hand, canvas));
 
-/** Arrow from the tracked live point along the expected displacement, scaled by the live palm. */
-export function motionArrow(live: RawLandmarkFrame, spec: ArrowSpec, hand: HandednessMode, canvas: Size) {
+/**
+ * The movement to make, from the tracked live point, scaled by the live palm: one line along the expected
+ * displacement, or one line per stroke of a multi-stroke movement (a Z), each starting where the last one ends.
+ */
+export function motionPath(live: RawLandmarkFrame, spec: PathSpec, hand: HandednessMode, canvas: Size): Point2D[] {
   const tracked = live.landmarks[spec.trackedPointIndex];
-  const { dx, dy } = spec.expectedDisplacement;
-  return {
-    from: { x: tracked.x * canvas.width, y: tracked.y * canvas.height },
-    to: offsetPixel(tracked, dx, dy, live, hand, canvas),
-  };
+  const strokes = spec.segments?.map((s) => s.expectedDisplacement) ?? [spec.expectedDisplacement];
+  let px = 0;
+  let py = 0;
+  const corners = strokes.map(({ dx, dy }) => offsetPixel(tracked, (px += dx), (py += dy), live, hand, canvas));
+  return [{ x: tracked.x * canvas.width, y: tracked.y * canvas.height }, ...corners];
 }
 
 /** Written legend for the guide strokes (never colour alone); motion adds the dash-dot tracking line and the arrow. */

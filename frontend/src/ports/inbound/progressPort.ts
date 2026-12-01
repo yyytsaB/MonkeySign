@@ -11,6 +11,8 @@ export type RestorePreview =
 export interface ProgressPort {
   /** Streak, mastered and due counts over the signs the catalog shows now. */
   getSummary(): ProgressSummary;
+  /** The streak-lost scene was shown: the ended streak goes to 0 (the best and the last active day stay), so it shows once. */
+  settleLostStreak(): void;
   /** This sign reached full mastery on this device (the "mastered" tick on sign cards). */
   isSignMastered(signId: string): boolean;
   isModuleCleared(moduleSlug: string): boolean;

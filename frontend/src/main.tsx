@@ -60,7 +60,7 @@ const practice = createPracticeSessionService(catalog, createTracker, { warmUp }
 const lessonPractice = createPracticeSessionService(catalog, createTracker, { holdDurationMs: 1200, warmUp });
 // Progress is saved on this device only (handson.progress, no PII); a streak day ends at local midnight.
 const progress = createProgressService(catalog, createLocalStorageProgressAdapter(), () => toLocalDate(new Date()));
-const lessons = createLessonQuizService(catalog, Math.random, createJsonLessonContentRepository(), progress);
+const lessons = createLessonQuizService(catalog, Math.random, createJsonLessonContentRepository(), progress, () => performance.now());
 const speedrun = createSpeedrunService(catalog, Math.random, createJsonLessonContentRepository(), () => performance.now(), progress);
 const boss = createBossFightService(catalog, lessons, Math.random, createJsonLessonContentRepository(), () => performance.now(), progress);
 const finale = createAlphabetFinaleService(catalog, () => performance.now(), progress);

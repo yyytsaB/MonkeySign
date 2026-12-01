@@ -114,7 +114,7 @@ export function WelcomeFlow({ initial, greeting, onDone, replay = false }: Welco
     return (
       <section aria-labelledby="welcome-heading" className="welcome">
         <StepIndicator step={1} />
-        <Mascot pose="think" size={84} />
+        <Mascot pose="think" size={84} motion="tilt" />
         <h2 id="welcome-heading" ref={heading} tabIndex={-1}>
           Why are you learning FSL?
         </h2>
@@ -151,7 +151,7 @@ export function WelcomeFlow({ initial, greeting, onDone, replay = false }: Welco
   return (
     <section aria-labelledby="welcome-heading" className="welcome">
       <StepIndicator step={2} />
-      <Mascot pose="sign" size={84} />
+      <Mascot pose="sign" size={84} motion="settle" />
       <h2 id="welcome-heading" ref={heading} tabIndex={-1}>
         Do you have any experience in sign language?
       </h2>

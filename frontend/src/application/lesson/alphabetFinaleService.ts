@@ -33,6 +33,7 @@ export function createAlphabetFinaleService(catalog: CatalogQueryPort, now: () =
       letter: letterId ? (signs.get(letterId) ?? null) : null,
       position: state.index + 1,
       total: state.letters.length,
+      letters: pick(state.letters),
       signed: pick(state.signed),
       skipped: pick(state.skipped),
       cueCards: state.cueCards,

@@ -148,6 +148,9 @@ test.describe('VS clash intro', () => {
     await pauseClock(page);
     await answerBossOfferWithout(page);
     await expect(vsIntro(page)).toBeVisible();
+    // A screenshot shortcut (Shift, the Windows key, Print Screen) is not a skip (user review, Dec 1).
+    for (const key of ['Shift', 'Meta', 'Control', 'Alt', 'PrintScreen']) await page.keyboard.press(key);
+    await expect(vsIntro(page)).toBeVisible();
     await page.keyboard.press('1');
     await expect(vsIntro(page)).toHaveCount(0);
     await expect(health(page)).toHaveText('Boss HP: 100 of 100 · Lives: 3 of 3');
@@ -193,6 +196,8 @@ test.describe('VS clash intro', () => {
 const unlockShow = (page: Page) => page.locator('.boss-unlock');
 const bossStop = (page: Page) => page.locator('.path-stop.is-big');
 const centre = (box: { x: number; y: number; width: number; height: number } | null) => ({ x: box!.x + box!.width / 2, y: box!.y + box!.height / 2 });
+/** A first lesson on a new device starts the streak: its ignition comes first, and the unlock show waits for Continue. */
+const continueStreak = (page: Page) => page.getByRole('dialog', { name: 'Streak started: 1 day!' }).getByRole('button', { name: 'Continue' }).click();
 /** Plays Everyday Greetings' only lesson to its summary, then goes back with the clock stopped (the show's beats wait). */
 async function lastLessonThenBack(page: Page) {
   await page.clock.install({ time: new Date('2026-11-23T08:00:00') });
@@ -201,6 +206,7 @@ async function lastLessonThenBack(page: Page) {
   await playLesson(page, 1);
   await pauseClock(page);
   await button(page, 'Back to lessons').click();
+  await continueStreak(page);
 }
 test.describe('Boss Fight unlock', () => {
   test("the last lesson plays it once: Pagong and the swords emblem, his taunt, the emblem flies into the node, the padlock shatters and the node lights up with a glow", async ({ page }) => {
@@ -249,6 +255,7 @@ test.describe('Boss Fight unlock', () => {
     await playLesson(page, 1);
     await pauseClock(page);
     await button(page, 'Back to lessons').click();
+    await continueStreak(page);
     await page.clock.runFor(450);
     await expect(unlockShow(page).getByText('Module Boss Fight Unlocked', { exact: true })).toBeVisible();
     await expect(unlockShow(page).getByText("Subukan mo 'ko.")).toHaveCount(0);

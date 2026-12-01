@@ -257,6 +257,17 @@ async function startCamera(page: Page) {
 }
 
 test.describe('nickname by camera', () => {
+  test('J and Z are read from their held poses: the end of the J, and the Z handshape (index up)', async ({ page }) => {
+    await injectLandmarks(page, []);
+    await openHome(page, { lessons: ALL_DONE });
+    await startCamera(page);
+    await holdLive(page, targetOf('J'));
+    await expect(word(page)).toHaveText('Your nickname so far: J');
+    await dropHand(page);
+    await holdLive(page, targetOf('Z'));
+    await expect(word(page)).toHaveText('Your nickname so far: J · Z');
+  });
+
   test('the camera shows at once and reads each held letter, with no tiles to pick; a double letter needs the hand dropped', async ({ page }) => {
     await injectLandmarks(page, []);
     await openHome(page, { lessons: ALL_DONE });

@@ -1,8 +1,9 @@
-import { expect, test, type Page, enableCamera } from './support/fixtures';
+import { expect, test, type Page, enableCamera, watchCutscenesMyself } from './support/fixtures';
 import { readFileSync } from 'node:fs';
 import { tabTo } from './support/keyboard';
 import { releaseStub, stub, stubCamera } from './support/cameraStubs';
 import { injectLandmarks } from './support/practiceFixtures';
+import { letterFrames } from './support/letterSigning';
 
 // The Alphabet Finale: opens once both alphabet Boss Fights are won (seeded record), signed with the DEV fixture tracker.
 // The streak is seeded as active today, so the +5 new-day Barya stays out of the sums.
@@ -14,12 +15,12 @@ const catalog = JSON.parse(readFileSync(new URL('../../src/content/fsl.json', im
 const letters: Sign[] = catalog.modules.slice(0, 2).flatMap((m: { signs: Sign[] }) => m.signs);
 const target = (gloss: string) => (letters.find((s) => s.fslGloss === gloss) as Sign).targetPose.frame;
 let clock = 0;
-/** 26 READY observations 80ms apart: the finale's 2s lock-in hold of `gloss`'s own target pose, right hand. */
+/** READY observations 80ms apart, right hand: the finale's 2s lock-in hold of `gloss`'s own target pose (26), or J's and Z's movement. */
 const hold = (gloss: string) =>
-  Array.from({ length: 26 }, () => ({
+  letterFrames(gloss, target(gloss), 26).map((frame) => ({
     timestampMs: (clock += 80),
     inferenceMs: 20,
-    frame: target(gloss),
+    frame,
     handedness: 'RIGHT',
     luminance: { meanLuminance: 0.6 },
   }));
@@ -97,6 +98,9 @@ test.describe('Alphabet Finale', () => {
     for (const rule of ['Hold each 2 seconds', 'Short pause between', 'Skip if stuck']) {
       await expect(page.getByText(rule, { exact: true })).toBeVisible();
     }
+    // The pause and the camera's pace are said up front, so neither reads as the site lagging (user review, Dec 1).
+    await expect(page.getByText('A short pause follows on purpose, so you can get ready. The site is not lagging.', { exact: true })).toBeVisible();
+    await expect(page.getByText('How fast the camera reads your hand depends on your device.', { exact: false })).toBeVisible();
     const cue = page.getByLabel('No cue cards');
     await expect(cue).toHaveAccessibleDescription('Sign from memory: hide the reference photo and the target hand outline.');
     await page.getByText('Sign from memory: hide the reference photo and the target hand outline.').click(); // the whole card toggles it
@@ -112,15 +116,40 @@ test.describe('Alphabet Finale', () => {
     await enableCamera(page);
     await expect(position(page, 1, 'A')).toBeVisible();
     await expect(reference(page, 'A')).toBeVisible();
+    // The photo and the camera sit centred under the letter, like everything else on the screen (user review, Dec 1).
+    const { row, title } = await page.evaluate(() => {
+      const shown = [...document.querySelectorAll('.finale-camera .compare > *')].map((el) => el.getBoundingClientRect()).filter((b) => b.width > 0);
+      const t = document.querySelector('.finale-position')!.getBoundingClientRect();
+      return { row: (Math.min(...shown.map((b) => b.left)) + Math.max(...shown.map((b) => b.right))) / 2, title: t.left + t.width / 2 };
+    });
+    expect(Math.abs(row - title)).toBeLessThan(2);
     await expect(page.getByRole('progressbar', { name: 'Hold progress' })).toBeVisible();
+    // The design pass (user review, Dec 1): the lessons' labelled frames, the letter as a big tile, an A–Z strip,
+    // a count in the top bar, Mon in the bottom bar.
+    await expect(page.getByText('Reference photo', { exact: false }).first()).toBeVisible();
+    await expect(page.getByText('Your camera', { exact: false }).first()).toBeVisible();
+    await expect(page.locator('.finale-letter')).toHaveText('A');
+    const strip = page.locator('.finale-run .finale-strip li');
+    await expect(strip).toHaveCount(26);
+    await expect(strip.first()).toHaveClass(/is-current/);
+    await expect(page.locator('.step-count')).toHaveText('0 / 26');
+    await expect(page.locator('.step-actions .step-mon [data-pose]')).toHaveAttribute('data-pose', 'sign');
     await expect(page.getByRole('heading', { name: 'Minor & Guardian Privacy Notice' })).toHaveCount(0);
 
     await expect(position(page, 2, 'B')).toBeVisible({ timeout: 10_000 });
     await expect(page.getByRole('status')).toHaveText('Get ready for Letter B');
+    await expect(page.getByText('A short pause on purpose, so you can get ready.', { exact: true })).toBeVisible();
     await expect(page.getByText('Signed: A · Skipped: none', { exact: true })).toBeVisible();
+    await expect(strip.nth(0)).toHaveClass(/is-signed/);
+    await expect(strip.nth(1)).toHaveClass(/is-current/);
+    await expect(page.locator('.step-count')).toHaveText('1 / 26');
+    await expect(page.locator('.step-actions .step-mon [data-pose]')).toHaveAttribute('data-pose', 'thumbs-up'); // a signed letter
+    await expect(page.locator('.step-actions .mon-bubble')).not.toHaveText('');
     await button(page, 'Skip letter').click();
     await expect(position(page, 3, 'C')).toBeVisible();
     await expect(page.getByText('Signed: A · Skipped: B', { exact: true })).toBeVisible();
+    await expect(strip.nth(1)).toHaveClass(/is-skipped/);
+    await expect(page.locator('.step-actions .mon-bubble')).toHaveText(''); // no cheer for a skip
     await expect(page.getByRole('progressbar', { name: 'Alphabet progress' })).toHaveAttribute('value', '2');
   });
 
@@ -137,6 +166,17 @@ test.describe('Alphabet Finale', () => {
     expect((await stub(page)).gumCalls).toHaveLength(1);
   });
 
+  test('the run fits a 1366 × 840 window with the reference photo shown: nothing scrolls (the design pass, Dec 1)', async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 840 });
+    await injectLandmarks(page, hold('A').slice(0, 3));
+    await openOn(page, '/');
+    await button(page, 'Open Alphabet Finale').click();
+    await enableCamera(page);
+    await expect(reference(page, 'A')).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(840);
+  });
+
   test('No cue cards hides the reference photo', async ({ page }) => {
     await injectLandmarks(page, hold('A').slice(0, 3));
     await openOn(page, '/');
@@ -144,7 +184,7 @@ test.describe('Alphabet Finale', () => {
     await page.getByLabel('No cue cards').check();
     await enableCamera(page);
     await expect(position(page, 1, 'A')).toBeVisible();
-    await expect(page.getByText('No cue cards: the solid line is your hand. Sign the letter from memory.')).toBeVisible();
+    await expect(page.getByText('No cue cards: sign each letter from memory. The solid line is your hand.')).toBeVisible();
     await expect(reference(page, 'A')).toHaveCount(0);
   });
 
@@ -154,9 +194,18 @@ test.describe('Alphabet Finale', () => {
     await openOn(page, '/');
     await button(page, 'Open Alphabet Finale').click();
     await page.getByLabel('No cue cards').check();
+    await watchCutscenesMyself(page);
     await enableCamera(page);
 
-    await expect(page.getByRole('heading', { name: 'Finale result' })).toBeFocused({ timeout: 130_000 });
+    // The first clear's milestone spotlight (the animation pass, Dec 1) comes before the result.
+    const spotlight = page.getByRole('dialog', { name: 'Alphabet Finale' });
+    await expect(spotlight).toBeVisible({ timeout: 130_000 });
+    await expect(spotlight.getByText('Alphabet complete', { exact: true })).toBeVisible();
+    await expect(spotlight.getByText(/^26 letters in \d+:\d\d · none skipped$/)).toBeVisible();
+    await expect(spotlight.locator('.medal-placeholder')).toBeVisible();
+    await expect(spotlight.getByRole('button', { name: 'Continue' })).toBeFocused();
+    await spotlight.getByRole('button', { name: 'Continue' }).click();
+    await expect(page.getByRole('heading', { name: 'Finale result' })).toBeFocused();
     await expect(page.getByRole('status')).toHaveText(/^26 of 26 letters signed, 0 skipped, in \d+:\d\d — no cue cards$/);
     await expect(page.getByText('Alphabet complete! First clear bonus: 20 Barya.')).toBeVisible();
     await expect(page.getByText(/^New best time with no cue cards: \d+:\d\d$/)).toBeVisible();
