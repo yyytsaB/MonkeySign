@@ -303,3 +303,34 @@ describe('validateFslCatalogSchema supports MOTION_SEQUENCE with a static fallba
     ]);
   });
 });
+
+describe('validateFslCatalogSchema checks multi-stroke motion (segments)', () => {
+  const segment = (dx: number, dy: number) => ({ expectedDisplacement: { dx, dy, dz: 0 }, minDisplacementPalmUnits: 0.35, directionToleranceCosine: 0.7 });
+  const zStrokes = () => [segment(1, 0), segment(-1, 1), segment(1, 0)];
+
+  it('accepts ordered strokes, and motion without them as before', () => {
+    expect(errorsOf(motionSign((s) => (s.targetMotion.segments = zStrokes())))).toEqual([]);
+    expect(errorsOf(motionSign())).toEqual([]);
+  });
+
+  it('needs at least two strokes in a list', () => {
+    expect(errorsOf(motionSign((s) => (s.targetMotion.segments = [segment(1, 0)])))).toEqual([{ path: `${M}.segments`, code: 'INVALID_VALUE' }]);
+    expect(errorsOf(motionSign((s) => (s.targetMotion.segments = 'Z')))).toEqual([{ path: `${M}.segments`, code: 'INVALID_TYPE' }]);
+  });
+
+  it('checks every stroke with deterministic paths', () => {
+    const bad = motionSign((s) => {
+      const strokes = zStrokes() as Json[];
+      strokes[1].expectedDisplacement = { dx: 0, dy: 0, dz: 0 };
+      strokes[1].minDisplacementPalmUnits = 0;
+      strokes[2].directionToleranceCosine = 1.5;
+      s.targetMotion.segments = [...strokes, null];
+    });
+    expect(errorsOf(bad)).toEqual([
+      { path: `${M}.segments[1].expectedDisplacement`, code: 'INVALID_VALUE' },
+      { path: `${M}.segments[1].minDisplacementPalmUnits`, code: 'INVALID_VALUE' },
+      { path: `${M}.segments[2].directionToleranceCosine`, code: 'INVALID_VALUE' },
+      { path: `${M}.segments[3]`, code: 'INVALID_TYPE' },
+    ]);
+  });
+});
