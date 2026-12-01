@@ -118,21 +118,38 @@ test.describe('Alphabet Finale', () => {
     await expect(reference(page, 'A')).toBeVisible();
     // The photo and the camera sit centred under the letter, like everything else on the screen (user review, Dec 1).
     const { row, title } = await page.evaluate(() => {
-      const shown = [...document.querySelectorAll('.lesson-screen > .compare > *')].map((el) => el.getBoundingClientRect()).filter((b) => b.width > 0);
+      const shown = [...document.querySelectorAll('.finale-camera .compare > *')].map((el) => el.getBoundingClientRect()).filter((b) => b.width > 0);
       const t = document.querySelector('.finale-position')!.getBoundingClientRect();
       return { row: (Math.min(...shown.map((b) => b.left)) + Math.max(...shown.map((b) => b.right))) / 2, title: t.left + t.width / 2 };
     });
     expect(Math.abs(row - title)).toBeLessThan(2);
     await expect(page.getByRole('progressbar', { name: 'Hold progress' })).toBeVisible();
+    // The design pass (user review, Dec 1): the lessons' labelled frames, the letter as a big tile, an A–Z strip,
+    // a count in the top bar, Mon in the bottom bar.
+    await expect(page.getByText('Reference photo', { exact: false }).first()).toBeVisible();
+    await expect(page.getByText('Your camera', { exact: false }).first()).toBeVisible();
+    await expect(page.locator('.finale-letter')).toHaveText('A');
+    const strip = page.locator('.finale-run .finale-strip li');
+    await expect(strip).toHaveCount(26);
+    await expect(strip.first()).toHaveClass(/is-current/);
+    await expect(page.locator('.step-count')).toHaveText('0 / 26');
+    await expect(page.locator('.step-actions .step-mon [data-pose]')).toHaveAttribute('data-pose', 'sign');
     await expect(page.getByRole('heading', { name: 'Minor & Guardian Privacy Notice' })).toHaveCount(0);
 
     await expect(position(page, 2, 'B')).toBeVisible({ timeout: 10_000 });
     await expect(page.getByRole('status')).toHaveText('Get ready for Letter B');
     await expect(page.getByText('A short pause on purpose, so you can get ready.', { exact: true })).toBeVisible();
     await expect(page.getByText('Signed: A · Skipped: none', { exact: true })).toBeVisible();
+    await expect(strip.nth(0)).toHaveClass(/is-signed/);
+    await expect(strip.nth(1)).toHaveClass(/is-current/);
+    await expect(page.locator('.step-count')).toHaveText('1 / 26');
+    await expect(page.locator('.step-actions .step-mon [data-pose]')).toHaveAttribute('data-pose', 'thumbs-up'); // a signed letter
+    await expect(page.locator('.step-actions .mon-bubble')).not.toHaveText('');
     await button(page, 'Skip letter').click();
     await expect(position(page, 3, 'C')).toBeVisible();
     await expect(page.getByText('Signed: A · Skipped: B', { exact: true })).toBeVisible();
+    await expect(strip.nth(1)).toHaveClass(/is-skipped/);
+    await expect(page.locator('.step-actions .mon-bubble')).toHaveText(''); // no cheer for a skip
     await expect(page.getByRole('progressbar', { name: 'Alphabet progress' })).toHaveAttribute('value', '2');
   });
 
@@ -149,6 +166,17 @@ test.describe('Alphabet Finale', () => {
     expect((await stub(page)).gumCalls).toHaveLength(1);
   });
 
+  test('the run fits a 1366 × 840 window with the reference photo shown: nothing scrolls (the design pass, Dec 1)', async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 840 });
+    await injectLandmarks(page, hold('A').slice(0, 3));
+    await openOn(page, '/');
+    await button(page, 'Open Alphabet Finale').click();
+    await enableCamera(page);
+    await expect(reference(page, 'A')).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(840);
+  });
+
   test('No cue cards hides the reference photo', async ({ page }) => {
     await injectLandmarks(page, hold('A').slice(0, 3));
     await openOn(page, '/');
@@ -156,7 +184,7 @@ test.describe('Alphabet Finale', () => {
     await page.getByLabel('No cue cards').check();
     await enableCamera(page);
     await expect(position(page, 1, 'A')).toBeVisible();
-    await expect(page.getByText('No cue cards: the solid line is your hand. Sign the letter from memory.')).toBeVisible();
+    await expect(page.getByText('No cue cards: sign each letter from memory. The solid line is your hand.')).toBeVisible();
     await expect(reference(page, 'A')).toHaveCount(0);
   });
 

@@ -1,4 +1,4 @@
-import { BookOpen, Pause, SkipForward, Timer, Trophy } from 'lucide-react';
+import { BookOpen, Pause, ShieldCheck, SkipForward, Timer, Trophy } from 'lucide-react';
 import { ActivityTopBar } from './ActivityTopBar';
 import { Mascot } from './Mascot';
 import { MilestoneSpotlight, PlaceholderMedal } from './MilestoneSpotlight';
@@ -17,6 +17,8 @@ export interface AlphabetFinaleViewProps {
   practice: PracticeSessionPort;
   /** Live camera element handed to the camera adapter by the composition root. */
   cameraVideo: RefObject<HTMLVideoElement | null>;
+  /** Mon's line when a letter is signed (the lessons' "correct" lines, in the learner's tone). */
+  cheer?: () => string;
   onBack: () => void;
 }
 
@@ -44,7 +46,7 @@ const sameShown = (a: PracticeSnapshot, b: PracticeSnapshot) =>
  * The Alphabet Finale: sign every letter A to Z with the camera, with or without cue cards (reference photo and
  * target hand). The privacy notice and Enable camera come first, every time; Skip letter never lets a target block it.
  */
-export default function AlphabetFinaleView({ finale, practice, cameraVideo, onBack }: AlphabetFinaleViewProps) {
+export default function AlphabetFinaleView({ finale, practice, cameraVideo, cheer, onBack }: AlphabetFinaleViewProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   const resultHeading = useRef<HTMLHeadingElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -52,6 +54,9 @@ export default function AlphabetFinaleView({ finale, practice, cameraVideo, onBa
   const [run, setRun] = useState<FinaleRun | null>(null);
   const [snapshot, setSnapshot] = useState<PracticeSnapshot | undefined>();
   const [gettingReady, setGettingReady] = useState(false);
+  // The last move (a letter signed or skipped) and Mon's line for it: picked once, kept until the next move.
+  const [lastMove, setLastMove] = useState<'SIGNED' | 'SKIPPED' | null>(null);
+  const [monLine, setMonLine] = useState<string | null>(null);
   // The permission prompt and the hand tracker download can take seconds: say so, and allow one start at a time.
   const [starting, setStarting] = useState(false);
   // The camera loop reads the live run and pause without re-subscribing on every letter.
@@ -90,10 +95,12 @@ export default function AlphabetFinaleView({ finale, practice, cameraVideo, onBa
     };
   }, [practice]);
 
-  /** Shows `next`; a letter still to sign gets a fresh attempt after the get-ready pause. */
-  const show = (next: FinaleRun) => {
+  /** Shows `next` (after `move`); a letter still to sign gets a fresh attempt after the get-ready pause. */
+  const show = (next: FinaleRun, move: 'SIGNED' | 'SKIPPED' | null = null) => {
     live.current.run = next;
     setRun(next);
+    setLastMove(move);
+    setMonLine(move === 'SIGNED' && cheer ? cheer() : null);
     if (!next.letter) return;
     live.current.readyAt = performance.now() + GET_READY_MS;
     setGettingReady(true);
@@ -123,7 +130,7 @@ export default function AlphabetFinaleView({ finale, practice, cameraVideo, onBa
       const next = practice.sampleFrame(now);
       if (canvas.current) drawGhostHand(canvas.current, next, letter, at.run?.cueCards ?? true);
       setSnapshot((shown) => (shown && sameShown(shown, next) ? shown : next));
-      if (next.completed) show(finale.letterMatched(letter.id));
+      if (next.completed) show(finale.letterMatched(letter.id), 'SIGNED');
       frameId = requestAnimationFrame(loop);
     };
     frameId = requestAnimationFrame(loop);
@@ -164,6 +171,25 @@ export default function AlphabetFinaleView({ finale, practice, cameraVideo, onBa
               ? `Sign ${letter.englishMeaning}`
               : '';
   const photo = playing && run.cueCards && letter ? photoOf(letter) : undefined;
+  // Mon in the bottom bar while the run plays (still while the camera checks; a pop for a signed letter).
+  const monPose = gettingReady && lastMove === 'SIGNED' ? 'thumbs-up' : 'sign';
+  /** The A–Z strip: signed letters filled, skipped ones struck through, the one to sign now marked. */
+  const strip = run && (
+    <ol className="finale-strip" aria-hidden="true">
+      {run.letters.map((l, i) => {
+        const done = i < run.position - 1;
+        const skipped = done && run.skipped.some((s) => s.id === l.id);
+        const state = !done ? (i === run.position - 1 && !run.finished ? 'is-current' : '') : skipped ? 'is-skipped' : 'is-signed';
+        const fresh = done && i === run.position - 2 && lastMove !== null && !run.finished ? ' is-new' : '';
+        return (
+          <li key={l.id} className={`${state}${fresh}`.trim() || undefined}>
+            {l.fslGloss}
+          </li>
+        );
+      })}
+    </ol>
+  );
+  const trail = run && `Signed: ${run.signed.length ? glosses(run.signed) : 'none'} · Skipped: ${run.skipped.length ? glosses(run.skipped) : 'none'}`;
   const record = finale.record();
   // The No cue cards choice as a card (the Neon pass 4 design): the whole card toggles it; the line under its name
   // is its description.
@@ -192,6 +218,7 @@ export default function AlphabetFinaleView({ finale, practice, cameraVideo, onBa
         leaveLabel="Back"
         onLeave={onBack}
         progress={playing && letter ? <progress aria-label="Alphabet progress" value={run.position - 1} max={run.total} /> : undefined}
+        count={playing && letter ? `${run.position - 1} / ${run.total}` : undefined}
       />
       {running && <p className="proto-pill finale-proto">{PROTOTYPE_BADGE}</p>}
       {!running && (
@@ -269,6 +296,7 @@ export default function AlphabetFinaleView({ finale, practice, cameraVideo, onBa
           </h3>
           {run.result.firstClear && <p className="finale-banner is-win">Alphabet complete! First clear bonus: 20 Barya.</p>}
           {!run.result.cleared && <p className="finale-banner">So close — clear it with 3 skips or fewer.</p>}
+          {strip}
           <p>Skipped: {run.skipped.length ? glosses(run.skipped) : 'none'}</p>
           {run.result.newBest && <p>New best time with no cue cards: {clockTime(run.result.timeMs)}</p>}
           {record.bestMs > 0 && !run.result.newBest && <p>Best time with no cue cards: {clockTime(record.bestMs)}</p>}
@@ -277,44 +305,98 @@ export default function AlphabetFinaleView({ finale, practice, cameraVideo, onBa
         </div>
       )}
       {playing && letter && (
+        // The run (the design pass, Dec 1): the letter to sign as a big tile, where it falls in A to Z, then the
+        // lessons' camera check (labelled frames, the hold in a status card) and Mon in the bottom bar.
         <div className="finale-run">
           <p className="finale-position">
-            Letter {run.position} of {run.total}: {letter.fslGloss}
+            Letter {run.position} of {run.total}
+            <span className="visually-hidden">: {letter.fslGloss}</span>
           </p>
-          <p className="finale-trail">
-            Signed: {run.signed.length ? glosses(run.signed) : 'none'} · Skipped: {run.skipped.length ? glosses(run.skipped) : 'none'}
+          <p key={letter.id} className="finale-letter" aria-hidden="true">
+            {letter.fslGloss}
           </p>
-          {running && (
-            <p aria-live="polite">{snapshot.handMismatch ? 'Use your right hand.' : (snapshot.advice?.tip ?? '')}</p>
-          )}
+          {strip}
+          <p className="visually-hidden">{trail}</p>
+          {/* With cue cards the frames' own labels say what the lines are; from memory, say so here. */}
+          {!run.cueCards && <p className="finale-guide">No cue cards: sign each letter from memory. The solid line is your hand.</p>}
         </div>
       )}
       {/* Reference and camera side by side, centred (stacked on narrow screens); both mirrored so they compare directly. */}
-      <div className="compare finale-compare">
-        {photo && letter && <img src={photo} alt={`Reference photo for ${letter.englishMeaning}`} width={240} className="mirrored-preview" />}
-        <div className="camera-stage">
-          <video ref={cameraVideo} className="mirrored-preview" hidden={!running || !playing} autoPlay muted playsInline />
-          {running && playing && <GhostHandCanvas ref={canvas} />}
+      <div className="lesson-camera finale-camera">
+        <div className="compare">
+          {photo && letter && (
+            <div className="compare-item">
+              <p className="compare-label" aria-hidden="true">
+                Reference photo <span>Mirrored, like the camera</span>
+              </p>
+              <img src={photo} alt={`Reference photo for ${letter.englishMeaning}`} width={260} className="mirrored-preview" />
+            </div>
+          )}
+          <div className="compare-item" hidden={!running || !playing}>
+            <p className="compare-label" aria-hidden="true">
+              Your camera <span>Browser only · not recorded</span>
+            </p>
+            <div className="camera-stage">
+              <video ref={cameraVideo} className="mirrored-preview" hidden={!running || !playing} autoPlay muted playsInline />
+              {running && playing && <GhostHandCanvas ref={canvas} />}
+              {running && playing && (
+                <>
+                  <span className="cam-chip" aria-hidden="true">
+                    <ShieldCheck size={12} /> Mirrored · Not recorded
+                  </span>
+                  <span className="cam-legend" aria-hidden="true">
+                    {run.cueCards ? (
+                      <span>
+                        <span className="legend-dash" /> Target hand
+                      </span>
+                    ) : (
+                      <span />
+                    )}
+                    <span>
+                      <span className="legend-solid" /> Your hand
+                    </span>
+                  </span>
+                </>
+              )}
+            </div>
+          </div>
         </div>
+        {running && playing && (
+          <div className="camera-status-row">
+            <div className="camera-status-main">
+              {/* The pause between letters is on purpose: said so, so it never reads as the site lagging (user review). */}
+              <p aria-live="polite">
+                {gettingReady
+                  ? 'A short pause on purpose, so you can get ready.'
+                  : snapshot.handMismatch
+                    ? 'Use your right hand.'
+                    : (snapshot.advice?.tip ?? '')}
+              </p>
+              <p className="hold-text">Hold progress: {Math.round(snapshot.holdProgress * 100)}%</p>
+              <progress className="hold-bar" aria-label="Hold progress" value={snapshot.holdProgress} max={1} />
+            </div>
+          </div>
+        )}
       </div>
-      {running && playing && (
-        <div className="finale-hold">
-          <p>
-            <span>Hold</span> <span>{Math.round(snapshot.holdProgress * 100)}%</span>
-          </p>
-          <progress aria-label="Hold progress" value={snapshot.holdProgress} max={1} />
-        </div>
-      )}
-      {/* The pause between letters is on purpose: said so, so it never reads as the site lagging (user review, Dec 1). */}
-      {playing && gettingReady && <p className="finale-pause-note">A short pause on purpose, so you can get ready.</p>}
-      {playing && (
-        <p className="finale-guide">
-          {run.cueCards
-            ? 'Guide: dashed line is the target hand, solid line is your hand. The reference photo is shown mirrored.'
-            : 'No cue cards: the solid line is your hand. Sign the letter from memory.'}
-        </p>
-      )}
       <div className="step-actions">
+        {running && playing && (
+          <div className="step-mon">
+            <span key={`${monPose}-${run.position}`} className={`step-mon-art${monPose === 'thumbs-up' ? ' is-pop' : ''}`}>
+              <Mascot pose={monPose} size={120} />
+            </span>
+            {/* Mon's speech bubble: alongside, never instead of, the written status; always mounted so it is announced. */}
+            <p className="mascot-line mon-bubble" aria-live="polite">
+              {monLine ? (
+                <span key={monLine} className="bubble-pop">
+                  <span className="visually-hidden">Mascot: </span>
+                  {monLine}
+                </span>
+              ) : (
+                ''
+              )}
+            </p>
+          </div>
+        )}
         <p role="status">{status}</p>
         {!running && (
           <button type="button" className="primary" onClick={() => (consented ? enableCamera() : setAsking(true))} disabled={starting}>
@@ -323,7 +405,7 @@ export default function AlphabetFinaleView({ finale, practice, cameraVideo, onBa
         )}
         {running && playing && (
           <>
-            <button type="button" onClick={() => show(finale.skipLetter())}>
+            <button type="button" onClick={() => show(finale.skipLetter(), 'SKIPPED')}>
               Skip letter
             </button>{' '}
             <button type="button" onClick={begin}>

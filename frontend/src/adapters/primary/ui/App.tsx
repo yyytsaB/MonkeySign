@@ -527,7 +527,13 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
   } else if (finaleOpen) {
     view = (
       <Suspense fallback={<Loading label="Loading Alphabet Finale…" />}>
-        <AlphabetFinaleView finale={finale} practice={finalePractice} cameraVideo={cameraVideo} onBack={closeFinale} />
+        <AlphabetFinaleView
+          finale={finale}
+          practice={finalePractice}
+          cameraVideo={cameraVideo}
+          cheer={() => lessons.mascotLine({ kind: 'CORRECT' }, tone)}
+          onBack={closeFinale}
+        />
       </Suspense>
     );
   } else if (storeOpen) {
