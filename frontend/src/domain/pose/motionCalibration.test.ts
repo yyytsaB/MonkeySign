@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { RawLandmarkFrame, TargetPoseSpec } from '../content/catalog.types';
 import { GREETING_SAMPLES } from './greetingSamples.testdata';
-import { deriveMotionSpec, type CalibrationOptions } from './motionCalibration';
+import { deriveMotionSpec, deriveSegmentedMotionSpec, type CalibrationOptions } from './motionCalibration';
 import { advanceMotionState, INITIAL_MOTION_STATE } from './motionScorer';
+import { FIXTURE_P, mapFrame } from './poseFixtures.testdata';
+import { normalizeLandmarks } from './poseMath';
 
 const right = (frame: RawLandmarkFrame): TargetPoseSpec => ({ frame, handedness: 'RIGHT' });
 const options = (trackedPointIndex: number): CalibrationOptions => ({
@@ -84,5 +86,42 @@ describe('deriveMotionSpec — from a start and an end capture', () => {
     ]) {
       expect(() => deriveMotionSpec(right(start), right(end), { ...options(8), ...bad })).toThrow(err);
     }
+  });
+});
+
+describe('deriveSegmentedMotionSpec — from ordered captures: start, each corner, end', () => {
+  // SYNTHETIC_TEST_ONLY: the open hand (P) held at the start, the two corners and the end of a Z (wrist tracked).
+  const at = (dx: number, dy: number) => right(mapFrame(FIXTURE_P, (p) => ({ ...p, x: p.x + dx, y: p.y + dy })));
+  const Z = [at(0, 0), at(0.0625, 0), at(0, 0.0625), at(0.0625, 0.0625)];
+  const zOptions = { ...options(0), minDurationMs: 250 };
+
+  it('makes one stroke per pair of captures, keeps the net movement for the arrow, and the scorer passes a Z', () => {
+    const spec = deriveSegmentedMotionSpec(Z, zOptions);
+    expect(spec).toMatchObject({ startPose: Z[0], endPose: Z[3], trackedPointIndex: 0, directionToleranceCosine: 0.7 });
+    expect(spec.expectedDisplacement).toEqual({ dx: 0.5, dy: 0.5, dz: 0 });
+    expect(spec.minDisplacementPalmUnits).toBeCloseTo(Math.hypot(0.5, 0.5) * 0.5, 8);
+    expect(spec.segments!.map((s) => s.expectedDisplacement)).toEqual([
+      { dx: 0.5, dy: 0, dz: 0 },
+      { dx: -0.5, dy: 0.5, dz: 0 },
+      { dx: 0.5, dy: 0, dz: 0 },
+    ]);
+    expect(spec.segments![1].minDisplacementPalmUnits).toBeCloseTo(Math.hypot(0.5, 0.5) * 0.5, 8);
+    expect(spec.segments!.every((s) => s.directionToleranceCosine === 0.7)).toBe(true);
+
+    const path = [[0, 0], [0, 0], [0, 0], [0.02, 0], [0.04, 0], [0.0625, 0], [0.04, 0.02], [0.02, 0.04], [0, 0.0625], [0.02, 0.0625], [0.04, 0.0625], [0.0625, 0.0625]];
+    const end = path.reduce(
+      (s, [dx, dy]) => advanceMotionState(s, normalizeLandmarks(at(dx, dy).frame, 'RIGHT'), at(dx, dy).frame, 'RIGHT', 150, spec),
+      INITIAL_MOTION_STATE,
+    );
+    expect(end.phase).toBe('COMPLETED');
+  });
+
+  it('refuses fewer than three captures, a stroke too short to see, and mixed hands', () => {
+    const err = new RangeError('INVALID_CALIBRATION');
+    expect(() => deriveSegmentedMotionSpec(Z.slice(0, 2), zOptions)).toThrow(err);
+    expect(() => deriveSegmentedMotionSpec([Z[0], Z[1], Z[1], Z[3]], zOptions)).toThrow(err);
+    const leftCorner = { ...Z[1], handedness: 'LEFT' as const };
+    expect(() => deriveSegmentedMotionSpec([Z[0], leftCorner, Z[2], Z[3]], zOptions)).toThrow(err);
+    expect(() => deriveSegmentedMotionSpec(Z, { ...zOptions, minDisplacementFraction: 0 })).toThrow(err);
   });
 });

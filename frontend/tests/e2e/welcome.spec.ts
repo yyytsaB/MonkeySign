@@ -147,6 +147,22 @@ test.describe('navigation', () => {
     await expect(page.getByText('Choose an activity to practise.')).toBeVisible();
   });
 
+  test('home: the Games section stays compact, a card not stretched across the column (user review, Dec 1)', async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 840 });
+    await page.goto('/');
+    await expect(page.getByRole('article', { name: 'Fingerspell Speedrun' })).toBeVisible();
+    // One measurement, after the fonts: a late font swap moves everything between two separate reads.
+    const { section, card, gap } = await page.evaluate(async () => {
+      await document.fonts.ready;
+      const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+      const c = box('[aria-labelledby="game-speedrun"]');
+      return { section: box('.dashboard-games').width, card: { width: c.width, height: c.height }, gap: c.top - box('#games-heading').bottom };
+    });
+    expect(card.width).toBeLessThan(section * 0.6);
+    expect(card.height).toBeLessThanOrEqual(260);
+    expect(gap).toBeLessThanOrEqual(20);
+  });
+
   test('Settings: Clear Device Progress stands apart from the backup and asks in place, Cancel first', async ({ page }) => {
     await page.goto('/');
     await button(page, 'Settings').click();

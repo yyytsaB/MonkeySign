@@ -2,6 +2,7 @@ import { expect, test, type Page, answerBossOfferWithout, answerCameraOfferMysel
 import { GREETING_SAMPLES } from '../../src/domain/pose/greetingSamples.testdata';
 import { answer, finishLesson, playLesson, prompt, status } from './support/lessonSteps';
 import { injectLandmarks } from './support/practiceFixtures';
+import { SEED as PROGRESS } from './support/screens';
 import { seedMathRandom } from './support/seededRandom';
 
 // The Boss Fight's 10 s prompt timer is driven with Playwright's fake clock: no real waits.
@@ -308,6 +309,31 @@ test.describe('Boss Fight (card pick)', () => {
     await expect(status(page)).toHaveText(`Missed — the answer was ${correct}. You lose a life`);
     await expect(health(page)).toHaveText('Boss HP: 100 of 100 · Lives: 2 of 3');
     await expect(page.locator('.boss-sprite [data-boss-pose]')).toHaveAttribute('data-boss-pose', 'cheer');
+  });
+
+  test('an alphabet fight lays its letter tiles out in rows, not one tall column (user review, Dec 1)', async ({ page }) => {
+    await seedMathRandom(page, SEED);
+    await page.addInitScript((record) => {
+      if (!sessionStorage.getItem('seeded')) {
+        sessionStorage.setItem('seeded', '1');
+        localStorage.setItem('handson.progress', JSON.stringify(record));
+      }
+    }, { ...PROGRESS, lessons: { ...PROGRESS.lessons, 'alphabet-a-m': [1, 2, 3] } });
+    await page.setViewportSize({ width: 1366, height: 840 });
+    await page.goto('/?module=alphabet-a-m');
+    await startBoss(page).click();
+    await page.getByLabel('Relaxed timing (no timer)').check();
+    await startBoss(page).click();
+    await answerBossOfferWithout(page);
+    while (!/^Fingerspell/.test((await prompt(page).textContent()) ?? '')) await pick(page, true);
+    const tiles = page.getByRole('group', { name: 'Letter tiles' }).getByRole('button');
+    await expect(tiles.first()).toBeVisible();
+    const tops = await tiles.evaluateAll(async (all) => {
+      await document.fonts.ready;
+      return all.map((tile) => Math.round(tile.getBoundingClientRect().top));
+    });
+    expect(tops.filter((top) => top === tops[0]).length).toBeGreaterThanOrEqual(Math.min(4, tops.length));
+    expect(new Set(tops).size).toBeLessThanOrEqual(Math.ceil(tops.length / 4));
   });
 
   test('the start screen shows no empty camera area before a camera is chosen', async ({ page }) => {

@@ -1,4 +1,4 @@
-import type { HandednessMode, Landmark, MotionTrajectorySpec, RawLandmarkFrame } from '../content/catalog.types';
+import type { HandednessMode, Landmark, MotionSegmentSpec, MotionTrajectorySpec, RawLandmarkFrame } from '../content/catalog.types';
 import { isUsableFrame, isValidPose, normalizeLandmarks, palmLength, scorePoseSimilarity, toCommonUnits, type NormalizedPose } from './poseMath';
 
 export type MotionPhase = 'IDLE' | 'ALIGNING_START' | 'TRACKING_MOTION' | 'COMPLETED';
@@ -19,6 +19,16 @@ export interface MotionMachineState {
   failedAttempts: number;
   /** Time the hand has rested in the start pose; a try can start only once it has settled (SETTLE_MS). */
   restMs: number;
+  /**
+   * Multi-stroke signs only (`spec.segments`), once moving: the stroke being traced and where it began, in canonical
+   * palm units from the start keyframe. Absent for one-movement signs and between tries.
+   */
+  segment?: SegmentProgress;
+}
+
+export interface SegmentProgress {
+  index: number;
+  origin: Landmark;
 }
 
 export const INITIAL_MOTION_STATE: MotionMachineState = Object.freeze({
@@ -49,8 +59,25 @@ function readConfig(config: MotionConfig) {
   return resolved;
 }
 
+const isSegment = (s: MotionSegmentSpec) => {
+  const e = s?.expectedDisplacement;
+  return (
+    [e?.dx, e?.dy, e?.dz].every(isNum) &&
+    Math.hypot(e.dx, e.dy, e.dz) > 1e-8 &&
+    isNum(s.minDisplacementPalmUnits) &&
+    s.minDisplacementPalmUnits > 0 &&
+    isNum(s.directionToleranceCosine) &&
+    s.directionToleranceCosine > 0 &&
+    s.directionToleranceCosine <= 1
+  );
+};
+
 function checkSpec(spec: MotionTrajectorySpec) {
   if (typeof spec !== 'object' || spec === null) throw invalid();
+  const segments = spec.segments;
+  if (segments !== undefined && !(Array.isArray(segments) && segments.length >= 2 && segments.every(isSegment))) {
+    throw invalid();
+  }
   const d = spec.expectedDisplacement;
   const ok =
     Number.isInteger(spec.trackedPointIndex) &&
@@ -93,6 +120,15 @@ function checkState(s: MotionMachineState) {
       ? s.startOriginCommonUnits !== null && isNum(s.startPalmScale) && s.startPalmScale > 0
       : s.phase === 'COMPLETED' || (s.startOriginCommonUnits === null && s.startPalmScale === null));
   if (!ok) throw invalid();
+  // Stroke progress exists only during or after a multi-stroke try.
+  const p = s.segment;
+  const segmentOk =
+    p === undefined ||
+    ((s.phase === 'TRACKING_MOTION' || s.phase === 'COMPLETED') &&
+      typeof p === 'object' && p !== null &&
+      Number.isInteger(p.index) && p.index >= 0 &&
+      [p.origin?.x, p.origin?.y, p.origin?.z].every(isNum));
+  if (!segmentOk) throw invalid();
 }
 
 /** Movement of the tracked point (palm units) that counts as setting off from the start pose. */
@@ -108,6 +144,30 @@ function measure(frame: RawLandmarkFrame, index: number) {
 
 /** No try in progress and no start keyframe: what every "start again" state shares. */
 const NO_TRY = { elapsedMotionMs: 0, startOriginCommonUnits: null, startPalmScale: null, lostMs: 0, restMs: 0 } as const;
+
+const FIRST_STROKE: SegmentProgress = { index: 0, origin: { x: 0, y: 0, z: 0 } };
+const dot = (a: Landmark, e: MotionSegmentSpec['expectedDisplacement']) => a.x * e.dx + a.y * e.dy + a.z * e.dz;
+
+/**
+ * Moves stroke progress on by one frame (`d`: canonical palm units from the start keyframe). Returns null for a
+ * decisive move against the current stroke. While the hand still moves the previous stroke's way, the current stroke's
+ * origin follows it (the real corner), so the end of a long stroke never counts against the next one.
+ */
+function advanceSegments(segments: readonly MotionSegmentSpec[], progress: SegmentProgress, d: Landmark): SegmentProgress | null {
+  const { index } = progress;
+  if (index >= segments.length) return progress;
+  const from = (o: Landmark) => ({ x: d.x - o.x, y: d.y - o.y, z: d.z - o.z });
+  const stillPrevious = index > 0 && dot(from(progress.origin), segments[index - 1].expectedDisplacement) > 0;
+  const origin = stillPrevious ? d : progress.origin;
+  const r = from(origin);
+  const stroke = segments[index];
+  const e = stroke.expectedDisplacement;
+  const magnitude = Math.hypot(r.x, r.y, r.z);
+  const cosine = magnitude === 0 ? 0 : dot(r, e) / (magnitude * Math.hypot(e.dx, e.dy, e.dz));
+  if (magnitude < stroke.minDisplacementPalmUnits) return { index, origin };
+  if (cosine >= stroke.directionToleranceCosine) return { index: index + 1, origin: d };
+  return cosine < 0 ? null : { index, origin };
+}
 
 /** Settled in the start pose and not moving yet: the movement can start now. */
 export const isReadyToMove = (s: MotionMachineState): boolean =>
@@ -181,6 +241,16 @@ export function advanceMotionState(
   }
   const elapsed = state.elapsedMotionMs + deltaMs;
   if (elapsed > spec.maxDurationMs) return failedAttempt('ALIGNING_START');
+  if (spec.segments) {
+    // Multi-stroke sign: every stroke in order replaces the net-movement check.
+    const segment = advanceSegments(spec.segments, state.segment ?? FIRST_STROKE, d);
+    if (segment === null) return failedAttempt('ALIGNING_START');
+    const done =
+      segment.index >= spec.segments.length &&
+      elapsed >= spec.minDurationMs &&
+      scorePoseSimilarity(livePose, endReference, scoring).passes;
+    return { ...state, phase: done ? 'COMPLETED' : state.phase, elapsedMotionMs: elapsed, lostMs: 0, segment };
+  }
   const e = spec.expectedDisplacement;
   const eLength = Math.hypot(e.dx, e.dy, e.dz);
   const cosine = magnitude === 0 ? 0 : (d.x * e.dx + d.y * e.dy + d.z * e.dz) / (magnitude * eLength);

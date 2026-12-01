@@ -1,4 +1,4 @@
-import { Camera, Check, Undo2 } from 'lucide-react';
+import { Camera, Check, LayoutGrid, Undo2 } from 'lucide-react';
 import { ActivityTopBar } from './ActivityTopBar';
 import { Mascot } from './Mascot';
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
@@ -6,8 +6,8 @@ import type { FslSignItem } from '../../../domain/content/catalog.types';
 import { displayNickname, NICKNAME_MAX, NICKNAME_MIN } from '../../../domain/progress/nickname';
 import type { PracticeSessionPort } from '../../../ports/inbound/practiceSessionPort';
 import { CameraHelp, cameraAdvice } from './CameraHelp';
-import { LessonCamera } from './LessonCamera';
 import { LetterSlots } from './LetterSlots';
+import { NicknameCamera } from './NicknameCamera';
 import { CameraConsentDialog } from './CameraChoice';
 
 export interface NicknameViewProps {
@@ -22,33 +22,42 @@ export interface NicknameViewProps {
   onBack: () => void;
 }
 
-/** OFF: tiles add letters. ASK: the privacy notice before the camera. ON: a tile picks the letter, the camera checks it. */
+/** OFF: tiles add letters. ASK: the privacy notice before the camera. ON: the camera reads each signed letter. */
 type CameraMode = 'OFF' | 'ASK' | 'STARTING' | 'ON';
 
 const photoOf = (sign: FslSignItem) => sign.referenceMedia.find((m) => m.type === 'ILLUSTRATION');
 
+/** "M or N", "R, U or V". */
+const orList = (glosses: readonly string[]) => `${glosses.slice(0, -1).join(', ')} or ${glosses[glosses.length - 1]}`;
+
 /**
- * Spell an optional nickname in FSL letters, then confirm it. Kept only on this device. With the camera, the learner
- * picks each letter first and then signs it: the camera checks one known letter (it does not recognise letters, and
- * look-alikes are lenient), and a double letter is simply picked and signed again.
+ * Spell an optional nickname in FSL letters, then confirm it. Kept only on this device. With the camera there is
+ * nothing to pick (user decision, Dec 1: the learner has mastered A to Z): the camera reads each held letter, Mon asks
+ * when look-alikes are too close to call, Undo fixes a misread, and a double letter is signed again after a drop.
  */
 export default function NicknameView({ letters, practice, cameraVideo, onSave, onBack }: NicknameViewProps) {
   const [word, setWord] = useState('');
   const [confirming, setConfirming] = useState(false);
   const [camera, setCamera] = useState<CameraMode>('OFF');
   const [cameraNote, setCameraNote] = useState('');
-  const [picked, setPicked] = useState<FslSignItem | null>(null);
+  // Letters too close to call: Mon asks which one was meant.
+  const [choices, setChoices] = useState<readonly FslSignItem[] | null>(null);
+  const [added, setAdded] = useState<string | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const question = useRef<HTMLParagraphElement>(null);
-  const pickHeading = useRef<HTMLHeadingElement>(null);
+  const signHeading = useRef<HTMLHeadingElement>(null);
+  const choiceQuestion = useRef<HTMLParagraphElement>(null);
   // Focus starts on the heading, moves to the question when Done asks it, and back to the heading on Start over.
   useEffect(() => {
     if (confirming) question.current?.focus();
     else heading.current?.focus();
   }, [confirming]);
   useEffect(() => {
-    if (camera === 'ON') pickHeading.current?.focus();
+    if (camera === 'ON') signHeading.current?.focus();
   }, [camera]);
+  useEffect(() => {
+    if (choices) choiceQuestion.current?.focus();
+  }, [choices]);
 
   const startCamera = async () => {
     setCamera('STARTING');
@@ -62,19 +71,35 @@ export default function NicknameView({ letters, practice, cameraVideo, onSave, o
   };
   const useTiles = () => {
     if (camera === 'ON') practice.close(); // back to the tiles: the camera stops
-    setPicked(null);
+    setChoices(null);
+    setAdded(null);
     setCamera('OFF');
   };
-  // Stable while one letter is checked, so the camera loop keeps running. A match adds it; the next pick starts afresh.
-  const matched = useCallback(() => {
-    if (!picked) return;
-    setWord((w) => (w.length < NICKNAME_MAX ? w + picked.fslGloss : w));
-    setPicked(null);
-  }, [picked]);
+  const add = useCallback((letter: FslSignItem) => {
+    setWord((w) => (w.length < NICKNAME_MAX ? w + letter.fslGloss : w));
+    setAdded(letter.fslGloss);
+  }, []);
+  // A read letter is added at once; look-alikes too close to call wait for the learner's choice.
+  const onRead = useCallback(
+    (ids: readonly string[]) => {
+      const read = ids.flatMap((id) => letters.filter((l) => l.id === id));
+      if (read.length === 1) {
+        add(read[0]);
+        practice.continueReading();
+      } else setChoices(read);
+    },
+    [letters, practice, add],
+  );
+  const choose = (letter: FslSignItem | null) => {
+    if (letter) add(letter);
+    setChoices(null);
+    practice.continueReading();
+    signHeading.current?.focus();
+  };
 
   const full = word.length >= NICKNAME_MAX;
   const signing = camera === 'ON';
-  const pickedPhoto = picked && photoOf(picked);
+  const asked = choices && orList(choices.map((c) => c.fslGloss));
   return (
     <section aria-labelledby="nickname-heading" className="lesson-screen nickname-screen">
       <ActivityTopBar large headingId="nickname-heading" headingRef={heading} title="Choose a nickname" leaveLabel="Back" onLeave={onBack} />
@@ -126,7 +151,7 @@ export default function NicknameView({ letters, practice, cameraVideo, onSave, o
           {(camera === 'ASK' || camera === 'STARTING') && (
             <CameraConsentDialog
               title="Sign the letters with the camera?"
-              lead="Pick a letter, then sign it: it is added when the camera matches it. Prototype letters, pending FSL educator review."
+              lead="Sign each letter and hold it still: it is added when the camera reads it. Prototype letters, pending FSL educator review."
               confirmLabel="Use the camera"
               declineLabel="Pick the letters instead"
               starting={camera === 'STARTING'}
@@ -135,40 +160,60 @@ export default function NicknameView({ letters, practice, cameraVideo, onSave, o
               onShow={practice.prepareCamera}
             />
           )}
-          {signing && (
-            <>
-              <h3 ref={pickHeading} tabIndex={-1}>
-                Pick the next letter, then sign it
-              </h3>
-              <p>{picked ? `Now sign ${picked.fslGloss} to the camera.` : 'Pick a letter below.'}</p>
-              <button type="button" onClick={useTiles}>
-                Pick the letters instead
-              </button>
-            </>
+          {!signing && (
+            <div className="choices letter-tiles" role="group" aria-label="Letter tiles">
+              {letters.map((sign) => (
+                <LetterTile key={sign.id} sign={sign} disabled={full} onClick={() => setWord(word + sign.fslGloss)} />
+              ))}
+            </div>
           )}
-          <div className="choices letter-tiles" role="group" aria-label={signing ? 'Letter to sign' : 'Letter tiles'}>
-            {letters.map((sign) => {
-              const picture = photoOf(sign);
-              return (
-                <button
-                  key={sign.id}
-                  type="button"
-                  disabled={full}
-                  aria-pressed={signing ? picked?.id === sign.id : undefined}
-                  onClick={() => (signing ? setPicked(sign) : setWord(word + sign.fslGloss))}
-                >
-                  {picture && <img src={picture.src} alt="" width={72} />}
-                  <span>{sign.fslGloss}</span>
-                </button>
-              );
-            })}
-          </div>
+          {/* Mounted while spelling (it closes the camera when it unmounts); it reads letters only in camera mode. */}
+          <NicknameCamera
+            practice={practice}
+            cameraVideo={cameraVideo}
+            letters={letters}
+            on={signing}
+            onRead={onRead}
+            headingRef={signHeading}
+            idleLine={
+              choices
+                ? 'Choose the letter you signed, or Neither.'
+                : full
+                  ? `${NICKNAME_MAX} letters is the most. Select Done.`
+                  : added
+                    ? `Added ${added}. Sign the next letter.`
+                    : 'Sign a letter and hold it still.'
+            }
+          >
+            {choices && (
+              <div className="read-check" role="group" aria-labelledby="read-check-question">
+                <div className="read-check-ask">
+                  <Mascot pose="think" size={56} />
+                  <p id="read-check-question" ref={choiceQuestion} tabIndex={-1}>
+                    Was that {asked}?
+                  </p>
+                </div>
+                <div className="choices letter-tiles">
+                  {choices.map((sign) => (
+                    <LetterTile key={sign.id} sign={sign} disabled={full} onClick={() => choose(sign)} />
+                  ))}
+                  <button type="button" className="read-check-neither" onClick={() => choose(null)}>
+                    Neither
+                  </button>
+                </div>
+              </div>
+            )}
+          </NicknameCamera>
           {/* The actions in a bar along the bottom (the design): the camera on the left, Undo and Done on the right. */}
           <div className="nickname-bar">
             <div className="nickname-bar-inner">
               {camera === 'OFF' ? (
                 <button type="button" onClick={() => setCamera('ASK')}>
                   <Camera aria-hidden="true" size={18} /> Sign the letters with the camera
+                </button>
+              ) : signing ? (
+                <button type="button" onClick={useTiles}>
+                  <LayoutGrid aria-hidden="true" size={18} /> Pick the letters instead
                 </button>
               ) : (
                 <span />
@@ -193,15 +238,17 @@ export default function NicknameView({ letters, practice, cameraVideo, onSave, o
           </div>
         </>
       )}
-      {/* Mounted for the whole screen (it closes the camera when it unmounts); it checks a letter only while signing. */}
-      <LessonCamera
-        practice={practice}
-        cameraVideo={cameraVideo}
-        target={signing && picked && !full ? { sign: picked, purpose: 'SIGN_IT' } : null}
-        reference={signing && picked && pickedPhoto ? { src: pickedPhoto.src, alt: `Reference photo for ${picked.englishMeaning}` } : null}
-        onMatched={matched}
-        alreadyOpen={signing}
-      />
     </section>
+  );
+}
+
+/** A letter's tile: its reference photo and the letter. */
+function LetterTile({ sign, disabled, onClick }: { sign: FslSignItem; disabled: boolean; onClick: () => void }) {
+  const picture = photoOf(sign);
+  return (
+    <button type="button" disabled={disabled} onClick={onClick}>
+      {picture && <img src={picture.src} alt="" width={72} />}
+      <span>{sign.fslGloss}</span>
+    </button>
   );
 }
