@@ -8348,6 +8348,80 @@ main .finale-strip li,
   flex: 1 1 200px;
 }
 
+/* A done lesson's ring (spec 010): three arcs around its path node, a third filled per stage, gold once mastered. */
+.has-ring {
+  position: relative;
+}
+
+.stage-ring {
+  position: absolute;
+  top: -14px;
+  left: -14px;
+  width: calc(100% + 28px);
+  height: calc(100% + 28px);
+  overflow: visible;
+  pointer-events: none;
+}
+
+.stage-ring path {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+
+.stage-ring path.is-filled {
+  stroke: var(--leaf);
+}
+
+.stage-ring.is-mastered path {
+  stroke: #d9a520;
+}
+
+/* Mastered: the node turns gold, with a crown for its icon. */
+.path-node.is-mastered .node,
+.path-stop.is-mastered button.stop-node {
+  border-color: #a5740f;
+  background: #f2c53d;
+  color: #3b2a00;
+}
+
+:root[data-theme='high-contrast'] .stage-ring.is-mastered path {
+  stroke: var(--sunlight);
+}
+
+:root[data-theme='high-contrast'] .path-node.is-mastered .node,
+:root[data-theme='high-contrast'] .path-stop.is-mastered button.stop-node {
+  border-color: var(--sunlight-dark);
+  background: var(--sunlight);
+  color: var(--on-sunlight);
+}
+
+/* Master (spec 010) on phones: the progress keeps a readable width; the hearts, the clock and the two toggles share the
+   second row and the camera pill takes the third, so the bar stays three rows tall, as in Learn. */
+@media (max-width: 480px) {
+  .lesson-screen.is-master .lesson-topbar {
+    gap: var(--sp-2);
+  }
+
+  .lesson-screen.is-master .lesson-topbar-main {
+    flex: 1 1 120px;
+  }
+
+  .lesson-screen.is-master .lesson-topbar .camera-pill {
+    order: 1;
+  }
+
+  .lesson-screen.is-master .hud-chip {
+    padding: 0 10px;
+  }
+
+  /* The hearts alone (filled or empty: a shape, not only a colour); the count stays for screen readers in the stage. */
+  .lesson-screen.is-master .hud-count {
+    display: none;
+  }
+}
+
 /* Phones: a compact arena, the fighters at the edges, the line across the top of the sky (never over a head). */
 @media (max-width: 640px) {
   .boss-arena {

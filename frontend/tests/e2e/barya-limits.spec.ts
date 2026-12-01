@@ -97,21 +97,21 @@ test.describe('Barya limits', () => {
     await expect(home(page)).toContainText(tile(65, 15)); // +5 first activity of the day, +10 lesson
   });
 
-  test('a lesson pays 10 the first time and 2 when replayed; a boss win pays 30 and then 10', async ({ page }) => {
+  test('a lesson pays 10 the first time and its Practice 5; a boss win pays 30 and then 10', async ({ page }) => {
     await openOn(page);
     await page.goto('/?module=everyday-greetings');
     await finishLesson(page, 1);
     await page.goto('/');
     await expect(home(page)).toContainText(tile(10, 10));
     await page.goto('/?module=everyday-greetings');
-    await finishLesson(page, 1); // replay
+    await finishLesson(page, 1); // played again: its Practice stage
     await page.goto('/');
-    await expect(home(page)).toContainText(tile(12, 12));
+    await expect(home(page)).toContainText(tile(15, 15));
     await winBoss(page); // first win
     await page.goto('/');
-    await expect(home(page)).toContainText(tile(42, 42));
+    await expect(home(page)).toContainText(tile(45, 45));
     await winBoss(page); // won again
     await page.goto('/');
-    await expect(home(page)).toContainText(tile(50, 50)); // +10, not +30
+    await expect(home(page)).toContainText(tile(50, 50)); // +10, not +30 (capped at 50)
   });
 });

@@ -1,4 +1,4 @@
-import { Camera, Check, Hand, X } from 'lucide-react';
+import { Camera, Check, Clock, Crown, EyeOff, Hand, Heart, X } from 'lucide-react';
 import { StatusText } from './StatusText';
 import { ActivityTopBar } from './ActivityTopBar';
 import { Mascot } from './Mascot';
@@ -36,10 +36,19 @@ export interface LessonViewProps {
 
 
 const LABEL = 'prototype references, pending FSL educator review';
-const lessonDone = ({ lessonNumber, score, bonus }: LessonRun) => {
-  const name = bonus ? 'Bonus round' : `Lesson ${lessonNumber}`;
+const STAGE_NAME: Record<LessonRun['stage'], string> = { 1: '', 2: ' · Practice', 3: ' · Master' };
+/** "Lesson 2", "Lesson 2 · Practice" (spec 010), or "Bonus round". */
+const runName = ({ bonus, lessonNumber, stage }: LessonRun) => (bonus ? 'Bonus round' : `Lesson ${lessonNumber}${STAGE_NAME[stage]}`);
+/** Master's clock is read this often (spec 010). */
+const TICK_MS = 250;
+const DONE_TITLE: Record<LessonRun['stage'], string> = { 1: 'Lesson complete!', 2: 'Practice complete!', 3: 'Lesson mastered!' };
+const lessonDone = (run: LessonRun) => {
+  const { score, hearts } = run;
+  const name = runName(run);
+  if (run.outOfHearts) return `Out of hearts — ${name} ended with ${score.correct} right. Nothing is lost: try again any time (${LABEL})`;
   if (score.total === 0) return `${name} complete — ${LABEL}`;
   const notes = [
+    hearts ? `; ${hearts.left} of ${hearts.max} hearts left` : '',
     score.cameraMatches > 0 ? `; ${score.cameraMatches} signed to the camera` : '',
     score.cardPicks > 0 ? `; ${score.cardPicks} by card pick instead of the camera` : '',
     score.shownReferences > 0 ? `; Show me used on ${score.shownReferences} sign${score.shownReferences === 1 ? '' : 's'}` : '',
@@ -62,14 +71,15 @@ const feedback = (run: LessonRun) => {
     if (!lastTry) return '';
     return lastTry.correct ? `Matched: ${englishOf(run, lastTry.leftId)}` : 'Not a pair — try again';
   }
+  if (run.timedOut) return `Time's up — the answer is ${sign?.englishMeaning}`;
   if (answer && run.signIt && !run.signIt.cardPick) return 'Correct — camera match (prototype target)';
   return answer ? (answer.correct ? 'Correct' : `Not quite — the answer is ${sign?.englishMeaning}`) : '';
 };
 
 
-/** What the mascot reacts to in the bottom bar: the finished lesson, or the current step's answer. */
+/** What the mascot reacts to in the bottom bar: the finished lesson (or Master out of hearts), or the current step's answer. */
 const answerEvent = (run: LessonRun): MascotEvent | null =>
-  run.finished ? { kind: 'COMPLETED' } : run.answer ? { kind: run.answer.correct ? 'CORRECT' : 'WRONG' } : null;
+  run.outOfHearts ? { kind: 'WRONG' } : run.finished ? { kind: 'COMPLETED' } : run.answer ? { kind: run.answer.correct ? 'CORRECT' : 'WRONG' } : null;
 
 /**
  * One short lesson: each new sign in turn (with an optional, unscored Try it), mixed exercises, "sign it" from
@@ -84,10 +94,22 @@ export default function LessonView(props: LessonViewProps) {
   // null until started; undefined for a locked or unknown lesson. Started in an effect, not a state initializer:
   // StrictMode runs initializers twice, and the screen must show the lesson the service actually holds.
   const [run, setRun] = useState<LessonRun | undefined | null>(null);
-  useEffect(() => setRun(lessons.startLesson(module.slug, lessonNumber)), [lessons, module.slug, lessonNumber]);
+  // Master (spec 010) opens on its rules and the Relaxed timing choice; Learn and Practice start at once.
+  const [masterNext] = useState(() => lessons.listLessons(module.slug).some((l) => l.number === lessonNumber && !l.bonus && l.stage >= 2));
+  const [relaxed, setRelaxed] = useState(false);
+  useEffect(() => {
+    if (!masterNext) setRun(lessons.startLesson(module.slug, lessonNumber));
+  }, [masterNext, lessons, module.slug, lessonNumber]);
   const [tryingIndex, setTryingIndex] = useState<number | null>(null);
   /** The scenario step the learner chose to sign to the camera instead of picking a card. */
   const [signingIndex, setSigningIndex] = useState<number | null>(null);
+  /** Start Master, or Try again after running out of hearts. */
+  const startMaster = () => {
+    setTryingIndex(null);
+    setSigningIndex(null);
+    setRun(lessons.startLesson(module.slug, lessonNumber, { relaxed }));
+  };
+  const alphabet = module.signs.some((s) => s.category === 'ALPHABET');
   // Once chosen, the camera spells every remaining word of the bonus round (tiles stay available).
   const [spellByCamera, setSpellByCamera] = useState(false);
   // The camera choice offered at the start (user request, Nov 23), opened on the module's first camera sign.
@@ -127,7 +149,7 @@ export default function LessonView(props: LessonViewProps) {
     setRun(lessons.backLesson());
   };
 
-  const title = `${run?.bonus ? 'Bonus round' : `Lesson ${lessonNumber}`} — ${module.titleEnglish}`;
+  const title = `${run ? runName(run) : `Lesson ${lessonNumber}${masterNext ? ' · Master' : ''}`} — ${module.titleEnglish}`;
   const step = run?.step;
   // Without the camera, "sign it" is a picture pick from the start (the camera can be turned on again).
   const pendingSignIt = step?.kind === 'SIGN_IT' && !run?.signIt?.cardPick && !run?.answer;
@@ -155,29 +177,65 @@ export default function LessonView(props: LessonViewProps) {
   const monLine = reaction ? say(reaction) : cameraLine;
   const picture = run?.sign?.referenceMedia.find((m) => m.type === 'ILLUSTRATION');
   const finished = Boolean(run?.finished);
+  const outOfHearts = Boolean(run?.outOfHearts);
   useEffect(() => {
-    if (finished) onFinished?.();
-  }, [finished, onFinished]);
+    if (finished && !outOfHearts) onFinished?.();
+  }, [finished, outOfHearts, onFinished]);
   // Mon on the bottom bar: a spring pop for a right answer or the summary, a shiver for a wrong one; still while the
   // camera checks a sign (nothing moves beside the hand guide). A new key replays it.
-  const monPose = run?.finished ? 'cheer' : run?.answer ? (run.answer.correct ? 'thumbs-up' : 'worried') : cameraLine ? 'think' : 'sign';
+  const monPose = run?.finished ? (run.outOfHearts ? 'worried' : 'cheer') : run?.answer ? (run.answer.correct ? 'thumbs-up' : 'worried') : cameraLine ? 'think' : 'sign';
   const monMotion = cameraTarget ? '' : monPose === 'cheer' || monPose === 'thumbs-up' ? ' is-pop' : monPose === 'worried' ? ' is-shiver' : '';
   // Asked until answered (hidden while a camera check shows its own notice); "off" stays as a way back.
   const showChoice = Boolean(warmSign && run && !run.finished && !camera.on && (cameraOff || !cameraTarget));
+  // Master's clock (spec 010): read a few times a second while it runs. It waits while the camera offer is open, or a
+  // camera step cannot see a ready hand (told again for every step).
+  const clockRunning = typeof run?.remainingMs === 'number';
+  useEffect(() => {
+    if (!clockRunning) return;
+    const timer = setInterval(() => setRun(lessons.tickLesson()), TICK_MS);
+    return () => clearInterval(timer);
+  }, [clockRunning, lessons]);
+  const [cameraReady, setCameraReady] = useState(false);
+  const holdClock = (showChoice && camera.asking && !cameraOff) || (cameraTarget?.purpose === 'SIGN_IT' && !cameraReady);
+  const master = Boolean(run?.hearts && !run.finished);
+  const stepIndex = run?.stepIndex;
+  useEffect(() => {
+    if (master) setRun(lessons.setLessonTimerPaused(holdClock));
+  }, [master, holdClock, stepIndex, lessons]);
+  const hearts = run?.hearts ?? null;
+  // The heart a mistake just emptied cracks (once per answer).
+  const lostHeart = hearts && run?.answer && !run.answer.correct ? hearts.left : -1;
   return (
-    <section aria-labelledby="lesson-heading" className="lesson-screen">
+    <section aria-labelledby="lesson-heading" className={`lesson-screen${hearts ? ' is-master' : ''}`}>
       {/* The design's one-line top bar: leave, where you are, how far, and the camera. */}
       <ActivityTopBar
         headingId="lesson-heading"
         headingRef={heading}
         quietTitle={Boolean(run && step)}
-        title={run === undefined ? 'Lesson unavailable' : run ? title : ''}
+        large={masterNext && run === null}
+        title={run === undefined ? 'Lesson unavailable' : run || masterNext ? title : ''}
         leaveLabel="Back to lessons"
         onLeave={onBack}
         leaveRef={backButton}
         progress={run && step ? <progress aria-label="Lesson progress" value={run.stepIndex + 1} max={run.stepCount} /> : undefined}
         count={run && step ? `Step ${run.stepIndex + 1} of ${run.stepCount}` : undefined}
       >
+        {hearts && step && (
+          <span className="hud-chip" aria-hidden="true">
+            {Array.from({ length: hearts.max }, (_, i) => (
+              <Heart key={`${i}-${run?.stepIndex}`} size={16} className={i < hearts.left ? 'heart is-full' : i === lostHeart ? 'heart is-lost' : 'heart'} />
+            ))}
+            <span className="hud-count">
+              {' '}
+              {hearts.left} / {hearts.max}
+            </span>
+          </span>
+        )}
+        {typeof run?.remainingMs === 'number' && (
+          <span className={`hud-chip is-timer${run.timerPaused ? ' is-paused' : ''}`} aria-hidden="true">
+            <Clock size={16} /> {run.timerPaused ? 'Paused' : `${Math.ceil(run.remainingMs / 1000)} s`}
+          </span>
+        )}
         {showChoice && (
           <CameraChoicePanel
             activity="lesson"
@@ -194,8 +252,72 @@ export default function LessonView(props: LessonViewProps) {
       </ActivityTopBar>
       {run?.bonus && <p className="lesson-note">Fingerspell modern Filipino slang that usually has no sign of its own (draft word list, for the team to edit).</p>}
       {run === undefined && <p>This lesson is locked or does not exist. Finish the lesson before it first.</p>}
+      {masterNext && run === null && (
+        // Master's rules (spec 010), with Relaxed timing as in the games.
+        <div className="boss-setup master-setup">
+          <div className="boss-intro">
+            <Mascot pose="sign" size={96} motion="settle" />
+            <div>
+              <p className="boss-kicker">
+                <Crown aria-hidden="true" size={13} strokeWidth={2.4} /> Master
+              </p>
+              <p>
+                Sign every {alphabet ? 'letter' : 'sign'} of Lesson {lessonNumber} from memory. Master it to turn the lesson gold.
+              </p>
+            </div>
+          </div>
+          <ul className="boss-rules">
+            <li>
+              <span className="rule-icon is-danger" aria-hidden="true">
+                <Heart size={18} />
+              </span>
+              <span>
+                <strong>3 hearts</strong> A mistake or a time-out costs one.
+              </span>
+            </li>
+            <li>
+              <span className="rule-icon" aria-hidden="true">
+                <EyeOff size={18} />
+              </span>
+              <span>
+                <strong>No hints</strong> No Show me, and the choices look alike.
+              </span>
+            </li>
+            <li>
+              <span className="rule-icon" aria-hidden="true">
+                <Clock size={18} />
+              </span>
+              <span>
+                <strong>10 s / 15 s</strong> 10 s to pick, 15 s to sign. The clock waits until the camera sees your hand.
+              </span>
+            </li>
+          </ul>
+          <label className="option-card switch-card">
+            <span className="switch-text">
+              <span className="switch-title">Relaxed timing (no timer)</span>
+              <span className="option-help">
+                <span className="visually-hidden"> — </span>Turn off the countdown so you can sign at your own pace.
+              </span>
+            </span>
+            <input type="checkbox" className="switch" checked={relaxed} onChange={(e) => setRelaxed(e.target.checked)} />
+          </label>
+          <div className="setup-cta-row">
+            <button type="button" className="primary boss-start" onClick={startMaster}>
+              Start Master
+            </button>
+          </div>
+        </div>
+      )}
       {run && step && (
         <div className="lesson-stage">
+          {hearts && (
+            <p className="visually-hidden">
+              Hearts: {hearts.left} of {hearts.max}
+              {typeof run.remainingMs === 'number'
+                ? ` · Time left: ${Math.ceil(run.remainingMs / 1000)} s${run.timerPaused ? ' — paused until the camera sees your hand' : ''}`
+                : ''}
+            </p>
+          )}
           {run.isRetry && (
             <p className="retry-pill">
               <strong>Retry a mistake</strong>
@@ -263,12 +385,16 @@ export default function LessonView(props: LessonViewProps) {
       {run?.finished && (
         // The finished lesson: Mon cheers (decoration; the bar below announces the result in words).
         <div className="lesson-done" aria-hidden="true">
-          <Mascot pose="cheer" size={150} motion="celebrate" />
-          <p className="lesson-done-title">{run.bonus ? 'Bonus round complete!' : 'Lesson complete!'}</p>
-          {run.score.total > 0 && (
-            <p className="lesson-done-score">
-              {run.score.correct} of {run.score.total} correct
-            </p>
+          {run.outOfHearts ? <Mascot pose="worried" size={150} /> : <Mascot pose="cheer" size={150} motion="celebrate" />}
+          <p className="lesson-done-title">{run.outOfHearts ? 'Out of hearts' : run.bonus ? 'Bonus round complete!' : DONE_TITLE[run.stage]}</p>
+          {run.outOfHearts ? (
+            <p className="lesson-done-score">Nothing is lost. Try again any time.</p>
+          ) : (
+            run.score.total > 0 && (
+              <p className="lesson-done-score">
+                {run.score.correct} of {run.score.total} correct
+              </p>
+            )
           )}
         </div>
       )}
@@ -285,6 +411,7 @@ export default function LessonView(props: LessonViewProps) {
           onMatched={matched}
           mascotLine={say}
           onMascotLine={setCameraLine}
+          onReadyChange={setCameraReady}
           alreadyOpen={camera.started}
           onRunningChange={camera.onRunningChange}
           prototypeNote={cameraTarget?.purpose === 'TRY' && run.sign?.creditSource.verificationStatus === 'PROTOTYPE_SEED'}
@@ -293,7 +420,7 @@ export default function LessonView(props: LessonViewProps) {
       {run && !run.finished && step?.kind === 'SIGN_IT' && !run.signIt?.cardPick && !cameraOff && !run.answer && (
         // The design (Nov 29): the prompt, the camera, then these (under the camera's status).
         <div className="signit-actions" role="group" aria-labelledby="exercise-prompt">
-          {!run.signIt?.shownReference && (
+          {!run.signIt?.shownReference && !hearts && (
             <button type="button" onClick={() => setRun(lessons.showReference())}>
               Show me
             </button>
@@ -361,6 +488,11 @@ export default function LessonView(props: LessonViewProps) {
           {step && (step.kind === 'INTRO' || run.answer) && (
             <button type="button" className="primary success" ref={continueButton} onClick={() => setRun(lessons.continueLesson())}>
               Continue
+            </button>
+          )}
+          {run.outOfHearts && (
+            <button type="button" className="primary" onClick={startMaster}>
+              Try again
             </button>
           )}
         </div>

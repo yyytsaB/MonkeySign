@@ -10,6 +10,8 @@ import {
   recordSpeedrun,
   settleStreak,
   endLostStreak,
+  lessonStage,
+  recordStageDone,
   type LocalDate,
   type ProgressState,
 } from '../../domain/progress/progress';
@@ -58,6 +60,13 @@ export function createProgressService(catalog: CatalogQueryPort, storage: Progre
   return {
     state: () => state,
     completedLessons: (slug) => state.lessons[slug] ?? [],
+    lessonStage: (slug, lessonNumber) => lessonStage(state, slug, lessonNumber),
+    stageDone(slug, lessonNumber, stage) {
+      const replay = lessonStage(state, slug, lessonNumber) >= stage;
+      const day = today();
+      const pay = replay ? BARYA.STAGE_REPLAY : stage === 2 ? BARYA.PRACTICE : BARYA.MASTER;
+      change(earnBarya(recordActivity(recordStageDone(state, slug, lessonNumber, stage), 'LESSON', day), pay, day));
+    },
     isModuleCleared: (slug) => state.cleared.includes(slug),
     lessonDone(slug, lessonNumber) {
       const replay = state.lessons[slug]?.includes(lessonNumber) ?? false;

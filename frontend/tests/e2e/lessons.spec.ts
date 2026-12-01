@@ -84,7 +84,7 @@ test.describe('lesson path', () => {
 
     await page.getByRole('button', { name: 'Back to lessons', exact: true }).click();
     await expect(start(page, 1)).toBeFocused();
-    await expect(page.getByText('Done', { exact: true })).toBeVisible();
+    await expect(page.getByText('Practice next', { exact: true })).toBeVisible(); // its next stage (spec 010)
     await expect(start(page, 2)).toBeEnabled();
     await expect(start(page, 3)).toBeDisabled();
 

@@ -39,17 +39,19 @@ const letter = (l: string) => ({
 const letters = { slug: 'letters', titleFilipino: 'Titik', titleEnglish: 'Letters', notes: [], signs: ['a', 'b', 'c', 'd'].map(letter) };
 // SYNTHETIC_TEST_ONLY: a bonus round for the letters module (no scenarios unless a test adds them).
 const BONUS = { situations: [], spellWords: [{ moduleSlug: 'letters', draft: true, words: ['BAD', 'CAB'] }] };
-const lessons = (random: () => number = () => 0.5, content: unknown = BONUS, progress?: ProgressRecorderPort) => {
+const lessons = (random: () => number = () => 0.5, content: unknown = BONUS, progress?: ProgressRecorderPort, now: () => number = () => 0) => {
   const catalog = createCatalogService({
     readRawCatalog: () => ({ schemaVersion: 1, modules: [module('phrases', 7), module('greetings', 3), letters] }),
   });
-  return createLessonQuizService(catalog, random, { readRawLessonContent: () => content }, progress ?? createSessionProgress(catalog));
+  return createLessonQuizService(catalog, random, { readRawLessonContent: () => content }, progress ?? createSessionProgress(catalog), now);
 };
 /** A recorder that starts from the given completed lessons and logs every report. */
-const spyRecorder = (done: Record<string, number[]> = {}) => {
+const spyRecorder = (done: Record<string, number[]> = {}, stages: Record<string, Record<number, 2 | 3>> = {}) => {
   const log: string[] = [];
   const recorder: ProgressRecorderPort = {
     completedLessons: (slug) => done[slug] ?? [],
+    lessonStage: (slug, n) => stages[slug]?.[n] ?? ((done[slug] ?? []).includes(n) ? 1 : 0),
+    stageDone: (slug, n, stage) => void log.push(`stage ${slug} ${n} ${stage}`),
     isModuleCleared: () => false,
     lessonDone: (slug, n) => {
       (done[slug] ??= []).push(n);
@@ -72,13 +74,23 @@ const spyRecorder = (done: Record<string, number[]> = {}) => {
 describe('LessonQuizPort — lesson path', () => {
   it('lists a module as short lessons with only Lesson 1 open', () => {
     expect(lessons().listLessons('phrases')).toEqual([
-      { number: 1, signCount: 4, signIds: ['phrases-1', 'phrases-2', 'phrases-3', 'phrases-4'], available: true, completed: false, bonus: false },
-      { number: 2, signCount: 3, signIds: ['phrases-5', 'phrases-6', 'phrases-7'], available: false, completed: false, bonus: false },
+      { number: 1, signCount: 4, signIds: ['phrases-1', 'phrases-2', 'phrases-3', 'phrases-4'], available: true, completed: false, bonus: false, stage: 0 },
+      { number: 2, signCount: 3, signIds: ['phrases-5', 'phrases-6', 'phrases-7'], available: false, completed: false, bonus: false, stage: 0 },
     ]);
     expect(lessons().listLessons('greetings')).toEqual([
-      { number: 1, signCount: 3, signIds: ['greetings-1', 'greetings-2', 'greetings-3'], available: true, completed: false, bonus: false },
+      { number: 1, signCount: 3, signIds: ['greetings-1', 'greetings-2', 'greetings-3'], available: true, completed: false, bonus: false, stage: 0 },
     ]);
     expect(lessons().listLessons('missing')).toEqual([]);
+  });
+
+  it("gives each lesson its stage (0 new, 1 learned, 2 practised, 3 mastered); a bonus round has Learn only", () => {
+    const { recorder } = spyRecorder({ phrases: [1, 2], letters: [1] }, { phrases: { 1: 3, 2: 2 }, letters: { 2: 3 } });
+    expect(lessons(undefined, undefined, recorder).listLessons('phrases').map((l) => l.stage)).toEqual([3, 2]);
+    const letters = lessons(undefined, undefined, recorder).listLessons('letters');
+    expect(letters.map((l) => [l.bonus, l.stage])).toEqual([
+      [false, 1],
+      [true, 0], // the bonus round (number 2): Learn only, never a stored stage
+    ]);
   });
 
   it('alphabetLessonsDone(): every lesson of every alphabet module, bonus rounds not needed', () => {
@@ -97,7 +109,7 @@ describe('LessonQuizPort — lesson path', () => {
 
   it('alphabetLessonsDone() is false without an alphabet module (a reviewed-only build)', () => {
     const catalog = createCatalogService({ readRawCatalog: () => ({ schemaVersion: 1, modules: [module('phrases', 7)] }) });
-    const port = createLessonQuizService(catalog, () => 0.5, { readRawLessonContent: () => BONUS }, spyRecorder({ phrases: [1, 2] }).recorder);
+    const port = createLessonQuizService(catalog, () => 0.5, { readRawLessonContent: () => BONUS }, spyRecorder({ phrases: [1, 2] }).recorder, () => 0);
     expect(port.alphabetLessonsDone()).toBe(false);
   });
 
@@ -167,6 +179,128 @@ describe('LessonQuizPort — lesson path', () => {
 
   it('throws when continuing with no lesson started', () => {
     expect(() => lessons().continueLesson()).toThrow('NO_ACTIVE_LESSON');
+  });
+});
+
+describe('LessonQuizPort — stages (spec 010)', () => {
+  type Port = ReturnType<typeof lessons>;
+  /** Plays the started lesson to its summary, every answer right ("sign it" by a camera match); returns the steps seen. */
+  const playAll = (port: Port, run = port.startLesson('letters', 1)!) => {
+    const kinds: string[] = [];
+    while (!run.finished) {
+      const step = run.step!;
+      kinds.push(step.kind);
+      if (step.kind === 'MATCH_PAIRS') for (const id of step.leftIds) port.matchPair(id, id);
+      else if (step.kind === 'SIGN_IT') port.recordCameraMatch();
+      else if (step.kind !== 'INTRO' && 'signId' in step) port.answerStep(step.signId);
+      run = port.continueLesson();
+    }
+    return { kinds, run };
+  };
+
+  it('a new lesson, and a bonus round, start at Learn (stage 1)', () => {
+    expect(lessons().startLesson('letters', 1)).toMatchObject({ stage: 1, step: { kind: 'INTRO' } });
+    const { recorder } = spyRecorder({ letters: [1] });
+    expect(lessons(undefined, undefined, recorder).startLesson('letters', 2)).toMatchObject({ bonus: true, stage: 1 });
+  });
+
+  it('a learned lesson starts at Practice: each sign recalled, every one signed, a match to close; its finish is reported as the stage', () => {
+    const { recorder, log } = spyRecorder({ letters: [1] });
+    const port = lessons(undefined, undefined, recorder);
+    expect(port.startLesson('letters', 1)).toMatchObject({ lessonNumber: 1, stage: 2, stepCount: 9 });
+    const { kinds, run } = playAll(port);
+    expect(kinds).toEqual([...Array(4).fill('PICK_SIGN'), ...Array(4).fill('SIGN_IT'), 'MATCH_PAIRS']);
+    expect(run).toMatchObject({ stage: 2, score: { correct: 9, total: 9, cameraMatches: 4 } });
+    expect(log.filter((l) => l.startsWith('lesson') || l.startsWith('stage'))).toEqual(['stage letters 1 2']);
+    expect(log).toContain('sign letter-a CAMERA true'); // answers count as mastery evidence, as in Learn
+  });
+});
+
+describe('LessonQuizPort — Master (spec 010)', () => {
+  type Port = ReturnType<typeof lessons>;
+  type Run = NonNullable<ReturnType<Port['startLesson']>>;
+  /** A practised letters lesson (Master is next), with a clock the test moves. */
+  const practised = () => {
+    const clock = { t: 0 };
+    const { recorder, log } = spyRecorder({ letters: [1] }, { letters: { 1: 2 } });
+    return { port: lessons(undefined, undefined, recorder, () => clock.t), clock, log };
+  };
+  const right = (port: Port, run: Run) => {
+    const step = run.step!;
+    if (step.kind === 'SIGN_IT') port.recordCameraMatch();
+    else if ('signId' in step) port.answerStep(step.signId);
+    return port.continueLesson();
+  };
+  const wrong = (port: Port, run: Run) => {
+    const step = run.step!;
+    if (step.kind === 'SIGN_IT') port.useCardPick();
+    if ('optionIds' in step) port.answerStep(step.optionIds.find((id) => id !== step.signId)!);
+    return port.continueLesson();
+  };
+
+  it('Learn and Practice have no hearts and no timer', () => {
+    expect(lessons().startLesson('letters', 1)).toMatchObject({ hearts: null, remainingMs: null, outOfHearts: false });
+    const { recorder } = spyRecorder({ letters: [1] });
+    expect(lessons(undefined, undefined, recorder).startLesson('letters', 1)).toMatchObject({ stage: 2, hearts: null, remainingMs: null });
+  });
+
+  it('a practised lesson starts Master: every sign picked then signed, 3 hearts; finishing with hearts left reports stage 3', () => {
+    const { port, log } = practised();
+    let run = port.startLesson('letters', 1)!;
+    expect(run).toMatchObject({ stage: 3, stepCount: 8, hearts: { left: 3, max: 3 }, canGoBack: false });
+    while (!run.finished) run = right(port, run);
+    expect(run).toMatchObject({ outOfHearts: false, hearts: { left: 3 }, score: { correct: 8, total: 8, cameraMatches: 4 } });
+    expect(log.filter((l) => /^(lesson|stage|activity)/.test(l))).toEqual(['stage letters 1 3']);
+  });
+
+  it('a mistake costs a heart and is not asked again; out of hearts ends the run (the activity counts, not the stage)', () => {
+    const { port, log } = practised();
+    let run = port.startLesson('letters', 1)!;
+    run = wrong(port, run);
+    expect(run).toMatchObject({ stepCount: 8, hearts: { left: 2 }, isRetry: false });
+    run = right(port, run);
+    run = wrong(port, run);
+    expect(run.hearts?.left).toBe(1);
+    port.answerStep((run.step as { optionIds: readonly string[] }).optionIds.find((id) => id !== (run.step as { signId: string }).signId)!);
+    expect(port.continueLesson()).toMatchObject({ finished: true, outOfHearts: true, hearts: { left: 0 }, step: null });
+    expect(log.filter((l) => /^(lesson|stage|activity)/.test(l))).toEqual(['activity LESSON']);
+  });
+
+  it('gives 10 s to pick and 15 s to sign by camera; the clock waits while paused; running out costs a heart', () => {
+    const { port, clock, log } = practised();
+    let run = port.startLesson('letters', 1)!;
+    expect(run).toMatchObject({ step: { kind: 'PICK_SIGN' }, remainingMs: 10_000, timerPaused: false });
+    clock.t = 4_000;
+    expect(port.tickLesson().remainingMs).toBe(6_000);
+    port.setLessonTimerPaused(true);
+    clock.t = 60_000;
+    expect(port.tickLesson()).toMatchObject({ remainingMs: 6_000, timerPaused: true });
+    port.setLessonTimerPaused(false);
+    clock.t = 66_000;
+    run = port.tickLesson();
+    expect(run).toMatchObject({ answer: { correct: false }, timedOut: true, hearts: { left: 2 }, remainingMs: null });
+    const asked = (run.step as { signId: string }).signId;
+    expect(port.answerStep(asked).answer).toMatchObject({ correct: false }); // too late: the time-out stands
+    expect(log.filter((l) => l.startsWith('sign '))).toEqual([]); // a time-out is not evidence (the learner may not have looked)
+    run = port.continueLesson();
+    expect(run).toMatchObject({ remainingMs: 10_000, timedOut: false }); // a fresh clock for every step
+    while (run.step?.kind !== 'SIGN_IT') run = right(port, run);
+    expect(run.remainingMs).toBe(15_000);
+    expect(port.useCardPick().remainingMs).toBe(10_000); // a card pick is a pick
+  });
+
+  it('Relaxed timing has no clock; the hearts stay', () => {
+    const { port, clock } = practised();
+    expect(port.startLesson('letters', 1, { relaxed: true })).toMatchObject({ remainingMs: null, hearts: { left: 3 } });
+    clock.t = 600_000;
+    expect(port.tickLesson()).toMatchObject({ answer: null, hearts: { left: 3 } });
+  });
+
+  it('gives no hints: Show me is refused', () => {
+    const { port } = practised();
+    let run = port.startLesson('letters', 1)!;
+    while (run.step?.kind !== 'SIGN_IT') run = right(port, run);
+    expect(() => port.showReference()).toThrow('NO_HINTS');
   });
 });
 
@@ -433,8 +567,8 @@ describe('LessonQuizPort — bonus spelling round', () => {
   it('adds a bonus round after an alphabet module, opened by finishing its last lesson', () => {
     const port = lessons();
     expect(port.listLessons('letters')).toEqual([
-      { number: 1, signCount: 4, signIds: ['letter-a', 'letter-b', 'letter-c', 'letter-d'], available: true, completed: false, bonus: false },
-      { number: 2, signCount: 2, signIds: [], available: false, completed: false, bonus: true }, // two words
+      { number: 1, signCount: 4, signIds: ['letter-a', 'letter-b', 'letter-c', 'letter-d'], available: true, completed: false, bonus: false, stage: 0 },
+      { number: 2, signCount: 2, signIds: [], available: false, completed: false, bonus: true, stage: 0 }, // two words
     ]);
     expect(port.startLesson('letters', 2)).toBeUndefined();
     finishLesson(port);
