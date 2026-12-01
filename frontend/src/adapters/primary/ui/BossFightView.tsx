@@ -312,7 +312,8 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
               </button>
             </div>
           ) : run.prompt.kind === 'SPELL_WORD' ? (
-            <div role="group" aria-labelledby="exercise-prompt">
+            // The lesson's spelling layout: the full width, so the tiles sit in rows (user review, Dec 1).
+            <div role="group" aria-labelledby="exercise-prompt" className="spell-word">
               <h3 id="exercise-prompt" ref={prompt} tabIndex={-1}>
                 Fingerspell “{run.prompt.word}”
               </h3>
