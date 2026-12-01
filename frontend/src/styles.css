@@ -6342,6 +6342,57 @@ button.danger:hover:not(:disabled) {
   font: 700 0.90625rem var(--font-head);
 }
 
+/* On home the games are a short row under the path, not the Games page's tall cards: a lone card keeps one column's
+   width instead of stretching across (user review, Dec 1). */
+.dashboard .dashboard-games {
+  gap: 14px;
+}
+
+.dashboard .games-head h2 {
+  margin: 0;
+}
+
+.dashboard .game-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+  gap: 16px;
+}
+
+.dashboard .game-card {
+  gap: 10px;
+  min-height: 0;
+  margin-block: 0;
+  padding: 18px 20px 20px;
+  border-radius: 18px;
+}
+
+.dashboard .game-emblem {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+}
+
+.dashboard .game-emblem svg {
+  width: 22px;
+  height: 22px;
+}
+
+.dashboard .game-card h3 {
+  margin-bottom: 4px;
+  font-size: 1.1875rem;
+}
+
+.dashboard .game-desc {
+  font-size: 0.875rem;
+}
+
+.dashboard .game-card-foot {
+  padding-top: 0;
+}
+
+.dashboard .game-card-foot button {
+  min-height: 44px;
+}
+
 /* The welcome steps: the warm page colour, centred in the window under the plain header. */
 .app-body.is-welcome {
   display: flow-root;
