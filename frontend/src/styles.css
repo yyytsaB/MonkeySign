@@ -7849,6 +7849,18 @@ article.sign-reference {
   font-variant-numeric: tabular-nums;
 }
 
+/* The reference photo and the camera, centred under the letter like the rest of the run (user review, Dec 1). */
+.finale-compare {
+  justify-content: center;
+}
+
+.finale-pause-note {
+  margin: 8px 0 0;
+  color: var(--text);
+  font: 700 0.9375rem var(--font-head);
+  text-align: center;
+}
+
 .finale-guide {
   color: var(--muted);
   font-size: 0.84375rem;
@@ -8996,15 +9008,16 @@ article.sign-reference {
 }
 
 /* VS slams onto the seam over a spark burst; one soft flash of the whole screen, and a short shake. */
+/* Centred by its insets and auto margins, not `translate`: it also has a `transform`, and the build's minifier keeps
+   only one of the two (the badge sat half its size off centre in the hosted build; user review, Dec 1). */
 .vs-center {
   position: absolute;
-  top: 50%;
-  left: 50%;
+  inset: 0;
   display: grid;
   place-items: center;
   width: clamp(150px, 24vw, 300px);
-  aspect-ratio: 1;
-  translate: -50% -50%;
+  height: clamp(150px, 24vw, 300px);
+  margin: auto;
   opacity: 0;
   transform: rotate(-8deg);
 }
