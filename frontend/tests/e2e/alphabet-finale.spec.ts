@@ -97,6 +97,9 @@ test.describe('Alphabet Finale', () => {
     for (const rule of ['Hold each 2 seconds', 'Short pause between', 'Skip if stuck']) {
       await expect(page.getByText(rule, { exact: true })).toBeVisible();
     }
+    // The pause and the camera's pace are said up front, so neither reads as the site lagging (user review, Dec 1).
+    await expect(page.getByText('A short pause follows on purpose, so you can get ready. The site is not lagging.', { exact: true })).toBeVisible();
+    await expect(page.getByText('How fast the camera reads your hand depends on your device.', { exact: false })).toBeVisible();
     const cue = page.getByLabel('No cue cards');
     await expect(cue).toHaveAccessibleDescription('Sign from memory: hide the reference photo and the target hand outline.');
     await page.getByText('Sign from memory: hide the reference photo and the target hand outline.').click(); // the whole card toggles it
@@ -112,11 +115,19 @@ test.describe('Alphabet Finale', () => {
     await enableCamera(page);
     await expect(position(page, 1, 'A')).toBeVisible();
     await expect(reference(page, 'A')).toBeVisible();
+    // The photo and the camera sit centred under the letter, like everything else on the screen (user review, Dec 1).
+    const { row, title } = await page.evaluate(() => {
+      const shown = [...document.querySelectorAll('.lesson-screen > .compare > *')].map((el) => el.getBoundingClientRect()).filter((b) => b.width > 0);
+      const t = document.querySelector('.finale-position')!.getBoundingClientRect();
+      return { row: (Math.min(...shown.map((b) => b.left)) + Math.max(...shown.map((b) => b.right))) / 2, title: t.left + t.width / 2 };
+    });
+    expect(Math.abs(row - title)).toBeLessThan(2);
     await expect(page.getByRole('progressbar', { name: 'Hold progress' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Minor & Guardian Privacy Notice' })).toHaveCount(0);
 
     await expect(position(page, 2, 'B')).toBeVisible({ timeout: 10_000 });
     await expect(page.getByRole('status')).toHaveText('Get ready for Letter B');
+    await expect(page.getByText('A short pause on purpose, so you can get ready.', { exact: true })).toBeVisible();
     await expect(page.getByText('Signed: A · Skipped: none', { exact: true })).toBeVisible();
     await button(page, 'Skip letter').click();
     await expect(position(page, 3, 'C')).toBeVisible();

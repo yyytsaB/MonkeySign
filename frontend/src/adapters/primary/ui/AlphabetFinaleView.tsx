@@ -219,7 +219,7 @@ export default function AlphabetFinaleView({ finale, practice, cameraVideo, onBa
             <li>
               <Pause aria-hidden="true" size={18} />
               <strong>Short pause between</strong>
-              <span>A short pause follows so you can get ready for the next.</span>
+              <span>A short pause follows on purpose, so you can get ready. The site is not lagging.</span>
             </li>
             <li>
               <SkipForward aria-hidden="true" size={18} />
@@ -228,7 +228,9 @@ export default function AlphabetFinaleView({ finale, practice, cameraVideo, onBa
             </li>
           </ul>
           {!playing && cueToggle}
-          <p className="finale-note">The letter targets are unreviewed prototypes.</p>
+          <p className="finale-note">
+            The letter targets are unreviewed prototypes. How fast the camera reads your hand depends on your device.
+          </p>
           <div className="finale-links">
             <CameraHelp open={snapshot?.camera === 'FAILED'} />
             <a href="/?module=alphabet-a-m">
@@ -287,8 +289,8 @@ export default function AlphabetFinaleView({ finale, practice, cameraVideo, onBa
           )}
         </div>
       )}
-      {/* Reference and camera side by side (stacked on narrow screens); both mirrored so they compare directly. */}
-      <div className="compare">
+      {/* Reference and camera side by side, centred (stacked on narrow screens); both mirrored so they compare directly. */}
+      <div className="compare finale-compare">
         {photo && letter && <img src={photo} alt={`Reference photo for ${letter.englishMeaning}`} width={240} className="mirrored-preview" />}
         <div className="camera-stage">
           <video ref={cameraVideo} className="mirrored-preview" hidden={!running || !playing} autoPlay muted playsInline />
@@ -303,6 +305,8 @@ export default function AlphabetFinaleView({ finale, practice, cameraVideo, onBa
           <progress aria-label="Hold progress" value={snapshot.holdProgress} max={1} />
         </div>
       )}
+      {/* The pause between letters is on purpose: said so, so it never reads as the site lagging (user review, Dec 1). */}
+      {playing && gettingReady && <p className="finale-pause-note">A short pause on purpose, so you can get ready.</p>}
       {playing && (
         <p className="finale-guide">
           {run.cueCards
