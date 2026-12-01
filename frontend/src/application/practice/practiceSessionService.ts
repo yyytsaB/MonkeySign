@@ -1,7 +1,8 @@
 import type { FslSignItem, HandednessMode, RawLandmarkFrame } from '../../domain/content/catalog.types';
 import { advanceCadenceWatchdog, INITIAL_CADENCE_WATCHDOG, type CadenceWatchdogState } from '../../domain/pose/cadenceWatchdog';
 import { advanceLetterReader, continueLetterReader, INITIAL_LETTER_READER, matchLetters, type LetterReaderState, type LetterTarget } from '../../domain/pose/letterReader';
-import { evaluateFrameQuality } from '../../domain/pose/environmentCheck';
+import { evaluateFrameQuality, requireBothHands } from '../../domain/pose/environmentCheck';
+import { checkOtherHand, pickHands, type SeenHand } from '../../domain/pose/otherHand';
 import { advanceMotionState, INITIAL_MOTION_STATE, isReadyToMove, type MotionMachineState } from '../../domain/pose/motionScorer';
 import { advanceHoldState, INITIAL_HOLD_STATE, type HoldConfig, type HoldMachineState } from '../../domain/pose/poseHoldMachine';
 import { normalizeLandmarks, scorePoseSimilarity, type NormalizedPose } from '../../domain/pose/poseMath';
@@ -96,12 +97,19 @@ export function createPracticeSessionService(
    * Quality, handedness and continuity shared by every tier. Only a READY frame of the selected hand is scoreable;
    * a timing discontinuity resets the unfinished hold or motion attempt, and the next sample starts at delta 0.
    */
-  function observe(o: PracticeObservation): PracticeSnapshot {
-    const quality = evaluateFrameQuality(o.luminance, o.frame);
+  function observe(observed: PracticeObservation): PracticeSnapshot {
+    // A two-hand sign scores the practice hand as usual and checks the other hand alongside it.
+    const twoHand = !reader && sign?.otherHand ? sign.otherHand : null;
+    const { o, other } = twoHand ? splitHands(observed) : { o: observed, other: null };
+    const seenQuality = evaluateFrameQuality(o.luminance, o.frame);
+    const quality = twoHand ? requireBothHands(seenQuality, other !== null) : seenQuality;
     const frame = quality.code === 'INVALID_INPUT' ? null : o.frame; // malformed data never reaches the guide
     const handMismatch = frame !== null && o.handedness !== current().practiceHand;
     const live = quality.canScore && !handMismatch && frame && o.handedness ? measure(frame, o.handedness) : null;
-    update({ advice: quality, latestFrame: frame, detectedHand: frame ? o.handedness : null });
+    update({ advice: quality, latestFrame: frame, detectedHand: frame ? o.handedness : null, ...(twoHand && { latestOtherFrame: other?.frame ?? null }) });
+    // undefined: a one-hand sign; null: the other hand is not in view (or the main hand is not scoreable).
+    const placed = (keyframe: 'START' | 'END') => twoHand && live && other && safely(() => checkOtherHand(live, other, twoHand, keyframe)) === 'MATCH';
+    const gate = !twoHand ? undefined : live && other ? { atStart: Boolean(placed('START')), atEnd: Boolean(placed('END')) } : null;
     const continuous = isContinuous(o, lastTimestampMs, cadence.intervalMs);
     // Every measured detection feeds the watchdog, even one too slow to score.
     if (isTime(o.inferenceMs)) cadence = advanceCadenceWatchdog(cadence, o.inferenceMs);
@@ -121,7 +129,7 @@ export function createPracticeSessionService(
     const targetMotion = sign?.targetMotion;
     if (motionMode && targetMotion) {
       motion = continuous
-        ? advanceMotionState(motion, live?.pose ?? null, live?.frame ?? null, live?.handedness ?? null, deltaMs, targetMotion)
+        ? advanceMotionState(motion, live?.pose ?? null, live?.frame ?? null, live?.handedness ?? null, deltaMs, targetMotion, {}, gate)
         : advanceMotionState(motion, null, null, null, DISCONTINUITY_MS, targetMotion);
       // Failed tries and a slow device never switch modes by themselves (user decision, Nov 22, 2026): the learner
       // chooses Static Pose Fallback, and the movement is still checked at the slower cadence.
@@ -134,7 +142,9 @@ export function createPracticeSessionService(
       });
     }
     const target = targetPose;
-    const result = continuous && live && target ? safely(() => scorePoseSimilarity(live.pose, target)) : null;
+    const scored = continuous && live && target ? safely(() => scorePoseSimilarity(live.pose, target)) : null;
+    // A two-hand held pose also needs the other hand in its end shape and place.
+    const result = scored && gate !== undefined && !gate?.atEnd ? { ...scored, passes: false } : scored;
     hold = advanceHoldState(hold, result, deltaMs, holdConfig);
     return update({
       phase: hold.phase,
@@ -142,6 +152,16 @@ export function createPracticeSessionService(
       completed: hold.phase === 'COMPLETED',
       holdProgress: hold.matchingMs / holdConfig.holdDurationMs,
     });
+  }
+
+  /**
+   * Two-hand signs: the practice hand becomes the observation's hand (whatever order the tracker found them in) and the
+   * hand with the other label is the other hand. With no practice hand in view the first hand stays (a hand mismatch).
+   */
+  function splitHands(observed: PracticeObservation): { o: PracticeObservation; other: SeenHand | null } {
+    if (!observed.hands) return { o: observed, other: null };
+    const { main, other } = pickHands(observed.hands, current().practiceHand);
+    return main ? { o: { ...observed, frame: main.frame, handedness: main.handedness }, other } : { o: observed, other: null };
   }
 
   /** A scoreable live hand, or null if normalization fails (supplied to the tiers as no usable sample). */
@@ -187,6 +207,7 @@ export function createPracticeSessionService(
   function select(next: FslSignItem | undefined) {
     reader = null;
     sign = next;
+    tracker?.setMaxHands?.(next?.otherHand ? 2 : 1); // two hands cost ~1.5x per detection: only while needed
     targetPose = next?.targetPose ? normalizeLandmarks(next.targetPose.frame, next.targetPose.handedness) : null;
     resetAttempt();
   }
@@ -226,6 +247,7 @@ export function createPracticeSessionService(
         return snapshot ?? before;
       }
       liveSourceSize = sourceSize;
+      mine.setMaxHands?.(sign?.otherHand ? 2 : 1);
       return update({ camera: 'RUNNING', cameraFailure: null, sourceSize });
     },
     sampleFrame(nowMs) {

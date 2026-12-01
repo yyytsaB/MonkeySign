@@ -44,6 +44,10 @@ const LINES: Record<Key, Record<MascotTone, string>> = {
     CLASSROOM: 'The camera data could not be read. Please try again or use Self-Check Mode.',
   },
   READY: { PINOY: 'Ayan, kita na kita! Game na.', CLASSROOM: 'Ready. Please begin.' },
+  SHOW_BOTH_HANDS: {
+    PINOY: "Dalawang kamay 'to! Ipakita mo pareho sa camera.",
+    CLASSROOM: 'This sign uses both hands. Please show both hands to the camera.',
+  },
   MISMATCH: {
     PINOY: "Mali, FSL ba 'yan o gang gang ka lang?",
     CLASSROOM: 'The handshape does not match yet. Compare it with the reference and try again.',

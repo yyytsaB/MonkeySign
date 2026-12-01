@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { FslSignItem, HandednessMode } from '../../../domain/content/catalog.types';
 import type { PracticeSessionPort, PracticeSnapshot, SelfRating } from '../../../ports/inbound/practiceSessionPort';
 import { drawGhostHand, GhostHandCanvas } from './GhostHandCanvas';
-import { guideLegend } from './ghostHandGeometry';
+import { guideLegend, TWO_HAND_NOTICE } from './ghostHandGeometry';
 import { MotionFallbackControls } from './MotionFallbackControls';
 import { PoseRecorder, type DevRecorder } from './PoseRecorder';
 import { CameraConsentDialog } from './CameraChoice';
@@ -220,6 +220,7 @@ export default function PracticeView({ practice, sign, cameraVideo, devRecorder,
             <span>{guideLegend(snapshot.mode)}</span>
             <span className="hand-status">Selected practice hand: {handName(snapshot.practiceHand)}</span>
           </p>
+          {sign.otherHand && snapshot.mode !== 'SELF_CHECK' && <p>{TWO_HAND_NOTICE}</p>}
           {running && (
             <div className="practice-live">
               <h3 ref={modeHeading} tabIndex={-1}>

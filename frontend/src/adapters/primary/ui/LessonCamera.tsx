@@ -5,7 +5,7 @@ import type { MascotEvent } from '../../../domain/lesson/mascotLines';
 import type { PracticeSessionPort, PracticeSnapshot } from '../../../ports/inbound/practiceSessionPort';
 import { drawGhostHand, GhostHandCanvas } from './GhostHandCanvas';
 import { MotionFallbackControls } from './MotionFallbackControls';
-import { guideLegend } from './ghostHandGeometry';
+import { guideLegend, TWO_HAND_NOTICE } from './ghostHandGeometry';
 import { CAMERA_PAUSED, CameraHelp, cameraAdvice } from './CameraHelp';
 import { CameraConsentDialog } from './CameraChoice';
 
@@ -324,6 +324,7 @@ export function LessonCamera(props: LessonCameraProps) {
           {snapshot.slowDevice && snapshot.mode === 'MOTION' && !snapshot.completed && (
             <p aria-live="polite">This device is processing slowly. If the movement is hard to complete, use Static Pose Fallback.</p>
           )}
+          {target.sign.otherHand && <p>{TWO_HAND_NOTICE}</p>}
           <div className="camera-status-actions">
             <MotionFallbackControls
               snapshot={snapshot}
