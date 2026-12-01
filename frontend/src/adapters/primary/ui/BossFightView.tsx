@@ -16,6 +16,8 @@ import { CameraConsentDialog, useCameraChoice } from './CameraChoice';
 import { CameraHelp } from './CameraHelp';
 import { isCameraScorable } from '../../../domain/lesson/lessonSteps';
 import { bossDisplayFor } from './bossMascot';
+import { usePrefersReducedMotion } from './useReducedMotion';
+import { VsIntro } from './VsIntro';
 
 export interface BossFightViewProps {
   boss: BossFightPort;
@@ -84,7 +86,13 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
   // Stable per-fight roll for choosing the turtle boss's win/lose banter line (12 = lcm(3, 4)).
   const [outcomeRoll, setOutcomeRoll] = useState(() => Math.floor(Math.random() * 12));
   const toggleBooster = (id: StoreItemId, on: boolean) => setChosen((c) => (on ? [...c, id] : c.filter((x) => x !== id)));
+  // The VS clash (the animation pass, Dec 1): after Start Boss Fight only (Retry goes straight in), never with reduced
+  // motion. The prompt timer waits for it.
+  const reduce = usePrefersReducedMotion();
+  const [intro, setIntro] = useState(false);
+  const endIntro = useCallback(() => setIntro(false), []);
   const start = () => {
+    setIntro(run === null && !reduce);
     setSigningAt(null);
     setCardPickAt(null);
     setOutcomeRoll(Math.floor(Math.random() * 12));
@@ -119,8 +127,8 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
   const readyChanged = useCallback((ready: boolean) => setCameraReady(ready), []);
   const waiting = signing && !cameraReady;
   useEffect(() => {
-    if (fighting) setRun(boss.setBossTimerPaused(waiting));
-  }, [fighting, waiting, answered, boss]);
+    if (fighting) setRun(boss.setBossTimerPaused(waiting || intro));
+  }, [fighting, waiting, intro, answered, boss]);
   const cameraTarget: CameraTarget | null = signing && run?.sign ? { sign: run.sign, purpose: 'SIGN_IT' } : null;
   const bossDisplay = bossDisplayFor(run, tone, { signing, waiting, outcomeRoll });
   // The arena (the user's mockup, Dec 1): Mon and the turtle over the prompt, and at the end of a fight.
@@ -298,7 +306,7 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
           {run.boosters.length > 0 && <p className="boss-boosters">Boosters: {run.boosters.map(boosterName).join(', ')}</p>}
           {run.remainingMs !== null && (
             <p className="visually-hidden">
-              Time left: {Math.ceil(run.remainingMs / 1000)} s{run.timerPaused ? ' — paused until the camera sees your hand' : ''}
+              Time left: {Math.ceil(run.remainingMs / 1000)} s{run.timerPaused && !intro ? ' — paused until the camera sees your hand' : ''}
             </p>
           )}
           {signItByCamera && run.sign ? (
@@ -392,6 +400,7 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
           onShow={choice.prepare}
         />
       )}
+      {intro && fighting && <VsIntro onDone={endIntro} />}
       {run && !fighting && (
         <h3 ref={endHeading} tabIndex={-1}>
           {run.outcome === 'CLEARED' ? 'Boss defeated' : 'Out of lives'}

@@ -4,6 +4,8 @@
 // - the Boss Fight's offer before a fight is answered "Continue without the camera" (most fights are tested by card);
 // - "Turn on the camera?", which follows the test's own click on Enable camera, is confirmed ("Use the camera").
 // Tests about a dialog itself call answerCameraOfferMyself(page) first and answer it explicitly.
+// The cutscenes (the animation pass, Dec 1: the VS clash before a Boss Fight, the unlock shows) are skipped with a click
+// whenever one is in the way; tests about a cutscene call watchCutscenesMyself(page) first.
 import { test as base, type Page } from '@playwright/test';
 
 export * from '@playwright/test';
@@ -14,6 +16,8 @@ export const cameraOffer = (page: Page) => page.getByRole('dialog', { name: /^Us
 export const bossCameraOffer = (page: Page) => page.getByRole('dialog', { name: 'Use the camera in this Boss Fight?' });
 /** The consent that follows an Enable camera click (camera steps, Practice, the Finale). */
 export const cameraConsent = (page: Page) => page.getByRole('dialog', { name: 'Turn on the camera?' });
+/** Any cutscene over the page (each skips on a click or Escape). */
+export const cutscene = (page: Page) => page.locator('.cutscene');
 
 /**
  * A dialog rule's answer; tolerant, because a test's own helper may have answered the same dialog a moment ago. On a
@@ -35,6 +39,8 @@ export const test = base.extend<{ cameraDialogsAnswered: void }>({
       await page.addLocatorHandler(cameraOffer(page), click('Decide later'));
       await page.addLocatorHandler(bossCameraOffer(page), click('Continue without the camera'));
       await page.addLocatorHandler(cameraConsent(page), click('Use the camera'));
+      // Forced: a cutscene moves while it plays. Tolerant: it may end by itself a moment before the click.
+      await page.addLocatorHandler(cutscene(page), (scene) => scene.click({ force: true, timeout: 2000 }).catch(() => undefined));
       await use();
     },
     { auto: true },
@@ -46,6 +52,11 @@ export async function answerCameraOfferMyself(page: Page) {
   await page.removeLocatorHandler(cameraOffer(page));
   await page.removeLocatorHandler(bossCameraOffer(page));
   await page.removeLocatorHandler(cameraConsent(page));
+}
+
+/** From here on the test watches (and skips) the cutscenes itself. */
+export async function watchCutscenesMyself(page: Page) {
+  await page.removeLocatorHandler(cutscene(page));
 }
 
 /**

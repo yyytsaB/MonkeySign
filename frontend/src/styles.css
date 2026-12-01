@@ -8801,3 +8801,666 @@ article.sign-reference {
     transform: translateX(0) rotate(0deg);
   }
 }
+
+/* ---------- Animation pass (Dec 1): cutscenes ---------- */
+
+/* A cutscene floats over the page, with no card behind it; a click (or Escape) skips it. Every move is a transform or
+   an opacity; the global reduced-motion rule turns the CSS motion off. */
+.cutscene {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+/* The VS clash: two halves meeting on a diagonal seam (60 % across the top, 40 % across the bottom); upright on a
+   tall screen (58 % down the left edge, 42 % down the right). Each half slams in from its own edge, then leaves. */
+.vs-half {
+  --vs-at: 24% 50%;
+  --vs-from: translateX(-100%);
+  --vs-out: translate(-66%, -6%);
+  --vs-line: rgba(255, 246, 220, 0.22);
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(0 0, 60% 0, 40% 100%, 0 100%);
+  background:
+    radial-gradient(circle at var(--vs-at), rgba(255, 216, 74, 0.6) 0, rgba(255, 216, 74, 0) 36%),
+    linear-gradient(115deg, #3e1d0f 0%, #73452d 46%, #b8691f 100%);
+  animation: vs-in 450ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.vs-half.is-boss {
+  --vs-at: 76% 50%;
+  --vs-from: translateX(100%);
+  --vs-out: translate(66%, 6%);
+  --vs-line: rgba(255, 236, 236, 0.18);
+  clip-path: polygon(60% 0, 100% 0, 100% 100%, 40% 100%);
+  background:
+    radial-gradient(circle at var(--vs-at), rgba(120, 200, 96, 0.45) 0, rgba(120, 200, 96, 0) 36%),
+    linear-gradient(115deg, #8a1428 0%, #4f0c19 48%, #123522 100%);
+}
+
+.vs-intro.is-split .vs-half {
+  animation: vs-out 550ms cubic-bezier(0.7, 0, 0.84, 0) both;
+}
+
+@keyframes vs-in {
+  0% {
+    transform: var(--vs-from);
+  }
+
+  80% {
+    transform: scale(1.02);
+  }
+
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes vs-out {
+  to {
+    transform: var(--vs-out);
+  }
+}
+
+/* Comic speedlines bursting from each fighter (clear around him). */
+.vs-lines {
+  position: absolute;
+  inset: 0;
+  background: repeating-conic-gradient(from 0deg at var(--vs-at), var(--vs-line) 0deg 1.4deg, transparent 1.4deg 6.5deg);
+  -webkit-mask-image: radial-gradient(circle at var(--vs-at), transparent 0 16%, #000 42%);
+  mask-image: radial-gradient(circle at var(--vs-at), transparent 0 16%, #000 42%);
+}
+
+.vs-intro.is-clash .vs-lines {
+  animation: vs-lines 1.2s ease-out both;
+}
+
+@keyframes vs-lines {
+  from {
+    transform: scale(1.12);
+  }
+}
+
+.vs-side {
+  position: absolute;
+  top: 50%;
+  left: 24%;
+  display: grid;
+  justify-items: center;
+  translate: -50% -50%;
+}
+
+.is-boss .vs-side {
+  left: 76%;
+}
+
+.vs-fighter {
+  display: block;
+  animation: vs-fighter 520ms 90ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.vs-fighter img {
+  display: block;
+  width: clamp(120px, 25vw, 320px);
+  max-width: none;
+  height: auto;
+  border-radius: 0;
+  filter: drop-shadow(0 10px 0 rgba(0, 0, 0, 0.3));
+}
+
+@keyframes vs-fighter {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+.vs-name {
+  margin: -6px 0 0;
+  color: #fff;
+  font: italic 900 clamp(2.25rem, 7vw, 5.5rem) / 0.95 var(--font-head);
+  letter-spacing: 0.01em;
+  -webkit-text-stroke: 3px #1d0d06;
+  paint-order: stroke fill;
+  text-shadow: 0 6px 0 rgba(0, 0, 0, 0.35);
+  animation: vs-name 380ms 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.vs-sub {
+  margin: 6px 0 0;
+  color: #ffe6a3;
+  font: 700 clamp(0.8rem, 1.6vw, 1.05rem) var(--font-head);
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
+  animation: vs-name 380ms 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes vs-name {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+/* The seam lights up as VS lands. */
+.vs-seam {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  overflow: visible;
+}
+
+.vs-seam line {
+  stroke: #fff6c8;
+  stroke-width: 6;
+  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 0 6px #ffd84a) drop-shadow(0 0 16px #ff8a00);
+}
+
+.vs-seam .is-tall {
+  display: none;
+}
+
+.vs-intro.is-clash .vs-seam {
+  animation: vs-seam 700ms ease-out both;
+}
+
+@keyframes vs-seam {
+  0% {
+    opacity: 0;
+  }
+
+  12% {
+    opacity: 1;
+  }
+
+  45% {
+    opacity: 0.5;
+  }
+
+  100% {
+    opacity: 0.9;
+  }
+}
+
+/* VS slams onto the seam over a spark burst; one soft flash of the whole screen, and a short shake. */
+.vs-center {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: clamp(150px, 24vw, 300px);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  opacity: 0;
+  transform: rotate(-8deg);
+}
+
+.vs-burst {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.vs-burst path {
+  fill: #ffd84a;
+  stroke: #3b1c0e;
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+.vs-badge {
+  position: relative;
+  margin: 0;
+  color: #fff;
+  font: italic 900 clamp(3.5rem, 10vw, 8rem) / 1 var(--font-head);
+  -webkit-text-stroke: 4px #3b1c0e;
+  paint-order: stroke fill;
+  text-shadow: 0 7px 0 #a3321f, 0 14px 22px rgba(0, 0, 0, 0.45);
+}
+
+.vs-intro.is-clash .vs-center {
+  opacity: 1;
+  animation: vs-slam 420ms cubic-bezier(0.3, 1.45, 0.5, 1) both;
+}
+
+.vs-intro.is-split .vs-center {
+  animation: vs-gone 240ms ease-in both;
+}
+
+@keyframes vs-slam {
+  0% {
+    opacity: 0;
+    transform: scale(3.2) rotate(-16deg);
+  }
+
+  55% {
+    opacity: 1;
+    transform: scale(0.88) rotate(-6deg);
+  }
+
+  100% {
+    opacity: 1;
+    transform: rotate(-8deg);
+  }
+}
+
+@keyframes vs-gone {
+  from {
+    opacity: 1;
+    transform: rotate(-8deg);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(1.5) rotate(-8deg);
+  }
+}
+
+.vs-intro::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #fff8dc;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.vs-intro.is-clash {
+  animation: cut-shake 340ms 90ms linear both;
+}
+
+.vs-intro.is-clash::after {
+  animation: vs-flash 300ms 60ms ease-out both;
+}
+
+@keyframes vs-flash {
+  30% {
+    opacity: 0.45;
+  }
+}
+
+@keyframes cut-shake {
+  20% {
+    transform: translate(-5px, 3px);
+  }
+
+  40% {
+    transform: translate(5px, -3px);
+  }
+
+  60% {
+    transform: translate(-4px, -2px);
+  }
+
+  80% {
+    transform: translate(3px, 2px);
+  }
+}
+
+/* A tall screen (phones): Mon above, Pagong below. */
+@media (max-aspect-ratio: 4/5) {
+  .vs-half {
+    --vs-at: 50% 25%;
+    --vs-from: translateY(-100%);
+    --vs-out: translate(-6%, -66%);
+    clip-path: polygon(0 0, 100% 0, 100% 42%, 0 58%);
+  }
+
+  .vs-half.is-boss {
+    --vs-at: 50% 75%;
+    --vs-from: translateY(100%);
+    --vs-out: translate(6%, 66%);
+    clip-path: polygon(0 58%, 100% 42%, 100% 100%, 0 100%);
+  }
+
+  .vs-side {
+    top: 25%;
+    left: 50%;
+  }
+
+  .is-boss .vs-side {
+    top: 75%;
+    left: 50%;
+  }
+
+  .vs-fighter img {
+    width: clamp(100px, 25vh, 220px);
+  }
+
+  .vs-seam .is-wide {
+    display: none;
+  }
+
+  .vs-seam .is-tall {
+    display: inline;
+  }
+}
+
+/* The Boss Fight unlock: over the dimmed, blurred page (no card), Pagong beside a big red crossed-swords emblem, his
+   line under them; then the emblem flies into the node (script motion). Every part that leaves has its end state as
+   its plain style, so with reduced motion each beat simply cuts. */
+.boss-unlock {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: clamp(12px, 3vh, 28px);
+  padding: 24px 16px;
+}
+
+.unlock-scrim {
+  position: absolute;
+  inset: 0;
+  background: rgba(24, 10, 6, 0.66);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  animation: cut-fade-in 300ms ease-out both;
+}
+
+.boss-unlock.is-impact .unlock-scrim {
+  opacity: 0;
+  animation: cut-fade-out 380ms ease-in both;
+}
+
+@keyframes cut-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes cut-fade-out {
+  from {
+    opacity: 1;
+  }
+}
+
+.unlock-stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 3vw, 40px);
+}
+
+/* A clean radial energy glow behind the two (breathing twice). */
+.unlock-glow {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(600px, 130vw);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 96, 48, 0.55) 0, rgba(255, 150, 60, 0.22) 36%, rgba(255, 150, 60, 0) 68%);
+  translate: -50% -50%;
+  animation: unlock-glow 820ms ease-in-out 2 alternate both;
+}
+
+@keyframes unlock-glow {
+  from {
+    opacity: 0.55;
+    transform: scale(0.86);
+  }
+}
+
+.unlock-boss {
+  position: relative;
+  animation: unlock-rise 450ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.unlock-boss img {
+  display: block;
+  width: clamp(130px, 20vw, 250px);
+  max-width: none;
+  height: auto;
+  border-radius: 0;
+  filter: drop-shadow(0 10px 0 rgba(0, 0, 0, 0.3));
+}
+
+@keyframes unlock-rise {
+  from {
+    opacity: 0;
+    transform: translateY(40px) scale(0.7);
+  }
+}
+
+/* The emblem: the Boss Fight button, oversized (a 3D red disc with crossed swords). */
+.unlock-emblem {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: clamp(120px, 30vw, 170px);
+  aspect-ratio: 1;
+  border: 5px solid #5c0e0e;
+  border-bottom-width: 11px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 30%, #e85a40 0, #b3261e 55%, #7a1414 100%);
+  color: #fff;
+  box-shadow:
+    0 0 0 6px rgba(255, 196, 120, 0.35),
+    0 0 52px rgba(255, 90, 40, 0.7);
+  animation: unlock-slam 460ms 80ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.unlock-emblem svg {
+  width: 46%;
+  height: 46%;
+}
+
+@keyframes unlock-slam {
+  from {
+    opacity: 0;
+    transform: scale(2.2);
+  }
+}
+
+.boss-unlock.is-fly .unlock-emblem {
+  animation: none;
+}
+
+.boss-unlock.is-impact .unlock-emblem {
+  opacity: 0;
+  animation: none;
+}
+
+/* Pagong's taunt (or, in Classroom Mode, what happened): big, bold, floating. */
+.unlock-line {
+  position: relative;
+  max-width: min(92vw, 760px);
+  margin: 0;
+  color: #fff;
+  font: 900 clamp(2rem, 5.5vw, 3.75rem) / 1.05 var(--font-head);
+  text-align: center;
+  -webkit-text-stroke: 2px #2a0a06;
+  paint-order: stroke fill;
+  text-shadow:
+    0 5px 0 #8a1428,
+    0 10px 24px rgba(0, 0, 0, 0.5);
+  opacity: 0;
+}
+
+.boss-unlock.is-taunt .unlock-line {
+  opacity: 1;
+  animation: unlock-line 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes unlock-line {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.85);
+  }
+}
+
+/* The flight: Pagong, the glow and the line leave; only the emblem flies. */
+.boss-unlock:is(.is-fly, .is-impact) :is(.unlock-boss, .unlock-glow, .unlock-line) {
+  opacity: 0;
+}
+
+.boss-unlock.is-fly :is(.unlock-boss, .unlock-glow, .unlock-line) {
+  animation: unlock-leave 320ms ease-in both;
+}
+
+@keyframes unlock-leave {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    transform: translateY(16px) scale(0.92);
+  }
+}
+
+/* The Boss Fight node: red once open (the emblem lands on it), glowing (user review, Dec 1: a glow, not flames). */
+.path-stop.is-big {
+  isolation: isolate;
+}
+
+.path-stop.is-big button.stop-node {
+  position: relative;
+}
+
+.path-stop.is-big.is-open button.stop-node {
+  border-color: var(--danger-dark);
+  background: var(--danger);
+  color: var(--on-danger);
+  box-shadow:
+    0 0 0 4px rgba(255, 176, 46, 0.45),
+    0 0 26px 6px rgba(255, 96, 40, 0.5);
+}
+
+/* A soft warm halo behind the node. */
+.boss-glow {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: -1;
+  width: 170px;
+  height: 170px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 110, 40, 0.55) 0, rgba(255, 140, 50, 0.22) 44%, rgba(255, 140, 50, 0) 70%);
+  translate: -50% -50%;
+  pointer-events: none;
+}
+
+/* The hit: the halo flares from nothing, then breathes three times and rests (about 4 s in all, WCAG 2.2.2). */
+.path-stop.fx-lit .boss-glow {
+  animation:
+    glow-flare 900ms ease-out both,
+    glow-breathe 1s 900ms ease-in-out 3 alternate;
+}
+
+@keyframes glow-flare {
+  0% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+
+  40% {
+    opacity: 1;
+    transform: scale(1.45);
+  }
+}
+
+@keyframes glow-breathe {
+  to {
+    opacity: 0.6;
+    transform: scale(0.88);
+  }
+}
+
+/* The padlock over the node until the hit; then it shatters into four shards behind a shockwave ring. */
+.stop-seal,
+.seal-shard {
+  position: absolute;
+  inset: -2px -2px -5px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--border);
+  border-bottom-width: 5px;
+  border-radius: 50%;
+  background: var(--soft);
+  color: var(--disabled-text);
+  pointer-events: none;
+}
+
+.seal-shard {
+  opacity: 0;
+  animation: shard-fly 560ms cubic-bezier(0.2, 0.7, 0.4, 1) both;
+}
+
+.seal-shard.is-0 {
+  --dx: 0px;
+  --dy: -36px;
+  --rot: -24deg;
+  clip-path: polygon(50% 50%, 0 0, 100% 0);
+}
+
+.seal-shard.is-1 {
+  --dx: 36px;
+  --dy: 0px;
+  --rot: 30deg;
+  clip-path: polygon(50% 50%, 100% 0, 100% 100%);
+}
+
+.seal-shard.is-2 {
+  --dx: 0px;
+  --dy: 36px;
+  --rot: 20deg;
+  clip-path: polygon(50% 50%, 100% 100%, 0 100%);
+}
+
+.seal-shard.is-3 {
+  --dx: -36px;
+  --dy: 0px;
+  --rot: -30deg;
+  clip-path: polygon(50% 50%, 0 100%, 0 0);
+}
+
+@keyframes shard-fly {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+
+  to {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) rotate(var(--rot)) scale(0.8);
+  }
+}
+
+.stop-shock {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 2;
+  width: 96px;
+  height: 96px;
+  border: 5px solid #ffb02e;
+  border-radius: 50%;
+  translate: -50% -50%;
+  opacity: 0;
+  pointer-events: none;
+  animation: stop-shock 650ms ease-out both;
+}
+
+@keyframes stop-shock {
+  from {
+    opacity: 1;
+    transform: scale(0.8);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}
+
+/* The path takes the hit: a 4â€“5 px shake. */
+.module-path.is-impact {
+  animation: cut-shake 320ms linear both;
+}

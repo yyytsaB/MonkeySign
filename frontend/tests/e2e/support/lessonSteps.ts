@@ -118,12 +118,17 @@ export async function skipIntros(page: Page, count: number) {
   for (let i = 0; i < count; i++) await cont(page).click();
 }
 
-/** Runs lesson `n` of the open module to its summary, answering everything right. */
-export async function finishLesson(page: Page, n: number) {
+/** Runs lesson `n` of the open module to its summary, answering everything right (it stays on the summary). */
+export async function playLesson(page: Page, n: number) {
   await start(page, n).click();
   while (!/ complete — /.test((await status(page).textContent()) ?? '')) {
     if ((await prompt(page).count()) === 0) await cont(page).click(); // an introduction
     else await solve(page);
   }
+}
+
+/** Runs lesson `n` of the open module to its summary, answering everything right, and goes back to the module page. */
+export async function finishLesson(page: Page, n: number) {
+  await playLesson(page, n);
   await page.getByRole('button', { name: 'Back to lessons', exact: true }).click();
 }
