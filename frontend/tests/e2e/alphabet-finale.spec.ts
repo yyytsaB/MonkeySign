@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { tabTo } from './support/keyboard';
 import { releaseStub, stub, stubCamera } from './support/cameraStubs';
 import { injectLandmarks } from './support/practiceFixtures';
+import { letterFrames } from './support/letterSigning';
 
 // The Alphabet Finale: opens once both alphabet Boss Fights are won (seeded record), signed with the DEV fixture tracker.
 // The streak is seeded as active today, so the +5 new-day Barya stays out of the sums.
@@ -14,12 +15,12 @@ const catalog = JSON.parse(readFileSync(new URL('../../src/content/fsl.json', im
 const letters: Sign[] = catalog.modules.slice(0, 2).flatMap((m: { signs: Sign[] }) => m.signs);
 const target = (gloss: string) => (letters.find((s) => s.fslGloss === gloss) as Sign).targetPose.frame;
 let clock = 0;
-/** 26 READY observations 80ms apart: the finale's 2s lock-in hold of `gloss`'s own target pose, right hand. */
+/** READY observations 80ms apart, right hand: the finale's 2s lock-in hold of `gloss`'s own target pose (26), or J's and Z's movement. */
 const hold = (gloss: string) =>
-  Array.from({ length: 26 }, () => ({
+  letterFrames(gloss, target(gloss), 26).map((frame) => ({
     timestampMs: (clock += 80),
     inferenceMs: 20,
-    frame: target(gloss),
+    frame,
     handedness: 'RIGHT',
     luminance: { meanLuminance: 0.6 },
   }));

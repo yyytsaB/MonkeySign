@@ -49,6 +49,8 @@ describe('authored FSL seed inventory', () => {
 
   // Letters whose dataset pose needed an awkward side-on arm: the team's comfortable orientation instead.
   const TEAM_CAPTURED = ['P', 'Q', 'X'];
+  // Letters traced with a movement: the team's own capture of the movement (J, Z).
+  const TEAM_MOTION = ['J', 'Z'];
 
   it('uses a credited capture for each letter A-Z while they stay unreviewed prototypes', () => {
     expect(alphabet.map((s) => s.fslGloss)).toEqual('ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''));
@@ -58,21 +60,23 @@ describe('authored FSL seed inventory', () => {
       expect(sign.targetPose?.handedness).toBe('RIGHT');
       expect(sign.targetPose?.frame.landmarks).toHaveLength(21);
       const team = TEAM_CAPTURED.includes(sign.fslGloss);
+      const motion = TEAM_MOTION.includes(sign.fslGloss);
       expect(sign.creditSource).toEqual({
         title: team
           ? expect.stringContaining('MonkeySign team capture (comfortable orientation)')
-          : expect.stringContaining(`FSL Alphabet dataset (CC0) / ${sign.fslGloss} /`),
+          : motion
+            ? `MonkeySign team capture of ${sign.fslGloss} with its movement — unreviewed landmark capture candidate`
+            : expect.stringContaining(`FSL Alphabet dataset (CC0) / ${sign.fslGloss} /`),
         verificationStatus: 'PROTOTYPE_SEED',
-        url: team ? null : expect.stringContaining(KAGGLE),
+        url: team || motion ? null : expect.stringContaining(KAGGLE),
         reviewedBy: null,
         reviewedOn: null,
       });
       expect(sign.fslUsageNote).toContain('pending FSL reviewer sign-off');
       if (team) expect(sign.fslUsageNote).toContain('palm turned toward the signer');
+      expect(sign.scoringMode).toBe(motion ? 'MOTION_SEQUENCE' : 'STATIC_POSE');
+      if (motion) expect(sign.fslUsageNote).toContain('Camera check:');
     }
-    // J and Z are motion letters: only their handshapes are checked for now, and the notes say so.
-    expect(alphabet[9].fslUsageNote).toContain('the J motion is not checked');
-    expect(alphabet[25].fslUsageNote).toContain('the Z motion is not checked');
   });
 
   it('shows each letter with its unreviewed dataset photo, shipped with the app', () => {
@@ -84,7 +88,9 @@ describe('authored FSL seed inventory', () => {
           src,
           description: TEAM_CAPTURED.includes(sign.fslGloss)
             ? `Unreviewed reference photo of Letter ${sign.fslGloss} from a CC0 FSL alphabet dataset, shown side-on; the practice target turns the palm toward you`
-            : `Unreviewed reference photo of Letter ${sign.fslGloss} from a CC0 FSL alphabet dataset`,
+            : TEAM_MOTION.includes(sign.fslGloss)
+              ? `Unreviewed reference photo of Letter ${sign.fslGloss} from a CC0 FSL alphabet dataset; the camera check follows the MonkeySign team's capture of the movement`
+              : `Unreviewed reference photo of Letter ${sign.fslGloss} from a CC0 FSL alphabet dataset`,
         },
       ]);
       expect(existsSync(new URL(`../../../../public${src}`, import.meta.url))).toBe(true);

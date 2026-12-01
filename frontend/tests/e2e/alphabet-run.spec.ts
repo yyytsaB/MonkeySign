@@ -1,6 +1,7 @@
 import { expect, test, type Page } from './support/fixtures';
 import { readFileSync } from 'node:fs';
 import { injectLandmarks, setVisibility } from './support/practiceFixtures';
+import { letterFrames } from './support/letterSigning';
 
 // The shipped letter targets (unreviewed dataset captures), A to Z in catalog order.
 interface Sign {
@@ -12,12 +13,12 @@ const letters: Sign[] = catalog.modules.slice(0, 2).flatMap((m: { signs: Sign[] 
 const target = (gloss: string) => (letters.find((s) => s.fslGloss === gloss) as Sign).targetPose.frame;
 
 let clock = 0;
-/** 26 READY observations 80ms apart: the run's 2s lock-in hold of `gloss`'s own target pose, right hand. */
+/** READY observations 80ms apart, right hand: the run's 2s lock-in hold of `gloss`'s own target pose (26), or J's and Z's movement. */
 const hold = (gloss: string) =>
-  Array.from({ length: 26 }, () => ({
+  letterFrames(gloss, target(gloss), 26).map((frame) => ({
     timestampMs: (clock += 80),
     inferenceMs: 20,
-    frame: target(gloss),
+    frame,
     handedness: 'RIGHT',
     luminance: { meanLuminance: 0.6 },
   }));

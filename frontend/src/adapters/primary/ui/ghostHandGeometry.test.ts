@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FIXTURE_E, mapFrame } from '../../../domain/pose/poseFixtures.testdata';
-import { guideLegend, motionArrow, targetGuide } from './ghostHandGeometry';
+import { guideLegend, motionPath, targetGuide } from './ghostHandGeometry';
 
 // SYNTHETIC_TEST_ONLY: fixture E on a 320x240 source. Wrist (.5, .7), middle base (.5, .6):
 // palm = .1 * 240/320 = .075 width units, so one canonical palm unit up is .1 of the image height.
@@ -33,18 +33,35 @@ describe('targetGuide', () => {
   });
 });
 
-describe('motionArrow', () => {
+describe('motionPath', () => {
   const spec = { trackedPointIndex: 0, expectedDisplacement: { dx: 1, dy: 0, dz: 0 } };
 
   it('starts at the tracked live point and points one scaled displacement away', () => {
-    const arrow = motionArrow(live, spec, 'RIGHT', canvas);
-    near(arrow.from, 160, 168);
-    near(arrow.to, 184, 168);
+    const [from, to, ...rest] = motionPath(live, spec, 'RIGHT', canvas);
+    near(from, 160, 168);
+    near(to, 184, 168);
+    expect(rest).toEqual([]);
   });
 
   it('mirrors horizontal motion for LEFT and scales vertical motion by the aspect ratio', () => {
-    near(motionArrow(live, spec, 'LEFT', canvas).to, 136, 168);
-    near(motionArrow(live, { trackedPointIndex: 9, expectedDisplacement: { dx: 0, dy: -1, dz: 0 } }, 'RIGHT', canvas).to, 160, 120);
+    near(motionPath(live, spec, 'LEFT', canvas)[1], 136, 168);
+    near(motionPath(live, { trackedPointIndex: 9, expectedDisplacement: { dx: 0, dy: -1, dz: 0 } }, 'RIGHT', canvas)[1], 160, 120);
+  });
+
+  it('follows each stroke of a multi-stroke movement in turn (a Z), mirrored for LEFT', () => {
+    const z = {
+      ...spec,
+      segments: [
+        { expectedDisplacement: { dx: 1, dy: 0, dz: 0 }, minDisplacementPalmUnits: 0.5, directionToleranceCosine: 0.7 },
+        { expectedDisplacement: { dx: -1, dy: 1, dz: 0 }, minDisplacementPalmUnits: 0.5, directionToleranceCosine: 0.7 },
+        { expectedDisplacement: { dx: 1, dy: 0, dz: 0 }, minDisplacementPalmUnits: 0.5, directionToleranceCosine: 0.7 },
+      ],
+    };
+    const right = motionPath(live, z, 'RIGHT', canvas);
+    expect(right).toHaveLength(4);
+    [[160, 168], [184, 168], [160, 192], [184, 192]].forEach(([x, y], i) => near(right[i], x, y));
+    const left = motionPath(live, z, 'LEFT', canvas);
+    [[160, 168], [136, 168], [160, 192], [136, 192]].forEach(([x, y], i) => near(left[i], x, y));
   });
 });
 
