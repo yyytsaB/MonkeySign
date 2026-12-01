@@ -162,8 +162,11 @@ export interface ModuleDetailProps {
   practiceButtonRef: (signId: string, el: HTMLButtonElement | null) => void;
   /** A sign reached full mastery on this device. */
   isMastered: (signId: string) => boolean;
-  /** The lesson just finished opened the Boss Fight: play its unlock show once (the animation pass, Dec 1). */
-  bossUnlock?: { onDone: () => void };
+  /**
+   * The lesson just finished opened the Boss Fight: its unlock show plays once (the animation pass, Dec 1), as soon as
+   * `play` (nothing else is showing); the node stays padlocked until then.
+   */
+  bossUnlock?: { play: boolean; onDone: () => void };
 }
 
 const setRef = (ref: RefObject<HTMLButtonElement | null>) => (el: HTMLButtonElement | null) => void (ref.current = el);
@@ -299,7 +302,7 @@ export function ModuleDetail(props: ModuleDetailProps) {
           />
         </ol>
       </div>
-      {bossUnlock && <BossUnlockCutscene tone={tone} target={bossButtonRef} onImpact={() => setBossFx('lit')} onDone={endUnlock} />}
+      {bossUnlock?.play && <BossUnlockCutscene tone={tone} target={bossButtonRef} onImpact={() => setBossFx('lit')} onDone={endUnlock} />}
       <div className="module-signs">
         <div className="section-head">
           <h3>All signs</h3>

@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowRight, Award, BookOpen, Check, ChevronDown, ChevronRight, Clock, Lock, Play, Search, Star, Trophy, Zap } from 'lucide-react';
-import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import type { LessonModule } from '../../../domain/content/catalog.types';
 import type { LessonSummary } from '../../../ports/inbound/lessonQuizPort';
@@ -7,6 +7,7 @@ import type { ProgressSummary } from '../../../domain/progress/review';
 import { DAILY_BARYA_CAP } from '../../../domain/progress/store';
 import { WeeklyActivity } from './AppNav';
 import { HangingMon, Mascot, WavingMon } from './Mascot';
+import { FinaleUnlockCutscene } from './FinaleUnlockCutscene';
 import type { MascotTone } from '../../../domain/lesson/mascotLines';
 
 /** Mon's greeting at the top of the home page, in the learner's tone (decorative mascot; the words are plain text). */
@@ -26,14 +27,35 @@ export function WelcomeBanner({ nickname, tone, line }: { nickname: string | nul
 /** The Alphabet Finale between the alphabet units and the rest (user decision, Nov 29): every letter, A to Z. */
 function FinaleStop({ finale }: { finale: NonNullable<LearningPathProps['finale']> }) {
   const state = finale.done ? 'done' : finale.open ? 'open' : 'locked';
+  // Its unlock show (the animation pass, Dec 1): padlocked until the trophy lands, then a golden ripple and a sheen.
+  const pending = Boolean(finale.unlock);
+  const [fx, setFx] = useState<'sealed' | 'lit' | undefined>(() => (pending ? 'sealed' : undefined));
+  useEffect(() => {
+    if (pending) setFx((f) => f ?? 'sealed');
+  }, [pending]);
+  const endUnlock = () => {
+    setFx((f) => (f === 'sealed' ? undefined : f));
+    finale.unlock?.onDone();
+  };
   return (
-    <div className={`finale-stop is-${state}`}>
+    <div className={`finale-stop is-${state}${fx ? ` fx-${fx}` : ''}`}>
       <p className="unit-divider" aria-hidden="true">
         <span>Alphabet milestone</span>
       </p>
       <div className="finale-row">
         <button type="button" className="node finale-node" ref={finale.buttonRef} aria-label="Start Alphabet Finale" disabled={!finale.open} onClick={finale.onStart}>
           {finale.done ? <Check aria-hidden="true" size={30} strokeWidth={3} /> : finale.open ? <Trophy aria-hidden="true" size={30} /> : <Lock aria-hidden="true" size={26} />}
+          {fx === 'sealed' && (
+            <span className="stop-seal" aria-hidden="true">
+              <Lock size={26} />
+            </span>
+          )}
+          {fx === 'lit' && (
+            <>
+              <span className="finale-ripple" aria-hidden="true" />
+              <span className="finale-sheen" aria-hidden="true" />
+            </>
+          )}
         </button>
         <div>
           <h3>Alphabet Finale</h3>
@@ -52,6 +74,7 @@ function FinaleStop({ finale }: { finale: NonNullable<LearningPathProps['finale'
           </p>
         </div>
       </div>
+      {finale.unlock?.play && <FinaleUnlockCutscene target={finale.buttonRef} onImpact={() => setFx('lit')} onDone={endUnlock} />}
     </div>
   );
 }
@@ -70,7 +93,14 @@ interface LearningPathProps {
   /** A lesson just finished: Mon beside the trail does a double hop. */
   celebrate?: boolean;
   /** The Alphabet Finale, a trophy stop after the last alphabet unit (absent in builds without it). */
-  finale?: { open: boolean; done: boolean; onStart: () => void; buttonRef: React.RefObject<HTMLButtonElement | null> };
+  finale?: {
+    open: boolean;
+    done: boolean;
+    onStart: () => void;
+    buttonRef: React.RefObject<HTMLButtonElement | null>;
+    /** Both alphabet Boss Fights were just won: play the unlock show once (`play` once nothing else is showing). */
+    unlock?: { play: boolean; onDone: () => void };
+  };
 }
 
 /** Mon's short cheers beside the path (decoration: nothing here is information). */

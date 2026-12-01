@@ -14,8 +14,11 @@ const ITEMS: { id: NavDestination; label: string; icon: LucideIcon }[] = [
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
-/** This week's streak days as dots on a line (Monday to Sunday); one text alternative for screen readers. */
-export function WeeklyActivity({ week, className = '' }: { week: readonly boolean[]; className?: string }) {
+/**
+ * This week's streak days as dots on a line (Monday to Sunday); one text alternative for screen readers. `stamp` (a
+ * day, 0 = Monday) is checked in with a pop: today, in the streak ignition (the animation pass, Dec 1).
+ */
+export function WeeklyActivity({ week, className = '', stamp }: { week: readonly boolean[]; className?: string; stamp?: number }) {
   const active = WEEKDAYS.filter((_, i) => week[i]);
   return (
     <div
@@ -29,7 +32,7 @@ export function WeeklyActivity({ week, className = '' }: { week: readonly boolea
       </p>
       <ol className="weekly-days" aria-hidden="true">
         {WEEKDAYS.map((d, i) => (
-          <li key={d} className={week[i] ? 'is-active' : undefined}>
+          <li key={d} className={[week[i] ? 'is-active' : '', i === stamp ? 'is-stamp' : ''].join(' ').trim() || undefined}>
             <span className="weekly-dot">{week[i] && <Check size={10} strokeWidth={3.5} />}</span>
             {d}
           </li>

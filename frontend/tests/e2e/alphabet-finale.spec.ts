@@ -1,4 +1,4 @@
-import { expect, test, type Page, enableCamera } from './support/fixtures';
+import { expect, test, type Page, enableCamera, watchCutscenesMyself } from './support/fixtures';
 import { readFileSync } from 'node:fs';
 import { tabTo } from './support/keyboard';
 import { releaseStub, stub, stubCamera } from './support/cameraStubs';
@@ -154,9 +154,18 @@ test.describe('Alphabet Finale', () => {
     await openOn(page, '/');
     await button(page, 'Open Alphabet Finale').click();
     await page.getByLabel('No cue cards').check();
+    await watchCutscenesMyself(page);
     await enableCamera(page);
 
-    await expect(page.getByRole('heading', { name: 'Finale result' })).toBeFocused({ timeout: 130_000 });
+    // The first clear's milestone spotlight (the animation pass, Dec 1) comes before the result.
+    const spotlight = page.getByRole('dialog', { name: 'Alphabet Finale' });
+    await expect(spotlight).toBeVisible({ timeout: 130_000 });
+    await expect(spotlight.getByText('Alphabet complete', { exact: true })).toBeVisible();
+    await expect(spotlight.getByText(/^26 letters in \d+:\d\d · none skipped$/)).toBeVisible();
+    await expect(spotlight.locator('.medal-placeholder')).toBeVisible();
+    await expect(spotlight.getByRole('button', { name: 'Continue' })).toBeFocused();
+    await spotlight.getByRole('button', { name: 'Continue' }).click();
+    await expect(page.getByRole('heading', { name: 'Finale result' })).toBeFocused();
     await expect(page.getByRole('status')).toHaveText(/^26 of 26 letters signed, 0 skipped, in \d+:\d\d — no cue cards$/);
     await expect(page.getByText('Alphabet complete! First clear bonus: 20 Barya.')).toBeVisible();
     await expect(page.getByText(/^New best time with no cue cards: \d+:\d\d$/)).toBeVisible();
