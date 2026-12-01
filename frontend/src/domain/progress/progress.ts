@@ -28,8 +28,10 @@ export interface SignProgress {
 
 export interface ProgressState {
   v: 1;
-  /** Completed lesson numbers per module slug. */
+  /** Completed lesson numbers per module slug (stage 1, Learn). */
   lessons: Record<string, number[]>;
+  /** Lessons taken further (spec 010): 2 = Practice done, 3 = Master done, per module slug and lesson number. */
+  stages: Record<string, Record<number, 2 | 3>>;
   /** Modules whose Boss Fight was won. */
   cleared: string[];
   signs: Record<string, SignProgress>;
@@ -60,6 +62,7 @@ const MAX_LESSONS = 100;
 export const emptyProgress = (): ProgressState => ({
   v: 1,
   lessons: {},
+  stages: {},
   cleared: [],
   signs: {},
   streak: { current: 0, best: 0, last: null },
@@ -167,6 +170,19 @@ export function recordLessonDone(state: ProgressState, moduleSlug: string, lesso
   return { ...state, lessons: { ...state.lessons, [moduleSlug]: [...done, lessonNumber].sort((a, b) => a - b) } };
 }
 
+/** A lesson's stage (spec 010): 0 new, 1 learned (Learn done), 2 practised, 3 mastered. */
+export type LessonStage = 0 | 1 | 2 | 3;
+
+export const lessonStage = (state: ProgressState, moduleSlug: string, lessonNumber: number): LessonStage =>
+  state.stages[moduleSlug]?.[lessonNumber] ?? ((state.lessons[moduleSlug] ?? []).includes(lessonNumber) ? 1 : 0);
+
+/** Practice (2) or Master (3) done: a learned lesson moves on, never back (a replay keeps the higher stage). */
+export function recordStageDone(state: ProgressState, moduleSlug: string, lessonNumber: number, stage: 2 | 3): ProgressState {
+  const now = lessonStage(state, moduleSlug, lessonNumber);
+  if (now === 0 || now >= stage) return state;
+  return { ...state, stages: { ...state.stages, [moduleSlug]: { ...state.stages[moduleSlug], [lessonNumber]: stage } } };
+}
+
 export function recordModuleCleared(state: ProgressState, moduleSlug: string): ProgressState {
   return state.cleared.includes(moduleSlug) ? state : { ...state, cleared: [...state.cleared, moduleSlug] };
 }
@@ -210,6 +226,16 @@ export function readProgress(raw: unknown): ProgressState | null {
     if (!Array.isArray(numbers)) continue;
     const valid = [...new Set(numbers.filter((n): n is number => Number.isInteger(n) && n >= 1 && n <= MAX_LESSONS))].sort((a, b) => a - b);
     if (valid.length > 0) out.lessons[slug] = valid.slice(0, MAX_LESSONS);
+  }
+  // Optional (spec 010; records saved before stages have none): stage 2 or 3, of learned lessons only.
+  const stages = isObject(raw.stages) ? raw.stages : {};
+  for (const [slug, byLesson] of entries(stages as Record<string, unknown>, MAX_MODULES)) {
+    if (!isObject(byLesson)) continue;
+    for (const [key, stage] of entries(byLesson as Record<string, unknown>, MAX_LESSONS)) {
+      const n = Number(key);
+      if ((stage !== 2 && stage !== 3) || !Number.isInteger(n) || !(out.lessons[slug] ?? []).includes(n)) continue;
+      (out.stages[slug] ??= {})[n] = stage;
+    }
   }
   out.cleared = [...new Set(cleared.filter((s): s is string => typeof s === 'string' && ID.test(s)))].slice(0, MAX_MODULES);
   for (const [id, s] of entries(signs as Record<string, unknown>, MAX_SIGNS)) {

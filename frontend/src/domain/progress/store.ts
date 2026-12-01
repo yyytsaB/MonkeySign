@@ -10,6 +10,10 @@ export { DAILY_BARYA_CAP } from './progress';
 export const BARYA = {
   LESSON: 10,
   LESSON_REPLAY: 2,
+  /** A lesson's later stages (spec 010): the first time, then any replay. */
+  PRACTICE: 5,
+  MASTER: 10,
+  STAGE_REPLAY: 2,
   QUIZ_RIGHT_ANSWER: 1,
   REVIEW: 5,
   BOSS_WIN: 30,

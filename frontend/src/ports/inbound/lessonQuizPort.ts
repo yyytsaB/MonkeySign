@@ -2,6 +2,7 @@ import type { FslSignItem } from '../../domain/content/catalog.types';
 import type { SituationalPrompt } from '../../domain/lesson/lessonContent';
 import type { MascotEvent, MascotTone } from '../../domain/lesson/mascotLines';
 import type { LessonStep } from '../../domain/lesson/lessonSteps';
+import type { LessonStage } from '../../domain/progress/progress';
 
 /** One lesson on a module's path, as the path screen shows it. */
 export interface LessonSummary {
@@ -15,6 +16,8 @@ export interface LessonSummary {
   /** Lesson 1, or the lesson after a completed one. */
   available: boolean;
   completed: boolean;
+  /** How far it went (spec 010): 0 new, 1 learned, 2 practised, 3 mastered. A bonus round has Learn only (0 or 1). */
+  stage: LessonStage;
 }
 
 /** The current screen of a running lesson; `finished` once every step is done (step and sign are then null). */

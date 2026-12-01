@@ -46,10 +46,12 @@ const lessons = (random: () => number = () => 0.5, content: unknown = BONUS, pro
   return createLessonQuizService(catalog, random, { readRawLessonContent: () => content }, progress ?? createSessionProgress(catalog));
 };
 /** A recorder that starts from the given completed lessons and logs every report. */
-const spyRecorder = (done: Record<string, number[]> = {}) => {
+const spyRecorder = (done: Record<string, number[]> = {}, stages: Record<string, Record<number, 2 | 3>> = {}) => {
   const log: string[] = [];
   const recorder: ProgressRecorderPort = {
     completedLessons: (slug) => done[slug] ?? [],
+    lessonStage: (slug, n) => stages[slug]?.[n] ?? ((done[slug] ?? []).includes(n) ? 1 : 0),
+    stageDone: (slug, n, stage) => void log.push(`stage ${slug} ${n} ${stage}`),
     isModuleCleared: () => false,
     lessonDone: (slug, n) => {
       (done[slug] ??= []).push(n);
@@ -72,13 +74,23 @@ const spyRecorder = (done: Record<string, number[]> = {}) => {
 describe('LessonQuizPort — lesson path', () => {
   it('lists a module as short lessons with only Lesson 1 open', () => {
     expect(lessons().listLessons('phrases')).toEqual([
-      { number: 1, signCount: 4, signIds: ['phrases-1', 'phrases-2', 'phrases-3', 'phrases-4'], available: true, completed: false, bonus: false },
-      { number: 2, signCount: 3, signIds: ['phrases-5', 'phrases-6', 'phrases-7'], available: false, completed: false, bonus: false },
+      { number: 1, signCount: 4, signIds: ['phrases-1', 'phrases-2', 'phrases-3', 'phrases-4'], available: true, completed: false, bonus: false, stage: 0 },
+      { number: 2, signCount: 3, signIds: ['phrases-5', 'phrases-6', 'phrases-7'], available: false, completed: false, bonus: false, stage: 0 },
     ]);
     expect(lessons().listLessons('greetings')).toEqual([
-      { number: 1, signCount: 3, signIds: ['greetings-1', 'greetings-2', 'greetings-3'], available: true, completed: false, bonus: false },
+      { number: 1, signCount: 3, signIds: ['greetings-1', 'greetings-2', 'greetings-3'], available: true, completed: false, bonus: false, stage: 0 },
     ]);
     expect(lessons().listLessons('missing')).toEqual([]);
+  });
+
+  it("gives each lesson its stage (0 new, 1 learned, 2 practised, 3 mastered); a bonus round has Learn only", () => {
+    const { recorder } = spyRecorder({ phrases: [1, 2], letters: [1] }, { phrases: { 1: 3, 2: 2 }, letters: { 2: 3 } });
+    expect(lessons(undefined, undefined, recorder).listLessons('phrases').map((l) => l.stage)).toEqual([3, 2]);
+    const letters = lessons(undefined, undefined, recorder).listLessons('letters');
+    expect(letters.map((l) => [l.bonus, l.stage])).toEqual([
+      [false, 1],
+      [true, 0], // the bonus round (number 2): Learn only, never a stored stage
+    ]);
   });
 
   it('alphabetLessonsDone(): every lesson of every alphabet module, bonus rounds not needed', () => {
@@ -433,8 +445,8 @@ describe('LessonQuizPort — bonus spelling round', () => {
   it('adds a bonus round after an alphabet module, opened by finishing its last lesson', () => {
     const port = lessons();
     expect(port.listLessons('letters')).toEqual([
-      { number: 1, signCount: 4, signIds: ['letter-a', 'letter-b', 'letter-c', 'letter-d'], available: true, completed: false, bonus: false },
-      { number: 2, signCount: 2, signIds: [], available: false, completed: false, bonus: true }, // two words
+      { number: 1, signCount: 4, signIds: ['letter-a', 'letter-b', 'letter-c', 'letter-d'], available: true, completed: false, bonus: false, stage: 0 },
+      { number: 2, signCount: 2, signIds: [], available: false, completed: false, bonus: true, stage: 0 }, // two words
     ]);
     expect(port.startLesson('letters', 2)).toBeUndefined();
     finishLesson(port);

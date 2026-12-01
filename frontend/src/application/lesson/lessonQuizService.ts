@@ -227,7 +227,12 @@ export function createLessonQuizService(
       if (!path) return [];
       const entries = path.lessons.map((l) => ({ number: l.number, signCount: l.signIds.length, signIds: l.signIds, bonus: false }));
       if (path.bonus) entries.push({ number: path.bonus.number, signCount: path.bonus.size, signIds: [], bonus: true });
-      return entries.map((l) => ({ ...l, available: isLessonAvailable(l.number, done), completed: done.has(l.number) }));
+      return entries.map((l) => ({
+        ...l,
+        available: isLessonAvailable(l.number, done),
+        completed: done.has(l.number),
+        stage: l.bonus ? (done.has(l.number) ? 1 : 0) : progress.lessonStage(moduleSlug, l.number),
+      }));
     },
     alphabetLessonsDone() {
       const alphabet = catalog.loadFslCatalog().modules.filter((m) => m.signs.some((s) => s.category === 'ALPHABET'));

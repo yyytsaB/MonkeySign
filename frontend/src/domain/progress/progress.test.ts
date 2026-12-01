@@ -4,6 +4,8 @@ import {
   daysBetween,
   emptyProgress,
   endLostStreak,
+  lessonStage,
+  recordStageDone,
   parseProgress,
   recordActivity,
   recordAlphabetFinale,
@@ -31,6 +33,25 @@ describe('local dates', () => {
     expect(daysBetween('2028-02-28', '2028-03-01')).toBe(2);
     expect(daysBetween('2026-11-24', '2026-11-23')).toBe(-1);
     expect(addDays('2026-12-30', 4)).toBe('2027-01-03');
+  });
+});
+
+describe('lesson stages (Learn, Practice, Master)', () => {
+  const learned = frozen({ ...emptyProgress(), lessons: { m: [1] } });
+
+  it('a learned lesson is at stage 1; Practice (2) and Master (3) move it on and never back', () => {
+    expect(lessonStage(emptyProgress(), 'm', 1)).toBe(0);
+    expect(lessonStage(learned, 'm', 1)).toBe(1);
+    const practised = recordStageDone(learned, 'm', 1, 2);
+    expect(lessonStage(practised, 'm', 1)).toBe(2);
+    const mastered = recordStageDone(practised, 'm', 1, 3);
+    expect(lessonStage(mastered, 'm', 1)).toBe(3);
+    expect(recordStageDone(mastered, 'm', 1, 2)).toBe(mastered); // a replay never lowers it
+    expect(mastered.stages).toEqual({ m: { 1: 3 } });
+  });
+
+  it('a stage needs the lesson learned first', () => {
+    expect(recordStageDone(frozen(emptyProgress()), 'm', 1, 2)).toEqual(emptyProgress());
   });
 });
 
@@ -145,10 +166,21 @@ describe('recordAlphabetFinale', () => {
   });
 });
 
+describe('parseProgress: lesson stages', () => {
+  it('keeps stage 2 or 3 of learned lessons only; a record saved before stages has none', () => {
+    const raw = { ...emptyProgress(), lessons: { m: [1, 2] }, stages: { m: { 1: 3, 2: 2, 3: 2, x: 2 }, n: { 1: 4 } } };
+    expect(parseProgress(raw).stages).toEqual({ m: { 1: 3, 2: 2 } });
+    const old: Record<string, unknown> = { ...emptyProgress() };
+    delete old.stages;
+    expect(parseProgress(old).stages).toEqual({});
+  });
+});
+
 describe('parseProgress', () => {
   const valid = {
     v: 1,
     lessons: { 'alphabet-a-m': [1, 2] },
+    stages: { 'alphabet-a-m': { 1: 3, 2: 2 } },
     cleared: ['alphabet-a-m'],
     signs: { 'alphabet-a': { m: 3, seen: '2026-11-22', due: '2026-11-26' } },
     streak: { current: 2, best: 5, last: '2026-11-22' },
@@ -211,6 +243,7 @@ describe('parseProgress', () => {
       alphabetRun: valid.alphabetRun,
       nickname: valid.nickname, // a valid nickname stays; the unknown `name` field does not
       lessons: { 'alphabet-a-m': [1] },
+      stages: { 'alphabet-a-m': { 1: 3 } }, // lesson 2's stage goes with lesson 2
       cleared: ['alphabet-a-m'],
       streak: { current: 0, best: 5, last: null },
     });

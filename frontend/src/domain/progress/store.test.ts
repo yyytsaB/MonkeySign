@@ -11,7 +11,19 @@ const withBarya = (barya: number, items: Partial<ProgressState['items']> = {}): 
 
 describe('Barya', () => {
   it('uses the spec amounts, and half for a relaxed Speedrun', () => {
-    expect(BARYA).toEqual({ LESSON: 10, LESSON_REPLAY: 2, QUIZ_RIGHT_ANSWER: 1, REVIEW: 5, BOSS_WIN: 30, BOSS_REWIN: 10, NEW_DAY: 5, FINALE_FIRST_CLEAR: 20 });
+    expect(BARYA).toEqual({
+      LESSON: 10,
+      LESSON_REPLAY: 2,
+      PRACTICE: 5,
+      MASTER: 10,
+      STAGE_REPLAY: 2,
+      QUIZ_RIGHT_ANSWER: 1,
+      REVIEW: 5,
+      BOSS_WIN: 30,
+      BOSS_REWIN: 10,
+      NEW_DAY: 5,
+      FINALE_FIRST_CLEAR: 20,
+    });
     expect(DAILY_BARYA_CAP).toBe(50);
     expect(speedrunBarya(13, false)).toBe(13);
     expect(speedrunBarya(13, true)).toBe(6);

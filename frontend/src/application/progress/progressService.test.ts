@@ -228,6 +228,21 @@ describe('ProgressService', () => {
     expect(() => progress.buy('KAPE')).toThrow('NOT_ENOUGH_BARYA');
   });
 
+  it('records Practice and Master: the stage, the streak, then 5 and 10 Barya the first time and 2 on a replay', () => {
+    const { progress } = setup({ ...emptyProgress(), lessons: { 'alphabet-a-m': [1] } });
+    expect(progress.lessonStage('alphabet-a-m', 1)).toBe(1);
+    progress.stageDone('alphabet-a-m', 1, 2);
+    expect(progress.lessonStage('alphabet-a-m', 1)).toBe(2);
+    expect(progress.state()).toMatchObject({ barya: 5 + 5, streak: { current: 1, last: '2026-11-23' } }); // new day + Practice
+    progress.stageDone('alphabet-a-m', 1, 3);
+    expect(progress.lessonStage('alphabet-a-m', 1)).toBe(3);
+    expect(progress.state().barya).toBe(20);
+    progress.stageDone('alphabet-a-m', 1, 2);
+    progress.stageDone('alphabet-a-m', 1, 3);
+    expect(progress.state().barya).toBe(24); // replays
+    expect(progress.lessonStage('alphabet-a-m', 1)).toBe(3);
+  });
+
   it('settles a lost streak once its scene was shown: the count goes, the best stays', () => {
     const { box, progress } = setup({ ...emptyProgress(), streak: { current: 5, best: 7, last: '2026-11-20' } });
     expect(progress.getSummary().lostStreak).toBe(5);
