@@ -10918,3 +10918,156 @@ button.node.finale-node {
     opacity: 1;
   }
 }
+
+/* ---------- M11 audit (Dec 2, 2026): pills and boxes that carried no information, made plain ---------- */
+
+/* The prototype label stays wherever a sign shows, as a plain caption instead of a pill. */
+.prototype-badge,
+.proto-strip,
+.proto-pill {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+/* Boss Fight and Master rules: a plain list with inline icons, not three shaded boxes. */
+main .boss-rules li {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.rule-icon {
+  width: auto;
+  height: auto;
+  border: 0;
+  background: none;
+}
+
+/* Counts and labels as plain text: boosters owned, the store's balance, the game cards' details. */
+.booster-owned,
+label.option-card:has(input:checked) .booster-owned,
+:root[data-theme='high-contrast'] label.option-card:has(input:checked) .booster-owned {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.store-pill {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.mode-badge,
+.mode-badge.is-locked,
+.meta-pill,
+.meta-pill.is-best {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.game-meta {
+  gap: 4px 16px;
+}
+
+/* Without their sunlight pills, "Best" and the store's balance take the page's text colour (the pills' dark ink would
+   vanish on high contrast). */
+.meta-pill.is-best,
+:root[data-theme='high-contrast'] .meta-pill.is-best,
+:root[data-theme='high-contrast'] .store-pill.store-balance {
+  color: var(--text);
+}
+
+.store-pill.store-balance {
+  background: none;
+}
+
+/* Icons beside their text, without a shaded square around each one. */
+.setting-icon,
+.danger-icon,
+.game-emblem,
+.game-emblem.is-speed,
+.game-emblem.is-finale,
+.game-emblem.is-locked,
+.choice-icon,
+.choice-tiles .tile[aria-pressed='true'] .choice-icon,
+.booster-icon,
+label.option-card:has(input:checked) .booster-icon,
+:root[data-theme='high-contrast'] label.option-card:has(input:checked) .booster-icon {
+  width: auto;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+/* The Finale's unlock line, plain inside its (already dashed) locked card. */
+.lock-note {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+/* The welcome choices as rows (icon, then the words), not six identical icon cards. */
+.choice-tiles .tile,
+.choice-tiles .tile:hover:not(:disabled) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  justify-items: start;
+  column-gap: 12px;
+  row-gap: 2px;
+  padding: 14px 40px 14px 16px;
+  text-align: left;
+}
+
+.choice-tiles .tile .choice-icon {
+  grid-row: span 2;
+}
+
+.choice-tiles .tile .choice-detail {
+  grid-column: 2;
+}
+
+/* The module page: its title sits on the page (no card around it); its module tabs are underlined, not pills. */
+.module-intro {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+main .module-tabs ul {
+  gap: 4px 20px;
+  border-bottom: 1.5px solid var(--border);
+}
+
+.module-tabs button,
+.module-tabs button:hover:not(:disabled) {
+  padding-inline: 2px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--muted);
+}
+
+.module-tabs button:hover:not(:disabled) {
+  color: var(--text);
+}
+
+.module-tabs button[aria-current='page'],
+.module-tabs button[aria-current='page']:hover:not(:disabled) {
+  border-bottom-color: var(--mahogany);
+  background: none;
+  color: var(--text);
+}
