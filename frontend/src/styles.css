@@ -11236,25 +11236,45 @@ button.chip.chip-badges:hover:not(:disabled) {
   border-color: var(--border-strong);
 }
 
-/* Phones: with the badges chip the header has four stats; they and both toggles still share one row at 360 px
-   (16 px sides, tighter chips, 14 px icons). Wider numbers or a 320 px screen wrap the toggles to a second row. */
+/* From 900 px the sidebar's learner card is the way to the badges, so the header has no badges chip there (it would
+   be the same entry twice); narrower screens hide that card and keep the chip (M11 part 2, Dec 2). */
+@media (min-width: 900px) {
+  button.chip.chip-badges {
+    display: none;
+  }
+}
+
+/* Phones and tablets, where the badges chip shows (user's pick, Dec 2): the four stats are plain icon + number,
+   without capsules, so they and both toggles share one row even with big numbers. The two stats that are buttons
+   (Barya, badges) keep a 44 px target. */
 @media (max-width: 599px) {
   .app-header {
     padding-inline: var(--sp-4);
   }
 
   .app-header .header-tools {
+    gap: 2px;
+  }
+}
+
+@media (max-width: 899px) {
+  .app-header .header-tools .chip,
+  .app-header .header-tools .chip:hover:not(:disabled) {
     gap: 4px;
+    padding: 0 5px;
+    border: 0;
+    border-radius: 10px;
+    background: none;
+    box-shadow: none;
   }
 
-  .header-tools .chip {
-    gap: 4px;
-    padding: 0 8px;
+  .app-header .header-tools button.chip {
+    justify-content: center;
+    min-width: 44px;
   }
 
-  .header-tools .chip svg {
-    width: 14px;
-    height: 14px;
+  .header-tools .chip-barya svg {
+    color: var(--mahogany);
   }
 }
 

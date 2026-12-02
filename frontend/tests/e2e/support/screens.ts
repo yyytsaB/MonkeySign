@@ -223,7 +223,8 @@ export const SCREENS: Screen[] = [
     name: 'Achievements page',
     open: async (p) => {
       await p.goto('/');
-      await p.locator('button.chip-badges').click();
+      // The sidebar's learner card from 900 px; the header's badges chip on narrower screens.
+      await p.locator('button.nav-learner:visible, button.chip-badges:visible').first().click();
       await expect(p.locator('#profile-heading')).toBeFocused();
     },
     primary: (p) => button(p, 'Home'),
