@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FIXTURE_E, mapFrame } from '../../../domain/pose/poseFixtures.testdata';
-import { guideLegend, motionPath, targetGuide } from './ghostHandGeometry';
+import { guideLegend, motionPath, otherTargetGuide, targetGuide } from './ghostHandGeometry';
 
 // SYNTHETIC_TEST_ONLY: fixture E on a 320x240 source. Wrist (.5, .7), middle base (.5, .6):
 // palm = .1 * 240/320 = .075 width units, so one canonical palm unit up is .1 of the image height.
@@ -30,6 +30,26 @@ describe('targetGuide', () => {
 
   it('reflects canonical x for a LEFT practice hand', () => {
     near(targetGuide([{ x: -1, y: 0, z: 0 }], live, 'LEFT', canvas)[0], 184, 168);
+  });
+});
+
+describe('otherTargetGuide', () => {
+  // One live palm is 24px across (.075 of 320). The other hand's points are mirrored: it is the opposite hand.
+  const points = [
+    { x: 0, y: 0, z: 0 },
+    { x: -1, y: 0, z: 0 },
+  ];
+
+  it("places the other target hand at its offset from the live main wrist, as the opposite hand", () => {
+    const [wrist, thumbSide] = otherTargetGuide(points, { dx: 2, dy: -1 }, live, 'RIGHT', canvas);
+    near(wrist, 208, 144);
+    near(thumbSide, 232, 144);
+  });
+
+  it('mirrors the offset and the hand for a LEFT practice hand', () => {
+    const [wrist, thumbSide] = otherTargetGuide(points, { dx: 2, dy: 0 }, live, 'LEFT', canvas);
+    near(wrist, 112, 168);
+    near(thumbSide, 88, 168);
   });
 });
 

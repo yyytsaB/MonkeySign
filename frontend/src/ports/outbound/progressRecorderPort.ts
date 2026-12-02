@@ -15,6 +15,8 @@ export interface ProgressRecorderPort {
   lessonDone(moduleSlug: string, lessonNumber: number): void;
   /** A Boss Fight won (earns Barya; the fight is also reported with activityDone). */
   moduleCleared(moduleSlug: string): void;
+  /** Records a Boss Fight outcome for flawless-victory and consecutive-loss badges. */
+  bossFightFinished?(outcome: { cleared: boolean; misses: number }): void;
   /** A finished quiz, review or game: counts for the streak and earns Barya (a quiz: per right answer). */
   activityDone(kind: ActivityKind, rightAnswers?: number): void;
   /** A scored answer about one sign (moves its mastery and next review day). */

@@ -107,6 +107,7 @@ export function createBossFightService(
     a.state = advanceBossFight(a.state, input);
     if (a.state.outcome !== 'FIGHTING') {
       if (a.state.outcome === 'CLEARED') progress.moduleCleared(a.moduleSlug);
+      progress.bossFightFinished?.({ cleared: a.state.outcome === 'CLEARED', misses: a.state.misses });
       progress.activityDone('BOSS_FIGHT');
     }
     a.last = { correct: 'correct' in input && input.correct, timedOut: 'timedOut' in input, answer };

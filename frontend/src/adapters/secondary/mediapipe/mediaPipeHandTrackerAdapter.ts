@@ -44,6 +44,10 @@ export function createMediaPipeHandTracker(video: HTMLVideoElement): HandTracker
   let disposed = false;
   let lastVideoTime = -1;
   let lastStartedAt = -Infinity;
+  /** Hands asked for, and hands the detector is set to; `switching` while setOptions is still applying. */
+  let wantedHands: 1 | 2 = 1;
+  let maxHands: 1 | 2 = 1;
+  let switching = false;
 
   function dispose() {
     disposed = true;
@@ -93,6 +97,17 @@ export function createMediaPipeHandTracker(video: HTMLVideoElement): HandTracker
     sampleFrame(_nowMs, intervalMs) {
       if (stream?.getTracks().some((t) => t.readyState === 'ended')) throw new Error('TRACK_ENDED');
       if (!landmarker || !scratch || !shown || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return null;
+      // A new hand count applies asynchronously; no detection runs with a half-applied setting.
+      if (switching) return null;
+      if (wantedHands !== maxHands) {
+        const next = wantedHands;
+        switching = true;
+        landmarker
+          .setOptions({ numHands: next })
+          .then(() => (maxHands = next), () => (wantedHands = maxHands))
+          .then(() => (switching = false));
+        return null;
+      }
       // Only a newly decoded frame, never closer than the start-to-start interval, never overlapping or catching up.
       const startedAt = performance.now();
       if (video.currentTime === lastVideoTime || startedAt - lastStartedAt < intervalMs) return null;
@@ -106,17 +121,23 @@ export function createMediaPipeHandTracker(video: HTMLVideoElement): HandTracker
       shown.drawImage(video, 0, 0, width, height);
       const result = landmarker.detectForVideo(shown.canvas, startedAt);
       const inferenceMs = performance.now() - startedAt;
+      const toFrame = (hand: { x: number; y: number; z: number }[]) => ({ width, height, landmarks: hand.map(({ x, y, z }) => ({ x, y, z })) });
       const points = result.landmarks[0];
       const observation: PracticeObservation = {
         timestampMs: startedAt,
         inferenceMs,
-        frame: points
-          ? { width, height, landmarks: points.map(({ x, y, z }) => ({ x, y, z })) }
-          : null,
+        frame: points ? toFrame(points) : null,
         handedness: points ? toLearnerHand(result.handedness[0]?.[0]?.categoryName) : null,
         luminance,
+        ...(maxHands === 2 && {
+          hands: result.landmarks.map((hand, i) => ({ frame: toFrame(hand), handedness: toLearnerHand(result.handedness[i]?.[0]?.categoryName) })),
+        }),
       };
       return observation;
+    },
+
+    setMaxHands(count) {
+      wantedHands = count;
     },
 
     dispose,
