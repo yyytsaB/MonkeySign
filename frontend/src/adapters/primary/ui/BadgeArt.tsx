@@ -11,6 +11,11 @@ export interface BadgeArtProps {
 }
 
 const TILE_PALETTE: Record<BadgeArtId, { rim: string; bgTop: string; bgBot: string; pill: string }> = {
+  'module-alphabet-a-m': { rim: '#23356b', bgTop: '#5b86e5', bgBot: '#3655b3', pill: '#1b2954' },
+  'module-alphabet-n-z': { rim: '#134e5e', bgTop: '#38b2ac', bgBot: '#1d7a82', pill: '#0d3b47' },
+  'module-everyday-greetings': { rim: '#8f301b', bgTop: '#ff9659', bgBot: '#d9532f', pill: '#6b2111' },
+  'module-common-phrases': { rim: '#1a5c3c', bgTop: '#4fd18b', bgBot: '#258a58', pill: '#12422b' },
+  'alphabet-finale': { rim: '#7a4808', bgTop: '#ffe473', bgBot: '#d68910', pill: '#593304' },
   'banana-puso': { rim: '#8f2945', bgTop: '#f56c8e', bgBot: '#c93c62', pill: '#731d35' },
   'banana-dahon': { rim: '#1d5e37', bgTop: '#4ac77b', bgBot: '#298a4f', pill: '#17472a' },
   'banana-isang-saging': { rim: '#9e680c', bgTop: '#ffd859', bgBot: '#e3a51e', pill: '#7a4d05' },
@@ -31,6 +36,110 @@ const TILE_PALETTE: Record<BadgeArtId, { rim: string; bgTop: string; bgBot: stri
 
 function Emblem({ art }: { art: BadgeArtId }) {
   switch (art) {
+    case 'module-alphabet-a-m':
+      return (
+        <g stroke="#1b2954" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M50 14 L53 21 L61 21 L55 26 L57 33 L50 28 L43 33 L45 26 L39 21 L47 21 Z" fill="#ffe066" />
+          <path d="M26 24 L28 28 L33 28 L29 31 L30 35 L26 32 L22 35 L23 31 L19 28 L24 28 Z" fill="#fff3b0" strokeWidth="2.2" />
+          <path d="M74 24 L76 28 L81 28 L77 31 L78 35 L74 32 L70 35 L71 31 L67 28 L72 28 Z" fill="#fff3b0" strokeWidth="2.2" />
+          <rect x="18" y="38" width="64" height="36" rx="9" fill="#fff8e8" />
+          <rect x="23" y="43" width="54" height="26" rx="5" fill="#ffd95a" stroke="none" />
+          <text
+            x="50"
+            y="62"
+            textAnchor="middle"
+            fontSize="19"
+            fontWeight="900"
+            fill="#1b2954"
+            stroke="none"
+            fontFamily="Outfit, sans-serif"
+          >
+            A–M
+          </text>
+          <path d="M32 74 L26 86 L37 81 L43 87 L45 74 Z" fill="#ffd43b" />
+          <path d="M68 74 L74 86 L63 81 L57 87 L55 74 Z" fill="#ffd43b" />
+        </g>
+      );
+    case 'module-alphabet-n-z':
+      return (
+        <g stroke="#0d3b47" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M50 15 L79 27 V53 C79 70 66 80 50 86 C34 80 21 70 21 53 V27 Z" fill="#fff8e8" />
+          <path d="M50 22 L72 31 V52 C72 65 62 73 50 78 C38 73 28 65 28 52 V31 Z" fill="#ffd95a" stroke="none" />
+          <path d="M50 25 L52.5 30 L58 30 L53.5 33.5 L55 39 L50 35.5 L45 39 L46.5 33.5 L42 30 L47.5 30 Z" fill="#1d7a82" stroke="none" />
+          <text
+            x="50"
+            y="61"
+            textAnchor="middle"
+            fontSize="19"
+            fontWeight="900"
+            fill="#0d3b47"
+            stroke="none"
+            fontFamily="Outfit, sans-serif"
+          >
+            N–Z
+          </text>
+        </g>
+      );
+    case 'module-everyday-greetings':
+      return (
+        <g stroke="#5e1f0e" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+          <g stroke="#fff3a1" strokeWidth="3.2">
+            <line x1="50" y1="12" x2="50" y2="20" />
+            <line x1="25" y1="22" x2="31" y2="28" />
+            <line x1="75" y1="22" x2="69" y2="28" />
+            <line x1="16" y1="45" x2="23" y2="47" />
+            <line x1="84" y1="45" x2="77" y2="47" />
+          </g>
+          <path
+            d="M36 53 V33 C36 29 42 29 42 33 V46 V26 C42 22 48 22 48 26 V46 V24 C48 20 54 20 54 24 V46 V29 C54 25 60 25 60 29 V50 L65 44 C69 40 74 44 70 50 L61 65 C57 74 52 79 44 79 C34 79 29 71 29 60 V46 C29 42 36 42 36 46 Z"
+            fill="#fff5dc"
+          />
+          <path d="M39 63 C43 68 51 68 55 63" fill="none" stroke="#d9532f" strokeWidth="3" />
+        </g>
+      );
+    case 'module-common-phrases':
+      return (
+        <g stroke="#12422b" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+          <path
+            d="M22 25 H62 C67 25 71 29 71 34 V51 C71 56 67 60 62 60 H40 L28 70 V60 H22 C17 60 13 56 13 51 V34 C13 29 17 25 22 25 Z"
+            fill="#fff8e8"
+          />
+          <path
+            d="M44 43 H78 C83 43 87 47 87 52 V66 C87 71 83 75 78 75 H73 V84 L62 75 H44 C39 75 35 71 35 66 V52 C35 47 39 43 44 43 Z"
+            fill="#ffd95a"
+          />
+          <circle cx="29" cy="42" r="3" fill="#258a58" stroke="none" />
+          <circle cx="41" cy="42" r="3" fill="#258a58" stroke="none" />
+          <circle cx="53" cy="42" r="3" fill="#258a58" stroke="none" />
+          <path d="M61 52 C63 49 68 49 68 54 C68 58 61 63 61 63 C61 63 54 58 54 54 C54 49 59 49 61 52 Z" fill="#d94532" stroke="none" />
+        </g>
+      );
+    case 'alphabet-finale':
+      return (
+        <g stroke="#593304" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M22 48 C15 41 16 29 24 25" fill="none" stroke="#fff7c2" strokeWidth="3.2" />
+          <path d="M78 48 C85 41 84 29 76 25" fill="none" stroke="#fff7c2" strokeWidth="3.2" />
+          <path d="M31 24 H21 C18 24 18 42 29 44" fill="none" stroke="#593304" strokeWidth="3.6" />
+          <path d="M69 24 H79 C82 24 82 42 71 44" fill="none" stroke="#593304" strokeWidth="3.6" />
+          <path d="M30 20 H70 V38 C70 52 61 61 50 61 C39 61 30 52 30 38 Z" fill="#fff2a6" />
+          <path d="M50 28 L53 35 L60 35 L54.5 39.5 L56.5 46 L50 42 L43.5 46 L45.5 39.5 L40 35 L47 35 Z" fill="#f09c14" stroke="#593304" strokeWidth="2.2" />
+          <rect x="45" y="61" width="10" height="10" fill="#ffd43b" />
+          <rect x="33" y="70" width="34" height="8" rx="3.5" fill="#73452d" />
+          <rect x="24" y="73" width="52" height="17" rx="5" fill="#9c2445" stroke="#4a1423" strokeWidth="2.4" />
+          <text
+            x="50"
+            y="85.5"
+            textAnchor="middle"
+            fontSize="12"
+            fontWeight="900"
+            fill="#fff8dc"
+            stroke="none"
+            fontFamily="Outfit, sans-serif"
+          >
+            A–Z
+          </text>
+        </g>
+      );
     case 'banana-puso':
       return (
         <g stroke="#4a1423" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
@@ -170,7 +279,7 @@ function Emblem({ art }: { art: BadgeArtId }) {
             stroke="none"
             fontFamily="Outfit, sans-serif"
           >
-            {stars === 1 ? '5×' : stars === 2 ? '10×' : stars === 3 ? '15×' : '25×'}
+            {stars === 1 ? '5×' : stars === 2 ? '10×' : stars === 3 ? '15×' : '20×'}
           </text>
         </g>
       );

@@ -202,7 +202,7 @@ test.describe('Alphabet Finale', () => {
     await expect(spotlight).toBeVisible({ timeout: 130_000 });
     await expect(spotlight.getByText('Alphabet complete', { exact: true })).toBeVisible();
     await expect(spotlight.getByText(/^26 letters in \d+:\d\d · none skipped$/)).toBeVisible();
-    await expect(spotlight.locator('.medal-placeholder')).toBeVisible();
+    await expect(spotlight.locator('.achievement-medal svg')).toBeVisible();
     await expect(spotlight.getByRole('button', { name: 'Continue' })).toBeFocused();
     await spotlight.getByRole('button', { name: 'Continue' }).click();
     await expect(page.getByRole('heading', { name: 'Finale result' })).toBeFocused();

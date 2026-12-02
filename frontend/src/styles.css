@@ -10057,27 +10057,6 @@ dialog.spotlight > button.primary {
   animation: unlock-rise 520ms 120ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 
-/* Today's placeholder medal (the badge art is not decided yet): a gold disc with a ribbon medal. */
-.medal-placeholder {
-  display: grid;
-  place-items: center;
-  width: clamp(130px, 24vh, 170px);
-  aspect-ratio: 1;
-  border: 5px solid #8a5a14;
-  border-bottom-width: 11px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 36% 30%, #fff4b8 0, #f2c53d 45%, #c08a1e 100%);
-  color: #5c3d0c;
-  box-shadow:
-    0 0 0 6px rgba(255, 230, 150, 0.4),
-    0 0 48px rgba(255, 200, 60, 0.65);
-}
-
-.medal-placeholder svg {
-  width: 50%;
-  height: 50%;
-}
-
 .milestone-kicker {
   margin: 0;
   color: #ffd36b;

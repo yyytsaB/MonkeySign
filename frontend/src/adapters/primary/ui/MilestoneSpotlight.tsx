@@ -1,5 +1,4 @@
 import { useRef, type CSSProperties, type ReactNode } from 'react';
-import { Award } from 'lucide-react';
 import { useModal, useSkipKeys } from './cutscene';
 
 /** Confetti pieces: where each starts across the screen (%), its delay (ms), its turn (deg), its colour. */
@@ -15,7 +14,7 @@ export interface MilestoneSpotlightProps {
   title: string;
   /** One short line of what was done. */
   stats: string;
-  /** The hero in the middle of the sunburst (the badge art, once it is decided; see PlaceholderMedal). */
+  /** The hero medallion in the middle of the sunburst. */
   children: ReactNode;
   onContinue: () => void;
 }
@@ -52,14 +51,5 @@ export function MilestoneSpotlight({ kicker, title, stats, children, onContinue 
         Continue
       </button>
     </dialog>
-  );
-}
-
-/** Today's placeholder medal for the centrepiece, until the badge illustrations are decided with the user. */
-export function PlaceholderMedal() {
-  return (
-    <span className="medal-placeholder">
-      <Award size={76} strokeWidth={2} />
-    </span>
   );
 }

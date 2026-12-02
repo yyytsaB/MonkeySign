@@ -1,7 +1,8 @@
 import { BookOpen, Pause, ShieldCheck, SkipForward, Timer, Trophy } from 'lucide-react';
 import { ActivityTopBar } from './ActivityTopBar';
 import { Mascot } from './Mascot';
-import { MilestoneSpotlight, PlaceholderMedal } from './MilestoneSpotlight';
+import { MilestoneSpotlight } from './MilestoneSpotlight';
+import { BadgeArt } from './BadgeArt';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { FslSignItem } from '../../../domain/content/catalog.types';
 import type { AlphabetFinalePort, FinaleRun } from '../../../ports/inbound/alphabetFinalePort';
@@ -285,7 +286,7 @@ export default function AlphabetFinaleView({ finale, practice, cameraVideo, chee
           stats={`26 letters in ${clockTime(run.result.timeMs)} · ${run.skipped.length ? `${run.skipped.length} skipped` : 'none skipped'}`}
           onContinue={() => setSpotlit(true)}
         >
-          <PlaceholderMedal />
+          <BadgeArt art="alphabet-finale" variant="medal" size={168} className="badge-spotlight-art" />
         </MilestoneSpotlight>
       )}
       {run?.finished && run.result && (
