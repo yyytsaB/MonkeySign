@@ -30,7 +30,7 @@ test.describe('FSL module dashboard', () => {
     for (const title of MODULES) {
       await expect(page.getByRole('button', { name: `Open ${title}`, exact: true })).toBeVisible();
     }
-    await expect(page.locator('video, img:not(.mascot, .vine-img, .wallet-pass-art)')).toHaveCount(0); // no sign media until a module opens (Mon, his vine and the store card's Brownout Pass are decoration)
+    await expect(page.locator('video, img:not(.mascot, .vine-img, .hero-vine, .wallet-pass-art)')).toHaveCount(0); // no sign media until a module opens (Mon, his vines and the store card's Brownout Pass are decoration)
     expect(await page.evaluate(() => (window as unknown as { __cameraRequests: number }).__cameraRequests)).toBe(0);
   });
 
