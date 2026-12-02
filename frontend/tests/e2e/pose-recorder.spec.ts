@@ -147,7 +147,7 @@ const bothHands = [
 const TWO_HAND_URL = '/?module=common-phrases&practice=thank-you&devRecord=1';
 
 test.describe('DEV pose recorder, two-hand sign (?devRecord=1)', () => {
-  test('a self-check two-hand sign opens with the camera and each download saves both hands', async ({ page }) => {
+  test('a two-hand sign: each download saves both hands', async ({ page }) => {
     await stubCamera(page, { results: bothHands, repeat: true });
     await page.goto(TWO_HAND_URL);
     await expect(page.getByText('Two-hand sign: each download saves both hands.', { exact: true })).toBeVisible();
