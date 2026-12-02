@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import type { FslSignItem } from '../../../domain/content/catalog.types';
+import { useEffect, useRef, useState } from 'react';
+import type { FslSignItem, RawLandmarkFrame } from '../../../domain/content/catalog.types';
 import type { PracticeSnapshot } from '../../../ports/inbound/practiceSessionPort';
 import type { PoseExporterPort } from '../../../ports/outbound/poseExporterPort';
 import { FilePoseCapture, type StillFrameDetector } from './FilePoseCapture';
@@ -22,9 +22,13 @@ export interface PoseRecorderProps {
   latest: () => PracticeSnapshot | undefined;
 }
 
-/** A real camera sample of the selected hand that passed the frame-quality check. */
-export const canExport = (s: PracticeSnapshot | undefined, recorder: DevRecorder): s is PracticeSnapshot =>
+/** Seconds the timed download waits, so both hands can be in place (nobody free to click). */
+export const RECORD_DELAY_S = 3;
+
+/** A real camera sample of the selected hand (and, for a two-hand sign, the other hand) that passed the frame-quality check. */
+export const canExport = (s: PracticeSnapshot | undefined, recorder: DevRecorder, sign?: FslSignItem): s is PracticeSnapshot =>
   !!s &&
+  (!sign?.otherHand || !!s.latestOtherFrame) &&
   s.camera === 'RUNNING' &&
   s.mode !== 'SELF_CHECK' &&
   s.advice?.code === 'READY' &&
@@ -36,23 +40,50 @@ export function PoseRecorder({ recorder, sign, snapshot, latest }: PoseRecorderP
   const [sourceTitle, setSourceTitle] = useState('');
   const [sourceUrl, setSourceUrl] = useState('');
   const [capturedBy, setCapturedBy] = useState('');
+  const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
+  const [notice, setNotice] = useState('');
+  const timer = useRef<ReturnType<typeof setInterval> | null>(null);
+  const stopTimer = () => {
+    if (timer.current) clearInterval(timer.current);
+    timer.current = null;
+    setSecondsLeft(null);
+  };
   useEffect(() => () => recorder.exporter.dispose(), [recorder]);
+  useEffect(() => () => void (timer.current && clearInterval(timer.current)), []);
 
+  const toFrame = (f: RawLandmarkFrame): RawLandmarkFrame => ({
+    width: f.width,
+    height: f.height,
+    landmarks: f.landmarks.map(({ x, y, z }) => ({ x, y, z })),
+  });
+
+  /** Downloads the newest sample; false when it was not exportable. */
   const download = () => {
     const s = latest();
-    if (!canExport(s, recorder) || !s.latestFrame || !s.detectedHand) return;
+    if (!canExport(s, recorder, sign) || !s.latestFrame || !s.detectedHand) return false;
+    const other = sign.otherHand && s.latestOtherFrame;
     recorder.exporter.exportCapture({
       schemaVersion: 1,
       signId: sign.id,
       coordinateSpace: 'MEDIAPIPE_IMAGE_NORMALIZED',
-      frame: {
-        width: s.latestFrame.width,
-        height: s.latestFrame.height,
-        landmarks: s.latestFrame.landmarks.map(({ x, y, z }) => ({ x, y, z })),
-      },
+      frame: toFrame(s.latestFrame),
       handedness: s.detectedHand,
+      ...(other && { otherHand: { frame: toFrame(other), handedness: s.detectedHand === 'RIGHT' ? 'LEFT' : 'RIGHT' } }),
       provenance: { sourceTitle, sourceUrl, capturedBy, reviewedBy: null, reviewedOn: null },
     });
+    return true;
+  };
+
+  const downloadLater = () => {
+    setNotice('');
+    let left = RECORD_DELAY_S;
+    setSecondsLeft(left);
+    timer.current = setInterval(() => {
+      left -= 1;
+      if (left > 0) return setSecondsLeft(left);
+      stopTimer();
+      setNotice(download() ? 'Downloaded.' : sign.otherHand ? 'Not saved: both hands were not ready. Try again.' : 'Not saved: the hand was not ready. Try again.');
+    }, 1000);
   };
 
   return (
@@ -78,9 +109,14 @@ export function PoseRecorder({ recorder, sign, snapshot, latest }: PoseRecorderP
           Captured by (team role or alias) <input value={capturedBy} onChange={(e) => setCapturedBy(e.target.value)} />
         </label>
       </p>
-      <button type="button" disabled={!canExport(snapshot, recorder)} onClick={download}>
+      {sign.otherHand && <p>Two-hand sign: each download saves both hands.</p>}
+      <button type="button" disabled={!canExport(snapshot, recorder, sign)} onClick={() => void download()}>
         Download reference pose JSON
       </button>
+      <button type="button" disabled={secondsLeft !== null} onClick={downloadLater}>
+        {secondsLeft === null ? `Download in ${RECORD_DELAY_S} seconds` : `Downloading in ${secondsLeft}…`}
+      </button>
+      <p role="status">{notice}</p>
       <FilePoseCapture
         detector={recorder.fileDetector}
         exporter={recorder.exporter}

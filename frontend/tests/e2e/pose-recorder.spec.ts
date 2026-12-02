@@ -132,6 +132,60 @@ test.describe('DEV pose recorder (?devRecord=1)', () => {
   });
 });
 
+// SYNTHETIC_TEST_ONLY: the framed Letter A points as the right hand, and their mirror image as the left hand.
+const mirrored = points.map((p) => ({ ...p, x: 1 - p.x }));
+const bothHands = [
+  {
+    landmarks: [mirrored, points],
+    worldLandmarks: [[], []],
+    handedness: [
+      [{ categoryName: 'Left', displayName: 'Left', score: 0.95, index: 0 }],
+      [{ categoryName: 'Right', displayName: 'Right', score: 0.95, index: 1 }],
+    ],
+  },
+];
+const TWO_HAND_URL = '/?module=common-phrases&practice=thank-you&devRecord=1';
+
+test.describe('DEV pose recorder, two-hand sign (?devRecord=1)', () => {
+  test('a self-check two-hand sign opens with the camera and each download saves both hands', async ({ page }) => {
+    await stubCamera(page, { results: bothHands, repeat: true });
+    await page.goto(TWO_HAND_URL);
+    await expect(page.getByText('Two-hand sign: each download saves both hands.', { exact: true })).toBeVisible();
+    await enable(page);
+    await expect(download(page)).toBeEnabled();
+    await expect.poll(() => page.evaluate(() => (window as unknown as { __stub: { options: { numHands?: number } } }).__stub.options.numHands)).toBe(2);
+    const [file] = await Promise.all([page.waitForEvent('download'), download(page).click()]);
+    expect(file.suggestedFilename()).toBe('monkeysign-thank-you-pose-v1.json');
+    const json = JSON.parse(await readStream(await file.createReadStream()));
+    expect(json).toMatchObject({
+      signId: 'thank-you',
+      frame: { width: 240, height: 240, landmarks: points },
+      handedness: 'RIGHT',
+      otherHand: { frame: { width: 240, height: 240, landmarks: mirrored }, handedness: 'LEFT' },
+    });
+  });
+
+  test('one hand alone never downloads', async ({ page }) => {
+    await stubCamera(page, { results: held('Right'), repeat: true });
+    await page.goto(TWO_HAND_URL);
+    await enable(page);
+    await expect(page.getByText('Detected hand: Right hand', { exact: true })).toBeVisible();
+    await expect(download(page)).toBeDisabled();
+  });
+
+  test('the timed download waits 3 seconds, then saves both hands', async ({ page }) => {
+    await stubCamera(page, { results: bothHands, repeat: true });
+    await page.goto(TWO_HAND_URL);
+    await enable(page);
+    await expect(download(page)).toBeEnabled();
+    const timed = page.getByRole('button', { name: 'Download in 3 seconds', exact: true });
+    const [file] = await Promise.all([page.waitForEvent('download', { timeout: 6000 }), timed.click()]);
+    const json = JSON.parse(await readStream(await file.createReadStream()));
+    expect(json.otherHand.handedness).toBe('LEFT');
+    await expect(page.getByText('Downloaded.', { exact: true })).toBeVisible();
+  });
+});
+
 // SYNTHETIC_TEST_ONLY: the Letter A prototype spread wider (READY even on a 640x360 frame), with signed depth.
 const filePoints = framedA.map((p, i) => ({
   x: 0.5 + ((p.x - 0.5) * 0.9) / 0.6,

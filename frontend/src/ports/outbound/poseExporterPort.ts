@@ -7,6 +7,8 @@ export interface ReferencePoseCapture {
   coordinateSpace: 'MEDIAPIPE_IMAGE_NORMALIZED';
   frame: RawLandmarkFrame;
   handedness: HandednessMode;
+  /** The other hand of a two-hand sign, from the same camera sample. Absent for one-hand signs. */
+  otherHand?: { frame: RawLandmarkFrame; handedness: HandednessMode };
   provenance: {
     sourceTitle: string;
     sourceUrl: string;
