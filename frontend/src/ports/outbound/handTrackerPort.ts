@@ -11,6 +11,11 @@ export interface PracticeObservation {
   /** The learner's actual hand (adapters already swap detector labels). */
   handedness: HandednessMode | null;
   luminance: FrameLuminance;
+  /**
+   * Every detected hand (at most two) while the tracker looks for two (setMaxHands(2)); absent otherwise. `frame` and
+   * `handedness` above stay the first detected hand, so one-hand consumers are unchanged.
+   */
+  hands?: readonly { frame: RawLandmarkFrame; handedness: HandednessMode | null }[];
 }
 
 export type { TrackerStartFailure } from '../../domain/practice/trackerStartFailure';
@@ -24,6 +29,11 @@ export interface HandTrackerPort {
    * Throws Error('TRACK_ENDED') once the camera track has ended (unplugged or revoked); any other throw is a model failure.
    */
   sampleFrame(nowMs: number, intervalMs: number): PracticeObservation | null;
+  /**
+   * How many hands to look for: 1 (the default, fastest) or 2 while a two-hand sign is open. Takes effect within a few
+   * samples; optional for trackers that only ever see one hand.
+   */
+  setMaxHands?(count: 1 | 2): void;
   /** Idempotent: stops tracks and closes the model. */
   dispose(): void;
 }

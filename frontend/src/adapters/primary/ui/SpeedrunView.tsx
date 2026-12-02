@@ -1,10 +1,11 @@
 import { ActivityTopBar } from './ActivityTopBar';
-import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import type { PracticeSessionPort } from '../../../ports/inbound/practiceSessionPort';
 import type { SpeedrunPort, SpeedrunRun } from '../../../ports/inbound/speedrunPort';
 import { pictureOf } from './ChoiceExercise';
 import { LessonCamera, type CameraTarget } from './LessonCamera';
-import { LetterSlots } from './LetterSlots';
+import { balancedColumns, LetterSlots } from './LetterSlots';
+import { Mascot } from './Mascot';
 
 export interface SpeedrunViewProps {
   speedrun: SpeedrunPort;
@@ -79,23 +80,28 @@ export default function SpeedrunView({ speedrun, practice, cameraVideo, onBack }
         title="Fingerspell Speedrun"
         leaveLabel="Back to home"
         onLeave={onBack}
-        progress={running ? <progress aria-label="Time left" value={run.remainingMs} max={run.durationMs} /> : undefined}
       />
       {!running && (
-        <>
-          <p>
-            Spell as many letters as you can in {relaxed ? '2 minutes' : '60 seconds'}. Words come from a draft list of
-            Filipino slang and food words. Prototype letters, pending FSL educator review.
-          </p>
-          <label>
-            <input type="checkbox" checked={relaxed} onChange={(e) => setRelaxed(e.target.checked)} /> Relaxed timing (2 minutes)
+        <div className="boss-setup speedrun-setup">
+          <div className="boss-intro">
+            <Mascot pose="cheer" size={96} motion="settle" />
+            <p>
+              Spell as many letters as you can in {relaxed ? '2 minutes' : '60 seconds'}. Words come from a draft list of
+              Filipino slang and food words. Prototype letters, pending FSL educator review.
+            </p>
+          </div>
+          <label className="option-card switch-card">
+            <span className="switch-text">
+              <span className="switch-title">Relaxed timing (2 minutes)</span>
+            </span>
+            <input type="checkbox" className="switch" checked={relaxed} onChange={(e) => setRelaxed(e.target.checked)} />
           </label>
-          <p>
-            <button type="button" onClick={start}>
+          <div className="setup-cta-row">
+            <button type="button" className="primary boss-start" onClick={start}>
               {run ? 'Play again' : 'Start Speedrun'}
             </button>
-          </p>
-        </>
+          </div>
+        </div>
       )}
       {running && (
         <div role="group" aria-labelledby="speedrun-word" className="lesson-stage">
@@ -122,7 +128,7 @@ export default function SpeedrunView({ speedrun, practice, cameraVideo, onBack }
               <h3 id="speedrun-word" ref={wordHeading} tabIndex={-1}>
                 Fingerspell “{run.word}”
               </h3>
-              <p className="word-sub">
+              <p className={run.paused ? 'word-sub' : 'word-sub visually-hidden'}>
                 Time left: {seconds} s{run.paused ? ' — paused until the camera sees your hand' : ''}
               </p>
             </div>
@@ -148,7 +154,7 @@ export default function SpeedrunView({ speedrun, practice, cameraVideo, onBack }
             </button>
           )}
           {!byCamera && (
-          <div className="choices" role="group" aria-label="Letter tiles">
+          <div className="choices balanced-tiles" role="group" aria-label="Letter tiles" style={{ '--cols': balancedColumns(run.tiles.length, 5) } as CSSProperties}>
             {run.tiles.map((tile) => {
               const picture = pictureOf(tile);
               return (
@@ -183,7 +189,7 @@ export default function SpeedrunView({ speedrun, practice, cameraVideo, onBack }
         </>
       )}
       {run && (
-        <div className="step-actions">
+        <div className={`step-actions${run.finished || triedLine(run) ? '' : ' is-quiet'}`}>
           <p role="status">{run.finished ? resultLine(run) : triedLine(run)}</p>
         </div>
       )}

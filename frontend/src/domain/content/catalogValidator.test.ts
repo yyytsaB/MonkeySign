@@ -334,3 +334,39 @@ describe('validateFslCatalogSchema checks multi-stroke motion (segments)', () =>
     ]);
   });
 });
+
+describe('validateFslCatalogSchema checks the other hand of a two-hand sign (otherHand)', () => {
+  const otherHand = () => ({
+    startPose: { handedness: 'LEFT', frame: { width: 800, height: 800, landmarks: landmarks() } },
+    endPose: { handedness: 'LEFT', frame: { width: 800, height: 800, landmarks: landmarks() } },
+    startOffset: { dx: 2, dy: 0 },
+    endOffset: { dx: 3, dy: 0 },
+    offsetTolerancePalmUnits: 0.5,
+  });
+  const O = `${S}.otherHand`;
+
+  it('accepts a two-hand motion sign and a two-hand static sign', () => {
+    expect(errorsOf(motionSign((s) => (s.otherHand = otherHand())))).toEqual([]);
+    expect(errorsOf(withSign((s) => (s.otherHand = otherHand())))).toEqual([]);
+  });
+
+  it('the other hand must be the opposite hand of the main one', () => {
+    expect(errorsOf(withSign((s) => (s.otherHand = { ...otherHand(), endPose: { ...otherHand().endPose, handedness: 'RIGHT' } })))).toEqual([
+      { path: `${O}.endPose.handedness`, code: 'INVALID_VALUE' },
+    ]);
+  });
+
+  it('rejects bad poses, places and tolerance', () => {
+    const bad = { ...otherHand(), startPose: null, endOffset: { dx: Number.NaN, dy: 0 }, offsetTolerancePalmUnits: 0 };
+    expect(errorsOf(withSign((s) => (s.otherHand = bad)))).toEqual([
+      { path: `${O}.startPose`, code: 'INVALID_TYPE' },
+      { path: `${O}.endOffset`, code: 'INVALID_VALUE' },
+      { path: `${O}.offsetTolerancePalmUnits`, code: 'INVALID_VALUE' },
+    ]);
+    expect(errorsOf(withSign((s) => (s.otherHand = 'both')))).toEqual([{ path: O, code: 'INVALID_TYPE' }]);
+  });
+
+  it('a self-check video sign has no other hand to check', () => {
+    expect(errorsOf(withSign((s) => (selfCheck(s), (s.otherHand = otherHand()))))).toEqual([{ path: O, code: 'UNEXPECTED_OTHER_HAND' }]);
+  });
+});

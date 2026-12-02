@@ -69,6 +69,7 @@ export const HandLandmarker = {
           s.busy = false;
         }
       },
+      setOptions: async (options) => void Object.assign(s.options, options),
       close: () => void (s.closed += 1),
     };
   },

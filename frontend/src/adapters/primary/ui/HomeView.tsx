@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowRight, Award, BookOpen, Check, ChevronDown, ChevronRight, Clock, Crown, Lock, Play, Search, Star, Trophy, Zap } from 'lucide-react';
+import { ArrowDown, ArrowRight, BookOpen, Check, ChevronDown, ChevronRight, Clock, Coins, Crown, Lock, Play, Search, Star, Trophy, Zap } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import type { LessonModule } from '../../../domain/content/catalog.types';
@@ -82,12 +82,8 @@ function FinaleStop({ finale }: { finale: NonNullable<LearningPathProps['finale'
                 ? 'Sign all 26 letters in a row with the camera.'
                 : 'Locked — beat both alphabet Boss Fights to unlock'}
           </p>
-          <p className={`stop-badge${finale.done ? ' is-earned' : ''}`}>
-            <span className="badge-art" aria-hidden="true">
-              <Award size={16} />
-            </span>
-            {finale.done ? 'Alphabet badge earned' : 'Earn the Alphabet badge'}
-          </p>
+          {/* The goal (user's pick, Dec 2: there is no Alphabet badge); once open or done, the line above says it. */}
+          {!finale.open && !finale.done && <p>Then sign all 26 letters in a row.</p>}
         </div>
       </div>
       {finale.unlock?.play && <FinaleUnlockCutscene target={finale.buttonRef} onImpact={() => setFx('lit')} onDone={endUnlock} />}
@@ -420,12 +416,32 @@ export function ProgressRail({ summary, saved, awayLine, reviewAvailable, onStar
         </button>
         {!reviewAvailable && <p className="card-note">Nothing to review yet — finish a lesson first</p>}
       </div>
+      {/* The wallet (Neon pass 5: option A's balance, option C's rows and daily bar; chosen Dec 2): no picture. */}
       <div className="home-card store-card">
-        <img className="store-card-art" src="/media/store/store-card.webp" alt="" width={640} height={498} />
         <h3>Sari-Sari Store</h3>
-        <p className="card-meta">
-          Barya: {summary.barya} (play coins, no real money){summary.brownoutPasses > 0 ? ` · Brownout Passes: ${summary.brownoutPasses}` : ''} · Earned today: {summary.baryaToday} of {DAILY_BARYA_CAP}
-        </p>
+        <div className="wallet">
+          <p className="wallet-balance">
+            <Coins aria-hidden="true" size={22} /> <span className="wallet-num">{summary.barya}</span> <strong>Barya</strong>
+          </p>
+          <p className="wallet-sub">Play coins, no real money.</p>
+        </div>
+        <dl className="wallet-rows">
+          {summary.brownoutPasses > 0 && (
+            <div className="wallet-pass">
+              <dt>
+                <img className="wallet-pass-art" src="/media/store/item-brownout-pass.webp" alt="" width={28} height={28} /> Brownout Passes
+              </dt>{' '}
+              <dd>{summary.brownoutPasses}</dd>
+            </div>
+          )}
+          <div>
+            <dt>Earned today</dt> <dd>{`${summary.baryaToday} of ${DAILY_BARYA_CAP}`}</dd>
+          </div>
+        </dl>
+        {/* The words above say it; the bar only shows it. */}
+        <span className="wallet-track" aria-hidden="true">
+          <span style={{ width: `${Math.min(100, (summary.baryaToday / DAILY_BARYA_CAP) * 100)}%` }} />
+        </span>
         <button type="button" className="sunlight" ref={storeButtonRef} onClick={() => onOpenStore()}>
           Open Sari-Sari Store
         </button>
@@ -483,22 +499,20 @@ export function GamesPanel({ speedrunAvailable, onOpenSpeedrun, speedrunButtonRe
       <div className="game-grid">
         {speedrunAvailable && (
           <article className="game-card" aria-labelledby="game-speedrun">
-            <div className="game-card-top">
-              <span className="game-emblem is-speed" aria-hidden="true">
-                <Zap size={28} />
-              </span>
-              <span className="mode-badge">
-                <Clock aria-hidden="true" size={14} /> 60 seconds
-              </span>
-            </div>
-            <div>
+            <span className="game-emblem is-speed" aria-hidden="true">
+              <Zap size={28} />
+            </span>
+            <div className="game-card-body">
               <h3 id="game-speedrun">Fingerspell Speedrun</h3>
               <p className="game-desc">Fingerspell as many letters as you can in 60 seconds, with picture tiles or the camera.</p>
+              <p className="game-meta">
+                <span className="mode-badge">
+                  <Clock aria-hidden="true" size={14} /> 60 seconds
+                </span>
+                <span className="meta-pill">Tiles or camera</span>
+                {speedrunBest > 0 && <span className="meta-pill is-best">Best: {speedrunBest} letters</span>}
+              </p>
             </div>
-            <p className="game-meta">
-              <span className="meta-pill">Tiles or camera</span>
-              {speedrunBest > 0 && <span className="meta-pill is-best">Best: {speedrunBest} letters</span>}
-            </p>
             <div className="game-card-foot">
               <button type="button" className="primary" ref={speedrunButtonRef} onClick={onOpenSpeedrun}>
                 Open Fingerspell Speedrun <ArrowRight aria-hidden="true" size={18} />
@@ -508,39 +522,31 @@ export function GamesPanel({ speedrunAvailable, onOpenSpeedrun, speedrunButtonRe
         )}
         {(finaleOpen || finaleLocked) && (
           <article className={finaleOpen ? 'game-card' : 'game-card is-locked'} aria-labelledby="game-finale">
-            <div className="game-card-top">
-              <span className={finaleOpen ? 'game-emblem is-finale' : 'game-emblem is-locked'} aria-hidden="true">
-                {finaleOpen ? <Trophy size={28} /> : <Lock size={26} />}
-              </span>
-              {!finaleOpen ? (
-                <span className="mode-badge is-locked">
-                  <Lock aria-hidden="true" size={14} /> Locked
-                </span>
-              ) : (
-                finaleDone && (
-                  <span className="mode-badge">
-                    <Check aria-hidden="true" size={14} /> Alphabet complete
-                  </span>
-                )
-              )}
-            </div>
-            <div>
+            <span className={finaleOpen ? 'game-emblem is-finale' : 'game-emblem is-locked'} aria-hidden="true">
+              {finaleOpen ? <Trophy size={28} /> : <Lock size={26} />}
+            </span>
+            <div className="game-card-body">
               <h3 id="game-finale">Alphabet Finale</h3>
               <p className="game-desc">Sign all 26 letters in a row with the camera.</p>
+              {finaleOpen ? (
+                <p className="game-meta">
+                  {finaleDone && (
+                    <span className="mode-badge">
+                      <Check aria-hidden="true" size={14} /> Alphabet complete
+                    </span>
+                  )}
+                  <span className="meta-pill">Camera · A to Z</span>
+                  {finaleBest && <span className="meta-pill is-best">Best (no cue cards): {finaleBest}</span>}
+                </p>
+              ) : (
+                <p className="lock-note">
+                  <Lock aria-hidden="true" size={16} />
+                  <span>
+                    <strong>How to unlock:</strong> Beat both alphabet Boss Fights to unlock it.
+                  </span>
+                </p>
+              )}
             </div>
-            {finaleOpen ? (
-              <p className="game-meta">
-                <span className="meta-pill">Camera · A to Z</span>
-                {finaleBest && <span className="meta-pill is-best">Best (no cue cards): {finaleBest}</span>}
-              </p>
-            ) : (
-              <p className="lock-note">
-                <Lock aria-hidden="true" size={16} />
-                <span>
-                  <strong>How to unlock:</strong> Beat both alphabet Boss Fights to unlock it.
-                </span>
-              </p>
-            )}
             <div className="game-card-foot">
               {finaleOpen ? (
                 <button type="button" className="sunlight" ref={finaleButtonRef} onClick={onOpenFinale}>

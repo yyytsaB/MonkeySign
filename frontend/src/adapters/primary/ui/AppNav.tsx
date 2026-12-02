@@ -1,7 +1,7 @@
-import { BookOpen, CalendarCheck, Check, Gamepad2, House, Settings, Store, type LucideIcon } from 'lucide-react';
+import { BookOpen, CalendarCheck, Check, ChevronRight, Gamepad2, House, Settings, Store, type LucideIcon } from 'lucide-react';
 import { Mascot } from './Mascot';
 
-export type NavDestination = 'HOME' | 'LESSONS' | 'DAILY' | 'GAMES' | 'STORE' | 'SETTINGS';
+export type NavDestination = 'HOME' | 'LESSONS' | 'DAILY' | 'GAMES' | 'STORE' | 'SETTINGS' | 'PROFILE';
 
 const ITEMS: { id: NavDestination; label: string; icon: LucideIcon }[] = [
   { id: 'HOME', label: 'Home', icon: House },
@@ -51,11 +51,15 @@ export function AppNav({
   onNavigate,
   learner,
   week,
+  xp,
+  earnedBadges,
 }: {
   current: NavDestination | null;
   onNavigate: (to: NavDestination) => void;
   learner: string | null;
   week: readonly boolean[];
+  xp: number;
+  earnedBadges: number;
 }) {
   return (
     <nav aria-label="Main" className="app-nav">
@@ -75,13 +79,23 @@ export function AppNav({
         </ul>
         <div className="nav-foot">
           <WeeklyActivity week={week} />
-          <p className="nav-learner">
+          <button
+            type="button"
+            className="nav-learner"
+            aria-current={current === 'PROFILE' ? 'page' : undefined}
+            onClick={() => onNavigate('PROFILE')}
+          >
             <Mascot pose="avatar" size={38} />
-            <span>
+            <span className="nav-learner-meta">
               <strong>{learner ?? 'Learner'}</strong>
-              <span>On this device</span>
+              <span>
+                {xp} XP · {earnedBadges} {earnedBadges === 1 ? 'badge' : 'badges'}
+              </span>
             </span>
-          </p>
+            {/* The name is the visible words (label in name), then where it goes. */}
+            <span className="visually-hidden">. View badges and achievements</span>
+            <ChevronRight aria-hidden="true" size={16} className="nav-learner-arrow" />
+          </button>
         </div>
       </div>
     </nav>

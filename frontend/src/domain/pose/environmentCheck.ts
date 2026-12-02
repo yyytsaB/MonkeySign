@@ -4,7 +4,7 @@ import { normalizeLandmarks } from './poseMath';
 export interface FrameLuminance {
   meanLuminance: number; // [0,1], mean Rec.709 luma supplied by the camera adapter
 }
-export type EnvironmentCode = 'INVALID_INPUT' | 'LOW_LIGHT' | 'NO_HAND' | 'HAND_CLIPPED' | 'HAND_TOO_FAR' | 'READY';
+export type EnvironmentCode = 'INVALID_INPUT' | 'LOW_LIGHT' | 'NO_HAND' | 'HAND_CLIPPED' | 'HAND_TOO_FAR' | 'READY' | 'SHOW_BOTH_HANDS';
 export interface EnvironmentStatus {
   code: EnvironmentCode;
   canScore: boolean;
@@ -45,4 +45,10 @@ export function evaluateFrameQuality(luminanceStats: FrameLuminance, landmarks: 
   const palm = Math.hypot(base.x - wrist.x, ((base.y - wrist.y) * landmarks.height) / landmarks.width);
   if (palm < MIN_PALM_WIDTH_UNITS) return status('HAND_TOO_FAR', 'Move your hand closer to the camera.');
   return status('READY', 'Ready to practice.');
+}
+
+/** Two-hand signs: a ready (or missing) main hand without the other hand in view asks for both hands instead. */
+export function requireBothHands(quality: EnvironmentStatus, otherInView: boolean): EnvironmentStatus {
+  if (otherInView || (quality.code !== 'READY' && quality.code !== 'NO_HAND')) return quality;
+  return status('SHOW_BOTH_HANDS', 'Show both hands to the camera.');
 }

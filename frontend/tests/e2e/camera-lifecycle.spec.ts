@@ -27,7 +27,7 @@ test.describe('real MediaPipe adapter behind browser-boundary stubs', () => {
     await page.goto('/');
     await page.getByRole('button', { name: 'Open FSL Alphabet: A–M', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Practice Letter A', exact: true })).toBeVisible();
-    await page.goto('/?module=common-phrases&practice=thank-you'); // a self-check sign: no camera offered
+    await page.goto('/?module=common-phrases&practice=sorry'); // a self-check sign: no camera offered
     await expect(page.getByRole('button', { name: 'I practiced this reference', exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Minor & Guardian Privacy Notice' })).toHaveCount(0);
     expect(requests).toEqual([]);

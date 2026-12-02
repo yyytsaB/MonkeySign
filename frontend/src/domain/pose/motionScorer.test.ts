@@ -342,3 +342,35 @@ describe('advanceMotionState with ordered segments (a Z)', () => {
     }
   });
 });
+
+describe('advanceMotionState with the other hand of a two-hand sign', () => {
+  type Gate = { atStart: boolean; atEnd: boolean } | null;
+  const both: Gate = { atStart: true, atEnd: true };
+  const twoStep = (state: MotionMachineState, frame: RawLandmarkFrame, deltaMs: number, gate: Gate) =>
+    advanceMotionState(state, normalizeLandmarks(frame, 'RIGHT'), frame, 'RIGHT', deltaMs, SPEC, {}, gate);
+  const settled = (gate: Gate) => twoStep(twoStep(INITIAL_MOTION_STATE, FIXTURE_P, 66, gate), FIXTURE_P, 250, gate);
+
+  it('settles in the start pose only with the other hand in its start place', () => {
+    expect(isReadyToMove(settled(both))).toBe(true);
+    expect(settled({ atStart: false, atEnd: false })).toMatchObject({ phase: 'ALIGNING_START', failedAttempts: 0 });
+  });
+
+  it('never settles, and never counts a try, while the other hand is out of view', () => {
+    expect(settled(null)).toMatchObject({ phase: 'IDLE', failedAttempts: 0 });
+  });
+
+  it('completes only with the other hand in its end place', () => {
+    const moving = twoStep(settled(both), shift(FIXTURE_P, 0.03), 150, { atStart: false, atEnd: false });
+    const stuck = twoStep(moving, shift(FIXTURE_P, 0.0625), 150, { atStart: true, atEnd: false });
+    expect(stuck).toMatchObject({ phase: 'TRACKING_MOTION', failedAttempts: 0 });
+    expect(twoStep(stuck, shift(FIXTURE_P, 0.0625), 80, both).phase).toBe('COMPLETED');
+  });
+
+  it('losing the other hand mid-movement is a hand loss: brief is forgiven, long is a failed try', () => {
+    const moving = twoStep(settled(both), shift(FIXTURE_P, 0.03), 150, both);
+    const blip = twoStep(moving, shift(FIXTURE_P, 0.04), 100, null);
+    expect(blip).toMatchObject({ phase: 'TRACKING_MOTION', lostMs: 100 });
+    expect(twoStep(blip, shift(FIXTURE_P, 0.0625), 80, both).phase).toBe('COMPLETED');
+    expect(twoStep(blip, shift(FIXTURE_P, 0.05), 100, null)).toMatchObject({ phase: 'IDLE', failedAttempts: 1 });
+  });
+});

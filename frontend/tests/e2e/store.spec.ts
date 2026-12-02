@@ -1,6 +1,7 @@
 import { expect, test, type Page } from './support/fixtures';
 import { tabTo } from './support/keyboard';
 import { answer, finishLesson, prompt } from './support/lessonSteps';
+import { expectWallet } from './support/wallet';
 
 // The Sari-Sari Store: play coins (Barya) only, shelves opened by clearing modules, single-use items.
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
@@ -27,8 +28,10 @@ const openStore = async (page: Page) => {
 test.describe('Sari-Sari Store', () => {
   test('is closed until a module is cleared: each item says when it opens', async ({ page }) => {
     await openStore(page);
-    await expect(page.getByText('Barya: 0', { exact: true })).toBeVisible();
-    await expect(page.getByText('Modules cleared: 0 of 4', { exact: true })).toBeVisible();
+    await expect(page.getByText('0 Barya', { exact: true })).toBeVisible();
+    await expect(page.getByText('Earned today 0 of 50', { exact: true })).toBeVisible();
+    await expect(page.getByText('Modules cleared 0 of 4', { exact: true })).toBeVisible();
+    await expect(page.getByText('Brownout Pass Locked: opens at 1 of 4 modules', { exact: true })).toBeVisible(); // the wallet card's item list
     await expect(spot(page, 'Brownout Pass')).toHaveAccessibleDescription('50 Barya. Opens when you clear 1 module. You have 0.');
     await expect(spot(page, 'Pamato')).toHaveAccessibleDescription('60 Barya. Opens when you clear every module. You have 0.');
     await spot(page, 'Brownout Pass').click();
@@ -49,9 +52,10 @@ test.describe('Sari-Sari Store', () => {
     await button(page, 'Buy Pandesal for 40 Barya').click();
     await expect(page.getByRole('status')).toHaveText('Bought Pandesal. Barya left: 20');
     await expect(page.getByText('Salamat po!')).toBeVisible();
-    await expect(page.getByText('Barya: 20', { exact: true })).toBeFocused(); // its Buy button went disabled: focus stays on the page
+    await expect(page.getByText('20 Barya', { exact: true })).toBeFocused(); // its Buy button went disabled: focus stays on the page
     await expect(button(page, '20 Barya — open the Sari-Sari Store')).toBeVisible(); // the header chip follows
     await expect(card(page, 'Pandesal')).toContainText('You have 1');
+    await expect(page.getByText('Pandesal ×1 owned', { exact: true })).toBeVisible(); // the wallet card's item list follows
     await spot(page, '3-in-1 Kape').hover();
     await expect(card(page, '3-in-1 Kape')).toContainText('You need 20 more Barya');
     await expect(button(page, 'Buy 3-in-1 Kape for 40 Barya')).toBeDisabled();
@@ -108,6 +112,10 @@ test.describe('Sari-Sari Store', () => {
     await openStore(page);
     const status = await page.getByRole('status').boundingBox();
     expect(status!.y + status!.height).toBeLessThanOrEqual(840); // the picture and the line under it, without scrolling
+    const scene = (await page.locator('.store-scene').boundingBox())!;
+    const wallet = (await page.getByText('75 Barya', { exact: true }).boundingBox())!;
+    expect(wallet.x).toBeGreaterThan(scene.x + scene.width); // the wallet card sits beside the counter
+    expect(wallet.y).toBeLessThan(scene.y + 100);
     for (const name of ITEMS) {
       const box = await spot(page, name).boundingBox();
       expect(Math.min(box!.width, box!.height), name).toBeGreaterThanOrEqual(44);
@@ -127,6 +135,8 @@ test.describe('Sari-Sari Store', () => {
     await page.setViewportSize({ width: 360, height: 780 });
     await openStore(page);
     for (const name of ITEMS) await expect(spot(page, name)).toHaveCount(0);
+    const wallet = (await page.getByText('55 Barya', { exact: true }).boundingBox())!;
+    expect(wallet.y).toBeLessThan((await page.locator('.store-scene').boundingBox())!.y); // the wallet comes first
     const item = (name: string) => page.getByRole('listitem').filter({ has: page.getByRole('heading', { level: 3, name, exact: true }) });
     await expect(item('Pamato')).toContainText('Opens when you clear every module');
     await expect(item('Brownout Pass')).toContainText('Keeps your streak if you miss a day (used by itself).');
@@ -138,13 +148,15 @@ test.describe('Sari-Sari Store', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   });
 
-  test("the home page's store card shows Mon's store, not a placeholder", async ({ page }) => {
+  test("the home page's store card is a wallet: Barya, what they are, passes owned and today's Barya (no picture)", async ({ page }) => {
+    await seed(page, { ...base, cleared: ['alphabet-a-m'], barya: 100, items: { BROWNOUT_PASS: 1, KAPE: 0, PANDESAL: 0, PAMATO: 0 } });
     await page.goto('/');
     const home = page.getByRole('region', { name: 'Your progress' });
-    await expect(home.getByText('Placeholder', { exact: true })).toHaveCount(0);
-    const picture = home.locator('img[src$="store-card.webp"]');
-    await expect(picture).toBeVisible();
-    expect(await picture.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBeGreaterThan(0);
+    await expectWallet(page, { barya: 100, earned: 0, passes: 1 });
+    await expect(home.getByText('Play coins, no real money.', { exact: true })).toBeVisible();
+    await expect(home.locator('img[src$="store-card.webp"]')).toHaveCount(0); // the store page shows the picture
+    const pass = home.locator('img.wallet-pass-art');
+    expect(await pass.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBeGreaterThan(0);
   });
 });
 
@@ -191,7 +203,7 @@ for (const theme of ['standard', 'high-contrast'] as const) {
     await expect(page.getByRole('status')).toHaveText('Bought Brownout Pass. Barya left: 5');
     await page.keyboard.press('Escape');
     await expect(button(page, 'Open Sari-Sari Store')).toBeFocused();
-    await expect(page.getByRole('region', { name: 'Your progress' })).toContainText('Barya: 5 (play coins, no real money) · Brownout Passes: 1');
+    await expectWallet(page, { barya: 5, passes: 1 });
     expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe(theme);
   });
 }

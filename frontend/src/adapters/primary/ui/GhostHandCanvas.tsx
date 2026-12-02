@@ -2,7 +2,7 @@ import type { Ref } from 'react';
 import type { FslSignItem, Landmark, TargetPoseSpec } from '../../../domain/content/catalog.types';
 import { FINGER_CHAINS, normalizeLandmarks } from '../../../domain/pose/poseMath';
 import type { PracticeSnapshot } from '../../../ports/inbound/practiceSessionPort';
-import { motionPath, targetGuide, type Point2D } from './ghostHandGeometry';
+import { motionPath, otherTargetGuide, targetGuide, type Point2D } from './ghostHandGeometry';
 
 const EMPTY_SIZE = { width: 320, height: 240 };
 const DASHED = [6, 4];
@@ -77,6 +77,13 @@ export function drawGhostHand(canvas: HTMLCanvasElement, snapshot: PracticeSnaps
   if (guiding) {
     drawSkeleton(ctx, targetGuide(canonical(target), live, snapshot.practiceHand, canvas), style.target, DASHED, 2);
   }
+  // A two-hand sign: the other target hand at its place beside the learner's main hand (start, or end while moving).
+  const other = sign.otherHand;
+  if (other && guiding) {
+    const atEnd = !motion || snapshot.phase === 'TRACKING_MOTION';
+    const [pose, offset] = atEnd ? [other.endPose, other.endOffset] : [other.startPose, other.startOffset];
+    drawSkeleton(ctx, otherTargetGuide(canonical(pose), offset, live, snapshot.practiceHand, canvas), style.target, DASHED, 2);
+  }
   if (motion && guiding) {
     const [from, ...corners] = motionPath(live, motion, snapshot.practiceHand, canvas);
     const to = corners[corners.length - 1];
@@ -91,9 +98,12 @@ export function drawGhostHand(canvas: HTMLCanvasElement, snapshot: PracticeSnaps
     ctx.fillStyle = style.target;
     ctx.fill();
   }
-  const livePoints = live.landmarks.map((p) => ({ x: p.x * canvas.width, y: p.y * canvas.height }));
-  drawSkeleton(ctx, livePoints, style.live, style.liveDash, style.liveWidth);
-  drawJoints(ctx, livePoints, style.live);
+  for (const hand of [live, snapshot.latestOtherFrame]) {
+    if (!hand) continue;
+    const livePoints = hand.landmarks.map((p) => ({ x: p.x * canvas.width, y: p.y * canvas.height }));
+    drawSkeleton(ctx, livePoints, style.live, style.liveDash, style.liveWidth);
+    drawJoints(ctx, livePoints, style.live);
+  }
 }
 
 export function GhostHandCanvas({ ref }: { ref: Ref<HTMLCanvasElement> }) {

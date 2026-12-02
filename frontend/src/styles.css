@@ -1188,11 +1188,10 @@ main .unit-list > .unit {
   pointer-events: none;
 }
 
+/* The unit's number, its lessons done and Cleared: in sentence case (M11 part 2: no uppercase kicker). */
 .unit-banner .unit-kicker {
   color: var(--sunlight);
   font: 700 var(--fs-xs)/1.4 var(--font-head);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .unit-banner button {
@@ -1505,21 +1504,14 @@ main .path > .path-node {
   font-size: var(--fs-sm);
 }
 
+/* Signs due today: a plain line with its clock (M11 part 2: no capsule). */
 .due-pill {
   display: inline-flex;
   align-items: center;
   justify-self: start;
   gap: 6px;
-  padding: 4px 12px;
-  border: 1px solid #f0cfa6;
-  border-radius: 999px;
-  background: var(--chip-flame-bg);
-  color: var(--chip-flame-text);
-  font: 700 var(--fs-xs) var(--font-head);
-}
-
-:root[data-theme='high-contrast'] .due-pill {
-  border-color: var(--border-strong);
+  color: var(--muted);
+  font: 700 0.8125rem var(--font-head);
 }
 
 .card-meta,
@@ -2431,6 +2423,22 @@ article.sign-intro {
   margin: 0;
   color: var(--muted);
   font: 700 var(--fs-lg) var(--font-head);
+}
+
+/* M11 audit: the summary shows Mon once. His line sits over the big centre Mon; the bar's small Mon steps aside, its
+   speech kept in the page (visually hidden) so it is still announced. */
+.lesson-done .lesson-done-line {
+  justify-self: center;
+  margin: 0 0 4px;
+}
+
+.step-actions.is-summary .step-mon {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* Loading a screen: Mon hangs about, swinging a little from his raised hand. Centred in the window (user review,
@@ -3825,13 +3833,6 @@ article.sign-tile {
   color: var(--leaf);
 }
 
-.tile-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--border);
-}
-
 .sign-tile button {
   min-height: 44px;
   font-size: 13px;
@@ -5133,72 +5134,252 @@ article.sign-intro.is-compact {
   }
 }
 
-/* ---------- Sari-Sari Store: Mon's counter (user's design, Nov 30; Neon pass 3) ---------- */
+/* ---------- Sari-Sari Store: Mon's counter (user's design, Nov 30; Neon pass 3; layout: pass 5 option A, Dec 2) ---- */
 
+/* The store is wider than the other activities: the counter and, beside it, the wallet card. */
+main.store-main {
+  max-width: none;
+}
+
+@media (min-width: 900px) {
+  main.store-main {
+    padding: 20px 28px 28px;
+  }
+}
+
+@media (min-width: 1600px) {
+  main.store-main {
+    padding: 28px 48px;
+  }
+}
+
+.store-page {
+  width: 100%;
+  max-width: 1066px;
+  margin-inline: auto;
+}
+
+/* A calm header: the title and Back, nothing else. */
 .store-head {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   gap: 12px 16px;
-  margin-bottom: 12px;
+  margin-bottom: 16px;
 }
 
 .store-head h2 {
-  margin: 0 0 2px;
-  font-size: 1.75rem;
+  margin: 0;
+  font-size: 1.875rem;
   font-weight: 800;
-  line-height: 1.15;
+  line-height: 1.1;
   letter-spacing: -0.025em;
 }
 
-.store-head > div:first-child {
-  flex: 1 1 300px;
+.store-head button {
+  gap: 7px;
+}
+
+/* Phones and narrow screens: one column (the wallet first on phones). From 1280 px: the counter, then the card beside
+   it (narrower, Pamato's open card would cover the wallet card). */
+.store-layout {
+  display: grid;
+  gap: 16px;
+}
+
+@media (min-width: 1280px) {
+  .store-layout {
+    grid-template-columns: minmax(0, 1fr) 308px;
+    align-items: start;
+    gap: 24px;
+  }
+
+  .store-ledger {
+    width: auto;
+  }
+}
+
+@media (min-width: 1600px) {
+  .store-page {
+    max-width: 1420px;
+  }
+
+  .store-head {
+    margin-bottom: 22px;
+  }
+
+  .store-head h2 {
+    font-size: 2.125rem;
+  }
+
+  .store-layout {
+    grid-template-columns: minmax(0, 1fr) 364px;
+    gap: 32px;
+  }
+}
+
+.store-counter {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* The wallet card: one level, sections split by hairlines (as wide as the picture when under it). */
+.store-ledger {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: min(100%, 790px);
+  justify-self: center;
+  padding: 22px 22px 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.ledger-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ledger-section + .ledger-section {
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+
+@media (min-width: 1600px) {
+  .store-ledger {
+    gap: 22px;
+    padding: 26px 26px 24px;
+  }
+
+  .ledger-section + .ledger-section {
+    padding-top: 22px;
+  }
+}
+
+.ledger-kicker {
+  margin: 0;
+  color: var(--muted);
+  font: 700 0.75rem/1.5 var(--font-head);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.ledger-balance,
+.wallet-balance {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  line-height: 1;
+}
+
+.ledger-balance svg,
+.wallet-balance svg {
+  flex-shrink: 0;
+  align-self: center;
+  color: var(--mahogany);
+}
+
+.ledger-amount,
+.wallet-num {
+  color: var(--text);
+  font: 800 2.25rem/1 var(--font-head);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
+
+.ledger-balance strong,
+.wallet-balance strong {
+  color: var(--mahogany-dark);
+  font: 800 1.125rem/1 var(--font-head);
+}
+
+/* Label on the left, its number on the right. */
+.ledger-rows,
+.wallet-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 2px 0 0;
+}
+
+.ledger-rows > div,
+.wallet-rows > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 0.84375rem;
+}
+
+.ledger-rows dd,
+.wallet-rows dd {
+  margin: 0;
+  color: var(--text);
+  font: 700 0.84375rem var(--font-head);
+  font-variant-numeric: tabular-nums;
+}
+
+main .ledger-bag {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+}
+
+main .ledger-bag li {
+  flex-wrap: nowrap;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.bag-name {
+  color: var(--muted);
+  font: 600 0.875rem var(--font-head);
+}
+
+.ledger-bag li[data-owned] .bag-name {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.bag-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.bag-meta.is-owned {
+  gap: 0;
+  color: var(--mahogany-dark);
+  font: 800 0.8125rem var(--font-head);
 }
 
 .store-rule {
   margin: 0;
   color: var(--muted);
-  font-size: 0.84375rem;
+  font-size: 0.8125rem;
+  line-height: 1.55;
 }
 
-.store-head-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
+.store-rule strong {
+  color: var(--text);
 }
 
-.store-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 38px;
-  margin: 0;
-  padding: 0 14px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--soft);
-  color: var(--mahogany-dark);
-  font: 700 0.8125rem var(--font-head);
-  white-space: nowrap;
-}
-
-.store-pill svg {
-  color: var(--leaf);
-}
-
-.store-pill.store-balance {
-  border-color: var(--sunlight-dark);
-  background: var(--sunlight);
-  color: var(--on-sunlight);
-}
-
-.store-pill.store-balance svg {
-  color: currentColor;
-}
-
-/* The picture: 1600 × 1192, at most 790 px wide; the items sit on it at their places (percent of the picture). */
+/* The picture: 1600 × 1192, at most 790 px wide (1008 px on wide screens); the items sit on it at their places
+   (percent of the picture). */
 .store-scene {
   position: relative;
   width: min(100%, 790px);
@@ -5208,6 +5389,12 @@ article.sign-intro.is-compact {
   border-radius: var(--radius);
   background: #ffffff;
   box-shadow: var(--shadow);
+}
+
+@media (min-width: 1600px) {
+  .store-scene {
+    width: min(100%, 1008px);
+  }
 }
 
 .store-scene-art {
@@ -5277,10 +5464,11 @@ article.sign-intro.is-compact {
   user-select: none;
 }
 
-/* Can buy it: a warm glow that hugs the item's shape, gently pulsing (still under reduced motion). */
+/* Can buy it: a warm glow that hugs the item's shape. It pulses twice (4.4 s: nothing moves for more than 5 s), then
+   stays lit; still under reduced motion. */
 .store-spot[data-look='buyable'] .store-spot-art {
   filter: drop-shadow(0 0 3px #fff59e) drop-shadow(0 0 9px rgba(255, 245, 158, 0.95)) drop-shadow(0 0 14px rgba(217, 201, 79, 0.72));
-  animation: store-glow 2.4s ease-in-out infinite;
+  animation: store-glow 2.2s ease-in-out 2;
 }
 
 @keyframes store-glow {
@@ -5422,15 +5610,13 @@ article.sign-intro.is-compact {
   rotate: 45deg;
 }
 
-/* The items on the right of the counter open their card above them. */
-.store-spot-pamato .store-item-card,
+/* Pandesal, on the right of the counter, opens its card above it. */
 .store-spot-pandesal .store-item-card {
   right: -12px;
   bottom: calc(100% + 14px);
   left: auto;
 }
 
-.store-spot-pamato .store-item-card::before,
 .store-spot-pandesal .store-item-card::before {
   right: 40px;
   bottom: -7px;
@@ -5441,8 +5627,29 @@ article.sign-intro.is-compact {
   border-left: 0;
 }
 
-/* Wide screens have room beside the picture: Kape's card opens to its left, Pamato's to its right. */
-@media (min-width: 1180px) {
+/* Brownout Pass and Pamato, on the counter, open their card under it (over the counter's sign): beside or above them,
+   it would cover Mon's face or the next item (Pamato, Kape, Pandesal) on a narrower counter. */
+.store-spot-brownout_pass .store-item-card,
+.store-spot-pamato .store-item-card {
+  top: calc(100% + 14px);
+  bottom: auto;
+  left: -12px;
+}
+
+.store-spot-brownout_pass .store-item-card::before,
+.store-spot-pamato .store-item-card::before {
+  top: -7px;
+  bottom: auto;
+  left: 34px;
+  border-top: 1.5px solid var(--mahogany);
+  border-right: 0;
+  border-bottom: 0;
+  border-left: 1.5px solid var(--mahogany);
+}
+
+/* Only the widest screens have room on the counter's left for Kape's card (elsewhere it would run under the
+   sidebar). */
+@media (min-width: 1600px) {
   .store-spot-kape .store-item-card {
     top: -6px;
     right: calc(100% + 14px);
@@ -5459,21 +5666,6 @@ article.sign-intro.is-compact {
     border-right: 1.5px solid var(--mahogany);
     border-bottom: 0;
     border-left: 0;
-  }
-
-  .store-spot-pamato .store-item-card {
-    right: auto;
-    bottom: -10px;
-    left: calc(100% + 14px);
-  }
-
-  .store-spot-pamato .store-item-card::before {
-    right: auto;
-    bottom: 34px;
-    left: -7px;
-    border-right: 0;
-    border-bottom: 1.5px solid var(--mahogany);
-    border-left: 1.5px solid var(--mahogany);
   }
 }
 
@@ -5493,14 +5685,11 @@ article.sign-intro.is-compact {
   letter-spacing: -0.015em;
 }
 
+/* The price as plain bold text (no pill). */
 .store-item-price {
   flex-shrink: 0;
-  padding: 3px 9px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--soft);
   color: var(--mahogany-dark);
-  font: 800 0.75rem var(--font-head);
+  font: 800 0.9375rem/1.2 var(--font-head);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -5518,26 +5707,18 @@ article.sign-intro.is-compact {
   font: 700 0.78125rem var(--font-head);
 }
 
+/* "You need 20 more Barya" or the padlock's rule: a plain line with its icon (no box). */
 .store-item-notice {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   margin: 0;
-  padding: 7px 10px;
-  border-radius: 9px;
-  font: 700 0.78125rem/1.3 var(--font-head);
-}
-
-.store-item-notice.is-short {
-  border: 1px solid #f0cfa6;
-  background: var(--chip-flame-bg);
-  color: var(--chip-flame-text);
-}
-
-.store-item-notice.is-locked {
-  border: 1px solid var(--border-strong);
-  background: var(--soft);
   color: var(--mahogany-dark);
+  font: 600 0.8125rem/1.35 var(--font-head);
+}
+
+.store-item-notice svg {
+  flex-shrink: 0;
 }
 
 button.store-buy,
@@ -5556,7 +5737,7 @@ button.store-buy:disabled:hover {
   color: var(--disabled-text);
 }
 
-/* Under the picture: what just happened, and a key to the signs. */
+/* Under the picture, on the page itself (no box): what just happened, and a key to the signs. */
 .store-foot {
   display: flex;
   flex-wrap: wrap;
@@ -5564,17 +5745,14 @@ button.store-buy:disabled:hover {
   justify-content: space-between;
   gap: 8px 16px;
   width: min(100%, 790px);
-  min-height: 46px;
-  margin: 12px auto 0;
-  padding: 8px 16px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-small);
-  background: var(--surface);
+  margin-inline: auto;
+  padding: 2px 4px;
 }
 
-.store-foot.is-done {
-  border-color: #8ec7a3;
-  background: #edf7f0;
+@media (min-width: 1600px) {
+  .store-foot {
+    width: min(100%, 1008px);
+  }
 }
 
 .store-foot-text {
@@ -5622,8 +5800,7 @@ button.store-buy:disabled:hover {
   box-shadow: 0 0 6px rgba(217, 201, 79, 0.9);
 }
 
-.store-legend .store-owned,
-.store-list-thumb .store-owned {
+.store-legend .store-owned {
   position: static;
   padding: 1px 6px;
   border: 0;
@@ -5638,44 +5815,27 @@ button.store-buy:disabled:hover {
 
 .store-list-item {
   display: grid;
-  grid-template-columns: 64px minmax(0, 1fr);
+  grid-template-columns: 56px minmax(0, 1fr);
   align-items: start;
-  gap: 8px 14px;
-  padding: 14px;
+  gap: 6px 14px;
+  padding: 16px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface);
   box-shadow: var(--shadow);
 }
 
+/* The item's cut-out sits on the card itself (no shaded square). */
 .store-list-thumb {
-  position: relative;
   display: grid;
   place-items: center;
-  width: 64px;
+  width: 56px;
   height: 64px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--soft);
 }
 
 .store-list-thumb img {
-  max-width: 52px;
-  max-height: 52px;
-}
-
-.store-list-thumb .store-owned {
-  position: absolute;
-  top: -6px;
-  right: -6px;
-}
-
-.store-list-thumb .store-lock {
-  top: auto;
-  right: -6px;
-  bottom: -6px;
-  left: auto;
-  translate: none;
+  max-width: 56px;
+  max-height: 64px;
 }
 
 .store-list-item[data-look='locked'] .store-list-thumb img {
@@ -5716,13 +5876,27 @@ button.store-buy:disabled:hover {
     list-style: none;
   }
 
-  /* No key or hint on phones: the bar under the picture shows only what was just bought. */
+  /* No key or hint on phones: under the picture, only what was just bought (the empty status stays in place, so it
+     is announced when it fills). */
   .store-foot:not(.is-done) {
-    min-height: 0;
-    margin: 0;
     padding: 0;
-    border: 0;
-    background: none;
+  }
+
+  /* Phones: the wallet comes first, with only the balance, its two rows and the rule (each item's card below says
+     what you own). */
+  .store-ledger {
+    order: -1;
+    gap: 14px;
+    padding: 18px;
+  }
+
+  .store-ledger .ledger-kicker,
+  .ledger-items {
+    display: none;
+  }
+
+  .ledger-section + .ledger-section {
+    padding-top: 14px;
   }
 
   .store-bubble {
@@ -5750,35 +5924,94 @@ button.store-buy:disabled:hover {
   box-shadow: 0 0 0 6px var(--page);
 }
 
-:root[data-theme='high-contrast'] :is(.store-pill, .store-bubble, .store-item-price, .store-lock, .store-item-notice.is-locked) {
+/* The dark mahogany ink is under 7:1 on the dark surface: these words take the page's text colour. */
+:root[data-theme='high-contrast']
+  :is(
+    .store-bubble,
+    .store-item-price,
+    .store-lock,
+    .store-item-notice,
+    .ledger-balance strong,
+    .wallet-balance strong,
+    .bag-meta.is-owned
+  ) {
   color: var(--text);
 }
 
-:root[data-theme='high-contrast'] :is(.store-pill.store-balance, .store-bubble.is-thanks, .store-tag.is-buyable) {
+:root[data-theme='high-contrast'] :is(.store-bubble.is-thanks, .store-tag.is-buyable) {
   color: var(--on-sunlight);
-}
-
-:root[data-theme='high-contrast'] .store-foot.is-done {
-  border-color: var(--leaf);
-  background: var(--surface);
 }
 
 :root[data-theme='high-contrast'] .store-status {
   color: var(--leaf);
 }
 
-:root[data-theme='high-contrast'] .store-item-notice.is-short {
-  border-color: var(--border-strong);
+/* The home page's store card: the wallet (no picture), what you own, and today's Barya with a bar. */
+.wallet {
+  display: grid;
+  gap: 6px;
 }
 
-/* The home page's store card: the store, with its items, in place of the placeholder. */
-.store-card-art {
+.wallet-num {
+  font-size: 2.125rem;
+}
+
+.wallet-sub {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.wallet-rows {
+  gap: 10px;
+  margin: 0;
+  padding-top: var(--sp-4);
+  border-top: 1px solid var(--border);
+}
+
+.wallet-rows > div {
+  align-items: center;
+}
+
+.wallet-rows dt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.wallet-rows dd {
+  font-weight: 800;
+}
+
+.wallet-rows > .wallet-pass {
+  font-size: 0.875rem;
+}
+
+.wallet-pass dd {
+  font-size: 1rem;
+}
+
+.wallet-pass-art {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+
+/* Earned today against the daily cap; its words are in the row above. */
+.wallet-track {
   display: block;
-  width: 100%;
-  height: auto;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-small);
-  background: #ffffff;
+  height: 6px;
+  margin-top: -6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--track);
+}
+
+.wallet-track > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--mahogany);
 }
 
 /* ---------- Neon pass 4: Settings, Games, the welcome steps ---------- */
@@ -5813,26 +6046,6 @@ button.store-buy:disabled:hover {
   gap: 20px;
   max-width: 820px;
   margin: 8px auto 0;
-}
-
-.local-pill {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 6px;
-  height: 32px;
-  margin: 0;
-  padding: 0 12px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--soft);
-  color: var(--mahogany-dark);
-  font: 700 0.75rem var(--font-head);
-  white-space: nowrap;
-}
-
-.local-pill svg {
-  color: var(--leaf);
 }
 
 .settings-card {
@@ -6217,12 +6430,6 @@ button.danger:hover:not(:disabled) {
   box-shadow: none;
 }
 
-.game-card-top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 14px;
-}
 
 .game-emblem {
   display: flex;
@@ -6848,7 +7055,7 @@ button.danger:hover:not(:disabled) {
   background: var(--sunlight);
 }
 
-:root[data-theme='high-contrast'] :is(.local-pill, .meta-pill, .games-bubble, .status-tag) {
+:root[data-theme='high-contrast'] :is(.meta-pill, .games-bubble, .status-tag) {
   color: var(--text);
 }
 
@@ -7082,22 +7289,62 @@ article.sign-tile.is-dictionary:hover {
   line-height: 1.35;
 }
 
-button.tile-practice {
-  width: 100%;
-  margin-top: auto;
-  padding-inline: 10px;
-  border-width: 1.5px 1.5px 3px;
-  border-color: var(--border) var(--border) var(--border-strong);
-  border-radius: 10px;
-  background: var(--soft);
-  color: var(--mahogany-dark);
-  font-size: 0.84375rem;
-  font-weight: 700;
+/* M11 audit: a sign tile opens its practice from anywhere on it. Its quiet Practice link stretches over the whole tile
+   (no boxed button on every tile); a video's controls and About this reference stay above the link. */
+article.sign-tile.has-link {
+  position: relative;
 }
 
-button.tile-practice:hover:not(:disabled) {
+article.sign-tile.has-link:hover:not(:has(.about-reference:hover, video:hover)) {
   border-color: var(--mahogany);
-  background: var(--sunlight);
+}
+
+.sign-tile.has-link video,
+.sign-tile.has-link .about-reference {
+  position: relative;
+  z-index: 1;
+}
+
+article.sign-tile button.tile-link {
+  justify-content: flex-start;
+  gap: 2px;
+  width: auto;
+  margin-top: auto;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: var(--link);
+  font: 700 var(--fs-sm) / 1.2 var(--font-head);
+}
+
+article.sign-tile button.tile-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+}
+
+article.sign-tile button.tile-link:hover:not(:disabled),
+article.sign-tile.has-link:hover:not(:has(.about-reference:hover, video:hover)) button.tile-link {
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+article.sign-tile button.tile-link:focus-visible {
+  outline: none;
+}
+
+/* About this reference is its own control (user, Dec 2): it shows its own hover, and hovering it (or a tile's video)
+   no longer lights up the tile's Practice link. */
+.sign-tile.has-link .about-reference summary:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+article.sign-tile button.tile-link:focus-visible::after {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
 }
 
 /* No match: Mon thinking, and what to try. */
@@ -9374,6 +9621,8 @@ dialog.spotlight::backdrop {
 }
 
 dialog.spotlight > button.primary {
+  position: relative;
+  z-index: 1;
   min-width: 200px;
   margin-top: 8px;
 }
@@ -9770,6 +10019,7 @@ dialog.spotlight > button.primary {
   width: clamp(160px, 30vh, 220px);
   aspect-ratio: 1;
   margin-bottom: 6px;
+  pointer-events: none;
 }
 
 .sunburst {
@@ -9783,6 +10033,7 @@ dialog.spotlight > button.primary {
   -webkit-mask-image: radial-gradient(circle, #000 0 22%, transparent 64%);
   mask-image: radial-gradient(circle, #000 0 22%, transparent 64%);
   translate: -50% -50%;
+  pointer-events: none;
   animation: sunburst-turn 4500ms cubic-bezier(0.2, 0.6, 0.4, 1) both;
 }
 
@@ -10872,13 +11123,532 @@ button.node.finale-node {
   }
 }
 
+/* ==========================================================================
+   Badges, Achievements, Clickable Learner Card & Handedness Toggle
+   ========================================================================== */
+
+/* Clickable bottom-left learner card in AppNav */
+button.nav-learner {
+  width: 100%;
+  min-height: 56px;
+  padding: 10px 12px;
+  border: 1.5px solid var(--border);
+  border-bottom-width: 3px;
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+
+@media (max-width: 899px) {
+  button.nav-learner {
+    display: none;
+  }
+}
+
+button.nav-learner:hover:not(:disabled) {
+  border-color: var(--mahogany);
+  background: var(--soft);
+  transform: translateY(-1px);
+}
+
+button.nav-learner[aria-current='page'] {
+  border-color: var(--mahogany);
+  background: var(--sunlight, #fff59e);
+  color: #091410;
+}
+
+button.nav-learner .nav-learner-meta {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 2px;
+}
+
+button.nav-learner .nav-learner-meta strong {
+  font: 700 0.92rem / 1.2 var(--font-head);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+button.nav-learner .nav-learner-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+
+button.nav-learner[aria-current='page'] .nav-learner-meta span {
+  color: #4a2815;
+}
+
+.nav-learner-arrow {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+
+:root[data-theme='high-contrast'] button.nav-learner {
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+
+:root[data-theme='high-contrast'] button.nav-learner[aria-current='page'] {
+  background: var(--sunlight, #ece29d);
+  color: #161413;
+  border-color: var(--sunlight, #ece29d);
+}
+
+:root[data-theme='high-contrast'] button.nav-learner[aria-current='page'] .nav-learner-meta span,
+:root[data-theme='high-contrast'] button.nav-learner[aria-current='page'] .nav-learner-arrow {
+  color: #161413;
+}
+
+/* Header badge chip (especially handy on mobile where sidebar footer hides) */
+button.chip.chip-badges {
+  background: var(--surface);
+  color: var(--mahogany-dark);
+  border-color: var(--border);
+}
+
+button.chip.chip-badges:hover:not(:disabled) {
+  border-color: var(--mahogany);
+  background: var(--soft);
+}
+
+:root[data-theme='high-contrast'] button.chip.chip-badges {
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+
+/* From 900 px the sidebar's learner card is the way to the badges, so the header has no badges chip there (it would
+   be the same entry twice); narrower screens hide that card and keep the chip (M11 part 2, Dec 2). */
+@media (min-width: 900px) {
+  button.chip.chip-badges {
+    display: none;
+  }
+}
+
+/* Phones and tablets, where the badges chip shows (user's pick, Dec 2): the four stats are plain icon + number,
+   without capsules, so they and both toggles share one row even with big numbers. The two stats that are buttons
+   (Barya, badges) keep a 44 px target. */
+@media (max-width: 599px) {
+  .app-header {
+    padding-inline: var(--sp-4);
+  }
+
+  .app-header .header-tools {
+    gap: 2px;
+  }
+}
+
+@media (max-width: 899px) {
+  .app-header .header-tools .chip,
+  .app-header .header-tools .chip:hover:not(:disabled) {
+    gap: 4px;
+    padding: 0 5px;
+    border: 0;
+    border-radius: 10px;
+    background: none;
+    box-shadow: none;
+  }
+
+  .app-header .header-tools button.chip {
+    justify-content: center;
+    min-width: 44px;
+  }
+
+  .header-tools .chip-barya svg {
+    color: var(--mahogany);
+  }
+}
+
+/* Handedness Toggle: light brown (default right-hand) vs yellow highlight (left-hand active) */
+button.hand-toggle {
+  background: #efe0ce;
+  color: #3d2415;
+  border-color: #c7a685;
+  border-bottom-color: #9e7754;
+}
+
+button.hand-toggle:hover:not(:disabled) {
+  background: #e7d2ba;
+  border-color: var(--mahogany);
+}
+
+button.hand-toggle[aria-pressed='true'] {
+  background: #fff59e;
+  color: #091410;
+  border-color: #c9ab2c;
+  border-bottom-color: #8f7211;
+}
+
+button.hand-toggle[aria-pressed='true']:hover:not(:disabled) {
+  background: #ffef73;
+  border-color: var(--mahogany);
+}
+
+:root[data-theme='high-contrast'] button.hand-toggle {
+  background: #362920;
+  color: #f6f2ed;
+  border-color: #b4987c;
+  border-bottom-color: #8c7056;
+}
+
+:root[data-theme='high-contrast'] button.hand-toggle[aria-pressed='true'] {
+  background: #ece29d;
+  color: #161413;
+  border-color: #bfb46f;
+  border-bottom-color: #8f8443;
+}
+
+/* Achievements & Learner Profile Page */
+.achievements-page {
+  display: grid;
+  gap: 24px;
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+.profile-hero {
+  display: grid;
+  gap: 18px;
+  padding: 22px 24px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-subtle);
+}
+
+.profile-hero-id {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+.profile-hero h2 {
+  margin: 0 0 4px;
+  font-size: clamp(1.4rem, 3vw, 1.85rem);
+}
+
+.profile-sub {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.94rem;
+}
+
+/* XP and the badge count, as one line under the banana stage (no boxes inside the card). */
+.profile-totals {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 0.94rem;
+}
+
+.profile-totals strong {
+  color: var(--text);
+  font: 800 1rem var(--font-head);
+}
+
+.badge-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.badge-filter-btn {
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-size: 0.88rem;
+}
+
+.badge-filter-btn.is-active {
+  background: var(--mahogany);
+  color: #ffffff;
+  border-color: var(--mahogany-dark);
+}
+
+:root[data-theme='high-contrast'] .badge-filter-btn.is-active {
+  background: var(--sunlight, #ece29d);
+  color: #161413;
+  border-color: var(--sunlight, #ece29d);
+}
+
+.badge-section {
+  display: grid;
+  gap: 14px;
+}
+
+.badge-section-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font: 800 1.15rem / 1.2 var(--font-head);
+}
+
+/* An empty section: a plain line under its head. */
+.badge-empty {
+  margin: 0;
+  color: var(--muted);
+}
+
+/* Duolingo-style single-column Achievements container & rows */
+.ach-list {
+  display: grid;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  border: 2px solid var(--border);
+  border-radius: 18px;
+  background: var(--surface);
+  overflow: hidden;
+  box-shadow: var(--shadow-subtle);
+}
+
+.ach-row {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 18px 22px;
+  border-bottom: 1.5px solid var(--border);
+}
+
+.ach-row:last-child {
+  border-bottom: 0;
+}
+
+/* The art alone on its tile (no tier pill under it). */
+.ach-row .achievement-tile {
+  justify-content: center;
+  height: 80px;
+}
+
+/* Not started yet: one compact line (a small tile, the name, the goal). */
+.ach-row.is-not_started {
+  gap: 16px;
+  padding: 12px 22px;
+}
+
+.ach-row.is-not_started .achievement-tile {
+  width: 48px;
+  height: 48px;
+  padding: 4px;
+  border-width: 2px;
+  border-bottom-width: 3px;
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+.ach-row.is-not_started .achievement-tile-svg {
+  width: 34px;
+  height: 34px;
+}
+
+.ach-row.is-not_started .ach-row-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+}
+
+.ach-row.is-not_started h4 {
+  margin: 0;
+  color: var(--text);
+  font: 800 1rem / 1.3 var(--font-head);
+}
+
+.ach-row-body {
+  display: grid;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+
+.ach-row-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 14px;
+}
+
+.ach-row-top h4 {
+  margin: 0;
+  font: 800 1.12rem / 1.2 var(--font-head);
+  color: var(--text);
+}
+
+.ach-row-sub {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--mahogany);
+  margin-top: 2px;
+}
+
+:root[data-theme='high-contrast'] .ach-row-sub {
+  color: var(--sunlight, #ece29d);
+}
+
+.ach-row-ratio {
+  font: 700 0.92rem / 1 var(--font-head);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* A flat bar (the same track and fill as the home page's Barya bar); earned badges have none. */
+.ach-bar-track {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--track);
+  overflow: hidden;
+}
+
+.ach-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--mahogany);
+  transition: width 260ms ease;
+}
+
+:root[data-theme='high-contrast'] .ach-bar-fill {
+  background: var(--sunlight);
+}
+
+.ach-row-desc {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+.ach-replay-btn {
+  min-height: 44px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  background: var(--sunlight, #fff59e);
+  color: #091410;
+  border-color: #c9ab2c;
+}
+
+.ach-replay-btn:hover:not(:disabled) {
+  background: #ffef73;
+  border-color: var(--mahogany);
+}
+
+:root[data-theme='high-contrast'] .ach-replay-btn {
+  background: #ece29d;
+  color: #161413;
+  border-color: #bfb46f;
+}
+
+/* Duolingo-style tall colorful badge tile (78x92) */
+.achievement-tile {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  width: 80px;
+  height: 94px;
+  padding: 8px 6px 6px;
+  border: 2.5px solid;
+  border-bottom-width: 5px;
+  border-radius: 16px;
+  box-shadow: 0 4px 10px rgba(9, 20, 16, 0.12);
+}
+
+.achievement-tile-svg {
+  display: block;
+  width: 58px;
+  height: 58px;
+  flex-shrink: 0;
+}
+
+.achievement-tile-label {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 999px;
+  color: #ffffff;
+  font: 800 0.62rem / 1.2 var(--font-head);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* Large heroic medallion inside MilestoneSpotlight sunburst */
+.achievement-medal {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.achievement-medal svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.badge-spotlight-art {
+  filter: drop-shadow(0 8px 28px rgba(255, 211, 107, 0.55));
+  animation: badge-pop-medal 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (max-width: 520px) {
+  .ach-row {
+    gap: 14px;
+    padding: 14px;
+  }
+
+  .achievement-tile {
+    width: 68px;
+    height: 82px;
+    padding: 6px 4px 5px;
+  }
+
+  .achievement-tile-svg {
+    width: 48px;
+    height: 48px;
+  }
+}
+
+@keyframes badge-pop-medal {
+  0% {
+    opacity: 0;
+    scale: 0.55;
+    rotate: -12deg;
+  }
+  65% {
+    opacity: 1;
+    scale: 1.08;
+    rotate: 3deg;
+  }
+  100% {
+    opacity: 1;
+    scale: 1;
+    rotate: 0deg;
+  }
+}
+
 /* ---------- Reduced Motion Safety (WCAG 2.3.3 & 2.2.2) ---------- */
 @media (prefers-reduced-motion: reduce) {
   .mascot,
   .boss-mascot,
   .loading-mon,
   .boss-sprite,
-  .boss-hp-wrap.is-low-hp .boss-avatar {
+  .boss-hp-wrap.is-low-hp .boss-avatar,
+  .badge-spotlight-art {
     animation: none !important;
     transition: opacity 120ms ease !important;
   }
@@ -10895,4 +11665,294 @@ button.node.finale-node {
   to {
     opacity: 1;
   }
+}
+
+/* ---------- M11 audit (Dec 2, 2026): pills and boxes that carried no information, made plain ---------- */
+
+/* The prototype label stays wherever a sign shows, as a plain caption instead of a pill. */
+.prototype-badge,
+.proto-strip,
+.proto-pill {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+/* Boss Fight and Master rules: a plain list with inline icons, not three shaded boxes. */
+main .boss-rules li {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.rule-icon {
+  width: auto;
+  height: auto;
+  border: 0;
+  background: none;
+}
+
+/* Counts and labels as plain text: boosters owned, the game cards' details. */
+.booster-owned,
+label.option-card:has(input:checked) .booster-owned,
+:root[data-theme='high-contrast'] label.option-card:has(input:checked) .booster-owned {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.mode-badge,
+.mode-badge.is-locked,
+.meta-pill,
+.meta-pill.is-best {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.game-meta {
+  gap: 4px 16px;
+}
+
+/* Without its sunlight pill, "Best" takes the page's text colour (the pill's dark ink would vanish on high contrast). */
+.meta-pill.is-best,
+:root[data-theme='high-contrast'] .meta-pill.is-best {
+  color: var(--text);
+}
+
+/* Icons beside their text, without a shaded square around each one. */
+.setting-icon,
+.danger-icon,
+.game-emblem,
+.game-emblem.is-speed,
+.game-emblem.is-finale,
+.game-emblem.is-locked,
+.choice-icon,
+.choice-tiles .tile[aria-pressed='true'] .choice-icon,
+.booster-icon,
+label.option-card:has(input:checked) .booster-icon,
+:root[data-theme='high-contrast'] label.option-card:has(input:checked) .booster-icon {
+  width: auto;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+/* The Finale's unlock line, plain inside its (already dashed) locked card. */
+.lock-note {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+/* The welcome choices as rows (icon, then the words), not six identical icon cards. */
+.choice-tiles .tile,
+.choice-tiles .tile:hover:not(:disabled) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  justify-items: start;
+  column-gap: 12px;
+  row-gap: 2px;
+  padding: 14px 40px 14px 16px;
+  text-align: left;
+}
+
+.choice-tiles .tile .choice-icon {
+  grid-row: span 2;
+}
+
+.choice-tiles .tile .choice-detail {
+  grid-column: 2;
+}
+
+/* The module page: its title sits on the page (no card around it); its module tabs are underlined, not pills. */
+.module-intro {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+main .module-tabs ul {
+  gap: 4px 20px;
+  border-bottom: 1.5px solid var(--border);
+}
+
+.module-tabs button,
+.module-tabs button:hover:not(:disabled) {
+  padding-inline: 2px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--muted);
+}
+
+.module-tabs button:hover:not(:disabled) {
+  color: var(--text);
+}
+
+.module-tabs button[aria-current='page'],
+.module-tabs button[aria-current='page']:hover:not(:disabled) {
+  border-bottom-color: var(--mahogany);
+  background: none;
+  color: var(--text);
+}
+
+/* ---------- M11 audit (Dec 2, 2026): layout fixes ---------- */
+
+/* A bottom bar with nothing to say yet (the Speedrun and Boss Fight before the first answer) draws no band. */
+.lesson-screen .step-actions.is-quiet {
+  --bar-bg: transparent;
+  --bar-line: transparent;
+}
+
+/* Phones: the camera pill keeps its button and drops the words beside it ("Camera not on" stays for screen readers),
+   so it fits beside the two toggles on the second row (the progress keeps a readable width on the first), and a
+   lesson's top bar is two rows, not three. */
+@media (max-width: 480px) {
+  .lesson-topbar-main {
+    flex: 1 1 120px;
+  }
+
+  .lesson-topbar .camera-pill-row > span:not(.visually-hidden) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .lesson-topbar .camera-pill-row button::before {
+    content: none;
+  }
+
+  /* Letter slots in even rows (5 letters: 3 + 2, not 4 + 1). */
+  .letter-slots {
+    display: grid;
+    grid-template-columns: repeat(var(--cols-narrow, 4), auto);
+    justify-content: center;
+  }
+}
+
+/* Letter tiles in even rows on wide screens (6 tiles: 3 + 3, not 5 + 1). */
+@media (min-width: 760px) {
+  .lesson-stage .choices.balanced-tiles:not(.choice-exercise .choices) {
+    grid-template-columns: repeat(var(--cols, 5), 126px);
+  }
+}
+
+/* The Speedrun and Master setups (user, Dec 2): the description in the page's own text colour and size, easy to read;
+   their one Start button centred. */
+.speedrun-setup .boss-intro p,
+.master-setup .boss-intro p {
+  color: var(--text);
+  font-size: var(--fs-md);
+}
+
+.speedrun-setup .setup-cta-row,
+.master-setup .setup-cta-row {
+  justify-content: center;
+}
+
+/* High contrast: a hovered main button brightens instead of darkening, so its label keeps at least 7:1 (the darker
+   hover gave 6:1; found when Start Master moved under the pointer, Dec 2). */
+:root[data-theme='high-contrast'] button.primary:hover:not(:disabled) {
+  border-color: var(--sunlight-dark);
+  background: var(--sunlight);
+  color: var(--on-sunlight);
+}
+
+/* Games (user, Dec 2): the page starts at the top like the others, and each game is one wide row (its icon, its words
+   and details, then its button), so more games simply stack and no card keeps empty space to match a fixed height.
+   The home page's Games section keeps its compact cards. */
+.game-card-body {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.game-card-body h3,
+.game-card-body p {
+  margin: 0;
+}
+
+.game-card-body .game-meta,
+.game-card-body .lock-note {
+  margin-top: 6px;
+}
+
+@media (min-width: 900px) {
+  .games-page {
+    justify-content: flex-start;
+    min-height: 0;
+  }
+}
+
+.games-page .dashboard-games {
+  max-width: 1040px;
+}
+
+.games-page .game-grid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.games-page .game-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px 28px;
+  min-height: 0;
+  padding: 24px 28px;
+}
+
+.games-page .game-card-foot {
+  margin-top: 0;
+  padding-top: 0;
+}
+
+.games-page .game-card-foot button,
+.games-page .game-locked {
+  width: auto;
+  min-width: 260px;
+}
+
+@media (max-width: 720px) {
+  .games-page .game-card {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    padding: 20px;
+  }
+
+  .games-page .game-card-foot {
+    grid-column: 1 / -1;
+  }
+
+  .games-page .game-card-foot button,
+  .games-page .game-locked {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+.games-page .game-emblem svg {
+  width: 36px;
+  height: 36px;
+}
+
+.game-card > .game-emblem {
+  align-self: flex-start;
+}
+
+.games-page .game-card > .game-emblem {
+  align-self: center;
 }

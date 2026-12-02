@@ -26,6 +26,17 @@ export interface SignProgress {
   due: LocalDate;
 }
 
+export interface AchievementStats {
+  /** Total Sari-Sari Store powerups consumed (Boss Fight boosters + Brownout Passes). */
+  powerupsUsed: number;
+  /** Boss Fights cleared with zero mistakes (0 misses). */
+  bossFlawlessWins: number;
+  /** Current consecutive Boss Fight losses (resets to 0 on win). */
+  bossLossStreak: number;
+  /** Longest consecutive Boss Fight loss streak ever reached on this device. */
+  maxBossLossStreak: number;
+}
+
 export interface ProgressState {
   v: 1;
   /** Completed lesson numbers per module slug (stage 1, Learn). */
@@ -39,6 +50,10 @@ export interface ProgressState {
   speedrunBest: { timed: number; relaxed: number };
   /** Play coins (no real money). */
   barya: number;
+  /** Lifetime experience points (uncapped, never spent — drives Banana Growth badges). */
+  xp: number;
+  /** Counters for special badges and achievements. */
+  achievements: AchievementStats;
   /** Owned single-use items. */
   items: Record<StoreItemId, number>;
   /** Barya earned on `day` (for the daily cap) and whether that day's Daily Review was already paid. */
@@ -68,11 +83,55 @@ export const emptyProgress = (): ProgressState => ({
   streak: { current: 0, best: 0, last: null },
   speedrunBest: { timed: 0, relaxed: 0 },
   barya: 0,
+  xp: 0,
+  achievements: { powerupsUsed: 0, bossFlawlessWins: 0, bossLossStreak: 0, maxBossLossStreak: 0 },
   items: { BROWNOUT_PASS: 0, KAPE: 0, PANDESAL: 0, PAMATO: 0 },
   daily: { day: null, barya: 0, reviewed: false },
   alphabetRun: { done: false, bestMs: 0 },
   nickname: null,
 });
+
+/** Adds lifetime XP (whole, positive amounts only; never spent and never capped). */
+export function addXp(state: ProgressState, amount: number): ProgressState {
+  if (!Number.isInteger(amount) || amount <= 0) return state;
+  return { ...state, xp: Math.min(1_000_000, state.xp + amount) };
+}
+
+/** Increments the total Sari-Sari Store powerups used (boosters & Brownout Passes). */
+export function recordPowerupUsed(state: ProgressState, count = 1): ProgressState {
+  if (!Number.isInteger(count) || count <= 0) return state;
+  return {
+    ...state,
+    achievements: {
+      ...state.achievements,
+      powerupsUsed: Math.min(1_000_000, state.achievements.powerupsUsed + count),
+    },
+  };
+}
+
+/** Updates boss-fight achievement counters (flawless wins & consecutive loss streak). */
+export function recordBossOutcome(state: ProgressState, outcome: { cleared: boolean; misses: number }): ProgressState {
+  const prev = state.achievements;
+  if (outcome.cleared) {
+    return {
+      ...state,
+      achievements: {
+        ...prev,
+        bossLossStreak: 0,
+        bossFlawlessWins: prev.bossFlawlessWins + (outcome.misses === 0 ? 1 : 0),
+      },
+    };
+  }
+  const nextLossStreak = prev.bossLossStreak + 1;
+  return {
+    ...state,
+    achievements: {
+      ...prev,
+      bossLossStreak: nextLossStreak,
+      maxBossLossStreak: Math.max(prev.maxBossLossStreak, nextLossStreak),
+    },
+  };
+}
 
 /** Today's earning record (a new day starts from 0). */
 export const dailyOf = (state: ProgressState, today: LocalDate): ProgressState['daily'] =>
@@ -116,6 +175,9 @@ export function recordActivity(state: ProgressState, _kind: ActivityKind, today:
     ...state,
     streak: { current: next, best: Math.max(best, next), last: today },
     items: covered ? { ...state.items, BROWNOUT_PASS: state.items.BROWNOUT_PASS - missed } : state.items,
+    achievements: covered
+      ? { ...state.achievements, powerupsUsed: Math.min(1_000_000, state.achievements.powerupsUsed + missed) }
+      : state.achievements,
   };
   return addBarya(kept, NEW_DAY_BARYA, today);
 }
@@ -133,6 +195,7 @@ export function settleStreak(state: ProgressState, today: LocalDate): ProgressSt
       ...state,
       streak: { current, best, last: addDays(today, -1) },
       items: { ...state.items, BROWNOUT_PASS: state.items.BROWNOUT_PASS - missed },
+      achievements: { ...state.achievements, powerupsUsed: Math.min(1_000_000, state.achievements.powerupsUsed + missed) },
     };
   }
   return { ...state, streak: { current: 0, best, last: null } };
@@ -252,6 +315,16 @@ export function readProgress(raw: unknown): ProgressState | null {
   const sb = speedrunBest as Record<string, unknown>;
   out.speedrunBest = { timed: isCount(sb.timed) ? sb.timed : 0, relaxed: isCount(sb.relaxed) ? sb.relaxed : 0 };
   out.barya = isCount(raw.barya) ? raw.barya : 0;
+  out.xp = isCount(raw.xp) ? raw.xp : 0;
+  const ach = isObject(raw.achievements) ? raw.achievements : {};
+  const lossStreak = isCount(ach.bossLossStreak) ? ach.bossLossStreak : 0;
+  const maxLoss = isCount(ach.maxBossLossStreak) ? ach.maxBossLossStreak : 0;
+  out.achievements = {
+    powerupsUsed: isCount(ach.powerupsUsed) ? ach.powerupsUsed : 0,
+    bossFlawlessWins: isCount(ach.bossFlawlessWins) ? ach.bossFlawlessWins : 0,
+    bossLossStreak: lossStreak,
+    maxBossLossStreak: Math.max(lossStreak, maxLoss),
+  };
   const items = isObject(raw.items) ? raw.items : {};
   for (const id of STORE_ITEM_IDS) out.items[id] = isCount(items[id]) ? items[id] : 0;
   const daily = isObject(raw.daily) ? raw.daily : {};

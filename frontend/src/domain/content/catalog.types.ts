@@ -42,6 +42,19 @@ export interface MotionTrajectorySpec {
   segments?: readonly MotionSegmentSpec[];
 }
 
+/**
+ * The other hand of a two-hand sign (for example THANK YOU), in canonical terms: the main hand is the RIGHT hand and
+ * this one the LEFT (a LEFT main hand mirrors both). Offsets are its wrist from the main wrist, in main-hand palm units.
+ */
+export interface OtherHandSpec {
+  startPose: TargetPoseSpec;
+  /** Also the other hand's half of the held-pose fallback. */
+  endPose: TargetPoseSpec;
+  startOffset: { dx: number; dy: number };
+  endOffset: { dx: number; dy: number };
+  offsetTolerancePalmUnits: number;
+}
+
 export type SourceCredit = { title: string } & (
   | { verificationStatus: 'PROTOTYPE_SEED'; url: string | null; reviewedBy: null; reviewedOn: null }
   | { verificationStatus: 'REVIEWED'; url: string; reviewedBy: string; reviewedOn: string }
@@ -65,10 +78,10 @@ interface SignBase {
 
 export type FslSignItem = SignBase &
   (
-    | { scoringMode: 'STATIC_POSE'; targetPose: TargetPoseSpec; targetMotion?: never }
+    | { scoringMode: 'STATIC_POSE'; targetPose: TargetPoseSpec; targetMotion?: never; otherHand?: OtherHandSpec }
     // targetPose is the mandatory static fallback; targetMotion may be null until calibrated (prototype only).
-    | { scoringMode: 'MOTION_SEQUENCE'; targetPose: TargetPoseSpec; targetMotion?: MotionTrajectorySpec | null }
-    | { scoringMode: 'SELF_CHECK_VIDEO'; targetPose?: never; targetMotion?: never }
+    | { scoringMode: 'MOTION_SEQUENCE'; targetPose: TargetPoseSpec; targetMotion?: MotionTrajectorySpec | null; otherHand?: OtherHandSpec }
+    | { scoringMode: 'SELF_CHECK_VIDEO'; targetPose?: never; targetMotion?: never; otherHand?: never }
   );
 
 export interface LessonModule {

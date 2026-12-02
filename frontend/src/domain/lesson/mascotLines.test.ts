@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { EnvironmentCode } from '../pose/environmentCheck';
 import { mascotLine, type MascotEvent, type MascotTone } from './mascotLines';
 
-const codes: EnvironmentCode[] = ['INVALID_INPUT', 'LOW_LIGHT', 'NO_HAND', 'HAND_CLIPPED', 'HAND_TOO_FAR', 'READY'];
+const codes: EnvironmentCode[] = ['INVALID_INPUT', 'LOW_LIGHT', 'NO_HAND', 'HAND_CLIPPED', 'HAND_TOO_FAR', 'READY', 'SHOW_BOTH_HANDS'];
 const events: MascotEvent[] = [
   ...codes.map((code): MascotEvent => ({ kind: 'ENVIRONMENT', code })),
   { kind: 'MISMATCH' },

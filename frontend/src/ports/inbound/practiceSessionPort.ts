@@ -38,6 +38,8 @@ export interface PracticeSnapshot {
   sourceSize: { width: number; height: number } | null;
   /** For the guide canvas only; never persisted. */
   latestFrame: RawLandmarkFrame | null;
+  /** Two-hand signs only: the other hand in the latest observation (null when not in view), for the guide canvas. */
+  latestOtherFrame?: RawLandmarkFrame | null;
   /** The cadence watchdog found this device slow for the current attempt. */
   slowDevice: boolean;
   /** Start-to-start inference spacing for the current attempt. */

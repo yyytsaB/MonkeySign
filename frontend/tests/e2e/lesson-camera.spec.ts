@@ -101,6 +101,8 @@ test.describe('camera in lessons', () => {
     await stubCamera(page, {});
     await page.goto('/?module=common-phrases');
     await start(page, 1).click();
+    await cont(page).click(); // past Thank You (a two-hand camera sign) to Sorry, a self-check phrase
+    await expect(page.getByRole('heading', { name: 'SORRY', exact: true })).toBeVisible();
     await tryIt(page).click();
     await expect(page.getByRole('heading', { name: 'Self-check', exact: true })).toBeFocused();
     await page.getByRole('button', { name: 'I practiced this reference', exact: true }).click();
