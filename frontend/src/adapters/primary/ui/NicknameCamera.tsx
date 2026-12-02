@@ -148,7 +148,7 @@ export function NicknameCamera({ practice, cameraVideo, letters, on, onRead, idl
               aria-pressed={snapshot.practiceHand === 'LEFT'}
               onClick={() => setSnapshot(practice.setPracticeHand(snapshot.practiceHand === 'LEFT' ? 'RIGHT' : 'LEFT'))}
             >
-              {snapshot.practiceHand === 'LEFT' ? 'Practice with right hand' : 'Practice with left hand'}
+              Practice with left hand
             </button>
           </div>
         </div>

@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowRight, Award, BookOpen, Check, ChevronDown, ChevronRight, Clock, Lock, Play, Search, Star, Trophy, Zap } from 'lucide-react';
+import { ArrowDown, ArrowRight, Award, BookOpen, Check, ChevronDown, ChevronRight, Clock, Crown, Lock, Play, Search, Star, Trophy, Zap } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import type { LessonModule } from '../../../domain/content/catalog.types';
@@ -8,17 +8,33 @@ import { DAILY_BARYA_CAP } from '../../../domain/progress/store';
 import { WeeklyActivity } from './AppNav';
 import { HangingMon, Mascot, WavingMon } from './Mascot';
 import { FinaleUnlockCutscene } from './FinaleUnlockCutscene';
+import { StageRing, STAGE_NOTE } from './StageRing';
 import type { MascotTone } from '../../../domain/lesson/mascotLines';
 
-/** Mon's greeting at the top of the home page, in the learner's tone (decorative mascot; the words are plain text). */
-export function WelcomeBanner({ nickname, tone, line }: { nickname: string | null; tone: MascotTone; line: string }) {
+/** The warning when the streak is at risk, in the learner's tone. */
+const AT_RISK: Record<MascotTone, (days: number) => string> = {
+  PINOY: (days) => `Ingat! Mawawala ang ${days}-day streak mo mamayang hatinggabi. Mag-practice ka muna.`,
+  CLASSROOM: (days) => `Your ${days}-day streak ends at midnight. Practise once today to keep it.`,
+};
+
+/**
+ * Mon's greeting at the top of the home page, in the learner's tone (decorative mascot; the words are plain text).
+ * `atRisk` (the streak's days, in the evening when it is not kept today): Mon worries and says so instead.
+ */
+export function WelcomeBanner({ nickname, tone, line, atRisk }: { nickname: string | null; tone: MascotTone; line: string; atRisk?: number }) {
   const greeting = !nickname ? 'Welcome to MonkeySign!' : tone === 'CLASSROOM' ? `Welcome back, ${nickname}.` : `Kumusta, ${nickname}!`;
   return (
-    <div className="welcome-banner">
-      <WavingMon size={76} />
+    <div className={atRisk ? 'welcome-banner is-at-risk' : 'welcome-banner'}>
+      {atRisk ? (
+        <span className="card-mon is-droop">
+          <Mascot pose="worried" size={76} />
+        </span>
+      ) : (
+        <WavingMon size={76} />
+      )}
       <div>
         <p className="banner-title">{greeting}</p>
-        <p>{line}</p>
+        <p>{atRisk ? AT_RISK[tone](atRisk) : line}</p>
       </div>
     </div>
   );
@@ -110,6 +126,14 @@ const CHEERS: Record<MascotTone, readonly string[]> = {
 };
 
 const nodeId = (slug: string, n: number) => `path-${slug}-${n}`;
+
+/** A done lesson's tooltip (spec 010): how far it went, and what its node starts next. */
+const STAGE_TIP: Record<LessonSummary['stage'], string> = {
+  0: 'Done',
+  1: 'Learned · Start Practice',
+  2: 'Practised · Start Master',
+  3: 'Mastered · Play Master again',
+};
 
 type Point = readonly [number, number];
 /** A smooth line through the points: each step leaves and arrives vertically (the trail's S-curve). */
@@ -291,9 +315,12 @@ export function LearningPath({ modules, lessonsOf, isCleared, onOpenModule, open
                   const isCurrent = current?.slug === m.slug && current.number === l.number;
                   const state = l.completed ? 'done' : isCurrent ? 'current' : l.available ? 'open' : 'locked';
                   const tipId = `${nodeId(m.slug, l.number)}-tip`;
-                  const Icon = l.completed ? Check : !l.available ? Lock : l.bonus ? Star : Play;
+                  // A done lesson goes on to its next stage (a bonus round has only the one): a ring shows how far.
+                  const stage = l.bonus ? 0 : l.stage;
+                  const staged = l.completed && !l.bonus;
+                  const Icon = l.completed ? (stage >= 3 ? Crown : Check) : !l.available ? Lock : l.bonus ? Star : Play;
                   return (
-                    <li key={l.number} className={`path-node is-${state}`} style={{ '--i': i } as CSSProperties}>
+                    <li key={l.number} className={`path-node is-${state}${stage >= 3 ? ' is-mastered' : ''}`} style={{ '--i': i } as CSSProperties}>
                       {isCurrent && (
                         <span className="start-cue" aria-hidden="true">
                           START
@@ -302,24 +329,25 @@ export function LearningPath({ modules, lessonsOf, isCleared, onOpenModule, open
                       <button
                         type="button"
                         id={nodeId(m.slug, l.number)}
-                        className="node"
+                        className={`node${staged ? ' has-ring' : ''}`}
                         aria-describedby={tipId}
                         disabled={!l.available}
                         onClick={() => onStartLesson(m.slug, l.number)}
                       >
                         <Icon aria-hidden="true" size={26} fill={isCurrent ? 'currentColor' : 'none'} />
+                        {staged && <StageRing stage={stage} />}
                         <span className="visually-hidden">{l.bonus ? `Bonus round of ${m.titleEnglish}` : `Lesson ${l.number} of ${m.titleEnglish}`}</span>
                       </button>
                       {!isCurrent && (
                         <span className={`node-caption${l.completed ? ' is-done' : ''}`} aria-hidden="true">
                           {l.bonus ? 'Bonus' : `Lesson ${l.number}`}
-                          {l.completed ? ' · Done' : ''}
+                          {l.completed ? ` · ${STAGE_NOTE[stage]}` : ''}
                         </span>
                       )}
                       <span id={tipId} role="tooltip" className="node-tip">
                         <strong>{l.bonus ? 'Bonus round' : `Lesson ${l.number}`}</strong>{' '}
                         {l.bonus ? `Spell ${l.signCount} slang words.` : `Learn and practice ${l.signCount} signs in ${m.titleEnglish}.`}{' '}
-                        <em>{l.completed ? 'Done' : l.available ? 'Ready to start' : `Locked — finish Lesson ${l.number - 1} first`}</em>
+                        <em>{l.completed ? STAGE_TIP[stage] : l.available ? 'Ready to start' : `Locked — finish Lesson ${l.number - 1} first`}</em>
                       </span>
                       {/* Mon cheers beside the 2nd node, then every 5th, alternating sides of the trail. */}
                       {nodeCount % 5 === 2 && (

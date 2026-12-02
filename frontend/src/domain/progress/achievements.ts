@@ -69,6 +69,9 @@ export interface AchievementOverview {
 export const XP_REWARDS = {
   LESSON: 50,
   LESSON_REPLAY: 20,
+  PRACTICE: 40,
+  MASTER: 60,
+  STAGE_REPLAY: 20,
   QUIZ_RIGHT_ANSWER: 10,
   DAILY_REVIEW: 30,
   BOSS_WIN: 100,
@@ -199,7 +202,7 @@ export const ACHIEVEMENTS: readonly AchievementDefinition[] = [
     id: 'ape-together-strong',
     category: 'BOSS',
     art: 'ape-together-strong',
-    title: 'Ape Together Strong',
+    title: 'Walang Sablay',
     subtitle: 'Flawless Boss Victory',
     description: 'Defeat the grumpy turtle boss without making a single mistake.',
     target: 1,

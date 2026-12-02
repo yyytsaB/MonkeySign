@@ -24,6 +24,7 @@ import { GamesPanel, LearningPath, ProgressRail, WelcomeBanner } from './HomeVie
 import { ModuleDetail } from './ModuleView';
 import { Loading, Mascot } from './Mascot';
 import { StreakIgnition } from './StreakIgnition';
+import { StreakLost } from './StreakLost';
 import { CoinFlight, TickingCount } from './CoinFlight';
 import { usePrefersReducedMotion } from './useReducedMotion';
 import { ShellSettings } from './ShellSettings';
@@ -491,14 +492,23 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
   const [streakShow, setStreakShow] = useState<{ from: number; to: number } | null>(null);
   const [badgeQueue, setBadgeQueue] = useState<readonly AchievementProgress[]>([]);
   const [previewBadge, setPreviewBadge] = useState<AchievementProgress | null>(null);
+  // Waits one commit after leaving focusMode so App's return-focus effect runs before any queued badge dialog opens.
+  const [badgesReady, setBadgesReady] = useState(!focusMode);
   const streakRise = !focusMode && !seen.current.activeToday && summary.activeToday && summary.streak > seen.current.streak;
-  const waiting = streakRise || streakShow !== null;
+  // The streak-lost scene (it opens on the first page with the header) is waited for too.
+  const waiting = streakRise || streakShow !== null || summary.lostStreak > 0;
   // Barya earned meanwhile fly into the header's chip once nothing else is showing (never with reduced motion).
   const reduceMotion = usePrefersReducedMotion();
   const [coins, setCoins] = useState<{ from: number; to: number } | null>(null);
   const [coinsLanded, setCoinsLanded] = useState(false);
+  const coinsPending = !focusMode && !reduceMotion && summary.barya > seen.current.barya;
+  const coinsShowing = coins !== null || coinsPending;
+  const finalePending = !focusMode && !seen.current.finaleOpen && finaleAvailability === 'OPEN';
   useEffect(() => {
-    if (focusMode) return;
+    if (focusMode) {
+      setBadgesReady(false);
+      return;
+    }
     const before = seen.current;
     const now = snapshot(summary, finaleAvailability === 'OPEN', achievements.earned);
     seen.current = now;
@@ -507,6 +517,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
     if (!before.finaleOpen && now.finaleOpen) setFinaleUnlock(true);
     if (!before.activeToday && now.activeToday && now.streak > before.streak) setStreakShow({ from: before.streak, to: now.streak });
     if (now.barya > before.barya && !reduceMotion) setCoins((c) => ({ from: c?.from ?? before.barya, to: now.barya }));
+    setBadgesReady(true);
   }, [focusMode, finaleAvailability, summary, achievements, reduceMotion]);
   const rebase = () => {
     seen.current = snapshot(progress.getSummary(), finale.availability() === 'OPEN', progress.getAchievements().earned);
@@ -542,7 +553,13 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
   } else if (finaleOpen) {
     view = (
       <Suspense fallback={<Loading label="Loading Alphabet Finale…" />}>
-        <AlphabetFinaleView finale={finale} practice={finalePractice} cameraVideo={cameraVideo} onBack={closeFinale} />
+        <AlphabetFinaleView
+          finale={finale}
+          practice={finalePractice}
+          cameraVideo={cameraVideo}
+          cheer={() => lessons.mascotLine({ kind: 'CORRECT' }, tone)}
+          onBack={closeFinale}
+        />
       </Suspense>
     );
   } else if (storeOpen) {
@@ -757,7 +774,13 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
     shows = 'HOME';
     view = (
       <div className="dashboard">
-        <WelcomeBanner nickname={progress.getNickname()} tone={tone} line={welcomeLine(welcome ?? { motivation: null, experience: null })} />
+        <WelcomeBanner
+          nickname={progress.getNickname()}
+          tone={tone}
+          line={welcomeLine(welcome ?? { motivation: null, experience: null })}
+          // In the evening a streak not kept today: Mon worries (user decision, Dec 1: evening only).
+          atRisk={summary.streak > 0 && !summary.activeToday && new Date().getHours() >= EVENING_HOUR ? summary.streak : undefined}
+        />
         <ProgressRail
           summary={summary}
           saved={progress.isSaved()}
@@ -808,7 +831,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
     );
   }
 
-  const unlockShowing = (shows === 'MODULE' && bossUnlock !== null && bossUnlock === selected?.slug) || (shows === 'HOME' && finaleUnlock && finaleAvailability !== 'HIDDEN');
+  const unlockShowing = (shows === 'MODULE' && bossUnlock !== null && bossUnlock === selected?.slug) || (shows === 'HOME' && (finaleUnlock || finalePending) && finaleAvailability !== 'HIDDEN');
   return (
     <>
       {welcomeOpen ? (
@@ -908,13 +931,25 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
           </ShellSettings.Provider>
         </main>
       </div>
-      {coins && !focusMode && !waiting && !unlockShowing && badgeQueue.length === 0 && !previewBadge && (
+      {coins && !focusMode && !waiting && !unlockShowing && !previewBadge && (
         <CoinFlight
           target={storeChip}
           onLanded={() => setCoinsLanded(true)}
           onDone={() => {
             setCoins(null);
             setCoinsLanded(false);
+          }}
+        />
+      )}
+      {summary.lostStreak > 0 && !focusMode && (
+        <StreakLost
+          days={summary.lostStreak}
+          best={summary.bestStreak}
+          tone={tone}
+          onDone={() => {
+            progress.settleLostStreak();
+            rebase();
+            setProgressVersion((v) => v + 1);
           }}
         />
       )}
@@ -928,7 +963,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
           onDone={() => setStreakShow(null)}
         />
       )}
-      {(previewBadge || (!focusMode && !waiting && !unlockShowing && badgeQueue.length > 0)) && (() => {
+      {(previewBadge || (!focusMode && badgesReady && !waiting && !unlockShowing && !coinsShowing && badgeQueue.length > 0)) && (() => {
         const badge = previewBadge ?? badgeQueue[0];
         return (
           <MilestoneSpotlight
@@ -955,4 +990,6 @@ const clockTime = (ms: number) => {
 };
 
 const days = (n: number) => `${n} day${n === 1 ? '' : 's'}`;
+/** From 6 pm a streak not kept today is at risk (it ends at midnight). */
+const EVENING_HOUR = 18;
 

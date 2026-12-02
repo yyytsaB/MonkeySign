@@ -1544,13 +1544,13 @@ main .path > .path-node {
 .callout {
   margin: 0;
   padding: var(--sp-3) var(--sp-4);
-  border-left: 4px solid var(--mahogany);
+  border: 1.5px solid var(--mahogany);
   border-radius: var(--radius-small);
   background: var(--soft);
 }
 
 .callout-warn {
-  border-left-color: var(--danger);
+  border-color: var(--danger);
 }
 
 /* Phones have no sidebar: the week shows inside the Daily Review card instead. */
@@ -1634,7 +1634,7 @@ main .module-tabs li {
   align-items: flex-start;
   gap: 10px;
   padding: 12px 16px;
-  border-left: 4px solid var(--mahogany);
+  border: 1.5px solid var(--mahogany);
   border-radius: var(--radius-small);
   background: var(--soft);
 }
@@ -2433,14 +2433,20 @@ article.sign-intro {
   font: 700 var(--fs-lg) var(--font-head);
 }
 
-/* Loading a screen: Mon hangs about, swinging a little from his raised hand. */
+/* Loading a screen: Mon hangs about, swinging a little from his raised hand. Centred in the window (user review,
+   Dec 1): the height under the header (72 px) and the page padding (20 + 32 px), or the whole window in an activity. */
 .loading {
   display: grid;
+  align-content: center;
   justify-items: center;
   gap: var(--sp-2);
-  padding: var(--sp-12) 0;
+  min-height: calc(100vh - 124px);
   color: var(--muted);
   text-align: center;
+}
+
+.app-body.focus .loading {
+  min-height: 100vh;
 }
 
 .loading p {
@@ -3641,6 +3647,15 @@ h4 {
 }
 
 .lesson-screen > .lesson-stage ~ .step-actions {
+  margin-top: 0;
+}
+
+/* The finished lesson sits in the middle too, between the two bars (user review, Dec 1). */
+.lesson-screen > .lesson-done {
+  margin-block: auto;
+}
+
+.lesson-screen > .lesson-done ~ .step-actions {
   margin-top: 0;
 }
 
@@ -7810,11 +7825,13 @@ article.sign-reference {
   margin: 0 0 8px;
 }
 
+/* The run (the design pass, Dec 1): where the letter falls in A to Z, the letter as a big tile, an A–Z strip, then the
+   lessons' camera check. Centred between the two bars, like a lesson step. */
 .finale-run {
   display: grid;
   justify-items: center;
-  gap: 4px;
-  margin-bottom: 12px;
+  gap: 8px;
+  margin-top: auto;
   text-align: center;
 }
 
@@ -7823,48 +7840,135 @@ article.sign-reference {
 }
 
 .finale-position {
-  font: 800 1.75rem/1.1 var(--font-head);
-  letter-spacing: -0.02em;
-}
-
-.finale-trail {
   color: var(--muted);
-  font: 600 0.875rem var(--font-head);
+  font: 800 0.8125rem var(--font-head);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
 
-.finale-hold {
-  width: min(100%, 520px);
-  margin: 14px auto 0;
+/* The letter to sign now, as a sunlit tile (it pops in for each new letter). */
+.finale-letter {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border: 2px solid var(--sunlight-dark);
+  border-bottom-width: 5px;
+  border-radius: 18px;
+  background: var(--sunlight);
+  color: var(--on-sunlight);
+  font: 900 2.125rem / 1 var(--font-head);
+  animation: finale-letter-in 320ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 
-.finale-hold p {
-  display: flex;
-  justify-content: space-between;
-  margin: 0 0 6px;
-  font: 700 0.90625rem var(--font-head);
+@keyframes finale-letter-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
 }
 
-.finale-hold p span:last-child {
-  color: var(--leaf-dark);
-  font-variant-numeric: tabular-nums;
+/* A to Z at a glance: signed letters filled, skipped ones struck through, the one to sign now marked. */
+.finale-strip {
+  display: grid;
+  grid-template-columns: repeat(26, minmax(0, 1fr));
+  gap: 4px;
+  width: min(100%, 700px);
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
 }
 
-/* The reference photo and the camera, centred under the letter like the rest of the run (user review, Dec 1). */
-.finale-compare {
-  justify-content: center;
+main .finale-strip li,
+.finale-strip li {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  margin: 0;
+  border: 1.5px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--disabled-text);
+  font: 800 0.75rem / 1 var(--font-head);
 }
 
-.finale-pause-note {
-  margin: 8px 0 0;
-  color: var(--text);
-  font: 700 0.9375rem var(--font-head);
-  text-align: center;
+.finale-strip li.is-signed {
+  border-color: var(--leaf-dark);
+  background: var(--leaf);
+  color: var(--on-leaf);
+}
+
+.finale-strip li.is-skipped {
+  border-style: dashed;
+  background: var(--soft);
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.finale-strip li.is-current {
+  border: 2px solid var(--mahogany);
+  background: var(--sunlight);
+  color: var(--on-sunlight);
+  transform: scale(1.18);
+}
+
+.finale-strip li.is-new {
+  animation: strip-pop 360ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes strip-pop {
+  40% {
+    transform: scale(1.35);
+  }
+}
+
+/* The result card shows the whole run on two rows (which letters were skipped). */
+.finale-result .finale-strip {
+  grid-template-columns: repeat(13, minmax(0, 1fr));
+  width: min(100%, 400px);
+}
+
+/* The camera check, a little smaller than a lesson's so the letter and the strip fit above it in 1366 × 840. */
+.finale-camera {
+  gap: 12px;
+  margin-top: 10px;
+}
+
+/* While the run plays: the camera check closes the centred block, with room for Mon's speech bubble over the bar. */
+.lesson-screen > .finale-run ~ .finale-camera {
+  margin-bottom: auto;
+  padding-bottom: 56px;
+}
+
+.finale-camera .compare-item > img {
+  width: 260px;
+  height: 260px;
+}
+
+.finale-camera .camera-stage video:not([hidden]) {
+  width: 340px;
 }
 
 .finale-guide {
   color: var(--muted);
   font-size: 0.84375rem;
   text-align: center;
+}
+
+@media (max-width: 760px) {
+  .finale-strip {
+    grid-template-columns: repeat(13, minmax(0, 1fr));
+    width: min(100%, 380px);
+  }
+
+  .finale-camera .compare-item > img {
+    width: min(260px, 100%);
+    height: auto;
+  }
+
+  .finale-camera .camera-stage video:not([hidden]) {
+    width: min(340px, calc(100vw - 36px));
+  }
 }
 
 .finale-result {
@@ -8242,6 +8346,80 @@ article.sign-reference {
 /* The Boss HP keeps a readable width: on phones the lives, the timer and the two toggles wrap to a second row. */
 .boss-page .lesson-topbar-main {
   flex: 1 1 200px;
+}
+
+/* A done lesson's ring (spec 010): three arcs around its path node, a third filled per stage, gold once mastered. */
+.has-ring {
+  position: relative;
+}
+
+.stage-ring {
+  position: absolute;
+  top: -14px;
+  left: -14px;
+  width: calc(100% + 28px);
+  height: calc(100% + 28px);
+  overflow: visible;
+  pointer-events: none;
+}
+
+.stage-ring path {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+
+.stage-ring path.is-filled {
+  stroke: var(--leaf);
+}
+
+.stage-ring.is-mastered path {
+  stroke: #d9a520;
+}
+
+/* Mastered: the node turns gold, with a crown for its icon. */
+.path-node.is-mastered .node,
+.path-stop.is-mastered button.stop-node {
+  border-color: #a5740f;
+  background: #f2c53d;
+  color: #3b2a00;
+}
+
+:root[data-theme='high-contrast'] .stage-ring.is-mastered path {
+  stroke: var(--sunlight);
+}
+
+:root[data-theme='high-contrast'] .path-node.is-mastered .node,
+:root[data-theme='high-contrast'] .path-stop.is-mastered button.stop-node {
+  border-color: var(--sunlight-dark);
+  background: var(--sunlight);
+  color: var(--on-sunlight);
+}
+
+/* Master (spec 010) on phones: the progress keeps a readable width; the hearts, the clock and the two toggles share the
+   second row and the camera pill takes the third, so the bar stays three rows tall, as in Learn. */
+@media (max-width: 480px) {
+  .lesson-screen.is-master .lesson-topbar {
+    gap: var(--sp-2);
+  }
+
+  .lesson-screen.is-master .lesson-topbar-main {
+    flex: 1 1 120px;
+  }
+
+  .lesson-screen.is-master .lesson-topbar .camera-pill {
+    order: 1;
+  }
+
+  .lesson-screen.is-master .hud-chip {
+    padding: 0 10px;
+  }
+
+  /* The hearts alone (filled or empty: a shape, not only a colour); the count stays for screen readers in the stage. */
+  .lesson-screen.is-master .hud-count {
+    display: none;
+  }
 }
 
 /* Phones: a compact arena, the fighters at the edges, the line across the top of the sky (never over a head). */
@@ -9196,6 +9374,8 @@ dialog.spotlight::backdrop {
 }
 
 dialog.spotlight > button.primary {
+  position: relative;
+  z-index: 1;
   min-width: 200px;
   margin-top: 8px;
 }
@@ -9390,6 +9570,113 @@ dialog.spotlight > button.primary {
   font-weight: 600;
 }
 
+/* The streak lost (user decision, Dec 1): sad Mon beside a flame that dies down to an ember, the count rolling down
+   to 0. Transform and opacity only; the plain styles are the end state (a small dim ember, 0), so with reduced motion
+   it simply shows them. */
+.lost-stage {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: clamp(8px, 3vw, 28px);
+}
+
+.lost-mon {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+
+.lost-mon .mascot {
+  animation: mon-shiver 520ms 700ms ease-out both;
+}
+
+.lost-bubble {
+  justify-self: center;
+  max-width: 220px;
+  margin: 0;
+  font-size: 0.9375rem;
+  animation: unlock-line 420ms 200ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.lost-flame {
+  position: relative;
+  width: clamp(72px, 14vh, 100px);
+  aspect-ratio: 3 / 4;
+  opacity: 0.45;
+  transform: scale(0.4);
+  transform-origin: 50% 100%;
+  animation: flame-out 1100ms 400ms ease-in both;
+}
+
+/* The ignition's own surge is not this flame's: it only flickers as it dies. */
+.lost-flame .streak-flame {
+  animation: none;
+}
+
+@keyframes flame-out {
+  0% {
+    opacity: 1;
+    transform: none;
+  }
+
+  30% {
+    opacity: 1;
+    transform: scale(1.06, 0.92);
+  }
+}
+
+.lost-smoke {
+  position: absolute;
+  top: 20%;
+  left: 44%;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: rgba(214, 204, 194, 0.6);
+  opacity: 0;
+  animation: smoke-rise 1600ms 900ms ease-out both;
+}
+
+.lost-smoke + .lost-smoke {
+  left: 56%;
+  animation-delay: 1250ms;
+}
+
+@keyframes smoke-rise {
+  from {
+    opacity: 0.75;
+    transform: translateY(0) scale(0.6);
+  }
+
+  to {
+    opacity: 0;
+    transform: translateY(-80px) scale(1.7);
+  }
+}
+
+.lost-count {
+  display: grid;
+  justify-items: center;
+  margin: 0;
+}
+
+.lost-count .odometer {
+  color: #f3e2d0;
+  text-shadow: 0 6px 0 #5c4a3d;
+}
+
+.lost-title {
+  margin: 0;
+  color: #fff;
+  font: 800 clamp(1.4rem, 3.5vw, 2rem) / 1.2 var(--font-head);
+}
+
+.lost-best {
+  margin: 0;
+  color: #ffd98a;
+  font: 700 0.9375rem var(--font-head);
+}
+
 /* Barya coins: small gold coins arcing into the header's Barya chip (script motion), then the chip bumps as its number
    counts up. Never in the way: no pointer events. */
 .coin-flight {
@@ -9485,6 +9772,7 @@ dialog.spotlight > button.primary {
   width: clamp(160px, 30vh, 220px);
   aspect-ratio: 1;
   margin-bottom: 6px;
+  pointer-events: none;
 }
 
 .sunburst {
@@ -9498,6 +9786,7 @@ dialog.spotlight > button.primary {
   -webkit-mask-image: radial-gradient(circle, #000 0 22%, transparent 64%);
   mask-image: radial-gradient(circle, #000 0 22%, transparent 64%);
   translate: -50% -50%;
+  pointer-events: none;
   animation: sunburst-turn 4500ms cubic-bezier(0.2, 0.6, 0.4, 1) both;
 }
 
@@ -10607,6 +10896,12 @@ button.nav-learner {
   text-align: left;
   cursor: pointer;
   transition: transform 0.12s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+@media (max-width: 899px) {
+  button.nav-learner {
+    display: none;
+  }
 }
 
 button.nav-learner:hover:not(:disabled) {

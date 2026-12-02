@@ -90,7 +90,7 @@ for (const [name, block] of Object.entries(blockers)) {
     await button(page, 'High contrast').click();
     expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('high-contrast');
     await finishLesson(page, 1);
-    await expect(page.getByRole('listitem').filter({ has: start(page, 1) })).toContainText('Done'); // kept in memory
+    await expect(page.getByRole('listitem').filter({ has: start(page, 1) })).toContainText('Practice next'); // kept in memory
     await expect(cutscene(page)).toHaveCount(0); // the Boss Fight's unlock show (after the streak's), skipped
     await page.keyboard.press('Escape'); // back to home inside the page: a reload would lose the in-memory progress
     await expect(home(page)).toContainText('Streak: 1 day · Best: 1');

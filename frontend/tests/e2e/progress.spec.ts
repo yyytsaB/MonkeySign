@@ -12,7 +12,7 @@ test.describe('Saved progress (this device only)', () => {
     await finishLesson(page, 1);
     await page.reload();
     await expect(start(page, 2)).toBeEnabled();
-    await expect(page.getByRole('listitem').filter({ has: start(page, 1) })).toContainText('Done');
+    await expect(page.getByRole('listitem').filter({ has: start(page, 1) })).toContainText('Practice next');
     expect(JSON.parse((await stored(page))!)).toMatchObject({ v: 1, lessons: { 'alphabet-a-m': [1] } });
   });
 

@@ -45,13 +45,22 @@ test.describe('questions do not name their answer to a screen reader', () => {
   for (const kind of ['MEANING', 'PICTURE', 'MATCH', 'SIGN'] as const satisfies readonly Kind[]) {
     test(`lesson step ${kind}`, async ({ page }) => {
       await page.goto('/?module=alphabet-a-m');
-      await start(page, 1).click();
-      await skipIntros(page, 5);
+      await start(page, 3).click(); // the shared seed's new lesson (Lessons 1 and 2 go on to Practice and Master)
+      await skipIntros(page, 4);
       while ((await kindOf(page)) !== kind) await solve(page);
       if (kind === 'SIGN') await cardPick(page).click(); // no camera: the card pick of a "sign it" step
       await expectNoLeak(page, `lesson ${kind}`);
     });
   }
+
+  test('Master picture pick (look-alike choices)', async ({ page }) => {
+    await page.goto('/?module=alphabet-a-m');
+    await start(page, 2).click(); // practised in the shared seed: Master is next
+    await page.getByLabel('Relaxed timing (no timer)').check();
+    await button(page, 'Start Master').click();
+    expect(await kindOf(page)).toBe('PICTURE');
+    await expectNoLeak(page, 'Master picture pick');
+  });
 
   test('module quiz', async ({ page }) => {
     await page.goto('/?module=alphabet-a-m');

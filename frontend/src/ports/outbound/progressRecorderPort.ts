@@ -1,4 +1,4 @@
-import type { ActivityKind, Evidence, StoreItemId } from '../../domain/progress/progress';
+import type { ActivityKind, Evidence, LessonStage, StoreItemId } from '../../domain/progress/progress';
 
 /**
  * Driven port the lesson, quiz and game services use to read and report progress (implemented by the progress
@@ -6,6 +6,10 @@ import type { ActivityKind, Evidence, StoreItemId } from '../../domain/progress/
  */
 export interface ProgressRecorderPort {
   completedLessons(moduleSlug: string): readonly number[];
+  /** A lesson's stage (spec 010): 0 new, 1 learned, 2 practised, 3 mastered. */
+  lessonStage(moduleSlug: string, lessonNumber: number): LessonStage;
+  /** Practice (2) or Master (3) finished: the stage (never lower), the streak, and Barya (less on a replay). */
+  stageDone(moduleSlug: string, lessonNumber: number, stage: 2 | 3): void;
   isModuleCleared(moduleSlug: string): boolean;
   /** A lesson (or bonus round) finished: unlocks the next, counts for the streak and earns Barya. */
   lessonDone(moduleSlug: string, lessonNumber: number): void;

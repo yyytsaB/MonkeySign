@@ -12,6 +12,9 @@ import {
   recordSignAttempt,
   recordSpeedrun,
   settleStreak,
+  endLostStreak,
+  lessonStage,
+  recordStageDone,
   type LocalDate,
   type ProgressState,
 } from '../../domain/progress/progress';
@@ -61,6 +64,15 @@ export function createProgressService(catalog: CatalogQueryPort, storage: Progre
   return {
     state: () => state,
     completedLessons: (slug) => state.lessons[slug] ?? [],
+    lessonStage: (slug, lessonNumber) => lessonStage(state, slug, lessonNumber),
+    stageDone(slug, lessonNumber, stage) {
+      const replay = lessonStage(state, slug, lessonNumber) >= stage;
+      const day = today();
+      const pay = replay ? BARYA.STAGE_REPLAY : stage === 2 ? BARYA.PRACTICE : BARYA.MASTER;
+      const xp = replay ? XP_REWARDS.STAGE_REPLAY : stage === 2 ? XP_REWARDS.PRACTICE : XP_REWARDS.MASTER;
+      const earned = earnBarya(recordActivity(recordStageDone(state, slug, lessonNumber, stage), 'LESSON', day), pay, day);
+      change(addXp(earned, xp));
+    },
     isModuleCleared: (slug) => state.cleared.includes(slug),
     lessonDone(slug, lessonNumber) {
       const replay = state.lessons[slug]?.includes(lessonNumber) ?? false;
@@ -118,6 +130,9 @@ export function createProgressService(catalog: CatalogQueryPort, storage: Progre
     buy(id) {
       change(buyItem(settleStreak(state, today()), id, store().shelvesOpen));
       return store();
+    },
+    settleLostStreak() {
+      change(endLostStreak(state, today()));
     },
     clearProgress() {
       storage.clear();

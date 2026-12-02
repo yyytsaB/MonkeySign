@@ -14,6 +14,8 @@ export interface ProgressPort {
   getSummary(): ProgressSummary;
   /** Lifetime XP, Banana Growth stage, and Earned / In-Progress / Not-Started badges. */
   getAchievements(): AchievementOverview;
+  /** The streak-lost scene was shown: the ended streak goes to 0 (the best and the last active day stay), so it shows once. */
+  settleLostStreak(): void;
   /** This sign reached full mastery on this device (the "mastered" tick on sign cards). */
   isSignMastered(signId: string): boolean;
   isModuleCleared(moduleSlug: string): boolean;

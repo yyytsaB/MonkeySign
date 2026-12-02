@@ -1,4 +1,4 @@
-import { useState, type RefObject } from 'react';
+import { useEffect, useState, type RefObject } from 'react';
 import { CheckCircle2, Clock, Lock, Sparkles } from 'lucide-react';
 import type { AchievementOverview, AchievementProgress } from '../../../domain/progress/achievements';
 import { BadgeArt } from './BadgeArt';
@@ -94,6 +94,9 @@ export default function AchievementsView({
   onPreviewBadge,
 }: AchievementsViewProps) {
   const [filter, setFilter] = useState<FilterTab>('ALL');
+  useEffect(() => {
+    headingRef.current?.focus();
+  }, [headingRef]);
   const { xp, earned, inProgress, notStarted, all, bananaStage } = overview;
 
   const showEarned = filter === 'ALL' || filter === 'EARNED';
@@ -143,7 +146,7 @@ export default function AchievementsView({
         </div>
       </div>
 
-      <div className="badge-filters" role="tablist" aria-label="Filter achievements by status">
+      <div className="badge-filters" role="group" aria-label="Filter achievements by status">
         {(
           [
             ['ALL', `All (${all.length})`],
@@ -155,8 +158,7 @@ export default function AchievementsView({
           <button
             key={id}
             type="button"
-            role="tab"
-            aria-selected={filter === id}
+            aria-pressed={filter === id}
             className={`badge-filter-btn${filter === id ? ' is-active' : ''}`}
             onClick={() => setFilter(id)}
           >

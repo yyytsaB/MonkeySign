@@ -336,7 +336,7 @@ export function LessonCamera(props: LessonCameraProps) {
               aria-pressed={snapshot.practiceHand === 'LEFT'}
               onClick={() => setSnapshot(practice.setPracticeHand(snapshot.practiceHand === 'LEFT' ? 'RIGHT' : 'LEFT'))}
             >
-              {snapshot.practiceHand === 'LEFT' ? 'Practice with right hand' : 'Practice with left hand'}
+              Practice with left hand
             </button>
             {target.purpose === 'TRY' && snapshot.completed && (
               <button type="button" onClick={() => setSnapshot(practice.retry())}>

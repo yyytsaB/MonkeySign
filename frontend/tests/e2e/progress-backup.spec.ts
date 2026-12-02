@@ -63,7 +63,13 @@ test.describe('progress backup', () => {
     await expect(page.getByText('Move your progress with a file', { exact: false })).toBeVisible();
     const file = await download(page);
     expect(file.name).toBe(`monkeysign-progress-${TODAY}.json`);
-    expect(JSON.parse(file.text)).toEqual({ app: 'handson', kind: 'progress-backup', v: 1, savedOn: TODAY, progress: { ...RECORD, nickname: null } });
+    expect(JSON.parse(file.text)).toEqual({
+      app: 'handson',
+      kind: 'progress-backup',
+      v: 1,
+      savedOn: TODAY,
+      progress: { ...RECORD, stages: {}, nickname: null, xp: 0, achievements: { powerupsUsed: 0, bossFlawlessWins: 0, bossLossStreak: 0, maxBossLossStreak: 0 } },
+    });
 
     await clearAll(page);
     await choose(page, file);
@@ -79,7 +85,13 @@ test.describe('progress backup', () => {
     await button(page, 'Home').click();
     await expect(page.getByText('Streak: 3 days · Best: 4', { exact: false })).toBeVisible();
     await expect(page.getByText('Signs mastered: 2 of 36', { exact: false })).toBeVisible();
-    expect(await stored(page)).toEqual({ ...RECORD, nickname: null });
+    expect(await stored(page)).toEqual({
+      ...RECORD,
+      stages: {},
+      nickname: null,
+      xp: 0,
+      achievements: { powerupsUsed: 0, bossFlawlessWins: 0, bossLossStreak: 0, maxBossLossStreak: 0 },
+    });
   });
 
   test('Cancel and Escape restore nothing and return focus to Restore progress', async ({ page }) => {

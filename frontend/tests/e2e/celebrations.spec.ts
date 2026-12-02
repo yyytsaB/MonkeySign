@@ -9,8 +9,8 @@ const centre = (box: { x: number; y: number; width: number; height: number } | n
 const TODAY = '2026-11-25';
 
 /** A record with the A–M Boss Fight won and every N–Z lesson done (its fight open), already active today. */
-async function seed(page: Page, record: Record<string, unknown> = {}) {
-  await page.clock.install({ time: new Date(`${TODAY}T09:00:00`) });
+async function seed(page: Page, record: Record<string, unknown> = {}, time = '09:00:00') {
+  await page.clock.install({ time: new Date(`${TODAY}T${time}`) });
   const base = {
     v: 1,
     lessons: { 'alphabet-a-m': [1, 2, 3], 'alphabet-n-z': [1, 2, 3] },
@@ -139,7 +139,7 @@ test.describe('Daily streak ignition', () => {
     await expect(page.locator('.boss-unlock')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.locator('.boss-unlock')).toHaveCount(0);
-    await expect(button(page, 'Start Lesson 1')).toBeFocused(); // focus came back where it was
+    await expect(button(page, 'Start Lesson 1 · Practice')).toBeFocused(); // focus came back where it was (its next stage now)
     // Once a day: today's next lesson lights nothing.
     await page.clock.resume();
     await finishLesson(page, 1);
@@ -217,5 +217,79 @@ test.describe('Milestone spotlight', () => {
     await page.keyboard.press('Escape');
     await winBossFight(page); // the module is cleared now: no spotlight
     await expect(page.locator('dialog.spotlight')).toHaveCount(0);
+  });
+});
+
+// Streak lost (user decision, Dec 1): Mon is sad the first time the learner is back after the streak ended; no
+// "start again" button (lessons are short). In the evening a streak not kept today gets a warning on the home page.
+const lostScene = (page: Page, days: number) => page.getByRole('dialog', { name: `Your ${days}-day streak ended` });
+test.describe('Streak lost', () => {
+  test('back after the streak ended: Mon is sad, the count goes out; Continue settles it, so it shows once', async ({ page }) => {
+    await watchCutscenesMyself(page);
+    await seed(page, { streak: { current: 5, best: 7, last: '2026-11-22' }, daily: { day: '2026-11-22', barya: 0, reviewed: false } });
+    await page.goto('/');
+    const lost = lostScene(page, 5);
+    await expect(lost).toBeVisible();
+    await expect(lost.getByText('Kinalimutan mo na ako…', { exact: true })).toBeVisible();
+    await expect(lost.locator('[data-pose]')).toHaveAttribute('data-pose', 'worried');
+    await expect(lost.locator('.odo-reel')).toHaveText('50'); // 5 rolls over to 0
+    await expect(lost.getByText('Best: 7 days', { exact: true })).toBeVisible();
+    await expect(lost.getByRole('button')).toHaveCount(1); // Continue only
+    await expect(lost.getByRole('button', { name: 'Continue' })).toBeFocused();
+    await lost.getByRole('button', { name: 'Continue' }).click();
+    await expect(lost).toHaveCount(0);
+    await expect(page.getByRole('img', { name: 'Streak: 0 days · Best: 7' })).toBeVisible();
+    expect(JSON.parse((await page.evaluate(() => localStorage.getItem('handson.progress')))!).streak).toEqual({ current: 0, best: 7, last: '2026-11-22' }); // the last day stays (Mon stays bored)
+    await page.reload(); // once: settled
+    await expect(page.getByRole('heading', { name: 'Learning Path' })).toBeVisible();
+    await expect(page.locator('dialog.spotlight')).toHaveCount(0);
+  });
+
+  test('Classroom Mode words; Escape closes it and stays home', async ({ page }) => {
+    await watchCutscenesMyself(page);
+    await page.addInitScript(() => localStorage.setItem('handson.tone', 'CLASSROOM'));
+    await seed(page, { streak: { current: 4, best: 4, last: '2026-11-22' }, daily: { day: '2026-11-22', barya: 0, reviewed: false } });
+    await page.goto('/');
+    const lost = lostScene(page, 4);
+    await expect(lost.getByText('We missed you.', { exact: true })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(lost).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Learning Path' })).toBeVisible();
+  });
+
+  test('a Brownout Pass that covers the missed day keeps the streak: no scene', async ({ page }) => {
+    await watchCutscenesMyself(page);
+    await seed(page, {
+      streak: { current: 4, best: 4, last: '2026-11-23' },
+      daily: { day: '2026-11-23', barya: 0, reviewed: false },
+      items: { BROWNOUT_PASS: 1, KAPE: 0, PANDESAL: 0, PAMATO: 0 },
+    });
+    await page.goto('/');
+    await expect(page.getByRole('img', { name: 'Streak: 4 days · Best: 4' })).toBeVisible();
+    await expect(page.locator('dialog.spotlight')).toHaveCount(0);
+  });
+});
+
+const banner = (page: Page) => page.locator('.welcome-banner');
+const KEEP_IT = 'Ingat! Mawawala ang 3-day streak mo mamayang hatinggabi. Mag-practice ka muna.';
+test.describe('Streak at risk', () => {
+  test('from 6 pm, a streak not kept today: Mon worries on the home page', async ({ page }) => {
+    await seed(page, { streak: { current: 3, best: 3, last: '2026-11-24' }, daily: { day: '2026-11-24', barya: 0, reviewed: false } }, '19:00:00');
+    await page.goto('/');
+    await expect(banner(page).getByText(KEEP_IT, { exact: true })).toBeVisible();
+    await expect(banner(page).locator('[data-pose]').first()).toHaveAttribute('data-pose', 'worried');
+  });
+
+  test('before 6 pm, or once kept today, the usual greeting', async ({ page }) => {
+    await seed(page, { streak: { current: 3, best: 3, last: '2026-11-24' }, daily: { day: '2026-11-24', barya: 0, reviewed: false } }, '17:30:00');
+    await page.goto('/');
+    await expect(banner(page)).toBeVisible();
+    await expect(banner(page).getByText(KEEP_IT)).toHaveCount(0);
+    await page.clock.setSystemTime(new Date(`${TODAY}T19:00:00`));
+    await page.goto('/?module=everyday-greetings');
+    await finishLesson(page, 1); // kept today
+    await page.getByRole('button', { name: 'Home', exact: true }).click();
+    await expect(banner(page)).toBeVisible();
+    await expect(banner(page).getByText(/streak mo mamayang hatinggabi/)).toHaveCount(0);
   });
 });

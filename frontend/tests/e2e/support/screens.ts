@@ -16,10 +16,14 @@ export interface Screen {
   standalone?: boolean;
 }
 
-/** Progress that opens everything: two modules cleared, five letters due for review, items owned. */
+/**
+ * Progress that opens everything: two modules cleared, five letters due for review, items owned. A–M: Lesson 1 learned
+ * (Practice next), Lesson 2 practised (Master next), Lesson 3 new (the Learn lesson).
+ */
 export const SEED = {
   v: 1,
   lessons: { 'alphabet-a-m': [1, 2], 'everyday-greetings': [1] },
+  stages: { 'alphabet-a-m': { 2: 2 } },
   cleared: ['alphabet-a-m', 'everyday-greetings'],
   signs: Object.fromEntries(
     ['a', 'b', 'c', 'd', 'e'].map((l) => [`alphabet-${l}`, { m: 0, seen: '2026-11-22', due: '2026-11-23' }]),
@@ -59,7 +63,7 @@ export const SCREENS: Screen[] = [
     name: 'lesson introduction',
     open: async (p) => {
       await p.goto('/?module=alphabet-a-m');
-      await start(p, 1).click();
+      await start(p, 3).click();
     },
     primary: (p) => button(p, 'Continue'),
   },
@@ -67,11 +71,42 @@ export const SCREENS: Screen[] = [
     name: 'lesson exercise',
     open: async (p) => {
       await p.goto('/?module=alphabet-a-m');
-      await start(p, 1).click();
-      await skipIntros(p, 5);
+      await start(p, 3).click();
+      await skipIntros(p, 4);
       await expect(p.locator('#exercise-prompt')).toBeVisible();
     },
     primary: (p) => button(p, 'Back'),
+  },
+  {
+    name: 'lesson Practice (an exercise)',
+    open: async (p) => {
+      await p.goto('/?module=alphabet-a-m');
+      await start(p, 1).click();
+      await expect(p.locator('#exercise-prompt')).toBeVisible();
+    },
+    primary: (p) => button(p, 'Back to lessons'),
+  },
+  {
+    name: 'lesson Master (rules)',
+    open: async (p) => {
+      await p.goto('/?module=alphabet-a-m');
+      await start(p, 2).click();
+      await expect(p.getByLabel('Relaxed timing (no timer)')).toBeVisible();
+    },
+    primary: (p) => button(p, 'Back to lessons'),
+  },
+  {
+    name: 'lesson Master (a step: hearts and clock)',
+    open: async (p) => {
+      await p.goto('/?module=alphabet-a-m');
+      await answerCameraOfferMyself(p);
+      await start(p, 2).click();
+      await button(p, 'Start Master').click();
+      await cameraOffer(p).getByRole('button', { name: 'Continue without the camera', exact: true }).click();
+      await expect(p.locator('#exercise-prompt')).toBeVisible();
+      await expect(p.locator('.hud-chip.is-timer')).toBeVisible();
+    },
+    primary: (p) => button(p, 'Back to lessons'),
   },
   {
     name: 'module quiz',
@@ -179,6 +214,15 @@ export const SCREENS: Screen[] = [
       await p.goto('/');
       await button(p, 'Games').click();
       await expect(p.getByRole('heading', { level: 2, name: 'Games' })).toBeFocused();
+    },
+    primary: (p) => button(p, 'Home'),
+  },
+  {
+    name: 'Achievements page',
+    open: async (p) => {
+      await p.goto('/');
+      await p.locator('button.chip-badges').click();
+      await expect(p.locator('#profile-heading')).toBeFocused();
     },
     primary: (p) => button(p, 'Home'),
   },

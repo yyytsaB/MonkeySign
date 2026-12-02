@@ -18,7 +18,9 @@ export const scenarios: { signId: string; pinoy: string; classroom: string }[] =
 ).situations;
 export const pictureOf = (sign: Sign) => sign.referenceMedia.find((m) => m.type === 'ILLUSTRATION')?.src;
 
-export const start = (page: Page, n: number) => page.getByRole('button', { name: `Start Lesson ${n}`, exact: true });
+/** Lesson n's button on the module page: "Start Lesson 2", or once done its next stage ("Start Lesson 2 · Practice"). */
+export const start = (page: Page, n: number) =>
+  page.getByRole('button', { name: new RegExp(`^(Start Lesson ${n}( · (Practice|Master))?|Play Lesson ${n} · Master again)$`) });
 export const cont = (page: Page) => page.getByRole('button', { name: 'Continue', exact: true });
 export const prompt = (page: Page) => page.locator('#exercise-prompt');
 export const status = (page: Page) => page.getByRole('status');

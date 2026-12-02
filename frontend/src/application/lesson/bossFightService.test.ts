@@ -14,7 +14,7 @@ const setup = () => {
   const catalog = createCatalogService({ readRawCatalog: () => catalogJson });
   const content = { readRawLessonContent: () => promptsJson };
   const progress = createSessionProgress(catalog, () => '2026-11-23');
-  const lessons = createLessonQuizService(catalog, () => 0.42, content, progress);
+  const lessons = createLessonQuizService(catalog, () => 0.42, content, progress, () => 0);
   const boss = createBossFightService(catalog, lessons, () => 0.42, content, () => clock.now, progress);
   return { lessons, boss, clock, progress };
 };

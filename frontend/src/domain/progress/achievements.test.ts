@@ -27,7 +27,7 @@ describe('achievements domain', () => {
     expect(ov.earned.filter((a) => a.category === 'XP')).toHaveLength(6);
   });
 
-  it('unlocks Ape Together Strong only on a 0-miss boss victory', () => {
+  it('unlocks Walang Sablay only on a 0-miss boss victory', () => {
     const sloppy = recordBossOutcome(emptyProgress(), { cleared: true, misses: 1 });
     expect(evaluateAchievements(sloppy).earned.some((a) => a.id === 'ape-together-strong')).toBe(false);
 

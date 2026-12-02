@@ -76,16 +76,27 @@ export function flightKeyframes(from: DOMRect, to: DOMRect, { lift = 160, land =
 
 /**
  * A celebration that waits for the learner (Continue): a modal dialog, so focus moves in and the page behind waits.
- * Focus goes back where it was when it closes. Where it was is noted once, on the first render: an effect run twice
- * (React's development check) would otherwise note the dialog's own button.
+ * Focus goes back where it was when it closes, even when one spotlight follows another in the same commit: an opener
+ * inside a closing spotlight is ignored, and the real page control is captured once the earlier modal's cleanup has
+ * restored focus to it.
  */
 export function useModal(dialog: RefObject<HTMLDialogElement | null>) {
-  const [opener] = useState(() => (document.activeElement instanceof HTMLElement ? document.activeElement : null));
+  const opener = useRef<HTMLElement | null>(null);
   useEffect(() => {
     const d = dialog.current;
+    const active = document.activeElement;
+    if (
+      !opener.current?.isConnected &&
+      active instanceof HTMLElement &&
+      !d?.contains(active) &&
+      !active.closest('dialog.spotlight')
+    ) {
+      opener.current = active;
+    }
     if (d && !d.open) d.showModal();
     return () => {
-      if (opener?.isConnected) opener.focus();
+      if (d?.open) d.close();
+      if (opener.current?.isConnected) opener.current.focus();
     };
-  }, [dialog, opener]);
+  }, [dialog]);
 }

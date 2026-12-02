@@ -228,6 +228,31 @@ describe('ProgressService', () => {
     expect(() => progress.buy('KAPE')).toThrow('NOT_ENOUGH_BARYA');
   });
 
+  it('records Practice and Master: the stage, the streak, then 5 and 10 Barya the first time and 2 on a replay', () => {
+    const { progress } = setup({ ...emptyProgress(), lessons: { 'alphabet-a-m': [1] } });
+    expect(progress.lessonStage('alphabet-a-m', 1)).toBe(1);
+    progress.stageDone('alphabet-a-m', 1, 2);
+    expect(progress.lessonStage('alphabet-a-m', 1)).toBe(2);
+    expect(progress.state()).toMatchObject({ barya: 5 + 5, xp: 40, streak: { current: 1, last: '2026-11-23' } }); // new day + Practice
+    progress.stageDone('alphabet-a-m', 1, 3);
+    expect(progress.lessonStage('alphabet-a-m', 1)).toBe(3);
+    expect(progress.state().barya).toBe(20);
+    expect(progress.state().xp).toBe(100); // 40 + 60
+    progress.stageDone('alphabet-a-m', 1, 2);
+    progress.stageDone('alphabet-a-m', 1, 3);
+    expect(progress.state().barya).toBe(24); // replays
+    expect(progress.state().xp).toBe(140); // +20 + 20 for replays
+    expect(progress.lessonStage('alphabet-a-m', 1)).toBe(3);
+  });
+
+  it('settles a lost streak once its scene was shown: the count goes, the best stays', () => {
+    const { box, progress } = setup({ ...emptyProgress(), streak: { current: 5, best: 7, last: '2026-11-20' } });
+    expect(progress.getSummary().lostStreak).toBe(5);
+    progress.settleLostStreak();
+    expect(progress.getSummary()).toMatchObject({ streak: 0, bestStreak: 7, lostStreak: 0, bored: true }); // Mon stays bored
+    expect(box.stored).toMatchObject({ streak: { current: 0, best: 7, last: '2026-11-20' } });
+  });
+
   it('settles a broken streak before a purchase: Brownout Passes bought after the missed days do not rescue it', () => {
     const { progress } = setup({ ...emptyProgress(), barya: 100, cleared: ['alphabet-a-m'], streak: { current: 6, best: 6, last: '2026-11-20' } });
     expect(progress.getSummary().streak).toBe(0); // away 3 days, no passes
