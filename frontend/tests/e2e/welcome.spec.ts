@@ -247,6 +247,35 @@ test.describe('home learning path', () => {
     await expect(button(page, 'Start Lesson 1')).toBeFocused();
   });
 
+  test("a new learner's hero button starts Lesson 1; leaving shows the module page, as from the path", async ({ page }) => {
+    await page.goto('/');
+    await button(page, 'Start: Lesson 1 · FSL Alphabet: A–M').click();
+    await expect(page.getByRole('progressbar', { name: 'Lesson progress' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(button(page, 'Start Lesson 1')).toBeFocused();
+  });
+
+  test("after a lesson the hero's button continues with the path's current lesson (its START)", async ({ page }) => {
+    const record = {
+      v: 1,
+      lessons: { 'alphabet-a-m': [1] },
+      cleared: [],
+      signs: {},
+      streak: { current: 0, best: 0, last: null },
+      speedrunBest: { timed: 0, relaxed: 0 },
+      barya: 0,
+      items: { BROWNOUT_PASS: 0, KAPE: 0, PANDESAL: 0, PAMATO: 0 },
+    };
+    await page.addInitScript((r) => {
+      if (sessionStorage.getItem('seeded')) return;
+      sessionStorage.setItem('seeded', '1');
+      localStorage.setItem('handson.progress', JSON.stringify(r));
+    }, record);
+    await page.goto('/');
+    await expect(button(page, 'Continue: Lesson 2 · FSL Alphabet: A–M')).toBeVisible();
+    await expect(button(page, 'Lesson 2 of FSL Alphabet: A–M')).toHaveAccessibleDescription(/Ready to start/);
+  });
+
   test('each unit is a dropdown: only the current one starts open, and Jump to current lesson opens it again', async ({ page }) => {
     await page.goto('/');
     const am = button(page, 'FSL Alphabet: A–M');
