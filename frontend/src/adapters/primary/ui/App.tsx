@@ -20,7 +20,7 @@ import { newlyEarnedAchievements, type AchievementProgress } from '../../../doma
 import { AppNav, type NavDestination } from './AppNav';
 import { BadgeArt } from './BadgeArt';
 import { MilestoneSpotlight } from './MilestoneSpotlight';
-import { GamesPanel, LearningPath, ProgressRail, WelcomeBanner } from './HomeView';
+import { GamesPanel, LearningPath, nextLesson, ProgressRail, WelcomeBanner } from './HomeView';
 import { ModuleDetail } from './ModuleView';
 import { Loading, Mascot } from './Mascot';
 import { StreakIgnition } from './StreakIgnition';
@@ -769,6 +769,8 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
     );
   } else {
     shows = 'HOME';
+    // The hero's button starts the path's current lesson, as its START node does.
+    const upNext = nextLesson(modules, (slug) => lessons.listLessons(slug));
     view = (
       <div className="dashboard">
         <WelcomeBanner
@@ -777,6 +779,12 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
           line={welcomeLine(welcome ?? { motivation: null, experience: null })}
           // In the evening a streak not kept today: Mon worries (user decision, Dec 1: evening only).
           atRisk={summary.streak > 0 && !summary.activeToday && new Date().getHours() >= EVENING_HOUR ? summary.streak : undefined}
+          next={
+            upNext && {
+              label: `${upNext.first ? 'Start' : 'Continue'}: Lesson ${upNext.number} · ${upNext.title}`,
+              onStart: () => startLessonFromPath(upNext.slug, upNext.number),
+            }
+          }
         />
         <ProgressRail
           summary={summary}

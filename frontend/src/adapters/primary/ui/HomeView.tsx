@@ -6,7 +6,7 @@ import type { LessonSummary } from '../../../ports/inbound/lessonQuizPort';
 import type { ProgressSummary } from '../../../domain/progress/review';
 import { DAILY_BARYA_CAP } from '../../../domain/progress/store';
 import { WeeklyActivity } from './AppNav';
-import { HangingMon, Mascot, WavingMon } from './Mascot';
+import { HangingMon, Mascot } from './Mascot';
 import { FinaleUnlockCutscene } from './FinaleUnlockCutscene';
 import { StageRing, STAGE_NOTE } from './StageRing';
 import type { MascotTone } from '../../../domain/lesson/mascotLines';
@@ -18,26 +18,55 @@ const AT_RISK: Record<MascotTone, (days: number) => string> = {
 };
 
 /**
- * Mon's greeting at the top of the home page, in the learner's tone (decorative mascot; the words are plain text).
- * `atRisk` (the streak's days, in the evening when it is not kept today): Mon worries and says so instead.
+ * The home page's hero (Neon pass 6, option B, the team's pick, Dec 3): a canopy strip with Mon swinging in on his
+ * vine, the greeting in the learner's tone, and one button for the next step (the same lesson as the path's START
+ * cue). Decorative art; the words are plain text. `atRisk` (the streak's days, in the evening when it is not kept
+ * today): Mon worries and says so instead.
  */
-export function WelcomeBanner({ nickname, tone, line, atRisk }: { nickname: string | null; tone: MascotTone; line: string; atRisk?: number }) {
+export function WelcomeBanner({
+  nickname,
+  tone,
+  line,
+  atRisk,
+  next,
+}: {
+  nickname: string | null;
+  tone: MascotTone;
+  line: string;
+  atRisk?: number;
+  next?: { label: string; onStart: () => void };
+}) {
   const greeting = !nickname ? 'Welcome to MonkeySign!' : tone === 'CLASSROOM' ? `Welcome back, ${nickname}.` : `Kumusta, ${nickname}!`;
   return (
     <div className={atRisk ? 'welcome-banner is-at-risk' : 'welcome-banner'}>
-      {atRisk ? (
-        <span className="card-mon is-droop">
-          <Mascot pose="worried" size={76} />
-        </span>
-      ) : (
-        <WavingMon size={76} />
-      )}
-      <div>
+      <div className="hero-copy">
         <p className="banner-title">{greeting}</p>
-        <p>{atRisk ? AT_RISK[tone](atRisk) : line}</p>
+        <p className="hero-line">{atRisk ? AT_RISK[tone](atRisk) : line}</p>
+        {next && (
+          <button type="button" className="sunlight hero-cta" onClick={next.onStart}>
+            <Play aria-hidden="true" size={16} /> {next.label}
+          </button>
+        )}
       </div>
+      <span className="hero-mon" aria-hidden="true">
+        {atRisk ? (
+          <span className="card-mon is-droop">
+            <Mascot pose="worried" size={112} />
+          </span>
+        ) : (
+          <HangingMon size={128} />
+        )}
+      </span>
     </div>
   );
+}
+
+/** The first open lesson not yet done (the path's START cue), and whether the learner has finished any lesson yet. */
+export function nextLesson(modules: readonly LessonModule[], lessonsOf: (slug: string) => readonly LessonSummary[]) {
+  const units = modules.map((m) => ({ module: m, lessons: lessonsOf(m.slug) }));
+  const next = units.flatMap(({ module, lessons }) => lessons.filter((l) => l.available && !l.completed).map((l) => ({ module, number: l.number }))).at(0);
+  if (!next) return undefined;
+  return { slug: next.module.slug, number: next.number, title: next.module.titleEnglish, first: !units.some((u) => u.lessons.some((l) => l.completed)) };
 }
 
 /** The Alphabet Finale between the alphabet units and the rest (user decision, Nov 29): every letter, A to Z. */
@@ -219,16 +248,11 @@ function UnitTrail({ id, label, hidden, entering, doneUpTo, children }: UnitTrai
 export function LearningPath({ modules, lessonsOf, isCleared, onOpenModule, openButtonRef, onStartLesson, onOpenDictionary, dictionaryButtonRef, tone, finale, celebrate = false }: LearningPathProps) {
   const lastAlphabet = modules.reduce((last, m, i) => (m.signs.some((s) => s.category === 'ALPHABET') ? i : last), -1);
   const units = modules.map((m) => ({ module: m, lessons: lessonsOf(m.slug) }));
-  const current = units
-    .flatMap(({ module, lessons }) => lessons.filter((l) => l.available && !l.completed).map((l) => ({ slug: module.slug, number: l.number })))
-    .at(0);
+  const current = nextLesson(modules, lessonsOf);
   // Each unit is a dropdown (user decision, Nov 30): only the current unit starts open, and nothing is remembered.
   const [openUnits, setOpenUnits] = useState<ReadonlySet<string>>(() => new Set([current?.slug ?? modules.at(-1)?.slug ?? '']));
   const [entering, setEntering] = useState<ReadonlySet<string>>(() => new Set());
-  // Opening or closing the first unit gives Mon's vine a jolt (a new key replays it).
-  const [vineJolt, setVineJolt] = useState(0);
   const toggleUnit = (slug: string) => {
-    if (slug === modules[0]?.slug) setVineJolt((j) => j + 1);
     const open = !openUnits.has(slug);
     const next = (set: ReadonlySet<string>) => (open ? new Set([...set, slug]) : new Set([...set].filter((u) => u !== slug)));
     setOpenUnits(next);
@@ -299,11 +323,6 @@ export function LearningPath({ modules, lessonsOf, isCleared, onOpenModule, open
                 <button type="button" ref={(el) => openButtonRef(m.slug, el)} onClick={() => onOpenModule(m.slug)}>
                   <BookOpen aria-hidden="true" size={18} /> Open {m.titleEnglish}
                 </button>
-                {unitIndex === 0 && (
-                  <span className="banner-hanger" aria-hidden="true">
-                    <HangingMon size={84} jolt={vineJolt} />
-                  </span>
-                )}
               </div>
               <UnitTrail id={trailId} label={`${m.titleEnglish} lessons`} hidden={!open} entering={entering.has(m.slug)} doneUpTo={doneUpTo}>
                 {lessons.map((l, i) => {
@@ -345,11 +364,12 @@ export function LearningPath({ modules, lessonsOf, isCleared, onOpenModule, open
                         {l.bonus ? `Spell ${l.signCount} slang words.` : `Learn and practice ${l.signCount} signs in ${m.titleEnglish}.`}{' '}
                         <em>{l.completed ? STAGE_TIP[stage] : l.available ? 'Ready to start' : `Locked — finish Lesson ${l.number - 1} first`}</em>
                       </span>
-                      {/* Mon cheers beside the 2nd node, then every 5th, alternating sides of the trail. */}
-                      {nodeCount % 5 === 2 && (
-                        <span className={`path-mascot${nodeCount % 10 === 7 ? ' is-right' : ''}${celebrate ? ' is-celebrate' : ''}`} aria-hidden="true">
+                      {/* Mon cheers beside the 3rd node, then every 5th, alternating sides of the trail (from the 3rd,
+                          so the hero's Mon and the Daily Review's are the only two on the first screen). */}
+                      {nodeCount % 5 === 3 && (
+                        <span className={`path-mascot${nodeCount % 10 === 8 ? ' is-right' : ''}${celebrate ? ' is-celebrate' : ''}`} aria-hidden="true">
                           <span className="mon-bubble">{CHEERS[tone][Math.floor(nodeCount / 5) % CHEERS[tone].length]}</span>
-                          <Mascot pose={nodeCount % 10 === 7 ? 'cheer' : 'thumbs-up'} size={76} motion="bob" />
+                          <Mascot pose={nodeCount % 10 === 8 ? 'cheer' : 'thumbs-up'} size={76} motion="bob" />
                         </span>
                       )}
                     </li>

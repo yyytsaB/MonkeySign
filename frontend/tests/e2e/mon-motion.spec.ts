@@ -1,9 +1,8 @@
-import { answerCameraOfferMyself, expect, test, type Page } from './support/fixtures';
+import { answerCameraOfferMyself, expect, test } from './support/fixtures';
 import { answer, cont, finishLesson, kindOf, prompt, start } from './support/lessonSteps';
 
 // Mon in motion across the site (the user's mockup, Dec 1). Every loop stops within about 5 seconds (WCAG 2.2.2), and
 // with reduced motion nothing moves and no image is swapped by a timer.
-const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 
 test.describe('first visit', () => {
   test.use({ storageState: { cookies: [], origins: [] } });
@@ -27,14 +26,13 @@ test.describe('first visit', () => {
   });
 });
 
-test('home: the greeting waves; the first unit’s Mon hangs from a vine that jolts when the unit opens or closes', async ({ page }) => {
+test('home: in the hero Mon swings in on his vine a few times and settles (the hero pick, Dec 3: he left the unit banner)', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('.welcome-banner .waving-mon')).toHaveClass(/is-alt/);
-  const vine = () => page.locator('.unit-banner .vine-mon').first();
-  await expect(vine().locator('img[src$="/media/mascot/vine.png"]')).toBeVisible();
-  await expect(vine()).not.toHaveClass(/is-jolt/);
-  await button(page, 'FSL Alphabet: A–M').click();
-  await expect(vine()).toHaveClass(/is-jolt/);
+  const vine = page.locator('.welcome-banner .vine-mon');
+  await expect(vine.locator('img[src$="/media/mascot/vine.png"]')).toBeVisible();
+  await expect(vine.locator('img[src$="/media/mascot/hanging.png"]')).toBeVisible();
+  expect(await vine.evaluate((el) => getComputedStyle(el).animationIterationCount)).not.toBe('infinite');
+  await expect(page.locator('.unit-banner .vine-mon')).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 });
 

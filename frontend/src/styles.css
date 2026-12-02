@@ -990,25 +990,141 @@ canvas {
   grid-template-areas: 'banner' 'modules' 'progress' 'games';
 }
 
-/* The greeting sits on the page itself: one heading level, no box competing with the unit banner. */
+/* The home hero (Neon pass 6, option B, the team's pick, Dec 3): a canopy strip across the top of the page, Mon
+   swinging in on his vine at the right, the greeting and the next step on the open sky at the left. */
 .welcome-banner {
   grid-area: banner;
+  position: relative;
   display: flex;
   align-items: center;
-  gap: var(--sp-4);
-  padding: var(--sp-2) 0;
+  min-height: 188px;
+  padding: 24px 34px;
+  overflow: hidden;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 22px;
+  background: #fdf6df url('/media/home/canopy-strip.webp') right top / cover no-repeat;
+  box-shadow: var(--shadow);
+}
+
+.welcome-banner .hero-copy {
+  position: relative;
+  z-index: 2;
+  max-width: 68%;
 }
 
 .welcome-banner p {
   margin: 0;
-  color: var(--muted);
 }
 
 .welcome-banner .banner-title {
-  margin-bottom: 4px;
   color: var(--text);
-  font: 800 var(--fs-2xl)/1.15 var(--font-head);
+  font: 800 2.25rem/1.08 var(--font-head);
   letter-spacing: -0.025em;
+}
+
+.welcome-banner .hero-line {
+  max-width: 60ch;
+  margin-top: 7px;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+/* A darker edge than the usual sunlight button: it sits on the pale sky, not on a white card. */
+.welcome-banner .hero-cta,
+.welcome-banner .hero-cta:hover:not(:disabled) {
+  gap: 9px;
+  min-height: 46px;
+  margin-top: 16px;
+  padding: 0 20px;
+  border-color: #8a6d20;
+}
+
+.welcome-banner .hero-mon {
+  position: absolute;
+  top: -42px;
+  right: 120px;
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* Evening, a streak not kept today: Mon stands worried at the right instead of swinging. */
+.welcome-banner.is-at-risk .hero-mon {
+  top: auto;
+  bottom: -6px;
+}
+
+@media (min-width: 1600px) {
+  .welcome-banner {
+    min-height: 208px;
+    padding: 26px 44px;
+  }
+
+  .welcome-banner .banner-title {
+    font-size: 2.5rem;
+  }
+
+  .welcome-banner .hero-mon {
+    right: 150px;
+  }
+}
+
+/* Phones: the words beside a smaller Mon, the button across the whole strip under them. */
+@media (max-width: 599px) {
+  .welcome-banner {
+    min-height: 0;
+    padding: 18px 16px 16px;
+    border-radius: 18px;
+    background-size: auto 150px;
+  }
+
+  .welcome-banner .hero-copy {
+    max-width: none;
+  }
+
+  .welcome-banner .banner-title,
+  .welcome-banner .hero-line {
+    max-width: 58%;
+  }
+
+  .welcome-banner .banner-title {
+    font-size: 1.375rem;
+    line-height: 1.12;
+  }
+
+  .welcome-banner .hero-line {
+    font-size: 13px;
+    line-height: 1.4;
+  }
+
+  .welcome-banner .hero-cta {
+    width: 100%;
+    margin-top: 14px;
+    padding: 0 14px;
+    font-size: 0.84375rem;
+  }
+
+  .welcome-banner .hero-mon {
+    top: -34px;
+    right: 10px;
+    scale: 0.72;
+    transform-origin: top right;
+  }
+
+  .welcome-banner.is-at-risk .hero-mon {
+    top: 6px;
+    bottom: auto;
+  }
+}
+
+/* High contrast: the dark surface without the canopy art; Mon stays, the words keep full contrast. */
+:root[data-theme='high-contrast'] .welcome-banner {
+  background: var(--surface);
+  box-shadow: none;
+}
+
+:root[data-theme='high-contrast'] .welcome-banner .hero-cta,
+:root[data-theme='high-contrast'] .welcome-banner .hero-cta:hover:not(:disabled) {
+  border-color: var(--sunlight-dark);
 }
 
 .dashboard-progress {
@@ -1028,17 +1144,18 @@ canvas {
   min-width: 0;
 }
 
+/* Wide screens: the hero spans both columns; the path and the cards start under it. */
 @media (min-width: 1100px) {
   .dashboard {
     grid-template-columns: minmax(0, 1fr) 360px;
-    grid-template-areas: 'banner progress' 'modules progress' 'games progress';
+    grid-template-areas: 'banner banner' 'modules progress' 'games progress';
     align-items: start;
   }
 
   .dashboard-progress {
     position: sticky;
     top: 16px;
-    grid-row: 1 / span 3;
+    grid-row: 2 / span 2;
   }
 }
 
@@ -1177,15 +1294,6 @@ main .unit-list > .unit {
 
 .unit-banner {
   position: relative;
-}
-
-/* Mon hangs from the first unit banner's lower edge (decoration). */
-.banner-hanger {
-  position: absolute;
-  right: 28px;
-  bottom: -62px;
-  z-index: 2;
-  pointer-events: none;
 }
 
 /* The unit's number, its lessons done and Cleared: in sentence case (M11 part 2: no uppercase kicker). */
@@ -3150,10 +3258,6 @@ h4 {
     column-gap: var(--sp-8);
     row-gap: 20px;
   }
-}
-
-.welcome-banner p:not(.banner-title) {
-  font-size: 15px;
 }
 
 .dashboard-modules h2 {
@@ -9074,18 +9178,6 @@ main .finale-strip li,
   display: block;
   width: var(--mon-size);
   height: var(--mon-size);
-}
-
-/* The first unit's Mon keeps his place at the banner's corner; his vine reaches up into the banner, under its Open
-   button (the button stays on top). */
-.unit-banner .banner-hanger {
-  z-index: 0;
-}
-
-@media (max-width: 599px) {
-  .banner-hanger .vine-mon {
-    --mon-size: 64px;
-  }
 }
 
 .loading .vine-mon {
