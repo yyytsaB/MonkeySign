@@ -10932,7 +10932,6 @@ button.nav-learner .nav-learner-meta strong {
 
 button.nav-learner .nav-learner-meta span {
   display: inline-flex;
-  flex-direction: row; /* the older .nav-learner span rule stacks it as a column */
   align-items: center;
   gap: 4px;
   font-size: 0.76rem;

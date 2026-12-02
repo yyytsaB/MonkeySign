@@ -1,4 +1,4 @@
-import { Award, BookOpen, CalendarCheck, Check, ChevronRight, Gamepad2, House, Settings, Store, type LucideIcon } from 'lucide-react';
+import { BookOpen, CalendarCheck, Check, ChevronRight, Gamepad2, House, Settings, Store, type LucideIcon } from 'lucide-react';
 import { Mascot } from './Mascot';
 
 export type NavDestination = 'HOME' | 'LESSONS' | 'DAILY' | 'GAMES' | 'STORE' | 'SETTINGS' | 'PROFILE';
@@ -90,7 +90,7 @@ export function AppNav({
             <span className="nav-learner-meta">
               <strong>{learner ?? 'Learner'}</strong>
               <span>
-                <Award aria-hidden="true" size={12} /> {xp} XP · {earnedBadges} {earnedBadges === 1 ? 'badge' : 'badges'}
+                {xp} XP · {earnedBadges} {earnedBadges === 1 ? 'badge' : 'badges'}
               </span>
             </span>
             <ChevronRight aria-hidden="true" size={16} className="nav-learner-arrow" />
