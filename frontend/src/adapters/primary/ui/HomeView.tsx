@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowRight, Award, BookOpen, Check, ChevronDown, ChevronRight, Clock, Crown, Lock, Play, Search, Star, Trophy, Zap } from 'lucide-react';
+import { ArrowDown, ArrowRight, Award, BookOpen, Check, ChevronDown, ChevronRight, Clock, Coins, Crown, Lock, Play, Search, Star, Trophy, Zap } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import type { LessonModule } from '../../../domain/content/catalog.types';
@@ -420,12 +420,32 @@ export function ProgressRail({ summary, saved, awayLine, reviewAvailable, onStar
         </button>
         {!reviewAvailable && <p className="card-note">Nothing to review yet — finish a lesson first</p>}
       </div>
+      {/* The wallet (Neon pass 5: option A's balance, option C's rows and daily bar; chosen Dec 2): no picture. */}
       <div className="home-card store-card">
-        <img className="store-card-art" src="/media/store/store-card.webp" alt="" width={640} height={498} />
         <h3>Sari-Sari Store</h3>
-        <p className="card-meta">
-          Barya: {summary.barya} (play coins, no real money){summary.brownoutPasses > 0 ? ` · Brownout Passes: ${summary.brownoutPasses}` : ''} · Earned today: {summary.baryaToday} of {DAILY_BARYA_CAP}
-        </p>
+        <div className="wallet">
+          <p className="wallet-balance">
+            <Coins aria-hidden="true" size={22} /> <span className="wallet-num">{summary.barya}</span> <strong>Barya</strong>
+          </p>
+          <p className="wallet-sub">Play coins, no real money.</p>
+        </div>
+        <dl className="wallet-rows">
+          {summary.brownoutPasses > 0 && (
+            <div className="wallet-pass">
+              <dt>
+                <img className="wallet-pass-art" src="/media/store/item-brownout-pass.webp" alt="" width={28} height={28} /> Brownout Passes
+              </dt>{' '}
+              <dd>{summary.brownoutPasses}</dd>
+            </div>
+          )}
+          <div>
+            <dt>Earned today</dt> <dd>{`${summary.baryaToday} of ${DAILY_BARYA_CAP}`}</dd>
+          </div>
+        </dl>
+        {/* The words above say it; the bar only shows it. */}
+        <span className="wallet-track" aria-hidden="true">
+          <span style={{ width: `${Math.min(100, (summary.baryaToday / DAILY_BARYA_CAP) * 100)}%` }} />
+        </span>
         <button type="button" className="sunlight" ref={storeButtonRef} onClick={() => onOpenStore()}>
           Open Sari-Sari Store
         </button>

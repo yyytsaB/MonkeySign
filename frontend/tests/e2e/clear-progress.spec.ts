@@ -1,5 +1,6 @@
 import { expect, test, type Page } from './support/fixtures';
 import { finishLesson, start } from './support/lessonSteps';
+import { expectWallet } from './support/wallet';
 
 // Clear Device Progress (shared school computers): removes handson.progress only; theme and Classroom Mode stay.
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
@@ -81,18 +82,16 @@ test.describe('Clear Device Progress', () => {
     };
     await page.addInitScript((r) => localStorage.setItem('handson.progress', JSON.stringify(r)), record);
     await page.goto('/');
-    const home = page.getByRole('region', { name: 'Your progress' });
-    await expect(home).toContainText('Barya: 100 (play coins, no real money) · Brownout Passes: 1');
+    await expectWallet(page, { barya: 100, passes: 1 });
     await toSettings(page);
     await button(page, 'Clear Device Progress').click();
     await button(page, 'Yes, clear it').click();
     await expect(page.getByRole('status').filter({ hasText: 'Progress cleared on this device' })).toBeVisible();
     await button(page, 'Home').click();
-    await expect(home).toContainText('Barya: 0 (play coins, no real money) · Earned today: 0 of 50');
-    await expect(home).not.toContainText('Brownout Passes');
+    await expectWallet(page, { barya: 0, earned: 0, passes: 0 });
     await button(page, 'Open Sari-Sari Store').click();
-    await expect(page.getByText('Barya: 0', { exact: true })).toBeVisible();
-    await expect(page.getByText('Modules cleared: 0 of 4', { exact: true })).toBeVisible();
+    await expect(page.getByText('0 Barya', { exact: true })).toBeVisible();
+    await expect(page.getByText('Modules cleared 0 of 4', { exact: true })).toBeVisible();
     const items = [
       ['Brownout Pass', '50 Barya. Opens when you clear 1 module. You have 0.'],
       ['3-in-1 Kape', '40 Barya. Opens when you clear 2 modules. You have 0.'],

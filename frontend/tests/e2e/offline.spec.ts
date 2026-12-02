@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { expect, test, type Page, type TestInfo, enableCamera } from './support/fixtures';
 import { cont, start } from './support/lessonSteps';
+import { expectWallet } from './support/wallet';
 
 // Offline use (production builds only, see playwright.production.config.ts): after one visit with internet the site,
 // its lessons and saved progress open without it; the hand tracker works offline once it has been downloaded.
@@ -43,7 +44,7 @@ test.describe('hosted visibility: works offline', () => {
     expect(reload?.fromServiceWorker()).toBe(true);
     await expect(page.getByRole('heading', { level: 1, name: 'Learn Filipino Sign Language' })).toBeVisible();
     await expect(page.getByText(OFFLINE, { exact: true })).toBeVisible();
-    await expect(page.getByText(/^Barya: 7 /)).toBeVisible();
+    await expectWallet(page, { barya: 7 });
 
     await button(page, 'Sign Dictionary').click();
     await page.getByRole('searchbox', { name: 'Search signs' }).fill('letter a');

@@ -543,6 +543,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
       <Suspense fallback={<Loading label="Loading the store…" />}>
         <StoreView
           store={store}
+          earnedToday={summary.baryaToday}
           greeting={lessons.mascotLine({ kind: 'STORE_HELLO' }, tone)}
           thanks={lessons.mascotLine({ kind: 'STORE_THANKS' }, tone)}
           onBought={() => setProgressVersion((v) => v + 1)}
@@ -849,7 +850,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
       {offline.ready && !offline.online && <p className="offline-line">You are offline. Lessons and saved progress still work.</p>}
       <div className={`app-body${focusMode ? ' focus' : ''}${welcomeOpen ? ' is-welcome' : ''}`}>
         {!focusMode && <AppNav current={navCurrent} onNavigate={navigate} learner={progress.getNickname()} week={summary.week} />}
-        <main ref={mainRef} tabIndex={-1} className={wide ? 'wide' : focusMode ? 'focus-main' : 'activity'}>
+        <main ref={mainRef} tabIndex={-1} className={wide ? 'wide' : focusMode ? 'focus-main' : storeOpen ? 'activity store-main' : 'activity'}>
           <ShellSettings.Provider
             value={{ classroom: tone === 'CLASSROOM', highContrast: theme === 'high-contrast', onToggleClassroom: toggleTone, onToggleContrast: toggleTheme }}
           >

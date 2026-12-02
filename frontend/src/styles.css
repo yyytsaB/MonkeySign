@@ -5142,72 +5142,252 @@ article.sign-intro.is-compact {
   }
 }
 
-/* ---------- Sari-Sari Store: Mon's counter (user's design, Nov 30; Neon pass 3) ---------- */
+/* ---------- Sari-Sari Store: Mon's counter (user's design, Nov 30; Neon pass 3; layout: pass 5 option A, Dec 2) ---- */
 
+/* The store is wider than the other activities: the counter and, beside it, the wallet card. */
+main.store-main {
+  max-width: none;
+}
+
+@media (min-width: 900px) {
+  main.store-main {
+    padding: 20px 28px 28px;
+  }
+}
+
+@media (min-width: 1600px) {
+  main.store-main {
+    padding: 28px 48px;
+  }
+}
+
+.store-page {
+  width: 100%;
+  max-width: 1066px;
+  margin-inline: auto;
+}
+
+/* A calm header: the title and Back, nothing else. */
 .store-head {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   gap: 12px 16px;
-  margin-bottom: 12px;
+  margin-bottom: 16px;
 }
 
 .store-head h2 {
-  margin: 0 0 2px;
-  font-size: 1.75rem;
+  margin: 0;
+  font-size: 1.875rem;
   font-weight: 800;
-  line-height: 1.15;
+  line-height: 1.1;
   letter-spacing: -0.025em;
 }
 
-.store-head > div:first-child {
-  flex: 1 1 300px;
+.store-head button {
+  gap: 7px;
+}
+
+/* Phones and narrow screens: one column (the wallet first on phones). From 1280 px: the counter, then the card beside
+   it (narrower, Pamato's open card would cover the wallet card). */
+.store-layout {
+  display: grid;
+  gap: 16px;
+}
+
+@media (min-width: 1280px) {
+  .store-layout {
+    grid-template-columns: minmax(0, 1fr) 308px;
+    align-items: start;
+    gap: 24px;
+  }
+
+  .store-ledger {
+    width: auto;
+  }
+}
+
+@media (min-width: 1600px) {
+  .store-page {
+    max-width: 1420px;
+  }
+
+  .store-head {
+    margin-bottom: 22px;
+  }
+
+  .store-head h2 {
+    font-size: 2.125rem;
+  }
+
+  .store-layout {
+    grid-template-columns: minmax(0, 1fr) 364px;
+    gap: 32px;
+  }
+}
+
+.store-counter {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* The wallet card: one level, sections split by hairlines (as wide as the picture when under it). */
+.store-ledger {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: min(100%, 790px);
+  justify-self: center;
+  padding: 22px 22px 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.ledger-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ledger-section + .ledger-section {
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+
+@media (min-width: 1600px) {
+  .store-ledger {
+    gap: 22px;
+    padding: 26px 26px 24px;
+  }
+
+  .ledger-section + .ledger-section {
+    padding-top: 22px;
+  }
+}
+
+.ledger-kicker {
+  margin: 0;
+  color: var(--muted);
+  font: 700 0.75rem/1.5 var(--font-head);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.ledger-balance,
+.wallet-balance {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  line-height: 1;
+}
+
+.ledger-balance svg,
+.wallet-balance svg {
+  flex-shrink: 0;
+  align-self: center;
+  color: var(--mahogany);
+}
+
+.ledger-amount,
+.wallet-num {
+  color: var(--text);
+  font: 800 2.25rem/1 var(--font-head);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
+
+.ledger-balance strong,
+.wallet-balance strong {
+  color: var(--mahogany-dark);
+  font: 800 1.125rem/1 var(--font-head);
+}
+
+/* Label on the left, its number on the right. */
+.ledger-rows,
+.wallet-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 2px 0 0;
+}
+
+.ledger-rows > div,
+.wallet-rows > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 0.84375rem;
+}
+
+.ledger-rows dd,
+.wallet-rows dd {
+  margin: 0;
+  color: var(--text);
+  font: 700 0.84375rem var(--font-head);
+  font-variant-numeric: tabular-nums;
+}
+
+main .ledger-bag {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+}
+
+main .ledger-bag li {
+  flex-wrap: nowrap;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.bag-name {
+  color: var(--muted);
+  font: 600 0.875rem var(--font-head);
+}
+
+.ledger-bag li[data-owned] .bag-name {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.bag-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.bag-meta.is-owned {
+  gap: 0;
+  color: var(--mahogany-dark);
+  font: 800 0.8125rem var(--font-head);
 }
 
 .store-rule {
   margin: 0;
   color: var(--muted);
-  font-size: 0.84375rem;
+  font-size: 0.8125rem;
+  line-height: 1.55;
 }
 
-.store-head-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
+.store-rule strong {
+  color: var(--text);
 }
 
-.store-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 38px;
-  margin: 0;
-  padding: 0 14px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--soft);
-  color: var(--mahogany-dark);
-  font: 700 0.8125rem var(--font-head);
-  white-space: nowrap;
-}
-
-.store-pill svg {
-  color: var(--leaf);
-}
-
-.store-pill.store-balance {
-  border-color: var(--sunlight-dark);
-  background: var(--sunlight);
-  color: var(--on-sunlight);
-}
-
-.store-pill.store-balance svg {
-  color: currentColor;
-}
-
-/* The picture: 1600 × 1192, at most 790 px wide; the items sit on it at their places (percent of the picture). */
+/* The picture: 1600 × 1192, at most 790 px wide (1008 px on wide screens); the items sit on it at their places
+   (percent of the picture). */
 .store-scene {
   position: relative;
   width: min(100%, 790px);
@@ -5217,6 +5397,12 @@ article.sign-intro.is-compact {
   border-radius: var(--radius);
   background: #ffffff;
   box-shadow: var(--shadow);
+}
+
+@media (min-width: 1600px) {
+  .store-scene {
+    width: min(100%, 1008px);
+  }
 }
 
 .store-scene-art {
@@ -5286,10 +5472,11 @@ article.sign-intro.is-compact {
   user-select: none;
 }
 
-/* Can buy it: a warm glow that hugs the item's shape, gently pulsing (still under reduced motion). */
+/* Can buy it: a warm glow that hugs the item's shape. It pulses twice (4.4 s: nothing moves for more than 5 s), then
+   stays lit; still under reduced motion. */
 .store-spot[data-look='buyable'] .store-spot-art {
   filter: drop-shadow(0 0 3px #fff59e) drop-shadow(0 0 9px rgba(255, 245, 158, 0.95)) drop-shadow(0 0 14px rgba(217, 201, 79, 0.72));
-  animation: store-glow 2.4s ease-in-out infinite;
+  animation: store-glow 2.2s ease-in-out 2;
 }
 
 @keyframes store-glow {
@@ -5431,15 +5618,13 @@ article.sign-intro.is-compact {
   rotate: 45deg;
 }
 
-/* The items on the right of the counter open their card above them. */
-.store-spot-pamato .store-item-card,
+/* Pandesal, on the right of the counter, opens its card above it. */
 .store-spot-pandesal .store-item-card {
   right: -12px;
   bottom: calc(100% + 14px);
   left: auto;
 }
 
-.store-spot-pamato .store-item-card::before,
 .store-spot-pandesal .store-item-card::before {
   right: 40px;
   bottom: -7px;
@@ -5450,8 +5635,29 @@ article.sign-intro.is-compact {
   border-left: 0;
 }
 
-/* Wide screens have room beside the picture: Kape's card opens to its left, Pamato's to its right. */
-@media (min-width: 1180px) {
+/* Brownout Pass and Pamato, on the counter, open their card under it (over the counter's sign): beside or above them,
+   it would cover Mon's face or the next item (Pamato, Kape, Pandesal) on a narrower counter. */
+.store-spot-brownout_pass .store-item-card,
+.store-spot-pamato .store-item-card {
+  top: calc(100% + 14px);
+  bottom: auto;
+  left: -12px;
+}
+
+.store-spot-brownout_pass .store-item-card::before,
+.store-spot-pamato .store-item-card::before {
+  top: -7px;
+  bottom: auto;
+  left: 34px;
+  border-top: 1.5px solid var(--mahogany);
+  border-right: 0;
+  border-bottom: 0;
+  border-left: 1.5px solid var(--mahogany);
+}
+
+/* Only the widest screens have room on the counter's left for Kape's card (elsewhere it would run under the
+   sidebar). */
+@media (min-width: 1600px) {
   .store-spot-kape .store-item-card {
     top: -6px;
     right: calc(100% + 14px);
@@ -5468,21 +5674,6 @@ article.sign-intro.is-compact {
     border-right: 1.5px solid var(--mahogany);
     border-bottom: 0;
     border-left: 0;
-  }
-
-  .store-spot-pamato .store-item-card {
-    right: auto;
-    bottom: -10px;
-    left: calc(100% + 14px);
-  }
-
-  .store-spot-pamato .store-item-card::before {
-    right: auto;
-    bottom: 34px;
-    left: -7px;
-    border-right: 0;
-    border-bottom: 1.5px solid var(--mahogany);
-    border-left: 1.5px solid var(--mahogany);
   }
 }
 
@@ -5502,14 +5693,11 @@ article.sign-intro.is-compact {
   letter-spacing: -0.015em;
 }
 
+/* The price as plain bold text (no pill). */
 .store-item-price {
   flex-shrink: 0;
-  padding: 3px 9px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--soft);
   color: var(--mahogany-dark);
-  font: 800 0.75rem var(--font-head);
+  font: 800 0.9375rem/1.2 var(--font-head);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -5527,26 +5715,18 @@ article.sign-intro.is-compact {
   font: 700 0.78125rem var(--font-head);
 }
 
+/* "You need 20 more Barya" or the padlock's rule: a plain line with its icon (no box). */
 .store-item-notice {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   margin: 0;
-  padding: 7px 10px;
-  border-radius: 9px;
-  font: 700 0.78125rem/1.3 var(--font-head);
-}
-
-.store-item-notice.is-short {
-  border: 1px solid #f0cfa6;
-  background: var(--chip-flame-bg);
-  color: var(--chip-flame-text);
-}
-
-.store-item-notice.is-locked {
-  border: 1px solid var(--border-strong);
-  background: var(--soft);
   color: var(--mahogany-dark);
+  font: 600 0.8125rem/1.35 var(--font-head);
+}
+
+.store-item-notice svg {
+  flex-shrink: 0;
 }
 
 button.store-buy,
@@ -5565,7 +5745,7 @@ button.store-buy:disabled:hover {
   color: var(--disabled-text);
 }
 
-/* Under the picture: what just happened, and a key to the signs. */
+/* Under the picture, on the page itself (no box): what just happened, and a key to the signs. */
 .store-foot {
   display: flex;
   flex-wrap: wrap;
@@ -5573,17 +5753,14 @@ button.store-buy:disabled:hover {
   justify-content: space-between;
   gap: 8px 16px;
   width: min(100%, 790px);
-  min-height: 46px;
-  margin: 12px auto 0;
-  padding: 8px 16px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-small);
-  background: var(--surface);
+  margin-inline: auto;
+  padding: 2px 4px;
 }
 
-.store-foot.is-done {
-  border-color: #8ec7a3;
-  background: #edf7f0;
+@media (min-width: 1600px) {
+  .store-foot {
+    width: min(100%, 1008px);
+  }
 }
 
 .store-foot-text {
@@ -5631,8 +5808,7 @@ button.store-buy:disabled:hover {
   box-shadow: 0 0 6px rgba(217, 201, 79, 0.9);
 }
 
-.store-legend .store-owned,
-.store-list-thumb .store-owned {
+.store-legend .store-owned {
   position: static;
   padding: 1px 6px;
   border: 0;
@@ -5647,44 +5823,27 @@ button.store-buy:disabled:hover {
 
 .store-list-item {
   display: grid;
-  grid-template-columns: 64px minmax(0, 1fr);
+  grid-template-columns: 56px minmax(0, 1fr);
   align-items: start;
-  gap: 8px 14px;
-  padding: 14px;
+  gap: 6px 14px;
+  padding: 16px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface);
   box-shadow: var(--shadow);
 }
 
+/* The item's cut-out sits on the card itself (no shaded square). */
 .store-list-thumb {
-  position: relative;
   display: grid;
   place-items: center;
-  width: 64px;
+  width: 56px;
   height: 64px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--soft);
 }
 
 .store-list-thumb img {
-  max-width: 52px;
-  max-height: 52px;
-}
-
-.store-list-thumb .store-owned {
-  position: absolute;
-  top: -6px;
-  right: -6px;
-}
-
-.store-list-thumb .store-lock {
-  top: auto;
-  right: -6px;
-  bottom: -6px;
-  left: auto;
-  translate: none;
+  max-width: 56px;
+  max-height: 64px;
 }
 
 .store-list-item[data-look='locked'] .store-list-thumb img {
@@ -5725,13 +5884,27 @@ button.store-buy:disabled:hover {
     list-style: none;
   }
 
-  /* No key or hint on phones: the bar under the picture shows only what was just bought. */
+  /* No key or hint on phones: under the picture, only what was just bought (the empty status stays in place, so it
+     is announced when it fills). */
   .store-foot:not(.is-done) {
-    min-height: 0;
-    margin: 0;
     padding: 0;
-    border: 0;
-    background: none;
+  }
+
+  /* Phones: the wallet comes first, with only the balance, its two rows and the rule (each item's card below says
+     what you own). */
+  .store-ledger {
+    order: -1;
+    gap: 14px;
+    padding: 18px;
+  }
+
+  .store-ledger .ledger-kicker,
+  .ledger-items {
+    display: none;
+  }
+
+  .ledger-section + .ledger-section {
+    padding-top: 14px;
   }
 
   .store-bubble {
@@ -5759,35 +5932,94 @@ button.store-buy:disabled:hover {
   box-shadow: 0 0 0 6px var(--page);
 }
 
-:root[data-theme='high-contrast'] :is(.store-pill, .store-bubble, .store-item-price, .store-lock, .store-item-notice.is-locked) {
+/* The dark mahogany ink is under 7:1 on the dark surface: these words take the page's text colour. */
+:root[data-theme='high-contrast']
+  :is(
+    .store-bubble,
+    .store-item-price,
+    .store-lock,
+    .store-item-notice,
+    .ledger-balance strong,
+    .wallet-balance strong,
+    .bag-meta.is-owned
+  ) {
   color: var(--text);
 }
 
-:root[data-theme='high-contrast'] :is(.store-pill.store-balance, .store-bubble.is-thanks, .store-tag.is-buyable) {
+:root[data-theme='high-contrast'] :is(.store-bubble.is-thanks, .store-tag.is-buyable) {
   color: var(--on-sunlight);
-}
-
-:root[data-theme='high-contrast'] .store-foot.is-done {
-  border-color: var(--leaf);
-  background: var(--surface);
 }
 
 :root[data-theme='high-contrast'] .store-status {
   color: var(--leaf);
 }
 
-:root[data-theme='high-contrast'] .store-item-notice.is-short {
-  border-color: var(--border-strong);
+/* The home page's store card: the wallet (no picture), what you own, and today's Barya with a bar. */
+.wallet {
+  display: grid;
+  gap: 6px;
 }
 
-/* The home page's store card: the store, with its items, in place of the placeholder. */
-.store-card-art {
+.wallet-num {
+  font-size: 2.125rem;
+}
+
+.wallet-sub {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.wallet-rows {
+  gap: 10px;
+  margin: 0;
+  padding-top: var(--sp-4);
+  border-top: 1px solid var(--border);
+}
+
+.wallet-rows > div {
+  align-items: center;
+}
+
+.wallet-rows dt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.wallet-rows dd {
+  font-weight: 800;
+}
+
+.wallet-rows > .wallet-pass {
+  font-size: 0.875rem;
+}
+
+.wallet-pass dd {
+  font-size: 1rem;
+}
+
+.wallet-pass-art {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+
+/* Earned today against the daily cap; its words are in the row above. */
+.wallet-track {
   display: block;
-  width: 100%;
-  height: auto;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-small);
-  background: #ffffff;
+  height: 6px;
+  margin-top: -6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--track);
+}
+
+.wallet-track > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--mahogany);
 }
 
 /* ---------- Neon pass 4: Settings, Games, the welcome steps ---------- */
@@ -10947,18 +11179,10 @@ main .boss-rules li {
   background: none;
 }
 
-/* Counts and labels as plain text: boosters owned, the store's balance, the game cards' details. */
+/* Counts and labels as plain text: boosters owned, the game cards' details. */
 .booster-owned,
 label.option-card:has(input:checked) .booster-owned,
 :root[data-theme='high-contrast'] label.option-card:has(input:checked) .booster-owned {
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: none;
-}
-
-.store-pill {
-  min-height: 0;
   padding: 0;
   border: 0;
   border-radius: 0;
@@ -10979,16 +11203,10 @@ label.option-card:has(input:checked) .booster-owned,
   gap: 4px 16px;
 }
 
-/* Without their sunlight pills, "Best" and the store's balance take the page's text colour (the pills' dark ink would
-   vanish on high contrast). */
+/* Without its sunlight pill, "Best" takes the page's text colour (the pill's dark ink would vanish on high contrast). */
 .meta-pill.is-best,
-:root[data-theme='high-contrast'] .meta-pill.is-best,
-:root[data-theme='high-contrast'] .store-pill.store-balance {
+:root[data-theme='high-contrast'] .meta-pill.is-best {
   color: var(--text);
-}
-
-.store-pill.store-balance {
-  background: none;
 }
 
 /* Icons beside their text, without a shaded square around each one. */

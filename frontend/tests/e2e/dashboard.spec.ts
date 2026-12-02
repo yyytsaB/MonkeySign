@@ -1,5 +1,6 @@
 import { cutscene, expect, test, type Page } from './support/fixtures';
 import { finishLesson, start } from './support/lessonSteps';
+import { expectWallet } from './support/wallet';
 
 // The home dashboard as a new learner meets it, and what a browser that cannot save shows. Fake clock, no real days.
 const home = (page: Page) => page.getByRole('region', { name: 'Your progress' });
@@ -31,7 +32,7 @@ test.describe('home dashboard', () => {
     await expect(home(page)).toContainText('Streak: 0 days · Best: 0');
     await expect(home(page)).toContainText('Signs mastered: 0 of 36');
     await expect(home(page)).toContainText('Due for review today: 0');
-    await expect(home(page)).toContainText('Barya: 0 (play coins, no real money) · Earned today: 0 of 50');
+    await expectWallet(page, { barya: 0, earned: 0 });
     await expect(home(page)).toContainText(SAVED);
     await expect(home(page)).not.toContainText('Mascot:');
     await expect(button(page, 'Start Daily Review')).toBeDisabled();
@@ -58,7 +59,7 @@ test.describe('home dashboard', () => {
     await expect(card(page, 'FSL Alphabet: A–M')).toContainText('1 of 3 lessons done');
     await expect(card(page, 'FSL Alphabet: N–Z')).toContainText(/ 0 of \d+ lessons done/);
     await expect(home(page)).toContainText('Streak: 1 day · Best: 1');
-    await expect(home(page)).toContainText('Barya: 15 (play coins, no real money) · Earned today: 15 of 50');
+    await expectWallet(page, { barya: 15, earned: 15 });
     await expect(button(page, 'Start Daily Review')).toBeEnabled();
     await expect(home(page)).not.toContainText('Nothing to review yet');
   });

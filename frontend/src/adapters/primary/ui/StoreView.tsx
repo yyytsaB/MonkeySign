@@ -1,10 +1,13 @@
-import { CircleAlert, CircleCheck, Coins, Lock } from 'lucide-react';
+import { ChevronLeft, CircleAlert, CircleCheck, Coins, Lock } from 'lucide-react';
 import { useEffect, useRef, useState, type FocusEvent, type MouseEvent } from 'react';
+import { DAILY_BARYA_CAP } from '../../../domain/progress/store';
 import type { StoreItemId } from '../../../domain/progress/progress';
 import type { StorePort, StoreShelfItem, StoreState } from '../../../ports/inbound/storePort';
 
 export interface StoreViewProps {
   store: StorePort;
+  /** Barya earned today (buying never changes it), for the wallet's "Earned today". */
+  earnedToday: number;
   /** Mon's greeting, and his thanks after a purchase (in the chosen tone). */
   greeting: string;
   thanks: string;
@@ -14,6 +17,8 @@ export interface StoreViewProps {
 }
 
 const SHELF_OPENS = { 1: 'Opens when you clear 1 module', 2: 'Opens when you clear 2 modules', 3: 'Opens when you clear every module' } as const;
+/** Modules a shelf needs (the same rule as SHELF_OPENS: the last shelf needs every module). */
+const modulesFor = (item: StoreShelfItem, moduleCount: number) => (item.shelf === 3 ? moduleCount : item.shelf);
 
 /** Where each item sits in Mon's store (percent of the picture) and the side its card opens on. */
 const SPOTS: Record<StoreItemId, { art: string; left: number; top: number; width: number }> = {
@@ -32,11 +37,12 @@ const stateOf = (item: StoreShelfItem, barya: number) =>
   !item.open ? SHELF_OPENS[item.shelf] : item.affordable ? 'Ready to buy' : shortBy(item, barya);
 
 /**
- * The Sari-Sari Store (user's design, Nov 30, 2026): the items sit on Mon's counter, glow when they can be bought, and
- * hop and show their card on hover, focus or tap. Phones show the picture only; the list under it is how you buy.
+ * The Sari-Sari Store (user's design, Nov 30, 2026; layout: Neon pass 5, option A, chosen Dec 2): the items sit on
+ * Mon's counter, glow when they can be bought, and hop and show their card on hover, focus or tap; the wallet, what you
+ * own and the rules sit in one card beside the counter. Phones show the picture only; the list under it is how you buy.
  * Barya are play coins; shelves open as modules are cleared; every item is used up once.
  */
-export default function StoreView({ store, greeting, thanks, onBought, onBack }: StoreViewProps) {
+export default function StoreView({ store, earnedToday, greeting, thanks, onBought, onBack }: StoreViewProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   const balance = useRef<HTMLParagraphElement>(null);
   const spots = useRef(new Map<StoreItemId, HTMLDivElement>());
@@ -117,113 +123,150 @@ export default function StoreView({ store, greeting, thanks, onBought, onBack }:
   return (
     <section aria-labelledby="store-heading" className="store-page">
       <div className="store-head">
-        <div>
-          <h2 id="store-heading" ref={heading} tabIndex={-1}>
-            Sari-Sari Store
-          </h2>
-          <p className="store-rule">Barya are play coins you earn by learning; there is no real money here. Every item is used up once.</p>
-        </div>
-        <div className="store-head-meta">
-          <p ref={balance} tabIndex={-1} className="store-pill store-balance">
-            <Coins aria-hidden="true" size={16} />
-            Barya: {state.barya}
-          </p>
-          <p className="store-pill">
-            <CircleCheck aria-hidden="true" size={16} />
-            Modules cleared: {state.modulesCleared} of {state.moduleCount}
-          </p>
-          <button type="button" onClick={onBack}>
-            Back to home
-          </button>
-        </div>
+        <h2 id="store-heading" ref={heading} tabIndex={-1}>
+          Sari-Sari Store
+        </h2>
+        <button type="button" onClick={onBack}>
+          <ChevronLeft aria-hidden="true" size={16} /> Back to home
+        </button>
       </div>
 
-      <div className="store-scene">
-        <img className="store-scene-art" src="/media/store/store-scene.webp" alt="" width={1600} height={1192} />
-        <p className={said === thanks ? 'store-bubble is-thanks' : 'store-bubble'}>
-          <span className="visually-hidden">Mascot: </span>
-          {said}
-        </p>
-        {items.map((item) => {
-          const spot = SPOTS[item.id];
-          const isOpen = openId === item.id;
-          const key = item.id.toLowerCase();
-          return (
-            <div
-              key={item.id}
-              ref={(el) => {
-                if (el) spots.current.set(item.id, el);
-                else spots.current.delete(item.id);
-              }}
-              className={`store-spot store-spot-${key}`}
-              data-look={lookOf(item)}
-              data-open={isOpen || undefined}
-              style={{ left: `${spot.left}%`, top: `${spot.top}%`, width: `${spot.width}%` }}
-              onMouseEnter={(event: MouseEvent<HTMLDivElement>) => usable(event.currentTarget) && setOpenId(item.id)}
-              onMouseLeave={(event: MouseEvent<HTMLDivElement>) => !event.currentTarget.contains(document.activeElement) && close(item.id)}
-              onFocus={(event: FocusEvent<HTMLDivElement>) => !event.currentTarget.contains(event.relatedTarget) && setOpenId(item.id)}
-              onBlur={(event: FocusEvent<HTMLDivElement>) =>
-                !event.currentTarget.contains(event.relatedTarget) && !event.currentTarget.matches(':hover') && close(item.id)
-              }
-            >
-              <span className="store-spot-lift">
-                <img className="store-spot-art" src={artUrl(item.id)} alt="" />
-              </span>
-              <span aria-hidden="true">{badges(item)}</span>
-              <button
-                type="button"
-                className="store-spot-button"
-                aria-label={item.name}
-                aria-expanded={isOpen}
-                aria-controls={isOpen ? `store-card-${key}` : undefined}
-                aria-describedby={`store-spot-${key}-state`}
-                onClick={() => setOpenId(item.id)}
-              />
-              <span id={`store-spot-${key}-state`} hidden>
-                {`${item.price} Barya. ${stateOf(item, state.barya)}. You have ${item.owned}.`}
-              </span>
-              {isOpen && (
-                <div id={`store-card-${key}`} role="group" aria-label={item.name} className="store-item-card">
-                  {details(item)}
+      <div className="store-layout">
+        <div className="store-counter">
+          <div className="store-scene">
+            <img className="store-scene-art" src="/media/store/store-scene.webp" alt="" width={1600} height={1192} />
+            <p className={said === thanks ? 'store-bubble is-thanks' : 'store-bubble'}>
+              <span className="visually-hidden">Mascot: </span>
+              {said}
+            </p>
+            {items.map((item) => {
+              const spot = SPOTS[item.id];
+              const isOpen = openId === item.id;
+              const key = item.id.toLowerCase();
+              return (
+                <div
+                  key={item.id}
+                  ref={(el) => {
+                    if (el) spots.current.set(item.id, el);
+                    else spots.current.delete(item.id);
+                  }}
+                  className={`store-spot store-spot-${key}`}
+                  data-look={lookOf(item)}
+                  data-open={isOpen || undefined}
+                  style={{ left: `${spot.left}%`, top: `${spot.top}%`, width: `${spot.width}%` }}
+                  onMouseEnter={(event: MouseEvent<HTMLDivElement>) => usable(event.currentTarget) && setOpenId(item.id)}
+                  onMouseLeave={(event: MouseEvent<HTMLDivElement>) => !event.currentTarget.contains(document.activeElement) && close(item.id)}
+                  onFocus={(event: FocusEvent<HTMLDivElement>) => !event.currentTarget.contains(event.relatedTarget) && setOpenId(item.id)}
+                  onBlur={(event: FocusEvent<HTMLDivElement>) =>
+                    !event.currentTarget.contains(event.relatedTarget) && !event.currentTarget.matches(':hover') && close(item.id)
+                  }
+                >
+                  <span className="store-spot-lift">
+                    <img className="store-spot-art" src={artUrl(item.id)} alt="" />
+                  </span>
+                  <span aria-hidden="true">{badges(item)}</span>
+                  <button
+                    type="button"
+                    className="store-spot-button"
+                    aria-label={item.name}
+                    aria-expanded={isOpen}
+                    aria-controls={isOpen ? `store-card-${key}` : undefined}
+                    aria-describedby={`store-spot-${key}-state`}
+                    onClick={() => setOpenId(item.id)}
+                  />
+                  <span id={`store-spot-${key}-state`} hidden>
+                    {`${item.price} Barya. ${stateOf(item, state.barya)}. You have ${item.owned}.`}
+                  </span>
+                  {isOpen && (
+                    <div id={`store-card-${key}`} role="group" aria-label={item.name} className="store-item-card">
+                      {details(item)}
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
+              );
+            })}
+          </div>
 
-      <div className={line ? 'store-foot is-done' : 'store-foot'}>
-        <div className="store-foot-text">
-          <p role="status" className="store-status">
-            {line && <CircleCheck aria-hidden="true" size={16} />}
-            {line}
-          </p>
-          {!line && <p className="store-hint">Hover, focus or click an item on the counter to see it and buy it.</p>}
+          {/* Under the picture, on the page itself: what just happened (or how to buy), and a key to the signs. */}
+          <div className={line ? 'store-foot is-done' : 'store-foot'}>
+            <div className="store-foot-text">
+              <p role="status" className="store-status">
+                {line && <CircleCheck aria-hidden="true" size={16} />}
+                {line}
+              </p>
+              {!line && <p className="store-hint">Hover, focus or click an item on the counter to see it and buy it.</p>}
+            </div>
+            <ul className="store-legend" aria-hidden="true">
+              <li>
+                <span className="store-legend-glow" /> Ready to buy
+              </li>
+              <li>
+                <span className="store-owned">×1</span> Owned
+              </li>
+              <li>
+                <Lock size={13} /> Locked
+              </li>
+            </ul>
+          </div>
         </div>
-        <ul className="store-legend" aria-hidden="true">
-          <li>
-            <span className="store-legend-glow" /> Ready to buy
-          </li>
-          <li>
-            <span className="store-owned">×1</span> Owned
-          </li>
-          <li>
-            <Lock size={13} /> Locked
-          </li>
-        </ul>
+
+        {/* One card beside the counter: the wallet, what you own, and the rules (no boxes inside it). */}
+        <div className="store-ledger">
+          <div className="ledger-section">
+            <h3 className="ledger-kicker">Your wallet</h3>
+            <p ref={balance} tabIndex={-1} className="ledger-balance">
+              <Coins aria-hidden="true" size={22} /> <span className="ledger-amount">{state.barya}</span> <strong>Barya</strong>
+            </p>
+            <dl className="ledger-rows">
+              <div>
+                <dt>Earned today</dt> <dd>{`${earnedToday} of ${DAILY_BARYA_CAP}`}</dd>
+              </div>
+              <div>
+                <dt>Modules cleared</dt> <dd>{`${state.modulesCleared} of ${state.moduleCount}`}</dd>
+              </div>
+            </dl>
+          </div>
+          <div className="ledger-section ledger-items">
+            <h3 className="ledger-kicker">Your items</h3>
+            <ul className="ledger-bag">
+              {state.items.map((item) => (
+                <li key={item.id} data-owned={item.owned > 0 || undefined}>
+                  <span className="bag-name">{item.name}</span>{' '}
+                  {item.owned > 0 ? (
+                    <span className="bag-meta is-owned">
+                      <span aria-hidden="true">×</span>
+                      {item.owned} owned
+                    </span>
+                  ) : !item.open ? (
+                    <span className="bag-meta">
+                      <Lock aria-hidden="true" size={13} />
+                      <span className="visually-hidden">Locked: opens at </span>
+                      {`${modulesFor(item, state.moduleCount)} of ${state.moduleCount} modules`}
+                    </span>
+                  ) : (
+                    <span className="bag-meta">
+                      0<span className="visually-hidden"> owned</span>
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="ledger-section">
+            <h3 className="ledger-kicker">How it works</h3>
+            <p className="store-rule">
+              <strong>Barya</strong> are play coins you earn by learning; there is no real money here. Every item is used up once.
+            </p>
+          </div>
+        </div>
       </div>
 
       <ul className="store-list">
         {state.items.map((item) => (
           <li key={item.id} className="store-list-item" data-look={lookOf(item)}>
+            {/* The picture alone, on the card (its words say what you own and what is locked). */}
             <span className="store-list-thumb" aria-hidden="true">
               <img src={artUrl(item.id)} alt="" />
-              {item.owned > 0 && <span className="store-owned">×{item.owned}</span>}
-              {!item.open && (
-                <span className="store-lock">
-                  <Lock size={12} />
-                </span>
-              )}
             </span>
             <div className="store-list-body">{details(item)}</div>
           </li>

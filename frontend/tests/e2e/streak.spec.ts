@@ -1,5 +1,6 @@
 import { expect, test, type Page } from './support/fixtures';
 import { answer, cont, finishLesson } from './support/lessonSteps';
+import { expectWallet } from './support/wallet';
 
 // The streak counts device-local days with a finished lesson, quiz, review or game (fake clock: no real days pass).
 const summary = (page: Page) => page.getByRole('region', { name: 'Your progress' });
@@ -38,12 +39,12 @@ test('a lesson one day and a quiz the next make a 2-day streak; days away reset 
 test('Barya are earned from a lesson and a quiz and shown on the home page', async ({ page }) => {
   await day(page, '2026-11-23');
   await page.goto('/');
-  await expect(summary(page)).toContainText('Barya: 0 (play coins, no real money)');
+  await expectWallet(page, { barya: 0 });
   await page.getByRole('button', { name: 'Open Everyday Greetings', exact: true }).click();
   await finishLesson(page, 1);
   await finishQuiz(page);
   await page.goto('/');
-  await expect(summary(page)).toContainText('Barya: 18 (play coins, no real money)'); // 10 lesson + 5 new day + 3 right answers
+  await expectWallet(page, { barya: 18 }); // 10 lesson + 5 new day + 3 right answers
 });
 
 // After 3 days away the bored mascot shows and the streak reads 0; one finished activity restarts it at 1 and the line goes.
