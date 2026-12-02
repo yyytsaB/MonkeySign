@@ -18,7 +18,8 @@ export interface Screen {
 
 /**
  * Progress that opens everything: two modules cleared, five letters due for review, items owned. A–M: Lesson 1 learned
- * (Practice next), Lesson 2 practised (Master next), Lesson 3 new (the Learn lesson).
+ * (Practice next), Lesson 2 practised (Master next), Lesson 3 new (the Learn lesson). 400 XP: three badges earned
+ * (already earned on load, so no pop-up), so the Achievements page shows its Celebrate buttons to the checks.
  */
 export const SEED = {
   v: 1,
@@ -32,6 +33,7 @@ export const SEED = {
   speedrunBest: { timed: 4, relaxed: 2 },
   barya: 100,
   items: { BROWNOUT_PASS: 1, KAPE: 1, PANDESAL: 1, PAMATO: 1 },
+  xp: 400,
 };
 
 /** Fake clock, seeded record (once per tab session), seeded randomness: the same screens every run. */
