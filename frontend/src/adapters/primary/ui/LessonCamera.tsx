@@ -333,6 +333,7 @@ export function LessonCamera(props: LessonCameraProps) {
             />
             <button
               type="button"
+              className="hand-toggle"
               aria-pressed={snapshot.practiceHand === 'LEFT'}
               onClick={() => setSnapshot(practice.setPracticeHand(snapshot.practiceHand === 'LEFT' ? 'RIGHT' : 'LEFT'))}
             >

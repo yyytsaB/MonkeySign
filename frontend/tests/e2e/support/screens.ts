@@ -218,6 +218,15 @@ export const SCREENS: Screen[] = [
     primary: (p) => button(p, 'Home'),
   },
   {
+    name: 'Achievements page',
+    open: async (p) => {
+      await p.goto('/');
+      await p.locator('button.chip-badges').click();
+      await expect(p.locator('#profile-heading')).toBeFocused();
+    },
+    primary: (p) => button(p, 'Home'),
+  },
+  {
     name: 'evaluation page (start)',
     standalone: true,
     open: goto('/?evaluation=1'),
