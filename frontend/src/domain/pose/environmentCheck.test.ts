@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { evaluateFrameQuality } from './environmentCheck';
+import { evaluateFrameQuality, requireBothHands } from './environmentCheck';
 import { FIXTURE_E, mapFrame } from './poseFixtures.testdata';
 
 const READY = { code: 'READY', canScore: true, tip: 'Ready to practice.' };
@@ -83,5 +83,20 @@ describe('evaluateFrameQuality framing and distance', () => {
   it('measures distance on the image plane, ignoring depth', () => {
     const deep = mapFrame(FIXTURE_E, (p, i) => (i === 9 ? { ...p, z: 0.5 } : p));
     expect(evaluateFrameQuality({ meanLuminance: 0.5 }, deep)).toEqual(READY);
+  });
+});
+
+describe('requireBothHands (two-hand signs)', () => {
+  const BOTH = { code: 'SHOW_BOTH_HANDS', canScore: false, tip: 'Show both hands to the camera.' };
+
+  it('a ready main hand without the other hand asks for both hands', () => {
+    expect(requireBothHands(evaluateFrameQuality({ meanLuminance: 0.5 }, FIXTURE_E), false)).toEqual(BOTH);
+    expect(requireBothHands(evaluateFrameQuality({ meanLuminance: 0.5 }, null), false)).toEqual(BOTH);
+  });
+
+  it('keeps every other advice, and READY once both hands are in view', () => {
+    expect(requireBothHands(READY as never, true)).toEqual(READY);
+    expect(requireBothHands(LOW_LIGHT as never, false)).toEqual(LOW_LIGHT);
+    expect(requireBothHands(INVALID as never, false)).toEqual(INVALID);
   });
 });

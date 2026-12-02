@@ -31,6 +31,15 @@ export interface SegmentProgress {
   origin: Landmark;
 }
 
+/**
+ * Two-hand signs only: whether the other hand is in its start place and in its end place (shape and position) this
+ * frame, or null when it is not in view. One-hand signs pass undefined and are scored exactly as before.
+ */
+export interface OtherHandGate {
+  atStart: boolean;
+  atEnd: boolean;
+}
+
 export const INITIAL_MOTION_STATE: MotionMachineState = Object.freeze({
   phase: 'IDLE',
   elapsedMotionMs: 0,
@@ -181,6 +190,7 @@ export function advanceMotionState(
   deltaMs: number,
   spec: MotionTrajectorySpec,
   config: MotionConfig = {},
+  otherHand?: OtherHandGate | null,
 ): MotionMachineState {
   const { lossGraceMs, ...scoring } = readConfig(config);
   checkSpec(spec);
@@ -198,7 +208,8 @@ export function advanceMotionState(
 
   // Lost hand: tolerated briefly mid-motion; only a real loss of an attempt in motion is a strike. Before the hand
   // sets off there is no try yet, so losing it then just waits for the start pose again.
-  if (livePose === null || rawFrame === null || handedness === null) {
+  // The other hand of a two-hand sign out of view counts like losing the hand.
+  if (livePose === null || rawFrame === null || handedness === null || otherHand === null) {
     if (state.phase !== 'TRACKING_MOTION' || state.elapsedMotionMs === 0) {
       return { ...state, ...NO_TRY, phase: 'IDLE' };
     }
@@ -210,8 +221,10 @@ export function advanceMotionState(
   }
   if ((handedness !== 'RIGHT' && handedness !== 'LEFT') || !isUsableFrame(rawFrame)) throw invalid();
 
+  const inStart = () => scorePoseSimilarity(livePose, startReference, scoring).passes && (otherHand?.atStart ?? true);
+  const inEnd = () => scorePoseSimilarity(livePose, endReference, scoring).passes && (otherHand?.atEnd ?? true);
   if (state.phase !== 'TRACKING_MOTION' || !state.startOriginCommonUnits || !state.startPalmScale) {
-    if (!scorePoseSimilarity(livePose, startReference, scoring).passes) {
+    if (!inStart()) {
       return { ...state, ...NO_TRY, phase: 'ALIGNING_START' };
     }
     const start = measure(rawFrame, spec.trackedPointIndex);
@@ -230,7 +243,7 @@ export function advanceMotionState(
     // Getting into position: until the hand has rested in the start pose for SETTLE_MS, follow it (a new origin
     // whenever it moves on) and never count a try; a hand that leaves the start shape just waits for it again.
     if (state.restMs < SETTLE_MS) {
-      if (!scorePoseSimilarity(livePose, startReference, scoring).passes) {
+      if (!inStart()) {
         return { ...state, ...NO_TRY, phase: 'ALIGNING_START' };
       }
       if (magnitude >= MOVEMENT_ONSET_PALM_UNITS) return { ...state, startOriginCommonUnits: point, startPalmScale: palm, lostMs: 0, restMs: 0 };
@@ -248,7 +261,7 @@ export function advanceMotionState(
     const done =
       segment.index >= spec.segments.length &&
       elapsed >= spec.minDurationMs &&
-      scorePoseSimilarity(livePose, endReference, scoring).passes;
+      inEnd();
     return { ...state, phase: done ? 'COMPLETED' : state.phase, elapsedMotionMs: elapsed, lostMs: 0, segment };
   }
   const e = spec.expectedDisplacement;
@@ -260,7 +273,7 @@ export function advanceMotionState(
     farEnough &&
     cosine >= spec.directionToleranceCosine &&
     elapsed >= spec.minDurationMs &&
-    scorePoseSimilarity(livePose, endReference, scoring).passes
+    inEnd()
   ) {
     return { ...state, phase: 'COMPLETED', elapsedMotionMs: elapsed, lostMs: 0 };
   }

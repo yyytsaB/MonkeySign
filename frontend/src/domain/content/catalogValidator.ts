@@ -181,6 +181,32 @@ function validateStroke(issues: Issues, stroke: Rec, path: string) {
   }
 }
 
+/** A two-hand sign's other hand: its poses (the opposite hand of the main one), its places and their tolerance. */
+function validateOtherHand(issues: Issues, sign: Rec, path: string) {
+  const other = sign.otherHand;
+  if (other === undefined) return;
+  if (sign.scoringMode === 'SELF_CHECK_VIDEO') {
+    issues.push({ path, code: 'UNEXPECTED_OTHER_HAND' });
+    return;
+  }
+  if (!isRecord(other)) {
+    issues.push({ path, code: 'INVALID_TYPE' });
+    return;
+  }
+  const mainHand = isRecord(sign.targetPose) ? sign.targetPose.handedness : undefined;
+  for (const key of ['startPose', 'endPose'] as const) {
+    const pose = other[key];
+    validatePose(issues, pose, `${path}.${key}`);
+    if (isRecord(pose) && pose.handedness === mainHand) issues.push({ path: `${path}.${key}.handedness`, code: 'INVALID_VALUE' });
+  }
+  for (const key of ['startOffset', 'endOffset'] as const) {
+    const offset = other[key];
+    if (!isRecord(offset) || ![offset.dx, offset.dy].every(isFiniteNumber)) issues.push({ path: `${path}.${key}`, code: 'INVALID_VALUE' });
+  }
+  const tolerance = other.offsetTolerancePalmUnits;
+  if (!isFiniteNumber(tolerance) || tolerance <= 0) issues.push({ path: `${path}.offsetTolerancePalmUnits`, code: 'INVALID_VALUE' });
+}
+
 function validateScoring(issues: Issues, sign: Rec, path: string, hasCaptionedVideo: boolean) {
   const target = `${path}.targetPose`;
   const motion = `${path}.targetMotion`;
@@ -238,6 +264,7 @@ function validateSign(issues: Issues, sign: unknown, path: string, seen: Seen) {
   validateCredit(issues, sign.creditSource, `${path}.creditSource`);
   const hasCaptionedVideo = validateMedia(issues, sign.referenceMedia, `${path}.referenceMedia`);
   validateScoring(issues, sign, path, hasCaptionedVideo);
+  validateOtherHand(issues, sign, `${path}.otherHand`);
 }
 
 function validateModule(issues: Issues, mod: unknown, path: string, moduleSlugs: Set<string>, seen: Seen) {
