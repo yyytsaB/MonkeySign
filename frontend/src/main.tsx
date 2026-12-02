@@ -2,7 +2,6 @@
 import { lazy, StrictMode, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createCatalogService } from './application/catalog/catalogService';
-import { withTwoHandRecordingStandIns } from './adapters/secondary/content/twoHandRecordingStandIn';
 import { createLessonQuizService } from './application/lesson/lessonQuizService';
 import { createSpeedrunService } from './application/lesson/speedrunService';
 import { createBossFightService } from './application/lesson/bossFightService';
@@ -32,9 +31,7 @@ import { createEvaluationService } from './application/evaluation/evaluationServ
 import './fonts.css';
 import './styles.css';
 
-// DEV recorder (?devRecord=1): two-hand self-check signs open with the camera so their team captures can be recorded.
-const recording = import.meta.env.DEV && new URLSearchParams(window.location.search).get('devRecord') === '1';
-const catalog = createCatalogService(recording ? withTwoHandRecordingStandIns(createJsonCatalogRepository()) : createJsonCatalogRepository(), {
+const catalog = createCatalogService(createJsonCatalogRepository(), {
   reviewedOnly: import.meta.env.VITE_REVIEWED_ONLY === 'true',
 });
 // Practice renders this <video>; the camera adapter receives it at construction, never through a port.
@@ -74,7 +71,7 @@ const initialPracticeId = params.get('practice') ?? undefined;
 // DEV-only reference pose recorder (live camera or a chosen file): needs both a development build and
 // ?devRecord=1; never fixture data.
 const devRecorder =
-  recording
+  import.meta.env.DEV && params.get('devRecord') === '1'
     ? {
         exporter: createJsonPoseExporter(),
         isRealCamera: () => !usingFixture,
