@@ -26,12 +26,13 @@ test.describe('first visit', () => {
   });
 });
 
-test('home: in the hero Mon swings in on his vine a few times and settles (the hero pick, Dec 3: he left the unit banner)', async ({ page }) => {
+test('home: in the hero Mon grips his vine under the canopy and settles in once (the hero pick, Dec 3: he left the unit banner)', async ({ page }) => {
   await page.goto('/');
-  const vine = page.locator('.welcome-banner .vine-mon');
-  await expect(vine.locator('img[src$="/media/mascot/vine.png"]')).toBeVisible();
-  await expect(vine.locator('img[src$="/media/mascot/hanging.png"]')).toBeVisible();
-  expect(await vine.evaluate((el) => getComputedStyle(el).animationIterationCount)).not.toBe('infinite');
+  const art = page.locator('.welcome-banner .hero-art');
+  await expect(art.locator('img[src$="/media/mascot/vine.png"]')).toHaveCount(2);
+  const mon = art.locator('img[src$="/media/mascot/hanging.png"]');
+  await expect(mon).toBeVisible();
+  expect(await mon.evaluate((el) => getComputedStyle(el).animationIterationCount)).toBe('1');
   await expect(page.locator('.unit-banner .vine-mon')).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 });

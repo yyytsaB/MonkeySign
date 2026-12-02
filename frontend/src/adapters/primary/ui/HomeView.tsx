@@ -6,7 +6,7 @@ import type { LessonSummary } from '../../../ports/inbound/lessonQuizPort';
 import type { ProgressSummary } from '../../../domain/progress/review';
 import { DAILY_BARYA_CAP } from '../../../domain/progress/store';
 import { WeeklyActivity } from './AppNav';
-import { HangingMon, Mascot } from './Mascot';
+import { Mascot } from './Mascot';
 import { FinaleUnlockCutscene } from './FinaleUnlockCutscene';
 import { StageRing, STAGE_NOTE } from './StageRing';
 import type { MascotTone } from '../../../domain/lesson/mascotLines';
@@ -34,7 +34,8 @@ export function WelcomeBanner({
   tone: MascotTone;
   line: string;
   atRisk?: number;
-  next?: { label: string; onStart: () => void };
+  /** The next step: its button, and "Jump to current lesson" beside it (on phones that link stays on the path). */
+  next?: { label: string; onStart: () => void; onJump: () => void };
 }) {
   const greeting = !nickname ? 'Welcome to MonkeySign!' : tone === 'CLASSROOM' ? `Welcome back, ${nickname}.` : `Kumusta, ${nickname}!`;
   return (
@@ -43,19 +44,23 @@ export function WelcomeBanner({
         <p className="banner-title">{greeting}</p>
         <p className="hero-line">{atRisk ? AT_RISK[tone](atRisk) : line}</p>
         {next && (
-          <button type="button" className="sunlight hero-cta" onClick={next.onStart}>
-            <Play aria-hidden="true" size={16} /> {next.label}
-          </button>
+          <div className="hero-actions">
+            <button type="button" className="sunlight hero-cta" onClick={next.onStart}>
+              <Play aria-hidden="true" size={15} fill="currentColor" /> {next.label}
+            </button>
+            <button type="button" className="quiet hero-jump" onClick={next.onJump}>
+              <ArrowDown aria-hidden="true" size={15} /> Jump to current lesson
+            </button>
+          </div>
         )}
       </div>
-      <span className="hero-mon" aria-hidden="true">
-        {atRisk ? (
-          <span className="card-mon is-droop">
-            <Mascot pose="worried" size={112} />
-          </span>
-        ) : (
-          <HangingMon size={128} />
-        )}
+      {/* Two vines from the canopy and Mon gripping the nearer one (decoration). */}
+      <span className="hero-art" aria-hidden="true">
+        <img className="hero-vine is-back" src="/media/mascot/vine.png" alt="" width={320} height={480} draggable={false} />
+        <img className="hero-vine is-swing" src="/media/mascot/vine.png" alt="" width={320} height={480} draggable={false} />
+        <span className="hero-mon">
+          <Mascot pose={atRisk ? 'worried' : 'hanging'} size={160} />
+        </span>
       </span>
     </div>
   );
@@ -133,6 +138,8 @@ interface LearningPathProps {
   tone: MascotTone;
   /** A lesson just finished: Mon beside the trail does a double hop. */
   celebrate?: boolean;
+  /** Filled with "Jump to current lesson" (open its unit, scroll to its node, focus it), for the hero's link. */
+  jumpRef?: React.MutableRefObject<(() => void) | null>;
   /** The Alphabet Finale, a trophy stop after the last alphabet unit (absent in builds without it). */
   finale?: {
     open: boolean;
@@ -245,7 +252,7 @@ function UnitTrail({ id, label, hidden, entering, doneUpTo, children }: UnitTrai
  * The home learning path: one unit per module (banner with its lessons-done count and Open button), then its
  * lessons as round nodes on a winding trail. The first open lesson not yet done carries the START cue.
  */
-export function LearningPath({ modules, lessonsOf, isCleared, onOpenModule, openButtonRef, onStartLesson, onOpenDictionary, dictionaryButtonRef, tone, finale, celebrate = false }: LearningPathProps) {
+export function LearningPath({ modules, lessonsOf, isCleared, onOpenModule, openButtonRef, onStartLesson, onOpenDictionary, dictionaryButtonRef, tone, finale, celebrate = false, jumpRef }: LearningPathProps) {
   const lastAlphabet = modules.reduce((last, m, i) => (m.signs.some((s) => s.category === 'ALPHABET') ? i : last), -1);
   const units = modules.map((m) => ({ module: m, lessons: lessonsOf(m.slug) }));
   const current = nextLesson(modules, lessonsOf);
@@ -258,6 +265,16 @@ export function LearningPath({ modules, lessonsOf, isCleared, onOpenModule, open
     setOpenUnits(next);
     setEntering(next);
   };
+  const jump = () => {
+    if (!current) return;
+    if (!openUnits.has(current.slug)) flushSync(() => toggleUnit(current.slug));
+    const node = document.getElementById(nodeId(current.slug, current.number));
+    node?.scrollIntoView({ block: 'center' });
+    node?.focus();
+  };
+  useEffect(() => {
+    if (jumpRef) jumpRef.current = jump;
+  });
   let nodeCount = 0;
   return (
     <section aria-labelledby="modules-heading" className="dashboard-modules">
@@ -265,17 +282,9 @@ export function LearningPath({ modules, lessonsOf, isCleared, onOpenModule, open
         <h2 id="modules-heading">
           <BookOpen aria-hidden="true" size={22} /> Learning Path
         </h2>
+        {/* From 600 px the link sits in the hero, beside its button (Neon pass 6, option B); phones keep it here. */}
         {current && (
-          <button
-            type="button"
-            className="quiet"
-            onClick={() => {
-              if (!openUnits.has(current.slug)) flushSync(() => toggleUnit(current.slug));
-              const node = document.getElementById(nodeId(current.slug, current.number));
-              node?.scrollIntoView({ block: 'center' });
-              node?.focus();
-            }}
-          >
+          <button type="button" className={jumpRef ? 'quiet path-jump' : 'quiet'} onClick={jump}>
             <ArrowDown aria-hidden="true" size={18} /> Jump to current lesson
           </button>
         )}

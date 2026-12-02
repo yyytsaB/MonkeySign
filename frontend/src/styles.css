@@ -990,8 +990,9 @@ canvas {
   grid-template-areas: 'banner' 'modules' 'progress' 'games';
 }
 
-/* The home hero (Neon pass 6, option B, the team's pick, Dec 3): a canopy strip across the top of the page, Mon
-   swinging in on his vine at the right, the greeting and the next step on the open sky at the left. */
+/* The home hero (Neon pass 6, option B, the team's pick, Dec 3; sizes one to one with the mockup): a canopy strip
+   across the top of the page, two vines from it and Mon gripping the nearer one at the right, the greeting and the
+   next step on the open sky at the left. */
 .welcome-banner {
   grid-area: banner;
   position: relative;
@@ -1025,32 +1026,124 @@ canvas {
 .welcome-banner .hero-line {
   max-width: 60ch;
   margin-top: 7px;
-  color: var(--muted);
-  font-size: 15px;
+  color: #3f3025;
+  font: 400 15px/1.45 var(--font-body);
+}
+
+.welcome-banner .hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+  margin-top: 16px;
 }
 
 /* A darker edge than the usual sunlight button: it sits on the pale sky, not on a white card. */
 .welcome-banner .hero-cta,
 .welcome-banner .hero-cta:hover:not(:disabled) {
   gap: 9px;
-  min-height: 46px;
-  margin-top: 16px;
+  min-height: 45px;
   padding: 0 20px;
-  border-color: #8a6d20;
+  border: 2px solid #8a6d20;
+  border-bottom-width: 4px;
+  border-radius: 13px;
+  box-shadow: 0 3px 10px rgba(79, 47, 31, 0.11);
+  font: 700 0.90625rem/1.15 var(--font-head);
 }
 
-.welcome-banner .hero-mon {
+.welcome-banner .hero-jump,
+.welcome-banner .hero-jump:hover:not(:disabled) {
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--mahogany-dark);
+  font: 600 0.84375rem/1 var(--font-head);
+}
+
+.welcome-banner .hero-jump:hover:not(:disabled) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* From 600 px the hero holds "Jump to current lesson"; phones keep it in the Learning Path's header. */
+@media (min-width: 600px) {
+  .dashboard-modules .section-head .path-jump {
+    display: none;
+  }
+}
+
+.welcome-banner .hero-art {
   position: absolute;
-  top: -42px;
-  right: 120px;
+  inset: 0;
   z-index: 1;
   pointer-events: none;
 }
 
-/* Evening, a streak not kept today: Mon stands worried at the right instead of swinging. */
+.welcome-banner .hero-vine {
+  position: absolute;
+  width: auto;
+  max-width: none;
+  border-radius: 0;
+}
+
+.welcome-banner .hero-vine.is-back {
+  top: -66px;
+  right: 348px;
+  height: 118px;
+  opacity: 0.92;
+  rotate: 8deg;
+}
+
+.welcome-banner .hero-vine.is-swing {
+  top: -14px;
+  right: 128px;
+  height: 166px;
+}
+
+.welcome-banner .hero-mon {
+  position: absolute;
+  top: 38px;
+  right: 166px;
+}
+
+/* Mon settles in once on arrival (under a second; nothing at all under reduced motion). */
+.welcome-banner .hero-mon .mascot {
+  display: block;
+  width: 160px;
+  height: 160px;
+  filter: drop-shadow(0 4px 6px rgba(58, 29, 13, 0.13));
+  animation: hero-mon-greet 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.15s 1 both;
+}
+
+@keyframes hero-mon-greet {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) rotate(-2deg);
+  }
+
+  65% {
+    opacity: 1;
+    transform: translateY(-2px) rotate(1.5deg);
+  }
+
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Evening, a streak not kept today: Mon stands worried under the vines instead of gripping one. */
 .welcome-banner.is-at-risk .hero-mon {
   top: auto;
-  bottom: -6px;
+  bottom: -4px;
+}
+
+.welcome-banner.is-at-risk .hero-mon .mascot {
+  width: 140px;
+  height: 140px;
 }
 
 @media (min-width: 1600px) {
@@ -1063,12 +1156,23 @@ canvas {
     font-size: 2.5rem;
   }
 
+  .welcome-banner .hero-vine.is-swing {
+    right: 152px;
+    height: 184px;
+  }
+
   .welcome-banner .hero-mon {
-    right: 150px;
+    top: 40px;
+    right: 200px;
+  }
+
+  .welcome-banner .hero-mon .mascot {
+    width: 178px;
+    height: 178px;
   }
 }
 
-/* Phones: the words beside a smaller Mon, the button across the whole strip under them. */
+/* Phones: the words beside a smaller Mon on his vine, the button across the whole strip under them. */
 @media (max-width: 599px) {
   .welcome-banner {
     min-height: 0;
@@ -1096,35 +1200,63 @@ canvas {
     line-height: 1.4;
   }
 
-  .welcome-banner .hero-cta {
-    width: 100%;
+  .welcome-banner .hero-actions {
     margin-top: 14px;
-    padding: 0 14px;
-    font-size: 0.84375rem;
   }
 
-  .welcome-banner .hero-mon {
-    top: -34px;
-    right: 10px;
-    scale: 0.72;
-    transform-origin: top right;
+  .welcome-banner .hero-cta,
+  .welcome-banner .hero-cta:hover:not(:disabled) {
+    gap: 7px;
+    width: 100%;
+    padding: 0 12px;
+    font-size: 0.8125rem;
+    line-height: 1.25;
+    text-wrap: balance;
   }
 
+  .welcome-banner .hero-jump,
+  .welcome-banner .hero-vine.is-back {
+    display: none;
+  }
+
+  .welcome-banner .hero-vine.is-swing {
+    top: -9px;
+    right: -15px;
+    height: 104px;
+  }
+
+  .welcome-banner .hero-mon,
   .welcome-banner.is-at-risk .hero-mon {
-    top: 6px;
+    top: 24px;
+    right: 8px;
     bottom: auto;
+  }
+
+  .welcome-banner .hero-mon .mascot,
+  .welcome-banner.is-at-risk .hero-mon .mascot {
+    width: 100px;
+    height: 100px;
   }
 }
 
-/* High contrast: the dark surface without the canopy art; Mon stays, the words keep full contrast. */
+/* High contrast: the dark surface without the canopy art; Mon and his vines stay, the words keep full contrast. */
 :root[data-theme='high-contrast'] .welcome-banner {
   background: var(--surface);
   box-shadow: none;
 }
 
+:root[data-theme='high-contrast'] .welcome-banner .hero-line {
+  color: var(--muted);
+}
+
 :root[data-theme='high-contrast'] .welcome-banner .hero-cta,
 :root[data-theme='high-contrast'] .welcome-banner .hero-cta:hover:not(:disabled) {
   border-color: var(--sunlight-dark);
+  box-shadow: none;
+}
+
+:root[data-theme='high-contrast'] .welcome-banner .hero-jump {
+  color: var(--link);
 }
 
 .dashboard-progress {
@@ -3257,6 +3389,34 @@ h4 {
     grid-template-columns: minmax(0, 1fr) 316px;
     column-gap: var(--sp-8);
     row-gap: 20px;
+  }
+}
+
+/* The home page's frame as in Neon pass 6 (the hero's mockup, one to one): at 1366 a 1066 px page (20 / 28 px
+   padding), a 312 px right column 26 px from the path, 22 px under the hero; from 1600 px a 1260 px page (26 / 40 px)
+   and a 336 px column, 32 px apart. */
+@media (min-width: 1100px) {
+  .app-body:not(.focus) main.wide:has(> .dashboard) {
+    max-width: 1122px;
+    padding: 20px 28px 40px;
+  }
+
+  .dashboard {
+    grid-template-columns: minmax(0, 1fr) 312px;
+    column-gap: 26px;
+    row-gap: 22px;
+  }
+}
+
+@media (min-width: 1600px) {
+  .app-body:not(.focus) main.wide:has(> .dashboard) {
+    max-width: 1340px;
+    padding: 26px 40px 48px;
+  }
+
+  .dashboard {
+    grid-template-columns: minmax(0, 1fr) 336px;
+    column-gap: 32px;
   }
 }
 

@@ -133,6 +133,8 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
   // The Daily Review was open: return focus to Start Daily Review.
   const reviewOpener = useRef(false);
   const storeButton = useRef<HTMLButtonElement | null>(null);
+  // The path's "Jump to current lesson", for the home hero's link beside its button.
+  const jumpToCurrent = useRef<(() => void) | null>(null);
   const storeChip = useRef<HTMLButtonElement | null>(null);
   const storeFrom = useRef<'CARD' | 'CHIP'>('CARD');
   // The Sign Dictionary was open: return focus to its button on the home page.
@@ -783,6 +785,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
             upNext && {
               label: `${upNext.first ? 'Start' : 'Continue'}: Lesson ${upNext.number} · ${upNext.title}`,
               onStart: () => startLessonFromPath(upNext.slug, upNext.number),
+              onJump: () => jumpToCurrent.current?.(),
             }
           }
         />
@@ -804,6 +807,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
           onOpenModule={openModule}
           openButtonRef={(slug, el) => void (openButtons.current[slug] = el)}
           onStartLesson={startLessonFromPath}
+          jumpRef={jumpToCurrent}
           onOpenDictionary={openDictionary}
           dictionaryButtonRef={dictionaryButton}
           tone={tone}
