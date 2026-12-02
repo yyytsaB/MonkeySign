@@ -1,12 +1,11 @@
 import { answerCameraOfferMyself, expect, test, type Page } from './support/fixtures';
 import { answer, cont, finishLesson, prompt } from './support/lessonSteps';
+import { expectWallet } from './support/wallet';
 
 // Barya limits: at most 50 a day from every source, replays and repeated wins pay less, a new day starts from 0.
 // Seeded record + fake clock; the streak is seeded as already active today so the +5 new-day bonus stays out of the sums.
 const TODAY = '2026-11-23';
-const home = (page: Page) => page.getByRole('region', { name: 'Your progress' });
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
-const tile = (barya: number, earned: number) => `Barya: ${barya} (play coins, no real money) · Earned today: ${earned} of 50`;
 
 async function openOn(page: Page, { day = TODAY, barya = 0, earned = 0, extra = {} }: { day?: string; barya?: number; earned?: number; extra?: object } = {}) {
   await page.clock.setFixedTime(new Date(`${day}T09:00:00`));
@@ -50,22 +49,22 @@ async function winBoss(page: Page) {
 test.describe('Barya limits', () => {
   test('the home tile counts what was earned today: fresh, partway and at the cap', async ({ page }) => {
     await openOn(page);
-    await expect(home(page)).toContainText(tile(0, 0));
+    await expectWallet(page, { barya: 0, earned: 0 });
     await page.evaluate(() => localStorage.setItem('handson.progress', JSON.stringify({ ...JSON.parse(localStorage.getItem('handson.progress') ?? '{}'), barya: 80, daily: { day: '2026-11-23', barya: 30, reviewed: false } })));
     await page.reload();
-    await expect(home(page)).toContainText(tile(80, 30));
+    await expectWallet(page, { barya: 80, earned: 30 });
     await page.evaluate(() => localStorage.setItem('handson.progress', JSON.stringify({ ...JSON.parse(localStorage.getItem('handson.progress') ?? '{}'), daily: { day: '2026-11-23', barya: 50, reviewed: false } })));
     await page.reload();
-    await expect(home(page)).toContainText(tile(80, 50));
+    await expectWallet(page, { barya: 80, earned: 50 });
   });
 
   test('at 49 of 50 a lesson pays only 1, and a quiz, a review and a boss win then pay nothing', async ({ page }) => {
     await openOn(page, { barya: 49, earned: 49 });
-    await expect(home(page)).toContainText(tile(49, 49));
+    await expectWallet(page, { barya: 49, earned: 49 });
     await page.goto('/?module=everyday-greetings');
     await finishLesson(page, 1); // would pay 10
     await page.goto('/');
-    await expect(home(page)).toContainText(tile(50, 50));
+    await expectWallet(page, { barya: 50, earned: 50 });
 
     await page.goto('/?module=everyday-greetings');
     await button(page, 'Start Module quiz').click();
@@ -84,17 +83,17 @@ test.describe('Barya limits', () => {
     }
     await expect(page.getByRole('status').filter({ hasText: 'correct' })).toBeVisible();
     await page.keyboard.press('Escape');
-    await expect(home(page)).toContainText(tile(50, 50));
+    await expectWallet(page, { barya: 50, earned: 50 });
     expect(await saved(page)).toMatchObject({ barya: 50, daily: { day: TODAY, barya: 50, reviewed: true } });
   });
 
   test('the next local day starts again from 0 of 50, with the new-day bonus and a lesson paying in full', async ({ page }) => {
     await openOn(page, { day: '2026-11-24', barya: 50, earned: 50 }); // yesterday's cap is spent; it is now the 24th
-    await expect(home(page)).toContainText(tile(50, 0));
+    await expectWallet(page, { barya: 50, earned: 0 });
     await page.goto('/?module=everyday-greetings');
     await finishLesson(page, 1);
     await page.goto('/');
-    await expect(home(page)).toContainText(tile(65, 15)); // +5 first activity of the day, +10 lesson
+    await expectWallet(page, { barya: 65, earned: 15 }); // +5 first activity of the day, +10 lesson
   });
 
   test('a lesson pays 10 the first time and its Practice 5; a boss win pays 30 and then 10', async ({ page }) => {
@@ -102,16 +101,16 @@ test.describe('Barya limits', () => {
     await page.goto('/?module=everyday-greetings');
     await finishLesson(page, 1);
     await page.goto('/');
-    await expect(home(page)).toContainText(tile(10, 10));
+    await expectWallet(page, { barya: 10, earned: 10 });
     await page.goto('/?module=everyday-greetings');
     await finishLesson(page, 1); // played again: its Practice stage
     await page.goto('/');
-    await expect(home(page)).toContainText(tile(15, 15));
+    await expectWallet(page, { barya: 15, earned: 15 });
     await winBoss(page); // first win
     await page.goto('/');
-    await expect(home(page)).toContainText(tile(45, 45));
+    await expectWallet(page, { barya: 45, earned: 45 });
     await winBoss(page); // won again
     await page.goto('/');
-    await expect(home(page)).toContainText(tile(50, 50)); // +10, not +30 (capped at 50)
+    await expectWallet(page, { barya: 50, earned: 50 }); // +10, not +30 (capped at 50)
   });
 });
