@@ -144,6 +144,7 @@ export function NicknameCamera({ practice, cameraVideo, letters, on, onRead, idl
           <div className="camera-status-actions">
             <button
               type="button"
+              className="hand-toggle"
               aria-pressed={snapshot.practiceHand === 'LEFT'}
               onClick={() => setSnapshot(practice.setPracticeHand(snapshot.practiceHand === 'LEFT' ? 'RIGHT' : 'LEFT'))}
             >

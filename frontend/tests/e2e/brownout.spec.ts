@@ -1,5 +1,6 @@
 import { expect, test, type Page } from './support/fixtures';
 import { finishLesson } from './support/lessonSteps';
+import { expectWallet } from './support/wallet';
 
 // Brownout Pass across days (fake clock, seeded record): one pass covers one missed day, passes bought after the
 // miss never rescue the streak. The record is seeded once per tab session so later pages keep what the app saved.
@@ -40,7 +41,7 @@ test.describe('Brownout Pass across days', () => {
     await openOn(page, '2026-11-21', 1); // 22 Nov missed
     await expect(home(page)).toContainText('Streak: 5 days · Best: 5');
     await expect(home(page)).toContainText(/Mascot: .+/); // still bored: a day was missed
-    await expect(home(page)).toContainText('Brownout Passes: 1');
+    await expectWallet(page, { passes: 1 });
     await doAnActivity(page);
     await expect(home(page)).toContainText('Streak: 6 days · Best: 6');
     await expect(home(page)).not.toContainText('Brownout Passes');
@@ -51,10 +52,10 @@ test.describe('Brownout Pass across days', () => {
     await openOn(page, '2026-11-20', 1); // 21 and 22 Nov missed
     await expect(home(page)).toContainText('Streak: 0 days · Best: 5');
     await expect(home(page)).toContainText(/Mascot: .+/);
-    await expect(home(page)).toContainText('Brownout Passes: 1');
+    await expectWallet(page, { passes: 1 });
     await doAnActivity(page);
     await expect(home(page)).toContainText('Streak: 1 day · Best: 5');
-    await expect(home(page)).toContainText('Brownout Passes: 1');
+    await expectWallet(page, { passes: 1 });
     await expect(home(page)).not.toContainText('Mascot:');
   });
 
@@ -69,9 +70,9 @@ test.describe('Brownout Pass across days', () => {
     await page.keyboard.press('Escape'); // closes the card
     await page.keyboard.press('Escape');
     await expect(home(page)).toContainText('Streak: 0 days · Best: 5'); // buying did not bring the streak back
-    await expect(home(page)).toContainText('Brownout Passes: 1');
+    await expectWallet(page, { passes: 1 });
     await doAnActivity(page);
     await expect(home(page)).toContainText('Streak: 1 day · Best: 5');
-    await expect(home(page)).toContainText('Brownout Passes: 1'); // kept for a later missed day
+    await expectWallet(page, { passes: 1 }); // kept for a later missed day
   });
 });

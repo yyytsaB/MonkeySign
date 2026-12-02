@@ -246,7 +246,7 @@ export default function PracticeView({ practice, sign, cameraVideo, devRecorder,
                 {starting ? 'Starting camera…' : snapshot.camera === 'FAILED' ? 'Try camera again' : 'Enable camera'}
               </button>
             )}
-            <button type="button" aria-pressed={snapshot.practiceHand === 'LEFT'} onClick={toggleLeftHand}>
+            <button type="button" className="hand-toggle" aria-pressed={snapshot.practiceHand === 'LEFT'} onClick={toggleLeftHand}>
               <Hand aria-hidden="true" size={18} /> Practice with left hand
             </button>
           </div>

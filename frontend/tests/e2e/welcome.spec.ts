@@ -203,7 +203,7 @@ test.describe('navigation', () => {
     await expect(page.getByText('Every sign brings you closer to family and friends. Pick up your next lesson.')).toBeVisible();
   });
 
-  test('on a phone the header keeps its three stats and both toggles on one row under the name', async ({ page }) => {
+  test('on a phone the header keeps its four stats and both toggles on one row under the name', async ({ page }) => {
     await page.addInitScript(() => {
       if (sessionStorage.getItem('seeded')) return;
       sessionStorage.setItem('seeded', '1');

@@ -1,4 +1,4 @@
-import { Check, CircleCheck, Plus } from 'lucide-react';
+import { Check, ChevronRight, CircleCheck, Plus } from 'lucide-react';
 import type { FslSignItem, ReferenceMedia } from '../../../domain/content/catalog.types';
 
 const PROTOTYPE_BADGE = 'Prototype reference — pending FSL educator review';
@@ -54,6 +54,13 @@ export function SignCard({ sign, onPractice, practiceButtonRef, variant = 'card'
       {credit.verificationStatus === 'REVIEWED' && ` — reviewed by ${credit.reviewedBy} on ${credit.reviewedOn}`}
     </>
   );
+  // A tile opens its practice from anywhere on it (M11 audit): one quiet link stretched over the tile instead of a
+  // boxed Practice button on every tile. Its name says which sign it practises.
+  const tileLink = onPractice && (
+    <button type="button" className="tile-link" ref={practiceButtonRef} aria-label={`Practice ${sign.englishMeaning}`} onClick={onPractice}>
+      Practice <ChevronRight aria-hidden="true" size={16} strokeWidth={2.6} />
+    </button>
+  );
   const video = (m: Extract<ReferenceMedia, { type: 'VIDEO' }>, label?: string) => (
     <video controls preload="metadata" src={m.src} aria-label={label}>
       <track default kind="captions" src={m.captions.src} srcLang={m.captions.language} label="Captions" />
@@ -63,7 +70,7 @@ export function SignCard({ sign, onPractice, practiceButtonRef, variant = 'card'
     // The Sign Dictionary (Neon pass 4): a light tile. The page says once that the references are prototypes; each
     // tile's long note and source open on request, and its picture's description (alt text) says what it is.
     return (
-      <article aria-labelledby={headingId} className="sign-tile is-dictionary">
+      <article aria-labelledby={headingId} className={`sign-tile is-dictionary${onPractice ? ' has-link' : ''}`}>
         {sign.referenceMedia.map((m) =>
           m.type === 'VIDEO' ? (
             <div key={m.src} className="tile-video">
@@ -90,11 +97,7 @@ export function SignCard({ sign, onPractice, practiceButtonRef, variant = 'card'
           {sign.fslUsageNote && <p>{sign.fslUsageNote}</p>}
           <p>{source}</p>
         </details>
-        {onPractice && (
-          <button type="button" className="tile-practice" ref={practiceButtonRef} aria-label={`Practice ${sign.englishMeaning}`} onClick={onPractice}>
-            Practice
-          </button>
-        )}
+        {tileLink}
       </article>
     );
   if (variant === 'reference')
@@ -169,7 +172,7 @@ export function SignCard({ sign, onPractice, practiceButtonRef, variant = 'card'
     // each sign's full notes and source are in the Sign Dictionary. A video keeps its caption (a synthetic placeholder
     // says so there).
     return (
-      <article aria-labelledby={headingId} className="sign-tile">
+      <article aria-labelledby={headingId} className={`sign-tile${onPractice ? ' has-link' : ''}`}>
         <div className="sign-media">
           {sign.referenceMedia.map((m) =>
             m.type === 'VIDEO' ? <MediaFigure key={m.src} media={m} /> : <img key={m.src} src={m.src} alt={m.description} width={120} />,
@@ -177,20 +180,14 @@ export function SignCard({ sign, onPractice, practiceButtonRef, variant = 'card'
         </div>
         <div className="sign-tile-foot">
           <h3 id={headingId}>{sign.fslGloss}</h3>
-          {mastered ? (
+          {mastered && (
             <span className="tile-tick">
               <CircleCheck aria-hidden="true" size={16} />
               <span className="visually-hidden">Mastered</span>
             </span>
-          ) : (
-            <span className="tile-dot" aria-hidden="true" />
           )}
         </div>
-        {onPractice && (
-          <button type="button" ref={practiceButtonRef} aria-label={`Practice ${sign.englishMeaning}`} onClick={onPractice}>
-            Practice
-          </button>
-        )}
+        {tileLink}
       </article>
     );
   return (

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from './support/fixtures';
 import { answer, finishLesson, prompt, start } from './support/lessonSteps';
+import { expectWallet } from './support/wallet';
 
 // Saved progress on this device: one localStorage record, handson.progress (no PII).
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
@@ -71,6 +72,6 @@ test.describe('Saved progress (this device only)', () => {
     await expect(page.getByText('Cleared — boss defeated', { exact: true })).toHaveCount(0);
     await page.goto('/');
     await expect(page.getByRole('listitem').filter({ has: button(page, 'Open Everyday Greetings') })).not.toContainText('Cleared');
-    await expect(page.getByRole('region', { name: 'Your progress' })).toContainText(`Barya: ${before.barya} (play coins`);
+    await expectWallet(page, { barya: before.barya });
   });
 });
