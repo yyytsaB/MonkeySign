@@ -7,35 +7,16 @@ import { Mascot } from './Mascot';
 export interface AchievementsViewProps {
   headingRef: RefObject<HTMLHeadingElement | null>;
   nickname: string | null;
-  streak: number;
-  barya: number;
-  mastered: number;
-  totalSigns: number;
   overview: AchievementOverview;
   onPreviewBadge: (badge: AchievementProgress) => void;
 }
 
 type FilterTab = 'ALL' | 'EARNED' | 'IN_PROGRESS' | 'NOT_STARTED';
 
-const TIER_TAG: Record<string, string> = {
-  'xp-puso': 'STAGE 1',
-  'xp-dahon': 'STAGE 2',
-  'xp-isang-saging': 'STAGE 3',
-  'xp-kambal': 'STAGE 4',
-  'xp-piling': 'STAGE 5',
-  'xp-buwig': 'STAGE 6',
-  'streak-3': 'LEVEL 1',
-  'streak-7': 'LEVEL 2',
-  'streak-14': 'LEVEL 3',
-  'streak-30': 'LEVEL 4',
-  'ape-together-strong': 'SPECIAL',
-  'slow-and-steady': 'SPECIAL',
-  'suki-5': 'LEVEL 1',
-  'suki-10': 'LEVEL 2',
-  'suki-15': 'LEVEL 3',
-  'suki-25': 'LEVEL 4',
-};
-
+/**
+ * One badge (M11 part 2, Dec 2: no tier pill on the art, no bar on an earned badge, flat bars). A badge not started
+ * yet is one compact line: its art, its name and its goal (the goal sentence carries the number).
+ */
 function AchievementRow({
   badge,
   onPreviewBadge,
@@ -47,14 +28,20 @@ function AchievementRow({
   const locked = badge.status === 'NOT_STARTED';
   const pct = Math.min(100, Math.round((badge.current / Math.max(1, badge.target)) * 100));
 
+  if (locked) {
+    return (
+      <li className="ach-row is-not_started">
+        <BadgeArt art={badge.art} variant="tile" locked />
+        <div className="ach-row-body">
+          <h4>{badge.title}</h4> <p className="ach-row-desc">{badge.description}</p>
+        </div>
+      </li>
+    );
+  }
+
   return (
     <li className={`ach-row is-${badge.status.toLowerCase()}`}>
-      <BadgeArt
-        art={badge.art}
-        variant="tile"
-        tierLabel={earned ? 'EARNED' : (TIER_TAG[badge.id] ?? 'BADGE')}
-        locked={locked}
-      />
+      <BadgeArt art={badge.art} variant="tile" />
       <div className="ach-row-body">
         <div className="ach-row-top">
           <div>
@@ -72,10 +59,14 @@ function AchievementRow({
           )}
         </div>
 
-        <div className="ach-bar-track" aria-hidden="true">
-          <div className={`ach-bar-fill${earned ? ' is-earned' : ''}`} style={{ width: `${pct}%` }} />
-        </div>
-        <progress className="visually-hidden" aria-label={`${badge.title} progress`} value={badge.current} max={badge.target} />
+        {!earned && (
+          <>
+            <div className="ach-bar-track" aria-hidden="true">
+              <div className="ach-bar-fill" style={{ width: `${pct}%` }} />
+            </div>
+            <progress className="visually-hidden" aria-label={`${badge.title} progress`} value={badge.current} max={badge.target} />
+          </>
+        )}
 
         <p className="ach-row-desc">{badge.description}</p>
       </div>
@@ -83,16 +74,7 @@ function AchievementRow({
   );
 }
 
-export default function AchievementsView({
-  headingRef,
-  nickname,
-  streak,
-  barya,
-  mastered,
-  totalSigns,
-  overview,
-  onPreviewBadge,
-}: AchievementsViewProps) {
+export default function AchievementsView({ headingRef, nickname, overview, onPreviewBadge }: AchievementsViewProps) {
   const [filter, setFilter] = useState<FilterTab>('ALL');
   useEffect(() => {
     headingRef.current?.focus();
@@ -103,14 +85,16 @@ export default function AchievementsView({
   const showInProgress = filter === 'ALL' || filter === 'IN_PROGRESS';
   const showNotStarted = filter === 'ALL' || filter === 'NOT_STARTED';
 
+  // One card, one level: the learner, the banana stage, and XP with the badge count. Streak, Barya and signs
+  // mastered are in the header's stats (M11 part 2, Dec 2).
   return (
     <section aria-labelledby="profile-heading" className="achievements-page">
       <div className="profile-hero">
         <div className="profile-hero-id">
           <Mascot pose="avatar" size={76} />
           <div>
-            <p className="profile-kicker">Learner Profile &amp; Achievements</p>
             <h2 id="profile-heading" ref={headingRef} tabIndex={-1}>
+              <span className="visually-hidden">Badges and achievements: </span>
               {nickname ?? 'Learner'}
             </h2>
             <p className="profile-sub">
@@ -119,29 +103,9 @@ export default function AchievementsView({
                 ? ` · Next: ${bananaStage.nextTitle} at ${bananaStage.nextTargetXp.toLocaleString()} XP`
                 : ' · Maximum harvest reached!'}
             </p>
-          </div>
-        </div>
-
-        <div className="profile-stats-row">
-          <div className="profile-stat">
-            <span className="profile-stat-val">{xp.toLocaleString()} XP</span>
-            <span className="profile-stat-label">Lifetime XP</span>
-          </div>
-          <div className="profile-stat">
-            <span className="profile-stat-val">
-              {earned.length} / {all.length}
-            </span>
-            <span className="profile-stat-label">Achievements earned</span>
-          </div>
-          <div className="profile-stat">
-            <span className="profile-stat-val">{streak}d</span>
-            <span className="profile-stat-label">Current streak</span>
-          </div>
-          <div className="profile-stat">
-            <span className="profile-stat-val">
-              {mastered}/{totalSigns}
-            </span>
-            <span className="profile-stat-label">Signs mastered · {barya} Barya</span>
+            <p className="profile-totals">
+              <strong>{xp.toLocaleString()} XP</strong> · {earned.length} of {all.length} badges
+            </p>
           </div>
         </div>
       </div>
@@ -167,10 +131,11 @@ export default function AchievementsView({
         ))}
       </div>
 
+      {/* The counts are on the filter buttons above; the section heads name the sections only. */}
       {showEarned && (
         <div className="badge-section">
           <h3 className="badge-section-head">
-            <CheckCircle2 size={20} aria-hidden="true" /> Earned ({earned.length})
+            <CheckCircle2 size={20} aria-hidden="true" /> Earned
           </h3>
           {earned.length === 0 ? (
             <p className="badge-empty">Finish your first lesson, streak goal, or boss challenge to earn your first badge!</p>
@@ -187,7 +152,7 @@ export default function AchievementsView({
       {showInProgress && (
         <div className="badge-section">
           <h3 className="badge-section-head">
-            <Clock size={20} aria-hidden="true" /> In progress ({inProgress.length})
+            <Clock size={20} aria-hidden="true" /> In progress
           </h3>
           {inProgress.length === 0 ? (
             <p className="badge-empty">No achievements in progress yet — start a lesson, streak, or boss fight!</p>
@@ -204,7 +169,7 @@ export default function AchievementsView({
       {showNotStarted && (
         <div className="badge-section">
           <h3 className="badge-section-head">
-            <Lock size={20} aria-hidden="true" /> Yet to start ({notStarted.length})
+            <Lock size={20} aria-hidden="true" /> Yet to start
           </h3>
           {notStarted.length === 0 ? (
             <p className="badge-empty">You have started or earned every single achievement in MonkeySign!</p>

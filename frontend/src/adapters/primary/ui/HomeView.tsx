@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowRight, Award, BookOpen, Check, ChevronDown, ChevronRight, Clock, Coins, Crown, Lock, Play, Search, Star, Trophy, Zap } from 'lucide-react';
+import { ArrowDown, ArrowRight, BookOpen, Check, ChevronDown, ChevronRight, Clock, Coins, Crown, Lock, Play, Search, Star, Trophy, Zap } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import type { LessonModule } from '../../../domain/content/catalog.types';
@@ -82,12 +82,8 @@ function FinaleStop({ finale }: { finale: NonNullable<LearningPathProps['finale'
                 ? 'Sign all 26 letters in a row with the camera.'
                 : 'Locked — beat both alphabet Boss Fights to unlock'}
           </p>
-          <p className={`stop-badge${finale.done ? ' is-earned' : ''}`}>
-            <span className="badge-art" aria-hidden="true">
-              <Award size={16} />
-            </span>
-            {finale.done ? 'Alphabet badge earned' : 'Earn the Alphabet badge'}
-          </p>
+          {/* The goal (user's pick, Dec 2: there is no Alphabet badge); once open or done, the line above says it. */}
+          {!finale.open && !finale.done && <p>Then sign all 26 letters in a row.</p>}
         </div>
       </div>
       {finale.unlock?.play && <FinaleUnlockCutscene target={finale.buttonRef} onImpact={() => setFx('lit')} onDone={endUnlock} />}
