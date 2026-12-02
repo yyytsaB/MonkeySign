@@ -89,6 +89,7 @@ test.describe('focus in high contrast', () => {
   });
 
   test('high contrast stays on while walking through every screen', async ({ page }) => {
+    test.setTimeout(60_000); // one test opens every screen (about 30 of them)
     await prepare(page, 'high-contrast');
     for (const screen of SCREENS) {
       await screen.open(page);

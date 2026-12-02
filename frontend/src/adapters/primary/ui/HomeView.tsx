@@ -483,22 +483,20 @@ export function GamesPanel({ speedrunAvailable, onOpenSpeedrun, speedrunButtonRe
       <div className="game-grid">
         {speedrunAvailable && (
           <article className="game-card" aria-labelledby="game-speedrun">
-            <div className="game-card-top">
-              <span className="game-emblem is-speed" aria-hidden="true">
-                <Zap size={28} />
-              </span>
-              <span className="mode-badge">
-                <Clock aria-hidden="true" size={14} /> 60 seconds
-              </span>
-            </div>
-            <div>
+            <span className="game-emblem is-speed" aria-hidden="true">
+              <Zap size={28} />
+            </span>
+            <div className="game-card-body">
               <h3 id="game-speedrun">Fingerspell Speedrun</h3>
               <p className="game-desc">Fingerspell as many letters as you can in 60 seconds, with picture tiles or the camera.</p>
+              <p className="game-meta">
+                <span className="mode-badge">
+                  <Clock aria-hidden="true" size={14} /> 60 seconds
+                </span>
+                <span className="meta-pill">Tiles or camera</span>
+                {speedrunBest > 0 && <span className="meta-pill is-best">Best: {speedrunBest} letters</span>}
+              </p>
             </div>
-            <p className="game-meta">
-              <span className="meta-pill">Tiles or camera</span>
-              {speedrunBest > 0 && <span className="meta-pill is-best">Best: {speedrunBest} letters</span>}
-            </p>
             <div className="game-card-foot">
               <button type="button" className="primary" ref={speedrunButtonRef} onClick={onOpenSpeedrun}>
                 Open Fingerspell Speedrun <ArrowRight aria-hidden="true" size={18} />
@@ -508,39 +506,31 @@ export function GamesPanel({ speedrunAvailable, onOpenSpeedrun, speedrunButtonRe
         )}
         {(finaleOpen || finaleLocked) && (
           <article className={finaleOpen ? 'game-card' : 'game-card is-locked'} aria-labelledby="game-finale">
-            <div className="game-card-top">
-              <span className={finaleOpen ? 'game-emblem is-finale' : 'game-emblem is-locked'} aria-hidden="true">
-                {finaleOpen ? <Trophy size={28} /> : <Lock size={26} />}
-              </span>
-              {!finaleOpen ? (
-                <span className="mode-badge is-locked">
-                  <Lock aria-hidden="true" size={14} /> Locked
-                </span>
-              ) : (
-                finaleDone && (
-                  <span className="mode-badge">
-                    <Check aria-hidden="true" size={14} /> Alphabet complete
-                  </span>
-                )
-              )}
-            </div>
-            <div>
+            <span className={finaleOpen ? 'game-emblem is-finale' : 'game-emblem is-locked'} aria-hidden="true">
+              {finaleOpen ? <Trophy size={28} /> : <Lock size={26} />}
+            </span>
+            <div className="game-card-body">
               <h3 id="game-finale">Alphabet Finale</h3>
               <p className="game-desc">Sign all 26 letters in a row with the camera.</p>
+              {finaleOpen ? (
+                <p className="game-meta">
+                  {finaleDone && (
+                    <span className="mode-badge">
+                      <Check aria-hidden="true" size={14} /> Alphabet complete
+                    </span>
+                  )}
+                  <span className="meta-pill">Camera · A to Z</span>
+                  {finaleBest && <span className="meta-pill is-best">Best (no cue cards): {finaleBest}</span>}
+                </p>
+              ) : (
+                <p className="lock-note">
+                  <Lock aria-hidden="true" size={16} />
+                  <span>
+                    <strong>How to unlock:</strong> Beat both alphabet Boss Fights to unlock it.
+                  </span>
+                </p>
+              )}
             </div>
-            {finaleOpen ? (
-              <p className="game-meta">
-                <span className="meta-pill">Camera · A to Z</span>
-                {finaleBest && <span className="meta-pill is-best">Best (no cue cards): {finaleBest}</span>}
-              </p>
-            ) : (
-              <p className="lock-note">
-                <Lock aria-hidden="true" size={16} />
-                <span>
-                  <strong>How to unlock:</strong> Beat both alphabet Boss Fights to unlock it.
-                </span>
-              </p>
-            )}
             <div className="game-card-foot">
               {finaleOpen ? (
                 <button type="button" className="sunlight" ref={finaleButtonRef} onClick={onOpenFinale}>

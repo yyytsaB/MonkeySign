@@ -2433,6 +2433,22 @@ article.sign-intro {
   font: 700 var(--fs-lg) var(--font-head);
 }
 
+/* M11 audit: the summary shows Mon once. His line sits over the big centre Mon; the bar's small Mon steps aside, its
+   speech kept in the page (visually hidden) so it is still announced. */
+.lesson-done .lesson-done-line {
+  justify-self: center;
+  margin: 0 0 4px;
+}
+
+.step-actions.is-summary .step-mon {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* Loading a screen: Mon hangs about, swinging a little from his raised hand. Centred in the window (user review,
    Dec 1): the height under the header (72 px) and the page padding (20 + 32 px), or the whole window in an activity. */
 .loading {
@@ -3823,13 +3839,6 @@ article.sign-tile {
 .tile-tick {
   display: grid;
   color: var(--leaf);
-}
-
-.tile-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--border);
 }
 
 .sign-tile button {
@@ -5815,26 +5824,6 @@ button.store-buy:disabled:hover {
   margin: 8px auto 0;
 }
 
-.local-pill {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 6px;
-  height: 32px;
-  margin: 0;
-  padding: 0 12px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--soft);
-  color: var(--mahogany-dark);
-  font: 700 0.75rem var(--font-head);
-  white-space: nowrap;
-}
-
-.local-pill svg {
-  color: var(--leaf);
-}
-
 .settings-card {
   overflow: hidden;
   border: 1px solid var(--border);
@@ -6217,12 +6206,6 @@ button.danger:hover:not(:disabled) {
   box-shadow: none;
 }
 
-.game-card-top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 14px;
-}
 
 .game-emblem {
   display: flex;
@@ -6848,7 +6831,7 @@ button.danger:hover:not(:disabled) {
   background: var(--sunlight);
 }
 
-:root[data-theme='high-contrast'] :is(.local-pill, .meta-pill, .games-bubble, .status-tag) {
+:root[data-theme='high-contrast'] :is(.meta-pill, .games-bubble, .status-tag) {
   color: var(--text);
 }
 
@@ -7082,22 +7065,62 @@ article.sign-tile.is-dictionary:hover {
   line-height: 1.35;
 }
 
-button.tile-practice {
-  width: 100%;
-  margin-top: auto;
-  padding-inline: 10px;
-  border-width: 1.5px 1.5px 3px;
-  border-color: var(--border) var(--border) var(--border-strong);
-  border-radius: 10px;
-  background: var(--soft);
-  color: var(--mahogany-dark);
-  font-size: 0.84375rem;
-  font-weight: 700;
+/* M11 audit: a sign tile opens its practice from anywhere on it. Its quiet Practice link stretches over the whole tile
+   (no boxed button on every tile); a video's controls and About this reference stay above the link. */
+article.sign-tile.has-link {
+  position: relative;
 }
 
-button.tile-practice:hover:not(:disabled) {
+article.sign-tile.has-link:hover:not(:has(.about-reference:hover, video:hover)) {
   border-color: var(--mahogany);
-  background: var(--sunlight);
+}
+
+.sign-tile.has-link video,
+.sign-tile.has-link .about-reference {
+  position: relative;
+  z-index: 1;
+}
+
+article.sign-tile button.tile-link {
+  justify-content: flex-start;
+  gap: 2px;
+  width: auto;
+  margin-top: auto;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: var(--link);
+  font: 700 var(--fs-sm) / 1.2 var(--font-head);
+}
+
+article.sign-tile button.tile-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+}
+
+article.sign-tile button.tile-link:hover:not(:disabled),
+article.sign-tile.has-link:hover:not(:has(.about-reference:hover, video:hover)) button.tile-link {
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+article.sign-tile button.tile-link:focus-visible {
+  outline: none;
+}
+
+/* About this reference is its own control (user, Dec 2): it shows its own hover, and hovering it (or a tile's video)
+   no longer lights up the tile's Practice link. */
+.sign-tile.has-link .about-reference summary:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+article.sign-tile button.tile-link:focus-visible::after {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
 }
 
 /* No match: Mon thinking, and what to try. */
@@ -11398,4 +11421,308 @@ button.hand-toggle[aria-pressed='true']:hover:not(:disabled) {
   to {
     opacity: 1;
   }
+}
+
+/* ---------- M11 audit (Dec 2, 2026): pills and boxes that carried no information, made plain ---------- */
+
+/* The prototype label stays wherever a sign shows, as a plain caption instead of a pill. */
+.prototype-badge,
+.proto-strip,
+.proto-pill {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+/* Boss Fight and Master rules: a plain list with inline icons, not three shaded boxes. */
+main .boss-rules li {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.rule-icon {
+  width: auto;
+  height: auto;
+  border: 0;
+  background: none;
+}
+
+/* Counts and labels as plain text: boosters owned, the store's balance, the game cards' details. */
+.booster-owned,
+label.option-card:has(input:checked) .booster-owned,
+:root[data-theme='high-contrast'] label.option-card:has(input:checked) .booster-owned {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.store-pill {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.mode-badge,
+.mode-badge.is-locked,
+.meta-pill,
+.meta-pill.is-best {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.game-meta {
+  gap: 4px 16px;
+}
+
+/* Without their sunlight pills, "Best" and the store's balance take the page's text colour (the pills' dark ink would
+   vanish on high contrast). */
+.meta-pill.is-best,
+:root[data-theme='high-contrast'] .meta-pill.is-best,
+:root[data-theme='high-contrast'] .store-pill.store-balance {
+  color: var(--text);
+}
+
+.store-pill.store-balance {
+  background: none;
+}
+
+/* Icons beside their text, without a shaded square around each one. */
+.setting-icon,
+.danger-icon,
+.game-emblem,
+.game-emblem.is-speed,
+.game-emblem.is-finale,
+.game-emblem.is-locked,
+.choice-icon,
+.choice-tiles .tile[aria-pressed='true'] .choice-icon,
+.booster-icon,
+label.option-card:has(input:checked) .booster-icon,
+:root[data-theme='high-contrast'] label.option-card:has(input:checked) .booster-icon {
+  width: auto;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+/* The Finale's unlock line, plain inside its (already dashed) locked card. */
+.lock-note {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+/* The welcome choices as rows (icon, then the words), not six identical icon cards. */
+.choice-tiles .tile,
+.choice-tiles .tile:hover:not(:disabled) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  justify-items: start;
+  column-gap: 12px;
+  row-gap: 2px;
+  padding: 14px 40px 14px 16px;
+  text-align: left;
+}
+
+.choice-tiles .tile .choice-icon {
+  grid-row: span 2;
+}
+
+.choice-tiles .tile .choice-detail {
+  grid-column: 2;
+}
+
+/* The module page: its title sits on the page (no card around it); its module tabs are underlined, not pills. */
+.module-intro {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+main .module-tabs ul {
+  gap: 4px 20px;
+  border-bottom: 1.5px solid var(--border);
+}
+
+.module-tabs button,
+.module-tabs button:hover:not(:disabled) {
+  padding-inline: 2px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--muted);
+}
+
+.module-tabs button:hover:not(:disabled) {
+  color: var(--text);
+}
+
+.module-tabs button[aria-current='page'],
+.module-tabs button[aria-current='page']:hover:not(:disabled) {
+  border-bottom-color: var(--mahogany);
+  background: none;
+  color: var(--text);
+}
+
+/* ---------- M11 audit (Dec 2, 2026): layout fixes ---------- */
+
+/* A bottom bar with nothing to say yet (the Speedrun and Boss Fight before the first answer) draws no band. */
+.lesson-screen .step-actions.is-quiet {
+  --bar-bg: transparent;
+  --bar-line: transparent;
+}
+
+/* Phones: the camera pill keeps its button and drops the words beside it ("Camera not on" stays for screen readers),
+   so it fits beside the two toggles on the second row (the progress keeps a readable width on the first), and a
+   lesson's top bar is two rows, not three. */
+@media (max-width: 480px) {
+  .lesson-topbar-main {
+    flex: 1 1 120px;
+  }
+
+  .lesson-topbar .camera-pill-row > span:not(.visually-hidden) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .lesson-topbar .camera-pill-row button::before {
+    content: none;
+  }
+
+  /* Letter slots in even rows (5 letters: 3 + 2, not 4 + 1). */
+  .letter-slots {
+    display: grid;
+    grid-template-columns: repeat(var(--cols-narrow, 4), auto);
+    justify-content: center;
+  }
+}
+
+/* Letter tiles in even rows on wide screens (6 tiles: 3 + 3, not 5 + 1). */
+@media (min-width: 760px) {
+  .lesson-stage .choices.balanced-tiles:not(.choice-exercise .choices) {
+    grid-template-columns: repeat(var(--cols, 5), 126px);
+  }
+}
+
+/* The Speedrun and Master setups (user, Dec 2): the description in the page's own text colour and size, easy to read;
+   their one Start button centred. */
+.speedrun-setup .boss-intro p,
+.master-setup .boss-intro p {
+  color: var(--text);
+  font-size: var(--fs-md);
+}
+
+.speedrun-setup .setup-cta-row,
+.master-setup .setup-cta-row {
+  justify-content: center;
+}
+
+/* High contrast: a hovered main button brightens instead of darkening, so its label keeps at least 7:1 (the darker
+   hover gave 6:1; found when Start Master moved under the pointer, Dec 2). */
+:root[data-theme='high-contrast'] button.primary:hover:not(:disabled) {
+  border-color: var(--sunlight-dark);
+  background: var(--sunlight);
+  color: var(--on-sunlight);
+}
+
+/* Games (user, Dec 2): the page starts at the top like the others, and each game is one wide row (its icon, its words
+   and details, then its button), so more games simply stack and no card keeps empty space to match a fixed height.
+   The home page's Games section keeps its compact cards. */
+.game-card-body {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.game-card-body h3,
+.game-card-body p {
+  margin: 0;
+}
+
+.game-card-body .game-meta,
+.game-card-body .lock-note {
+  margin-top: 6px;
+}
+
+@media (min-width: 900px) {
+  .games-page {
+    justify-content: flex-start;
+    min-height: 0;
+  }
+}
+
+.games-page .dashboard-games {
+  max-width: 1040px;
+}
+
+.games-page .game-grid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.games-page .game-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px 28px;
+  min-height: 0;
+  padding: 24px 28px;
+}
+
+.games-page .game-card-foot {
+  margin-top: 0;
+  padding-top: 0;
+}
+
+.games-page .game-card-foot button,
+.games-page .game-locked {
+  width: auto;
+  min-width: 260px;
+}
+
+@media (max-width: 720px) {
+  .games-page .game-card {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    padding: 20px;
+  }
+
+  .games-page .game-card-foot {
+    grid-column: 1 / -1;
+  }
+
+  .games-page .game-card-foot button,
+  .games-page .game-locked {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+.games-page .game-emblem svg {
+  width: 36px;
+  height: 36px;
+}
+
+.game-card > .game-emblem {
+  align-self: flex-start;
+}
+
+.games-page .game-card > .game-emblem {
+  align-self: center;
 }
