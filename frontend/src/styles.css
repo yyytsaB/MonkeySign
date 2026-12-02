@@ -11322,14 +11322,6 @@ button.hand-toggle[aria-pressed='true']:hover:not(:disabled) {
   gap: 16px;
 }
 
-.profile-kicker {
-  margin: 0 0 2px;
-  font: 700 0.78rem / 1.2 var(--font-head);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--mahogany);
-}
-
 .profile-hero h2 {
   margin: 0 0 4px;
   font-size: clamp(1.4rem, 3vw, 1.85rem);
@@ -11341,29 +11333,16 @@ button.hand-toggle[aria-pressed='true']:hover:not(:disabled) {
   font-size: 0.94rem;
 }
 
-.profile-stats-row {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 12px;
-}
-
-.profile-stat {
-  padding: 12px 14px;
-  border: 1.5px solid var(--border);
-  border-radius: 14px;
-  background: var(--soft);
-  display: grid;
-  gap: 2px;
-}
-
-.profile-stat-val {
-  font: 800 1.25rem / 1.2 var(--font-head);
-  color: var(--text);
-}
-
-.profile-stat-label {
-  font-size: 0.8rem;
+/* XP and the badge count, as one line under the banana stage (no boxes inside the card). */
+.profile-totals {
+  margin: 4px 0 0;
   color: var(--muted);
+  font-size: 0.94rem;
+}
+
+.profile-totals strong {
+  color: var(--text);
+  font: 800 1rem var(--font-head);
 }
 
 .badge-filters {
@@ -11404,13 +11383,10 @@ button.hand-toggle[aria-pressed='true']:hover:not(:disabled) {
   font: 800 1.15rem / 1.2 var(--font-head);
 }
 
+/* An empty section: a plain line under its head. */
 .badge-empty {
   margin: 0;
-  padding: 16px 18px;
-  border: 1.5px dashed var(--border);
-  border-radius: 14px;
   color: var(--muted);
-  background: var(--soft);
 }
 
 /* Duolingo-style single-column Achievements container & rows */
@@ -11438,12 +11414,44 @@ button.hand-toggle[aria-pressed='true']:hover:not(:disabled) {
   border-bottom: 0;
 }
 
-.ach-row.is-earned {
-  background: linear-gradient(90deg, rgba(255, 245, 158, 0.22) 0%, var(--surface) 45%);
+/* The art alone on its tile (no tier pill under it). */
+.ach-row .achievement-tile {
+  justify-content: center;
+  height: 80px;
 }
 
-:root[data-theme='high-contrast'] .ach-row.is-earned {
-  background: linear-gradient(90deg, rgba(236, 226, 157, 0.1) 0%, var(--surface) 45%);
+/* Not started yet: one compact line (a small tile, the name, the goal). */
+.ach-row.is-not_started {
+  gap: 16px;
+  padding: 12px 22px;
+}
+
+.ach-row.is-not_started .achievement-tile {
+  width: 48px;
+  height: 48px;
+  padding: 4px;
+  border-width: 2px;
+  border-bottom-width: 3px;
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+.ach-row.is-not_started .achievement-tile-svg {
+  width: 34px;
+  height: 34px;
+}
+
+.ach-row.is-not_started .ach-row-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+}
+
+.ach-row.is-not_started h4 {
+  margin: 0;
+  color: var(--text);
+  font: 800 1rem / 1.3 var(--font-head);
 }
 
 .ach-row-body {
@@ -11485,32 +11493,24 @@ button.hand-toggle[aria-pressed='true']:hover:not(:disabled) {
   white-space: nowrap;
 }
 
+/* A flat bar (the same track and fill as the home page's Barya bar); earned badges have none. */
 .ach-bar-track {
   width: 100%;
-  height: 14px;
+  height: 8px;
   border-radius: 999px;
-  background: var(--soft);
-  border: 1px solid var(--border);
+  background: var(--track);
   overflow: hidden;
 }
 
 .ach-bar-fill {
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #f5b82e 0%, #ffd447 100%);
+  background: var(--mahogany);
   transition: width 260ms ease;
 }
 
-.ach-bar-fill.is-earned {
-  background: linear-gradient(90deg, #2f7a4d 0%, #4ac77b 100%);
-}
-
 :root[data-theme='high-contrast'] .ach-bar-fill {
-  background: #ece29d;
-}
-
-:root[data-theme='high-contrast'] .ach-bar-fill.is-earned {
-  background: #82c99b;
+  background: var(--sunlight);
 }
 
 .ach-row-desc {

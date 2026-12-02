@@ -718,10 +718,6 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
         <AchievementsView
           headingRef={pageHeading}
           nickname={progress.getNickname()}
-          streak={summary.streak}
-          barya={summary.barya}
-          mastered={summary.mastered}
-          totalSigns={summary.total}
           overview={achievements}
           onPreviewBadge={(badge) => setPreviewBadge(badge)}
         />
