@@ -83,7 +83,6 @@ export function AppNav({
             type="button"
             className="nav-learner"
             aria-current={current === 'PROFILE' ? 'page' : undefined}
-            aria-label={`${learner ?? 'Learner'} — ${xp} XP, ${earnedBadges} badges earned. View badges and achievements`}
             onClick={() => onNavigate('PROFILE')}
           >
             <Mascot pose="avatar" size={38} />
@@ -93,6 +92,8 @@ export function AppNav({
                 {xp} XP · {earnedBadges} {earnedBadges === 1 ? 'badge' : 'badges'}
               </span>
             </span>
+            {/* The name is the visible words (label in name), then where it goes. */}
+            <span className="visually-hidden">. View badges and achievements</span>
             <ChevronRight aria-hidden="true" size={16} className="nav-learner-arrow" />
           </button>
         </div>
