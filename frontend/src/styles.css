@@ -1188,11 +1188,10 @@ main .unit-list > .unit {
   pointer-events: none;
 }
 
+/* The unit's number, its lessons done and Cleared: in sentence case (M11 part 2: no uppercase kicker). */
 .unit-banner .unit-kicker {
   color: var(--sunlight);
   font: 700 var(--fs-xs)/1.4 var(--font-head);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .unit-banner button {
@@ -1505,21 +1504,14 @@ main .path > .path-node {
   font-size: var(--fs-sm);
 }
 
+/* Signs due today: a plain line with its clock (M11 part 2: no capsule). */
 .due-pill {
   display: inline-flex;
   align-items: center;
   justify-self: start;
   gap: 6px;
-  padding: 4px 12px;
-  border: 1px solid #f0cfa6;
-  border-radius: 999px;
-  background: var(--chip-flame-bg);
-  color: var(--chip-flame-text);
-  font: 700 var(--fs-xs) var(--font-head);
-}
-
-:root[data-theme='high-contrast'] .due-pill {
-  border-color: var(--border-strong);
+  color: var(--muted);
+  font: 700 0.8125rem var(--font-head);
 }
 
 .card-meta,
