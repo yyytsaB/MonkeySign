@@ -45,6 +45,40 @@ test.describe('low-fidelity layout', () => {
     expect(Math.abs(done - between)).toBeLessThan(6); // the top bar keeps its 8 px margin below it
   });
 
+  test('a phone: Mon on the bottom bar never stands over an answer, scrolled or not (found Dec 3)', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/?module=common-phrases');
+    await start(page, 1).click();
+    /** Answers Mon's art covers where they show above the bar (below its top edge the bar itself hides them). */
+    const covered = () =>
+      page.evaluate(() => {
+        const mon = document.querySelector('.step-actions .step-mon .mascot')?.getBoundingClientRect();
+        const bar = document.querySelector('.step-actions')?.getBoundingClientRect();
+        if (!mon || !bar) return [];
+        return [...document.querySelectorAll<HTMLElement>('.choices button')]
+          .filter((b) => {
+            const r = b.getBoundingClientRect();
+            return r.height > 0 && Math.min(r.bottom, bar.top) > mon.top + 1 && r.top < bar.top && r.left < mon.right && r.right > mon.left;
+          })
+          .map((b) => b.textContent);
+      });
+    let questions = 0;
+    while (!/ complete — /.test((await status(page).textContent()) ?? '') && questions < 4) {
+      if ((await prompt(page).count()) === 0) {
+        await cont(page).click();
+        continue;
+      }
+      if ((await page.locator('.choices button').count()) > 0) {
+        questions += 1;
+        expect(await covered(), 'at the top of the step').toEqual([]);
+        await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+        expect(await covered(), 'scrolled to the end').toEqual([]);
+      }
+      await solve(page);
+    }
+    expect(questions).toBeGreaterThan(0);
+  });
+
   test('a narrow screen: a pointer press on a path node opens it at once (its tip never pushes it away; Dec 1)', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.clock.install({ time: new Date('2026-11-23T08:00:00') });

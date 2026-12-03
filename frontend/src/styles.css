@@ -3858,6 +3858,26 @@ h4 {
   border-color: #8ec7a3;
 }
 
+/* Phones: a smaller Mon who stands inside the bar instead of over the step, so he never covers an answer (found
+   Dec 3: on a 390 px phone he hid the third of four choices). */
+@media (max-width: 599px) {
+  .step-actions .step-mon {
+    margin: -20px 12px -20px 0;
+  }
+
+  .step-actions .step-mon .mascot {
+    width: 84px;
+    height: 84px;
+  }
+
+  .step-actions .step-mon .mon-bubble {
+    bottom: 64px;
+    left: 76px;
+    max-width: min(240px, calc(100vw - 108px));
+  }
+
+}
+
 /* The bar's buttons: 48 px, 15 px / 700, 4 px edges. */
 .lesson-screen .step-actions > button {
   min-height: 48px;
