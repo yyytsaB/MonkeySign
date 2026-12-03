@@ -197,8 +197,8 @@ export function advanceMotionState(
   checkState(state);
   if (!isNum(deltaMs) || deltaMs < 0) throw invalid();
   if (livePose !== null && !isValidPose(livePose)) throw invalid();
-  const startReference = referencePose(spec.startPose);
-  const endReference = referencePose(spec.endPose);
+  const startReferences = [spec.startPose, ...(spec.alternateStartPoses ?? [])].map(referencePose);
+  const endReferences = [spec.endPose, ...(spec.alternateEndPoses ?? [])].map(referencePose);
   if (state.phase === 'COMPLETED') return state;
 
   const failedAttempt = (phase: MotionPhase): MotionMachineState => {
@@ -221,8 +221,10 @@ export function advanceMotionState(
   }
   if ((handedness !== 'RIGHT' && handedness !== 'LEFT') || !isUsableFrame(rawFrame)) throw invalid();
 
-  const inStart = () => scorePoseSimilarity(livePose, startReference, scoring).passes && (otherHand?.atStart ?? true);
-  const inEnd = () => scorePoseSimilarity(livePose, endReference, scoring).passes && (otherHand?.atEnd ?? true);
+  // Any capture of a keyframe counts (alternate takes): real hands vary.
+  const matchesAny = (references: readonly NormalizedPose[]) => references.some((r) => scorePoseSimilarity(livePose, r, scoring).passes);
+  const inStart = () => matchesAny(startReferences) && (otherHand?.atStart ?? true);
+  const inEnd = () => matchesAny(endReferences) && (otherHand?.atEnd ?? true);
   if (state.phase !== 'TRACKING_MOTION' || !state.startOriginCommonUnits || !state.startPalmScale) {
     if (!inStart()) {
       return { ...state, ...NO_TRY, phase: 'ALIGNING_START' };

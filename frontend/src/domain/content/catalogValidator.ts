@@ -142,6 +142,13 @@ function validateMotion(issues: Issues, motion: unknown, path: string) {
   }
   validatePose(issues, motion.startPose, `${path}.startPose`);
   validatePose(issues, motion.endPose, `${path}.endPose`);
+  for (const key of ['alternateStartPoses', 'alternateEndPoses'] as const) {
+    const poses = motion[key];
+    if (poses === undefined) continue;
+    if (!Array.isArray(poses)) issues.push({ path: `${path}.${key}`, code: 'INVALID_TYPE' });
+    else if (poses.length === 0) issues.push({ path: `${path}.${key}`, code: 'INVALID_VALUE' });
+    else poses.forEach((pose, i) => validatePose(issues, pose, `${path}.${key}[${i}]`));
+  }
   const index = motion.trackedPointIndex;
   if (!Number.isInteger(index) || (index as number) < 0 || (index as number) > 20) {
     issues.push({ path: `${path}.trackedPointIndex`, code: 'INVALID_VALUE' });
