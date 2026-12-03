@@ -51,6 +51,12 @@ const endLine = (run: BossRun) =>
 /** The end-of-module Boss Fight: answer prompts to bring the boss from 100 HP to 0 before losing three lives. */
 const boosterName = (id: StoreItemId) => STORE_ITEMS.find((i) => i.id === id)?.name ?? id;
 const BOOSTER_ICON: Partial<Record<StoreItemId, LucideIcon>> = { KAPE: Coffee, PANDESAL: HeartPlus, PAMATO: Zap };
+/** Each booster's picture from the Sari-Sari Store (user review after the HCI demo, Dec 3: the cards had none). */
+const BOOSTER_ART: Partial<Record<StoreItemId, string>> = { KAPE: 'item-kape', PANDESAL: 'item-pandesal', PAMATO: 'item-pamato' };
+const boosterArt = (id: StoreItemId, size: number) => {
+  const art = BOOSTER_ART[id];
+  return art ? <img src={`/media/store/${art}.webp`} alt="" width={size} height={size} draggable={false} /> : null;
+};
 /** The card's short effect line (the checkbox's name keeps the store's full sentence). */
 const BOOSTER_SHORT: Partial<Record<StoreItemId, string>> = { KAPE: '+5 s every prompt', PANDESAL: 'One extra life', PAMATO: 'Double damage' };
 
@@ -280,7 +286,7 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
                 return (
                   <label key={b.id} className="option-card">
                     <span className="booster-icon" aria-hidden="true">
-                      <Icon size={22} />
+                      {boosterArt(b.id, 48) ?? <Icon size={22} />}
                     </span>
                     <span className="booster-info" aria-hidden="true">
                       <span className="booster-name">{b.name}</span>
@@ -320,7 +326,18 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
           <p className="boss-stats visually-hidden">
             Boss HP: {run.hp} of {run.maxHp} · Lives: {run.lives} of {run.maxLives}
           </p>
-          {run.boosters.length > 0 && <p className="boss-boosters">Boosters: {run.boosters.map(boosterName).join(', ')}</p>}
+          {run.boosters.length > 0 && (
+            <p className="boss-boosters">
+              Boosters:{' '}
+              {run.boosters.map((id, i) => (
+                <span key={id} className="boss-booster">
+                  <span aria-hidden="true">{boosterArt(id, 20)}</span>
+                  {boosterName(id)}
+                  {i < run.boosters.length - 1 ? ', ' : ''}
+                </span>
+              ))}
+            </p>
+          )}
           {run.remainingMs !== null && (
             <p className="visually-hidden">
               Time left: {Math.ceil(run.remainingMs / 1000)} s{run.timerPaused && !intro ? ' — paused until the camera sees your hand' : ''}

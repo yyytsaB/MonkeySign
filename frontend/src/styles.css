@@ -12039,6 +12039,28 @@ label.option-card:has(input:checked) .booster-icon,
   background: none;
 }
 
+/* A booster's store picture in its card, and small beside its name in the fight (the Sari-Sari Store's art). */
+.booster-icon img {
+  display: block;
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+}
+
+.boss-booster {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.boss-booster img {
+  display: block;
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}
+
 /* The Finale's unlock line, plain inside its (already dashed) locked card. */
 .lock-note {
   padding: 0;
