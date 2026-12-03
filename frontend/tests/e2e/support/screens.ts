@@ -60,7 +60,7 @@ export const SCREENS: Screen[] = [
   { name: 'dashboard', open: goto('/'), primary: (p) => button(p, 'High contrast') },
   { name: 'module page', open: goto('/?module=alphabet-a-m'), primary: (p) => button(p, 'Back to modules') },
   { name: 'practice page', open: goto('/?module=alphabet-a-m&practice=alphabet-a'), primary: (p) => button(p, 'Back to references') },
-  { name: 'self-check video page', open: goto('/?module=everyday-greetings&practice=good-morning'), primary: (p) => button(p, 'Back to references') },
+  { name: 'self-check video page', open: goto('/?module=everyday-greetings&practice=goodbye'), primary: (p) => button(p, 'Back to references') },
   {
     name: 'lesson introduction',
     open: async (p) => {
