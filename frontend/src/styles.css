@@ -1239,9 +1239,11 @@ canvas {
   }
 }
 
-/* High contrast: the dark surface without the canopy art; Mon and his vines stay, the words keep full contrast. */
+/* High contrast: the dark surface with the canopy's leaves and vines but not its pale sky (canopy-strip-hc: the same
+   picture, sky made transparent), so the banner keeps its jungle while the words stay on the dark surface at full
+   contrast (user review after the HCI demo, Dec 3: the banner's background vanished in high contrast). */
 :root[data-theme='high-contrast'] .welcome-banner {
-  background: var(--surface);
+  background: var(--surface) url('/media/home/canopy-strip-hc.webp') right top / cover no-repeat;
   box-shadow: none;
 }
 
