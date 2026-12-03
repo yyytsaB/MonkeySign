@@ -200,6 +200,10 @@ describe('greeting and phrase reference videos', () => {
     expect(sign.fslUsageNote).not.toContain('Synthetic');
   });
 
+  it('teaches the recorded HELP ME (hands move toward the signer), keeping the saved id "help"', () => {
+    expect(byId('help')).toMatchObject({ fslGloss: 'HELP-ME', englishMeaning: 'Help me', filipinoMeaning: 'Tulungan mo ako' });
+  });
+
   it('no sign uses the synthetic placeholder video any more', () => {
     for (const sign of catalog.modules.flatMap((m) => m.signs)) {
       expect(sign.referenceMedia.map((m) => m.src), sign.id).not.toContain('/media/prototype/self-check-demo.webm');

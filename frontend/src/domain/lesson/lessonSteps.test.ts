@@ -430,3 +430,11 @@ describe('buildQuizQuestions', () => {
     }
   });
 });
+
+describe('lesson scenarios', () => {
+  it('the Help me scenario asks for help, as the recorded sign moves toward the signer', () => {
+    const help = prompts.find((p) => p.signId === 'help')!;
+    expect(help).toMatchObject({ draft: true, classroom: expect.stringMatching(/Ask for help\.$/) });
+    expect(help.classroom).not.toMatch(/Offer help/);
+  });
+});

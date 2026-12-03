@@ -5991,9 +5991,9 @@
           "id": "help",
           "slug": "help",
           "category": "COMMON_PHRASES",
-          "fslGloss": "HELP",
-          "filipinoMeaning": "Tulong",
-          "englishMeaning": "Help",
+          "fslGloss": "HELP-ME",
+          "filipinoMeaning": "Tulungan mo ako",
+          "englishMeaning": "Help me",
           "fslUsageNote": "Prototype reference — MonkeySign team recording, learned from FSL tutorial videos; not yet reviewed by a Deaf FSL signer. How it is made: make a thumbs-up with your right hand and rest it on your flat left palm (palm up). Hold both hands out in front of you, then bring them in together toward your chest.",
           "creditSource": {
             "title": "MonkeySign team recording / HELP ME — learned from FSL tutorial videos; not yet reviewed by a Deaf FSL signer",
