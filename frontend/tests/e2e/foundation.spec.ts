@@ -34,6 +34,29 @@ test.describe('FSL module dashboard', () => {
     expect(await page.evaluate(() => (window as unknown as { __cameraRequests: number }).__cameraRequests)).toBe(0);
   });
 
+  test('sign videos play by themselves and loop (muted, controls to pause); in a grid only while pointed at; never with reduced motion', async ({ page }) => {
+    const state = (video: import('@playwright/test').Locator) =>
+      video.evaluate((v: HTMLVideoElement) => ({ loop: v.loop, muted: v.muted, controls: v.controls, playing: !v.paused }));
+    // One sign on screen (Practice's reference card): it plays and loops.
+    await page.goto('/?module=everyday-greetings&practice=hello');
+    const reference = page.getByRole('article', { name: 'HELLO' }).locator('video');
+    await expect.poll(() => state(reference)).toEqual({ loop: true, muted: true, controls: true, playing: true });
+    // A grid of signs (the module page): still until pointed at, so the page never fills with moving videos.
+    await page.goto('/?module=everyday-greetings');
+    const tile = page.getByRole('article', { name: 'HELLO' }).locator('video');
+    await expect.poll(() => tile.evaluate((v: HTMLVideoElement) => v.readyState)).toBeGreaterThanOrEqual(1);
+    expect(await state(tile)).toEqual({ loop: true, muted: true, controls: true, playing: false });
+    await tile.hover();
+    await expect.poll(async () => (await state(tile)).playing).toBe(true);
+    await page.mouse.move(0, 0);
+    await expect.poll(async () => (await state(tile)).playing).toBe(false);
+    // Reduced motion: nothing plays until Play is pressed.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/?module=everyday-greetings&practice=hello');
+    await expect.poll(() => reference.evaluate((v: HTMLVideoElement) => v.readyState)).toBeGreaterThanOrEqual(1);
+    expect(await state(reference)).toEqual({ loop: true, muted: true, controls: true, playing: false });
+  });
+
   test('shows bilingual prototype cards with working captioned media', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('button', { name: 'Open Everyday Greetings', exact: true }).click();
