@@ -140,7 +140,7 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
   useEffect(() => {
     if (fighting) setRun(boss.setBossTimerPaused(waiting || intro));
   }, [fighting, waiting, intro, answered, boss]);
-  const cameraTarget: CameraTarget | null = signing && run?.sign ? { sign: run.sign, purpose: 'SIGN_IT' } : null;
+  const cameraTarget: CameraTarget | null = signing && run?.sign ? { sign: run.sign, purpose: 'SIGN_IT', attempt: answered } : null;
   const bossDisplay = bossDisplayFor(run, tone, { signing, waiting, outcomeRoll });
   const bossMotion = bossMotionFor(bossDisplay, !run ? 'pre-fight' : 'battle');
   const lowHp = isBossLowHp(run);

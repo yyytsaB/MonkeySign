@@ -61,8 +61,8 @@ test.describe('Fingerspell Speedrun', () => {
   });
 
   /** Signs the word's first letter to the camera: held still, or with its movement for J and Z. */
-  async function signFirstLetter(page: Page, letter: string) {
-    let t = 0;
+  async function signFirstLetter(page: Page, letter: string, fromMs = 0) {
+    let t = fromMs;
     await page.evaluate(
       (records) => (window as unknown as { __HANDSON_TEST_LANDMARKS__: unknown[] }).__HANDSON_TEST_LANDMARKS__.push(...records),
       letterFrames(letter, targetOf(letter), 20).map((frame) => ({ timestampMs: (t += 80), inferenceMs: 20, frame, handedness: 'RIGHT', luminance: { meanLuminance: 0.6 } })),
@@ -96,6 +96,25 @@ test.describe('Fingerspell Speedrun', () => {
     await page.clock.runFor(3_000);
     await expect(status(page)).toHaveText('Correct');
     await expect(page.getByText(/Letters signed: 1$/)).toBeVisible();
+  });
+
+  test('by camera: a word that starts with the letter the last one ended on is checked afresh (seed 10: PETMALU, UMAY)', async ({ page }) => {
+    await injectLandmarks(page, []);
+    await seedMathRandom(page, 10);
+    await openSpeedrun(page);
+    await button(page, 'Start Speedrun').click();
+    await expect(page.locator('#speedrun-word')).toHaveText('Fingerspell “PETMALU”');
+    for (const letter of 'PETMAL') await tileFor(page, letter).click();
+    await button(page, 'Spell with the camera').click();
+    await enableCamera(page);
+    await signFirstLetter(page, 'U'); // PETMALU's last letter
+    await page.clock.runFor(3_000);
+    await expect(page.locator('#speedrun-word')).toHaveText('Fingerspell “UMAY”');
+    await expect(page.getByText(/Letters signed: 7$/)).toBeVisible();
+    await signFirstLetter(page, 'U', 2_000); // UMAY's first letter: the same sign, asked again
+    await page.clock.runFor(3_000);
+    await expect(page.getByText(/Letters signed: 8$/)).toBeVisible();
+    await expect(page.getByText('Spelled so far: U ·', { exact: false })).toBeVisible();
   });
 
   test('in camera mode the tiles are hidden (the paused clock cannot be gamed); "Use the tiles instead" brings them back', async ({ page }) => {

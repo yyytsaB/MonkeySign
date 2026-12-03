@@ -166,9 +166,9 @@ export default function LessonView(props: LessonViewProps) {
     (step?.kind === 'SITUATION' && !!run?.cameraAnswer && signingIndex === run.stepIndex);
   const cameraTarget: CameraTarget | null =
     run?.sign && signItLive
-      ? { sign: run.sign, purpose: 'SIGN_IT' }
+      ? { sign: run.sign, purpose: 'SIGN_IT', attempt: `${run.stepIndex}:${run.spell?.spelledCount ?? 0}` }
       : run?.sign && step?.kind === 'INTRO' && tryingIndex === run.stepIndex
-        ? { sign: run.sign, purpose: 'TRY' }
+        ? { sign: run.sign, purpose: 'TRY', attempt: run.stepIndex }
         : null;
   // Stable while the step lasts, so the camera loop is not restarted on every render.
   const matched = useCallback(() => setRun(lessons.recordCameraMatch()), [lessons]);

@@ -69,7 +69,9 @@ export default function SpeedrunView({ speedrun, practice, cameraVideo, onBack }
     },
     [speedrun, byCamera],
   );
-  const cameraTarget: CameraTarget | null = running && byCamera && run.nextLetter ? { sign: run.nextLetter, purpose: 'SIGN_IT' } : null;
+  // Each letter is its own ask: a word that starts with the letter the last one ended on gets a fresh check.
+  const cameraTarget: CameraTarget | null =
+    running && byCamera && run.nextLetter ? { sign: run.nextLetter, purpose: 'SIGN_IT', attempt: run.lettersSigned } : null;
   const seconds = run ? Math.ceil(run.remainingMs / 1000) : 0;
 
   return (
