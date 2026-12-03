@@ -207,6 +207,8 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
   const openBoss = () => {
     bossOpener.current = true;
     bossFirstClear.current = selectedSlug !== null && !progress.isModuleCleared(selectedSlug);
+    // Gone straight from the last lesson into the fight (Go to Boss Fight): its unlock show has nothing left to reveal.
+    setBossUnlock((pending) => (pending === selectedSlug ? null : pending));
     setBossOpen(true);
   };
   const closeBoss = () => setBossOpen(false);
