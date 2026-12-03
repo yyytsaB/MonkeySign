@@ -11564,6 +11564,13 @@ button.chip.chip-badges:hover:not(:disabled) {
   .header-tools .chip-barya svg {
     color: var(--mahogany);
   }
+
+  /* Without its sunlight capsule the number takes the page's text colour: in high contrast the capsule's dark ink
+     was left on the dark header, all but invisible (found Dec 3). */
+  .app-header .header-tools button.chip-barya,
+  .app-header .header-tools button.chip-barya:hover:not(:disabled) {
+    color: var(--text);
+  }
 }
 
 /* Handedness Toggle: light brown (default right-hand) vs yellow highlight (left-hand active) */
