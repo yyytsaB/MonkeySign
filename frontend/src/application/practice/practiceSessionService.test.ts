@@ -196,6 +196,52 @@ describe('PracticeSessionPort — static guards and handedness', () => {
   });
 });
 
+describe('PracticeSessionPort — the remembered signing hand', () => {
+  const remembered = (start: HandednessMode = 'RIGHT') => {
+    const writes: HandednessMode[] = [];
+    let hand = start;
+    return { port: { readHand: () => hand, writeHand: (h: HandednessMode) => void writes.push((hand = h)) }, writes };
+  };
+
+  it('starts every attempt with the remembered hand; the right hand without one', async () => {
+    const { tracker, queue } = fakeTracker(STATIC_TIMES.map((t) => seen(t, mirrored(frame), 'LEFT')));
+    const practice = createPracticeSessionService(catalog(), () => tracker, { hand: remembered('LEFT').port });
+    expect(practice.preferredHand()).toBe('LEFT');
+    expect(practice.open('static-a')).toMatchObject({ practiceHand: 'LEFT' });
+    await practice.enableCamera();
+    expect(drain(practice, queue)).toMatchObject({ handMismatch: false, completed: true });
+    expect(createPracticeSessionService(catalog(), () => tracker).open('static-a')).toMatchObject({ practiceHand: 'RIGHT' });
+  });
+
+  it('remembers a hand changed on a screen, so the next screen starts with it', () => {
+    const { port, writes } = remembered();
+    const lesson = createPracticeSessionService(catalog(), () => fakeTracker().tracker, { hand: port });
+    const finale = createPracticeSessionService(catalog(), () => fakeTracker().tracker, { hand: port });
+    lesson.open('static-a');
+    lesson.setPracticeHand('LEFT');
+    expect(writes).toEqual(['LEFT']);
+    expect(finale.open('static-a')).toMatchObject({ practiceHand: 'LEFT' });
+  });
+
+  it("the camera notice's answer: remembered, and an open attempt switches to it", () => {
+    const { port, writes } = remembered();
+    const practice = createPracticeSessionService(catalog(), () => fakeTracker().tracker, { hand: port });
+    practice.preferHand('LEFT'); // nothing open yet
+    expect(writes).toEqual(['LEFT']);
+    practice.open('static-a');
+    practice.preferHand('RIGHT');
+    expect(writes).toEqual(['LEFT', 'RIGHT']);
+    expect(practice.retry()).toMatchObject({ practiceHand: 'RIGHT' });
+  });
+
+  it('never remembers a hand when nothing is open to change', () => {
+    const { port, writes } = remembered();
+    const practice = createPracticeSessionService(catalog(), () => fakeTracker().tracker, { hand: port });
+    expect(() => practice.setPracticeHand('LEFT')).toThrow('NO_ACTIVE_PRACTICE');
+    expect(writes).toEqual([]);
+  });
+});
+
 // SYNTHETIC_TEST_ONLY: a motion item (wrist moves one palm length to the learner's right) not in the shipped catalog.
 const PALM = 0.075; // palm length of the framed fixture in image-width units
 const moved = (f: RawLandmarkFrame, dx: number) => mapFrame(f, (p) => ({ ...p, x: p.x + dx }));

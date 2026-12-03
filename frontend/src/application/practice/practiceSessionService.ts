@@ -9,6 +9,7 @@ import { normalizeLandmarks, scorePoseSimilarity, type NormalizedPose } from '..
 import type { CatalogQueryPort } from '../../ports/inbound/catalogQueryPort';
 import type { FallbackReason, PracticeSessionPort, PracticeSnapshot } from '../../ports/inbound/practiceSessionPort';
 import type { HandTrackerPort, PracticeObservation, TrackerStartFailure } from '../../ports/outbound/handTrackerPort';
+import type { HandPreferencePort } from '../../ports/outbound/handPreferencePort';
 
 /** Approved F2 hold defaults. */
 const HOLD_CONFIG: HoldConfig = { passThreshold: 0.85, minimumFingerAgreement: 0.75, holdDurationMs: 400, graceDurationMs: 150 };
@@ -63,10 +64,11 @@ export function createPracticeSessionService(
   catalog: CatalogQueryPort,
   createTracker: () => HandTrackerPort,
   /**
-   * Composition-root tuning, e.g. a longer lock-in hold for the DEV alphabet run, and `warmUp`: gets the real hand
-   * tracker ready while a camera offer shows (prepareCamera).
+   * Composition-root tuning, e.g. a longer lock-in hold for the DEV alphabet run, `warmUp`: gets the real hand
+   * tracker ready while a camera offer shows (prepareCamera), and `hand`: the learner's remembered signing hand, which
+   * every attempt starts with (without it, the right hand).
    */
-  options: { holdDurationMs?: number; warmUp?: () => void } = {},
+  options: { holdDurationMs?: number; warmUp?: () => void; hand?: HandPreferencePort } = {},
 ): PracticeSessionPort {
   const holdConfig: HoldConfig = { ...HOLD_CONFIG, holdDurationMs: options.holdDurationMs ?? HOLD_CONFIG.holdDurationMs };
   let sign: FslSignItem | undefined;
@@ -92,6 +94,7 @@ export function createPracticeSessionService(
     return sign;
   };
   const update = (changes: Partial<PracticeSnapshot>) => (snapshot = { ...current(), ...changes });
+  const preferredHand = (): HandednessMode => options.hand?.readHand() ?? 'RIGHT';
 
   /**
    * Quality, handedness and continuity shared by every tier. Only a READY frame of the selected hand is scoreable;
@@ -200,6 +203,16 @@ export function createPracticeSessionService(
     return (snapshot = { ...initialSnapshot(activeSign()), camera: 'STOPPED', practiceHand, sourceSize, reading });
   }
 
+  /** A new intended hand: the attempt starts over, and the next screens start with this hand too. */
+  function setPracticeHand(practiceHand: HandednessMode): PracticeSnapshot {
+    current(); // throws NO_ACTIVE_PRACTICE before anything changes
+    options.hand?.writeHand(practiceHand);
+    resetAttempt();
+    const { slowDevice, intervalMs, holdProgress } = INITIAL_ATTEMPT;
+    const reading = reader ? { read: null } : null;
+    return update({ practiceHand, phase: 'IDLE', detectedHand: null, handMismatch: false, failedMotionAttempts: 0, readyToMove: false, completed: false, slowDevice, intervalMs, holdProgress, reading });
+  }
+
   // The filtered catalog is the only lookup, so reviewed-only builds cannot reach prototypes.
   const findSign = (signId: string) => catalog.loadFslCatalog().modules.flatMap((m) => m.signs).find((s) => s.id === signId);
 
@@ -215,7 +228,7 @@ export function createPracticeSessionService(
   return {
     open(signId) {
       select(findSign(signId));
-      snapshot = sign && initialSnapshot(sign);
+      snapshot = sign && { ...initialSnapshot(sign), practiceHand: preferredHand() };
       return snapshot;
     },
     prepareCamera() {
@@ -261,11 +274,11 @@ export function createPracticeSessionService(
       }
       return observation ? observe(observation) : current();
     },
-    setPracticeHand(practiceHand) {
-      resetAttempt();
-      const { slowDevice, intervalMs, holdProgress } = INITIAL_ATTEMPT;
-      const reading = reader ? { read: null } : null;
-      return update({ practiceHand, phase: 'IDLE', detectedHand: null, handMismatch: false, failedMotionAttempts: 0, readyToMove: false, completed: false, slowDevice, intervalMs, holdProgress, reading });
+    setPracticeHand,
+    preferredHand,
+    preferHand(hand) {
+      if (snapshot) setPracticeHand(hand);
+      else options.hand?.writeHand(hand);
     },
     useStaticFallback() {
       if (current().mode !== 'MOTION') throw new Error('NOT_IN_MOTION');

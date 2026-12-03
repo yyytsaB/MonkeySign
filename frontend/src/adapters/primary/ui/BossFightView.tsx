@@ -415,6 +415,7 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
           onDecline={fightWithout}
           later={{ label: 'Cancel', onClick: () => setAsking(false) }}
           onShow={choice.prepare}
+          hands={practice}
         />
       )}
       {intro && fighting && <VsIntro onDone={endIntro} />}

@@ -202,6 +202,7 @@ export default function PracticeView({ practice, sign, cameraVideo, devRecorder,
               onConfirm={enableCamera}
               onDecline={() => setAsking(false)}
               onShow={practice.prepareCamera}
+              hands={practice}
             />
           )}
           <div className="camera-stage">

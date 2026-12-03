@@ -179,6 +179,25 @@ test.describe('static camera practice through the injected fixture tracker', () 
     await enableCamera(page);
     await expect(page.getByRole('status')).toHaveText(PROTOTYPE_MATCH);
   });
+
+  test('the camera notice asks which hand: Left hand is used at once and remembered for every camera screen', async ({ page }) => {
+    await answerCameraOfferMyself(page);
+    await injectAndOpen(page, observations(6, framed(letterA, reflected), 'LEFT'));
+    await page.getByRole('button', { name: 'Enable camera', exact: true }).click();
+    const consent = page.getByRole('dialog', { name: 'Turn on the camera?' });
+    const hands = consent.getByRole('group', { name: 'Which hand do you sign with?' });
+    await expect(hands.getByRole('radio', { name: 'Right hand' })).toBeChecked();
+    await hands.getByRole('radio', { name: 'Left hand' }).check();
+    await consent.getByRole('button', { name: 'Use the camera', exact: true }).click();
+    await expect(page.getByRole('status')).toHaveText(PROTOTYPE_MATCH);
+    await expect(page.getByRole('button', { name: 'Practice with left hand', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    expect(await page.evaluate(() => localStorage.getItem('handson.hand'))).toBe('LEFT');
+    // Another screen (a lesson's camera, here after a reload) starts with the left hand too.
+    await page.reload();
+    await expect(page.getByText('Selected practice hand: Left hand', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Practice with left hand', exact: true }).click(); // back to the right hand
+    expect(await page.evaluate(() => localStorage.getItem('handson.hand'))).toBe('RIGHT');
+  });
 });
 
 test.describe('bad observations and discontinuities cannot earn hold time', () => {

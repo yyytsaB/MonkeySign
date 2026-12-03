@@ -158,6 +158,7 @@ export default function NicknameView({ letters, practice, cameraVideo, onSave, o
               onConfirm={startCamera}
               onDecline={useTiles}
               onShow={practice.prepareCamera}
+              hands={practice}
             />
           )}
           {!signing && (

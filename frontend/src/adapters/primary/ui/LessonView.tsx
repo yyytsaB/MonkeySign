@@ -249,6 +249,7 @@ export default function LessonView(props: LessonViewProps) {
             onContinueWithout={camera.continueWithout}
             onDecideLater={camera.decideLater}
             onShow={camera.prepare}
+            hands={practice}
           />
         )}
       </ActivityTopBar>

@@ -262,6 +262,7 @@ export function LessonCamera(props: LessonCameraProps) {
                   onConfirm={enableCamera}
                   onDecline={() => setAsking(false)}
                   onShow={practice.prepareCamera}
+                  hands={practice}
                 />
               )}
             </div>

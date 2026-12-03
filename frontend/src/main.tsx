@@ -22,6 +22,7 @@ import { createJsonEvaluationContentRepository } from './adapters/secondary/cont
 import { createJsonPoseExporter } from './adapters/secondary/storage/jsonPoseExporterAdapter';
 import { createLocalStorageThemeAdapter } from './adapters/secondary/storage/localStorageThemeAdapter';
 import { createLocalStorageToneAdapter } from './adapters/secondary/storage/localStorageToneAdapter';
+import { createLocalStorageHandAdapter } from './adapters/secondary/storage/localStorageHandAdapter';
 import { createLocalStorageWelcomeAdapter } from './adapters/secondary/storage/localStorageWelcomeAdapter';
 import { createLocalStorageProgressAdapter } from './adapters/secondary/storage/localStorageProgressAdapter';
 import { toLocalDate } from './adapters/secondary/clock/localDate';
@@ -54,10 +55,12 @@ const warmUp = () => {
   if (import.meta.env.DEV && window.__HANDSON_TEST_LANDMARKS__ !== undefined) return;
   warmHandLandmarker();
 };
-const practice = createPracticeSessionService(catalog, createTracker, { warmUp });
+// The learner's signing hand (asked in the camera notice, changed on any camera screen), shared by every camera.
+const hand = createLocalStorageHandAdapter();
+const practice = createPracticeSessionService(catalog, createTracker, { warmUp, hand });
 // Lessons check signs with a 1.2s hold: at the Practice view's 400ms, a hand still forming the sign (or passing
 // through a look-alike letter between letters) was accepted too early (user play-test, Nov 21, 2026).
-const lessonPractice = createPracticeSessionService(catalog, createTracker, { holdDurationMs: 1200, warmUp });
+const lessonPractice = createPracticeSessionService(catalog, createTracker, { holdDurationMs: 1200, warmUp, hand });
 // Progress is saved on this device only (handson.progress, no PII); a streak day ends at local midnight.
 const progress = createProgressService(catalog, createLocalStorageProgressAdapter(), () => toLocalDate(new Date()));
 const lessons = createLessonQuizService(catalog, Math.random, createJsonLessonContentRepository(), progress, () => performance.now());
@@ -86,7 +89,7 @@ const alphabetRun = params.get('alphabetRun') === '1';
 const themeStorage = createLocalStorageThemeAdapter();
 if (alphabetRun) document.documentElement.dataset.theme = themeStorage.readTheme(); // the app shell sets it otherwise
 // The run and the Alphabet Finale lock each letter in with a 2s hold (normal practice keeps the approved 400ms).
-const runPractice = createPracticeSessionService(catalog, createTracker, { holdDurationMs: 2000, warmUp });
+const runPractice = createPracticeSessionService(catalog, createTracker, { holdDurationMs: 2000, warmUp, hand });
 
 // Evaluation page (?evaluation=1): Pre/Post-Test and SUS for the user test; hosted, never linked, absent from reviewed-only
 // builds (there the parameter is ignored). Answers stay in memory until exported as a CSV: no storage, no upload.

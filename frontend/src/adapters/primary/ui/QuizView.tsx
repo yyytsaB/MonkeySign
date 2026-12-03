@@ -122,6 +122,7 @@ export default function QuizView(props: QuizViewProps) {
           onContinueWithout={choice.continueWithout}
           onDecideLater={choice.decideLater}
           onShow={choice.prepare}
+          hands={practice}
         />
       )}
       </ActivityTopBar>
