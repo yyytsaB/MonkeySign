@@ -552,7 +552,8 @@ describe('PracticeSessionPort — continuity: bad observations cannot earn hold 
   // SYNTHETIC_TEST_ONLY observations that frame quality or handedness must refuse.
   // Synthetic P is very wide across the knuckles: a quarter of its framed size is under .06 both ways.
   const shrunk = mapFrame(frame, (p) => ({ x: 0.5 + (p.x - 0.5) * 0.25, y: 0.5 + (p.y - 0.5) * 0.25, z: 0 }));
-  const BAD: [string, (t: number) => object, string | null][] = [
+  // A frame without a scoreable hand: a miss. Inside the 250 ms jitter grace it pauses the hold; past it, it starts over.
+  const UNSCOREABLE: [string, (t: number) => object, string][] = [
     ['low light', (t) => ({ ...seen(t), luminance: { meanLuminance: 0.05 } }), 'LOW_LIGHT'],
     ['no hand', (t) => seen(t, null), 'NO_HAND'],
     ['a clipped hand', (t) => seen(t, moved(frame, 0.45)), 'HAND_CLIPPED'],
@@ -560,6 +561,36 @@ describe('PracticeSessionPort — continuity: bad observations cannot earn hold 
     ['malformed landmarks', (t) => seen(t, { ...frame, landmarks: frame.landmarks.slice(0, 20) }), 'INVALID_INPUT'],
     ['a missing handedness', (t) => ({ ...seen(t), handedness: null }), 'READY'],
     ['the other hand', (t) => seen(t, mirrored(frame), 'LEFT'), 'READY'],
+  ];
+
+  it.each(UNSCOREABLE)('%s for one frame pauses the hold (no time earned); past the grace the hold starts over', async (_, bad, code) => {
+    // 240 ms held, one bad frame (80 ms: paused, not earned), then 80 ms more: 320 ms, not yet the 400 ms hold.
+    const { tracker, queue } = fakeTracker([...[0, 80, 160, 240].map((t) => seen(t)), bad(320) as PracticeObservation, seen(400)]);
+    const practice = createPracticeSessionService(catalog(), () => tracker);
+    practice.open('static-a');
+    await practice.enableCamera();
+    const paused = drain(practice, queue);
+    expect(paused).toMatchObject({ phase: 'MATCHED', completed: false });
+    expect(paused.holdProgress).toBeCloseTo(0.8); // 320 of 400 ms: the bad frame's 80 ms did not count
+    queue.push(seen(480));
+    expect(practice.sampleFrame(0)).toMatchObject({ phase: 'COMPLETED', completed: true });
+
+    // Bad for 320 ms (over the grace): the hold starts over, then needs its full 400 ms again.
+    const longer = fakeTracker([...[0, 80, 160, 240].map((t) => seen(t)), ...[320, 400, 480, 560].map((t) => bad(t) as PracticeObservation)]);
+    const again = createPracticeSessionService(catalog(), () => longer.tracker);
+    again.open('static-a');
+    await again.enableCamera();
+    const reset = drain(again, longer.queue);
+    expect(reset).toMatchObject({ phase: 'ALIGNING', holdProgress: 0, completed: false });
+    expect(reset.advice?.code).toBe(code);
+    longer.queue.push(...[640, 720, 800, 880].map((t) => seen(t)));
+    expect(drain(again, longer.queue)).toMatchObject({ phase: 'MATCHED', completed: false }); // 320 ms since the reset
+    longer.queue.push(seen(960));
+    expect(again.sampleFrame(0)).toMatchObject({ phase: 'COMPLETED', completed: true });
+  });
+
+  // A timing discontinuity: nothing can be said about the time in between, so the hold starts over at once.
+  const BAD: [string, (t: number) => object, string | null][] = [
     ['a NaN timestamp', () => seen(NaN), null],
     ['a negative timestamp', () => seen(-1), null],
     ['an infinite timestamp', () => seen(Infinity), null],
