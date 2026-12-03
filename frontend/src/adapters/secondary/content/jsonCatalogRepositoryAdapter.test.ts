@@ -169,9 +169,48 @@ describe('greeting and phrase reference videos', () => {
     expect(sign.fslUsageNote).not.toContain('Synthetic');
   });
 
-  it.each(['goodbye', 'sorry', 'help', 'please'])('%s keeps the synthetic placeholder until a licensed video is found', (id) => {
-    expect(byId(id).referenceMedia[0]).toMatchObject({ src: '/media/prototype/self-check-demo.webm' });
-    expect(byId(id).fslUsageNote).toContain('Synthetic demonstration');
+  // Our sign id -> the sign a MonkeySign team member recorded (learned from FSL tutorial videos; not yet reviewed).
+  const FROM_TEAM = { goodbye: 'GOODBYE', sorry: 'SORRY', help: 'HELP ME', please: 'PLEASE' };
+
+  it.each(Object.entries(FROM_TEAM))('%s shows the team recording with captions, credited to the team and unreviewed', (id, label) => {
+    const sign = byId(id);
+    const src = `/media/team/${id}.webm`;
+    const captions = `/media/team/${id}.en.vtt`;
+    expect(sign.scoringMode).toBe('SELF_CHECK_VIDEO');
+    expect(sign.referenceMedia).toEqual([
+      {
+        type: 'VIDEO',
+        src,
+        description: `MonkeySign team recording of ${label} (learned from FSL tutorial videos; no audio) — not yet reviewed by a Deaf FSL signer`,
+        captions: { src: captions, language: 'en' },
+      },
+    ]);
+    expect(existsSync(publicFile(src))).toBe(true);
+    const vtt = readFileSync(publicFile(captions), 'utf8');
+    expect(vtt.startsWith('WEBVTT')).toBe(true);
+    expect(vtt).toContain(`FSL sign ${label}`);
+    expect(sign.creditSource).toEqual({
+      title: expect.stringContaining('MonkeySign team recording'),
+      verificationStatus: 'PROTOTYPE_SEED',
+      url: null,
+      reviewedBy: null,
+      reviewedOn: null,
+    });
+    expect(sign.fslUsageNote).toContain('not yet reviewed by a Deaf FSL signer');
+    expect(sign.fslUsageNote).not.toContain('Synthetic');
+  });
+
+  it('no sign uses the synthetic placeholder video any more', () => {
+    for (const sign of catalog.modules.flatMap((m) => m.signs)) {
+      expect(sign.referenceMedia.map((m) => m.src), sign.id).not.toContain('/media/prototype/self-check-demo.webm');
+    }
+  });
+
+  it('ships a notice beside the team videos: who recorded them, what was changed, and that they are unreviewed', () => {
+    const notice = readFileSync(publicFile('/media/team/NOTICE.txt'), 'utf8');
+    expect(notice).toContain('MonkeySign team');
+    expect(notice).toMatch(/re-encoded/i);
+    expect(notice).toMatch(/not yet reviewed by a Deaf FSL signer/i);
   });
 
   it('ships the CC BY 4.0 attribution and changes notice beside the videos', () => {

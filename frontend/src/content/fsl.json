@@ -4543,9 +4543,9 @@
           "fslGloss": "GOODBYE",
           "filipinoMeaning": "Paalam",
           "englishMeaning": "Goodbye",
-          "fslUsageNote": "Prototype reference — pending FSL educator review. Synthetic demonstration — not an FSL teaching reference. The shared video demonstrates self-check mechanics, not this FSL sign.",
+          "fslUsageNote": "Prototype reference — MonkeySign team recording, learned from FSL tutorial videos; not yet reviewed by a Deaf FSL signer. How it is made: raise your right open hand beside your shoulder, fingers up and palm facing out, and wave it side to side a few times.",
           "creditSource": {
-            "title": "MonkeySign synthetic development fixture — not an FSL teaching reference",
+            "title": "MonkeySign team recording / GOODBYE — learned from FSL tutorial videos; not yet reviewed by a Deaf FSL signer",
             "verificationStatus": "PROTOTYPE_SEED",
             "url": null,
             "reviewedBy": null,
@@ -4555,10 +4555,10 @@
           "referenceMedia": [
             {
               "type": "VIDEO",
-              "src": "/media/prototype/self-check-demo.webm",
-              "description": "Synthetic demonstration — not an FSL teaching reference",
+              "src": "/media/team/goodbye.webm",
+              "description": "MonkeySign team recording of GOODBYE (learned from FSL tutorial videos; no audio) — not yet reviewed by a Deaf FSL signer",
               "captions": {
-                "src": "/media/prototype/self-check-demo.en.vtt",
+                "src": "/media/team/goodbye.en.vtt",
                 "language": "en"
               }
             }
@@ -5202,9 +5202,9 @@
           "fslGloss": "SORRY",
           "filipinoMeaning": "Pasensya",
           "englishMeaning": "Sorry",
-          "fslUsageNote": "Prototype reference — pending FSL educator review. Synthetic demonstration — not an FSL teaching reference. The shared video demonstrates self-check mechanics, not this FSL sign.",
+          "fslUsageNote": "Prototype reference — MonkeySign team recording, learned from FSL tutorial videos; not yet reviewed by a Deaf FSL signer. How it is made: make a fist with your right hand and rub it in small circles on your chest, with a sorry face.",
           "creditSource": {
-            "title": "MonkeySign synthetic development fixture — not an FSL teaching reference",
+            "title": "MonkeySign team recording / SORRY — learned from FSL tutorial videos; not yet reviewed by a Deaf FSL signer",
             "verificationStatus": "PROTOTYPE_SEED",
             "url": null,
             "reviewedBy": null,
@@ -5214,10 +5214,10 @@
           "referenceMedia": [
             {
               "type": "VIDEO",
-              "src": "/media/prototype/self-check-demo.webm",
-              "description": "Synthetic demonstration — not an FSL teaching reference",
+              "src": "/media/team/sorry.webm",
+              "description": "MonkeySign team recording of SORRY (learned from FSL tutorial videos; no audio) — not yet reviewed by a Deaf FSL signer",
               "captions": {
-                "src": "/media/prototype/self-check-demo.en.vtt",
+                "src": "/media/team/sorry.en.vtt",
                 "language": "en"
               }
             }
@@ -5994,9 +5994,9 @@
           "fslGloss": "HELP",
           "filipinoMeaning": "Tulong",
           "englishMeaning": "Help",
-          "fslUsageNote": "Prototype reference — pending FSL educator review. Synthetic demonstration — not an FSL teaching reference. The shared video demonstrates self-check mechanics, not this FSL sign.",
+          "fslUsageNote": "Prototype reference — MonkeySign team recording, learned from FSL tutorial videos; not yet reviewed by a Deaf FSL signer. How it is made: make a thumbs-up with your right hand and rest it on your flat left palm (palm up). Hold both hands out in front of you, then bring them in together toward your chest.",
           "creditSource": {
-            "title": "MonkeySign synthetic development fixture — not an FSL teaching reference",
+            "title": "MonkeySign team recording / HELP ME — learned from FSL tutorial videos; not yet reviewed by a Deaf FSL signer",
             "verificationStatus": "PROTOTYPE_SEED",
             "url": null,
             "reviewedBy": null,
@@ -6006,10 +6006,10 @@
           "referenceMedia": [
             {
               "type": "VIDEO",
-              "src": "/media/prototype/self-check-demo.webm",
-              "description": "Synthetic demonstration — not an FSL teaching reference",
+              "src": "/media/team/help.webm",
+              "description": "MonkeySign team recording of HELP ME (learned from FSL tutorial videos; no audio) — not yet reviewed by a Deaf FSL signer",
               "captions": {
-                "src": "/media/prototype/self-check-demo.en.vtt",
+                "src": "/media/team/help.en.vtt",
                 "language": "en"
               }
             }
@@ -6022,9 +6022,9 @@
           "fslGloss": "PLEASE",
           "filipinoMeaning": "Pakiusap",
           "englishMeaning": "Please",
-          "fslUsageNote": "Prototype reference — pending FSL educator review. Synthetic demonstration — not an FSL teaching reference. The shared video demonstrates self-check mechanics, not this FSL sign.",
+          "fslUsageNote": "Prototype reference — MonkeySign team recording, learned from FSL tutorial videos; not yet reviewed by a Deaf FSL signer. How it is made: place your right flat hand on your chest, palm in, and move it in small circles.",
           "creditSource": {
-            "title": "MonkeySign synthetic development fixture — not an FSL teaching reference",
+            "title": "MonkeySign team recording / PLEASE — learned from FSL tutorial videos; not yet reviewed by a Deaf FSL signer",
             "verificationStatus": "PROTOTYPE_SEED",
             "url": null,
             "reviewedBy": null,
@@ -6034,10 +6034,10 @@
           "referenceMedia": [
             {
               "type": "VIDEO",
-              "src": "/media/prototype/self-check-demo.webm",
-              "description": "Synthetic demonstration — not an FSL teaching reference",
+              "src": "/media/team/please.webm",
+              "description": "MonkeySign team recording of PLEASE (learned from FSL tutorial videos; no audio) — not yet reviewed by a Deaf FSL signer",
               "captions": {
-                "src": "/media/prototype/self-check-demo.en.vtt",
+                "src": "/media/team/please.en.vtt",
                 "language": "en"
               }
             }
