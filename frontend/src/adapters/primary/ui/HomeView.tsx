@@ -69,9 +69,12 @@ export function WelcomeBanner({
 /** The first open lesson not yet done (the path's START cue), and whether the learner has finished any lesson yet. */
 export function nextLesson(modules: readonly LessonModule[], lessonsOf: (slug: string) => readonly LessonSummary[]) {
   const units = modules.map((m) => ({ module: m, lessons: lessonsOf(m.slug) }));
-  const next = units.flatMap(({ module, lessons }) => lessons.filter((l) => l.available && !l.completed).map((l) => ({ module, number: l.number }))).at(0);
+  const next = units
+    .flatMap(({ module, lessons }) => lessons.filter((l) => l.available && !l.completed).map((l) => ({ module, number: l.number, bonus: Boolean(l.bonus) })))
+    .at(0);
   if (!next) return undefined;
-  return { slug: next.module.slug, number: next.number, title: next.module.titleEnglish, first: !units.some((u) => u.lessons.some((l) => l.completed)) };
+  const first = !units.some((u) => u.lessons.some((l) => l.completed));
+  return { slug: next.module.slug, number: next.number, bonus: next.bonus, title: next.module.titleEnglish, first };
 }
 
 /** The Alphabet Finale between the alphabet units and the rest (user decision, Nov 29): every letter, A to Z. */
