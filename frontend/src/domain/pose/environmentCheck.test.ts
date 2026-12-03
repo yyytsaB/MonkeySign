@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { GREETING_SAMPLES } from './greetingSamples.testdata';
 import { evaluateFrameQuality, requireBothHands } from './environmentCheck';
 import { FIXTURE_E, mapFrame } from './poseFixtures.testdata';
 
@@ -60,7 +61,8 @@ describe('evaluateFrameQuality framing and distance', () => {
   });
 
   it('flags a hand that is too far away', () => {
-    expect(evaluateFrameQuality({ meanLuminance: 0.5 }, scaleAboutWrist(0.5))).toEqual(TOO_FAR);
+    // Synthetic E is wide (knuckles 0.15, palm 0.10 at full size): at a third of its size both are under .06.
+    expect(evaluateFrameQuality({ meanLuminance: 0.5 }, scaleAboutWrist(0.35))).toEqual(TOO_FAR);
   });
 
   it('allows a projected palm of exactly .06', () => {
@@ -78,6 +80,16 @@ describe('evaluateFrameQuality framing and distance', () => {
     const farAndClipped = mapFrame(scaleAboutWrist(0.5), (p, i) => (i === 20 ? { ...p, x: 0.99 } : p));
     expect(evaluateFrameQuality({ meanLuminance: 0.5 }, farAndClipped)).toEqual(CLIPPED);
     expect(evaluateFrameQuality({ meanLuminance: 0.1 }, farAndClipped)).toEqual(LOW_LIGHT);
+  });
+
+  it('does not call a fist folding toward the camera too far: the knuckles stay wide while the palm foreshortens', () => {
+    // A team webcam take of YES (a part fold), followed from the upright fist to the fold in 80 ms steps.
+    const { start, end } = GREETING_SAMPLES.yes[1];
+    const steps = [1, 2, 3, 4, 5, 6].map((k) => ({ ...start, landmarks: start.landmarks.map((q, i) => ({ x: q.x + (end.landmarks[i].x - q.x) * (k / 6), y: q.y + (end.landmarks[i].y - q.y) * (k / 6), z: q.z })) }));
+    for (const frame of [start, ...steps, end]) expect(evaluateFrameQuality({ meanLuminance: 0.5 }, frame).code).toBe('READY');
+    // The palm alone foreshortened to nothing, knuckles as wide as ever: still near enough.
+    const pointing = mapFrame(FIXTURE_E, (q, i) => (i === 9 ? { ...FIXTURE_E.landmarks[0], x: FIXTURE_E.landmarks[0].x + 0.001 } : q));
+    expect(evaluateFrameQuality({ meanLuminance: 0.5 }, pointing)).toEqual(READY);
   });
 
   it('measures distance on the image plane, ignoring depth', () => {

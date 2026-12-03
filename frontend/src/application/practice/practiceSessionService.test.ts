@@ -550,7 +550,8 @@ describe('PracticeSessionPort — configurable hold duration', () => {
 
 describe('PracticeSessionPort — continuity: bad observations cannot earn hold time', () => {
   // SYNTHETIC_TEST_ONLY observations that frame quality or handedness must refuse.
-  const shrunk = mapFrame(frame, (p) => ({ x: 0.5 + (p.x - 0.5) * 0.7, y: 0.5 + (p.y - 0.5) * 0.7, z: 0 }));
+  // Synthetic P is very wide across the knuckles: a quarter of its framed size is under .06 both ways.
+  const shrunk = mapFrame(frame, (p) => ({ x: 0.5 + (p.x - 0.5) * 0.25, y: 0.5 + (p.y - 0.5) * 0.25, z: 0 }));
   const BAD: [string, (t: number) => object, string | null][] = [
     ['low light', (t) => ({ ...seen(t), luminance: { meanLuminance: 0.05 } }), 'LOW_LIGHT'],
     ['no hand', (t) => seen(t, null), 'NO_HAND'],
