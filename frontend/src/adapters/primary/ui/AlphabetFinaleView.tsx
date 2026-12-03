@@ -39,6 +39,7 @@ const sameShown = (a: PracticeSnapshot, b: PracticeSnapshot) =>
   a.signId === b.signId &&
   a.camera === b.camera &&
   a.handMismatch === b.handMismatch &&
+  a.practiceHand === b.practiceHand &&
   a.advice?.code === b.advice?.code &&
   Math.round(a.holdProgress * 20) === Math.round(b.holdProgress * 20);
 
@@ -157,6 +158,8 @@ export default function AlphabetFinaleView({ finale, practice, cameraVideo, chee
   };
 
   const letter = run?.letter ?? null;
+  // The learner's signing hand (asked with the camera notice; changed with the toggle during the run).
+  const hand = (snapshot?.practiceHand ?? practice.preferredHand()) === 'LEFT' ? 'left' : 'right';
   const status = run?.finished
     ? `${run.signed.length} of ${run.total} letters signed, ${run.skipped.length} skipped, in ${clockTime(run.result?.timeMs ?? 0)} — ${run.cueCards ? 'with cue cards' : 'no cue cards'}`
     : starting
@@ -231,8 +234,8 @@ export default function AlphabetFinaleView({ finale, practice, cameraVideo, chee
                 <span className="finale-trophy" aria-hidden="true">
                   <Trophy size={24} />
                 </span>
-                You have beaten both alphabet Boss Fights. Now sign all {run?.total ?? 26} letters in a row, from A to Z, with your
-                right hand.
+                You have beaten both alphabet Boss Fights. Now sign all {run?.total ?? 26} letters in a row, from A to Z, with your{' '}
+                {hand} hand.
               </p>
             </div>
             <Mascot pose="fierce" size={96} />
@@ -241,7 +244,7 @@ export default function AlphabetFinaleView({ finale, practice, cameraVideo, chee
             <li>
               <Timer aria-hidden="true" size={18} />
               <strong>Hold each 2 seconds</strong>
-              <span>Hold each letter still for 2 seconds with your right hand.</span>
+              <span>Hold each letter still for 2 seconds with your {hand} hand.</span>
             </li>
             <li>
               <Pause aria-hidden="true" size={18} />
@@ -274,6 +277,7 @@ export default function AlphabetFinaleView({ finale, practice, cameraVideo, chee
               onConfirm={enableCamera}
               onDecline={() => setAsking(false)}
               onShow={practice.prepareCamera}
+              hands={practice}
             />
           )}
         </div>
@@ -369,11 +373,22 @@ export default function AlphabetFinaleView({ finale, practice, cameraVideo, chee
                 {gettingReady
                   ? 'A short pause on purpose, so you can get ready.'
                   : snapshot.handMismatch
-                    ? 'Use your right hand.'
+                    ? `Use your ${hand} hand, or change the practice hand.`
                     : (snapshot.advice?.tip ?? '')}
               </p>
               <p className="hold-text">Hold progress: {Math.round(snapshot.holdProgress * 100)}%</p>
               <progress className="hold-bar" aria-label="Hold progress" value={snapshot.holdProgress} max={1} />
+            </div>
+            {/* The lessons' hand toggle (user review after the HCI demo, Dec 3): left-handed signers can play too. */}
+            <div className="camera-status-actions">
+              <button
+                type="button"
+                className="hand-toggle"
+                aria-pressed={snapshot.practiceHand === 'LEFT'}
+                onClick={() => setSnapshot(practice.setPracticeHand(snapshot.practiceHand === 'LEFT' ? 'RIGHT' : 'LEFT'))}
+              >
+                Practice with left hand
+              </button>
             </div>
           </div>
         )}

@@ -153,6 +153,24 @@ test.describe('Alphabet Finale', () => {
     await expect(page.getByRole('progressbar', { name: 'Alphabet progress' })).toHaveAttribute('value', '2');
   });
 
+  test('left-handed: the remembered hand is used, the words follow it, and the run has the hand toggle', async ({ page }) => {
+    // The left hand: Letter A's target mirrored, labelled LEFT by the detector.
+    const left = hold('A').map((o) => ({ ...o, handedness: 'LEFT', frame: { ...o.frame, landmarks: o.frame.landmarks.map((p) => ({ ...p, x: 1 - p.x })) } }));
+    await injectLandmarks(page, left);
+    await page.addInitScript(() => localStorage.setItem('handson.hand', 'LEFT'));
+    await openOn(page, '/');
+    await button(page, 'Open Alphabet Finale').click();
+    await expect(page.getByText('with your left hand.', { exact: false }).first()).toBeVisible();
+    await expect(page.getByText('Hold each letter still for 2 seconds with your left hand.', { exact: true })).toBeVisible();
+    await enableCamera(page);
+    const toggle = button(page, 'Practice with left hand');
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    await expect(position(page, 2, 'B')).toBeVisible({ timeout: 10_000 }); // the left hand signed A
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    expect(await page.evaluate(() => localStorage.getItem('handson.hand'))).toBe('RIGHT');
+  });
+
   test('while the camera starts, it says so and Enable cannot be pressed again', async ({ page }) => {
     await stubCamera(page, { holdGum: true, holdModel: true }); // a slow permission answer and model download
     await openOn(page, '/');
