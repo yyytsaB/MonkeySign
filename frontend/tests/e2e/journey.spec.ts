@@ -52,7 +52,7 @@ for (const theme of ['standard', 'high-contrast'] as const) {
 
       // Exercises: the prompt takes focus, the answer gives written feedback, then Continue takes focus.
       const kinds: Kind[] = [];
-      for (let i = 0; i < 6; i++) {
+      for (let i = 0; i < 7; i++) {
         await expect(prompt(page)).toBeFocused();
         const kind = await kindOf(page);
         kinds.push(kind);
@@ -66,10 +66,10 @@ for (const theme of ['standard', 'high-contrast'] as const) {
         await expect(cont(page)).toBeFocused();
         await page.keyboard.press('Enter');
       }
-      expect([...kinds].sort()).toEqual(['MATCH', 'MEANING', 'MEANING', 'SITUATION', 'SITUATION', 'SITUATION']);
+      expect([...kinds].sort()).toEqual(['MATCH', 'MEANING', 'MEANING', 'MEANING', 'SITUATION', 'SITUATION', 'SITUATION']);
 
       // Summary, then back to the path with focus on the lesson's Start button.
-      await expect(status(page)).toHaveText(LESSON_DONE(1, 6, 6));
+      await expect(status(page)).toHaveText(LESSON_DONE(1, 7, 7));
       await expect(button(page, 'Back to lessons')).toBeFocused();
       await page.keyboard.press('Enter');
       await expect(start(page, 1)).toBeFocused();

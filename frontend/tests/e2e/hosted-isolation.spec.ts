@@ -148,7 +148,7 @@ test.describe('hosted visibility: isolation from development tools', () => {
       if ((await prompt(page).count()) === 0) await cont(page).click();
       else await solve(page);
     }
-    await expect(status(page)).toHaveText(LESSON_DONE(1, 6, 6));
+    await expect(status(page)).toHaveText(LESSON_DONE(1, 7, 7));
     await page.getByRole('button', { name: 'Back to lessons', exact: true }).click();
     await page.getByRole('button', { name: 'Start Module quiz', exact: true }).click();
     for (let n = 0; n < 3; n++) {
