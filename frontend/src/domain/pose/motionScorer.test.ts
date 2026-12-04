@@ -396,3 +396,74 @@ describe('advanceMotionState with the other hand of a two-hand sign', () => {
     expect(twoStep(blip, shift(FIXTURE_P, 0.05), 100, null)).toMatchObject({ phase: 'IDLE', failedAttempts: 1 });
   });
 });
+
+// SYNTHETIC_TEST_ONLY: a compound sign (two words, like GOOD + MORNING) as two handshapes held in turn: P, then a hand
+// with its thumb flipped (P never matches it, nor it P).
+describe('advanceMotionState for a compound sign (each part held in turn)', () => {
+  const COMPOUND: MotionTrajectorySpec = {
+    ...SPEC,
+    startPose: { frame: FIXTURE_P, handedness: 'RIGHT' },
+    endPose: { frame: WRONG_THUMB, handedness: 'RIGHT' },
+    parts: ['GOOD', 'MORNING'],
+  };
+  const HOLD = { partHoldMs: 400 };
+  const go = (steps: Step[], from = INITIAL_MOTION_STATE, spec = COMPOUND) =>
+    steps.reduce(
+      (state, [frame, deltaMs, hand = 'RIGHT']) =>
+        frame === null
+          ? advanceMotionState(state, null, null, null, deltaMs, spec, HOLD)
+          : advanceMotionState(state, normalizeLandmarks(frame, hand), frame, hand, deltaMs, spec, HOLD),
+      from,
+    );
+  const held = (frame: RawLandmarkFrame, ms: number): Step[] => Array.from({ length: ms / 80 }, () => [frame, 80]);
+  /** The first part done. */
+  const firstDone = go(held(FIXTURE_P, 400));
+
+  it('holds the first part to move on to the second; the first alone never completes', () => {
+    expect(go(held(FIXTURE_P, 320))).toMatchObject({ phase: 'ALIGNING_START', restMs: 320 });
+    expect(firstDone).toMatchObject({ phase: 'TRACKING_MOTION', restMs: 0, failedAttempts: 0 });
+    expect(go(held(FIXTURE_P, 2000), firstDone)).toMatchObject({ phase: 'TRACKING_MOTION', failedAttempts: 0 });
+  });
+
+  it('keeps the first part once held: losing the hand, other handshapes and any wait never undo it', () => {
+    const later = go([[null, 3000], ...held(FIXTURE_P, 800), [null, 160], ...held(FIXTURE_P, 240)], firstDone);
+    expect(later).toMatchObject({ phase: 'TRACKING_MOTION', failedAttempts: 0 });
+  });
+
+  it('completes once the second handshape is held, wherever and however slowly the hand moved there', () => {
+    const elsewhere = shift(WRONG_THUMB, -0.2, -0.1);
+    expect(go([[null, 5000], ...held(elsewhere, 400)], firstDone)).toMatchObject({ phase: 'COMPLETED', failedAttempts: 0 });
+    expect(go(held(elsewhere, 320), firstDone)).toMatchObject({ phase: 'TRACKING_MOTION', restMs: 320 });
+  });
+
+  it('never counts the second handshape before the first', () => {
+    const secondFirst = go(held(WRONG_THUMB, 2000));
+    expect(secondFirst).toMatchObject({ phase: 'ALIGNING_START', restMs: 0 });
+    expect(go(held(FIXTURE_P, 400), secondFirst).phase).toBe('TRACKING_MOTION');
+  });
+
+  it('a brief miss only pauses the part being held; a longer one starts that part over', () => {
+    const paused = go([...held(WRONG_THUMB, 240), [null, 80], [FIXTURE_P, 70]], firstDone);
+    expect(paused).toMatchObject({ phase: 'TRACKING_MOTION', restMs: 240 });
+    expect(go(held(WRONG_THUMB, 160), paused).phase).toBe('COMPLETED');
+    const over = go([...held(WRONG_THUMB, 240), [null, 160]], firstDone);
+    expect(over).toMatchObject({ phase: 'TRACKING_MOTION', restMs: 0 });
+    expect(go([...held(FIXTURE_P, 240), [null, 160]])).toMatchObject({ phase: 'IDLE', restMs: 0 });
+  });
+
+  it('mirrors a LEFT hand like any motion sign', () => {
+    const left = go([...held(mirror(FIXTURE_P), 400).map(([f, ms]) => [f, ms, 'LEFT'] as Step), ...held(mirror(WRONG_THUMB), 400).map(([f, ms]) => [f, ms, 'LEFT'] as Step)]);
+    expect(left.phase).toBe('COMPLETED');
+  });
+
+  it('rejects part names that are not exactly two words, and parts together with strokes', () => {
+    const bad = [
+      { ...COMPOUND, parts: ['GOOD'] },
+      { ...COMPOUND, parts: ['GOOD', 'MORNING', 'PO'] },
+      { ...COMPOUND, parts: ['GOOD', ''] },
+      { ...COMPOUND, segments: [SPEC, SPEC] },
+    ] as unknown as MotionTrajectorySpec[];
+    for (const spec of bad) expect(() => go(held(FIXTURE_P, 80), INITIAL_MOTION_STATE, spec)).toThrow('INVALID_MOTION_INPUT');
+    expect(() => advanceMotionState(INITIAL_MOTION_STATE, null, null, null, 0, COMPOUND, { partHoldMs: 0 })).toThrow('INVALID_MOTION_INPUT');
+  });
+});

@@ -8,6 +8,8 @@ export interface MotionConfig {
   minimumFingerAgreement?: number;
   /** Consecutive hand loss tolerated while tracking (blur, dropped frames). Default 150ms. */
   lossGraceMs?: number;
+  /** A compound sign (`spec.parts`): how long each part's handshape is held. Default 400ms. */
+  partHoldMs?: number;
 }
 
 export interface MotionMachineState {
@@ -60,9 +62,11 @@ function readConfig(config: MotionConfig) {
     passThreshold: config.posePassThreshold ?? 0.85,
     minimumFingerAgreement: config.minimumFingerAgreement ?? 0.75,
     lossGraceMs: config.lossGraceMs ?? 150,
+    partHoldMs: config.partHoldMs ?? 400,
   };
   const graceOk = isNum(resolved.lossGraceMs) && resolved.lossGraceMs >= 0;
-  if (!inUnit(resolved.passThreshold) || !inUnit(resolved.minimumFingerAgreement) || !graceOk) {
+  const partHoldOk = isNum(resolved.partHoldMs) && resolved.partHoldMs > 0;
+  if (!inUnit(resolved.passThreshold) || !inUnit(resolved.minimumFingerAgreement) || !graceOk || !partHoldOk) {
     throw invalid();
   }
   return resolved;
@@ -87,6 +91,9 @@ function checkSpec(spec: MotionTrajectorySpec) {
   if (segments !== undefined && !(Array.isArray(segments) && segments.length >= 2 && segments.every(isSegment))) {
     throw invalid();
   }
+  const parts = spec.parts;
+  const partsOk = parts === undefined || (Array.isArray(parts) && parts.length === 2 && parts.every((p) => typeof p === 'string' && p.trim() !== '') && segments === undefined);
+  if (!partsOk) throw invalid();
   const d = spec.expectedDisplacement;
   const ok =
     Number.isInteger(spec.trackedPointIndex) &&
@@ -179,6 +186,38 @@ function advanceSegments(segments: readonly MotionSegmentSpec[], progress: Segme
 }
 
 /** Settled in the start pose and not moving yet: the movement can start now. */
+/**
+ * A compound sign (`spec.parts`, e.g. GOOD + MORNING; user request after the HCI demo, Dec 4): each part's handshape
+ * held still in turn, like a letter, with no movement checked between. ALIGNING_START holds the first part,
+ * TRACKING_MOTION the second (`restMs`: time held so far). Once held, the first part is kept, whatever happens before
+ * the second (no time limit, no failed tries). A miss inside the loss grace only pauses the part being held; past it,
+ * that part starts over.
+ */
+function advanceParts(
+  state: MotionMachineState,
+  rawFrame: RawLandmarkFrame | null,
+  deltaMs: number,
+  trackedPointIndex: number,
+  inStart: () => boolean,
+  inEnd: () => boolean,
+  partHoldMs: number,
+  lossGraceMs: number,
+): MotionMachineState {
+  const second = state.phase === 'TRACKING_MOTION';
+  if (rawFrame && (second ? inEnd() : inStart())) {
+    const restMs = state.restMs + deltaMs;
+    if (restMs < partHoldMs) return { ...state, phase: second ? 'TRACKING_MOTION' : 'ALIGNING_START', restMs, lostMs: 0 };
+    if (second) return { ...state, phase: 'COMPLETED', restMs: partHoldMs, lostMs: 0 };
+    // The first part is done: kept (as the start keyframe) while the second is made.
+    const start = measure(rawFrame, trackedPointIndex);
+    return { ...NO_TRY, failedAttempts: state.failedAttempts, phase: 'TRACKING_MOTION', startOriginCommonUnits: start.point, startPalmScale: start.palm };
+  }
+  const waiting = second ? 'TRACKING_MOTION' : rawFrame ? 'ALIGNING_START' : 'IDLE';
+  const lostMs = state.lostMs + deltaMs;
+  if (state.restMs > 0 && lostMs <= lossGraceMs) return { ...state, phase: waiting, lostMs };
+  return { ...state, phase: waiting, restMs: 0, lostMs: 0 };
+}
+
 export const isReadyToMove = (s: MotionMachineState): boolean =>
   s.phase === 'TRACKING_MOTION' && s.elapsedMotionMs === 0 && s.restMs >= SETTLE_MS;
 
@@ -192,7 +231,7 @@ export function advanceMotionState(
   config: MotionConfig = {},
   otherHand?: OtherHandGate | null,
 ): MotionMachineState {
-  const { lossGraceMs, ...scoring } = readConfig(config);
+  const { lossGraceMs, partHoldMs, ...scoring } = readConfig(config);
   checkSpec(spec);
   checkState(state);
   if (!isNum(deltaMs) || deltaMs < 0) throw invalid();
@@ -206,6 +245,10 @@ export function advanceMotionState(
     return { ...NO_TRY, phase, failedAttempts };
   };
 
+  // A compound sign holds each part in turn; losing the hand is a miss of the part being held (never a strike).
+  if (spec.parts && (livePose === null || rawFrame === null || handedness === null || otherHand === null)) {
+    return advanceParts(state, null, deltaMs, spec.trackedPointIndex, () => false, () => false, partHoldMs, lossGraceMs);
+  }
   // Lost hand: tolerated briefly mid-motion; only a real loss of an attempt in motion is a strike. Before the hand
   // sets off there is no try yet, so losing it then just waits for the start pose again.
   // The other hand of a two-hand sign out of view counts like losing the hand.
@@ -225,6 +268,7 @@ export function advanceMotionState(
   const matchesAny = (references: readonly NormalizedPose[]) => references.some((r) => scorePoseSimilarity(livePose, r, scoring).passes);
   const inStart = () => matchesAny(startReferences) && (otherHand?.atStart ?? true);
   const inEnd = () => matchesAny(endReferences) && (otherHand?.atEnd ?? true);
+  if (spec.parts) return advanceParts(state, rawFrame, deltaMs, spec.trackedPointIndex, inStart, inEnd, partHoldMs, lossGraceMs);
   if (state.phase !== 'TRACKING_MOTION' || !state.startOriginCommonUnits || !state.startPalmScale) {
     if (!inStart()) {
       return { ...state, ...NO_TRY, phase: 'ALIGNING_START' };

@@ -304,6 +304,29 @@ describe('validateFslCatalogSchema supports MOTION_SEQUENCE with a static fallba
   });
 });
 
+describe("validateFslCatalogSchema checks a compound sign's two parts", () => {
+  it('accepts two part names, and motion without them as before', () => {
+    expect(errorsOf(motionSign((s) => (s.targetMotion.parts = ['GOOD', 'MORNING'])))).toEqual([]);
+    expect(errorsOf(motionSign())).toEqual([]);
+  });
+
+  it('rejects a non-list, a list that is not two names, an empty name, and parts together with strokes', () => {
+    const P = `${M}.parts`;
+    expect(errorsOf(motionSign((s) => (s.targetMotion.parts = 'GOOD MORNING')))).toEqual([{ path: P, code: 'INVALID_TYPE' }]);
+    expect(errorsOf(motionSign((s) => (s.targetMotion.parts = ['GOOD'])))).toEqual([{ path: P, code: 'INVALID_VALUE' }]);
+    expect(errorsOf(motionSign((s) => (s.targetMotion.parts = ['GOOD', ' '])))).toEqual([{ path: P, code: 'INVALID_VALUE' }]);
+    expect(errorsOf(motionSign((s) => (s.targetMotion.parts = ['GOOD', 7])))).toEqual([{ path: P, code: 'INVALID_VALUE' }]);
+    const withStrokes = motionSign((s) => {
+      s.targetMotion.parts = ['GOOD', 'MORNING'];
+      s.targetMotion.segments = [
+        { expectedDisplacement: { dx: 1, dy: 0, dz: 0 }, minDisplacementPalmUnits: 0.3, directionToleranceCosine: 0.7 },
+        { expectedDisplacement: { dx: 0, dy: 1, dz: 0 }, minDisplacementPalmUnits: 0.3, directionToleranceCosine: 0.7 },
+      ];
+    });
+    expect(errorsOf(withStrokes)).toEqual([{ path: P, code: 'INVALID_VALUE' }]);
+  });
+});
+
 describe('validateFslCatalogSchema checks alternate keyframe captures', () => {
   const take = () => ({ handedness: 'RIGHT', frame: { width: 800, height: 800, landmarks: landmarks() } });
 

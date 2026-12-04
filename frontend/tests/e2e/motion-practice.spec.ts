@@ -41,6 +41,11 @@ const moveTo = (from: Frame, to: Frame, handedness = 'RIGHT') => [
 ];
 /** Holds `frame` a little over the Practice view's 400ms (the first sample after a mode switch only starts the clock). */
 const hold = (frame: Frame) => Array.from({ length: 7 }, () => seen(frame));
+/** Holds `frame` for `ms` (80 ms samples): a compound sign's part. */
+const heldFor = (frame: Frame, ms: number) => Array.from({ length: Math.ceil(ms / 80) + 1 }, () => seen(frame));
+/** No hand in view for `ms`. */
+const noHand = (ms: number) =>
+  Array.from({ length: ms / 80 }, () => ({ timestampMs: (clock += 80), inferenceMs: 20, frame: null, handedness: null, luminance: { meanLuminance: 0.6 } }));
 
 /** Records every stroke on the guide canvas: its colour and whether it was dashed. */
 async function recordStrokes(page: Page) {
@@ -63,6 +68,26 @@ async function openHello(page: Page) {
   await enableCamera(page);
   await expect(page.getByRole('heading', { level: 3, name: 'Motion Verification' })).toBeVisible();
 }
+
+test.describe('a compound sign (Good morning) through the injected fixture tracker', () => {
+  test('GOOD, then MORNING, each held: GOOD stays done while the hand drops; the hold bar fills for each part', async ({ page }) => {
+    await injectLandmarks(page, []);
+    await page.goto('/?module=everyday-greetings&practice=good-morning');
+    await enableCamera(page);
+    await expect(page.getByText('Sign GOOD and hold it still.', { exact: true })).toBeVisible(); // the first part first
+    await feed(page, heldFor(GOOD_MORNING.start, 160));
+    await expect(page.getByText(/^Hold progress: [1-9]\d?%$/)).toBeVisible(); // GOOD's hold, part-way
+    await feed(page, heldFor(GOOD_MORNING.start, 400));
+    await expect(page.getByText('GOOD done. Now sign MORNING and hold it still.', { exact: true })).toBeVisible();
+    await expect(page.getByText('Ready — now make the movement.', { exact: true })).toHaveCount(0);
+    await feed(page, noHand(1520)); // the hand drops on its way: GOOD stays done
+    await page.waitForFunction(() => (window as unknown as { __HANDSON_TEST_LANDMARKS__: unknown[] }).__HANDSON_TEST_LANDMARKS__.length === 0);
+    await expect(page.getByText('GOOD done. Now sign MORNING and hold it still.', { exact: true })).toBeVisible();
+    await expect(page.getByText(/^Failed movement tries/)).toHaveCount(0);
+    await feed(page, heldFor(GOOD_MORNING.end, 400));
+    await expect(page.getByRole('status')).toHaveText(PROTOTYPE_MATCH);
+  });
+});
 
 test.describe('motion practice (Hello) through the injected fixture tracker', () => {
   test('start pose, then the movement out to the side, then the end pose completes a prototype match', async ({ page }) => {
@@ -207,10 +232,15 @@ test.describe('motion in lessons', () => {
       if ((await kindOf(page)) === 'SITUATION') {
         const asked = (await askedSign(page)).id;
         if (asked === 'hello' || asked === 'good-morning') {
-          const { start, end } = asked === 'hello' ? HELLO : GOOD_MORNING;
           await button(page, 'Or sign it to the camera').click();
           if (signed === 0) await enableCamera(page);
-          await feed(page, [...holdStart(start), ...moveTo(start, end)]);
+          if (asked === 'hello') await feed(page, [...holdStart(HELLO.start), ...moveTo(HELLO.start, HELLO.end)]);
+          else {
+            // A compound sign: GOOD held (a lesson holds 1.2 s), then MORNING held.
+            await feed(page, heldFor(GOOD_MORNING.start, 1200));
+            await expect(page.locator('#camera-status')).toHaveText('GOOD done. Now sign MORNING and hold it still.');
+            await feed(page, heldFor(GOOD_MORNING.end, 1200));
+          }
           await expect(status(page)).toHaveText('Correct');
           await expect(button(page, 'Or sign it to the camera')).toHaveCount(0);
           signed += 1;

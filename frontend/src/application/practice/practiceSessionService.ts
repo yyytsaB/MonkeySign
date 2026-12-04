@@ -138,17 +138,22 @@ export function createPracticeSessionService(
     }
     const targetMotion = sign?.targetMotion;
     if (motionMode && targetMotion) {
+      // A compound sign holds each part like this screen's letters: as long, with the same jitter grace (the hold bar
+      // shows the part's progress). Other motion signs keep their own loss grace.
+      const motionConfig = targetMotion.parts ? { partHoldMs: holdConfig.holdDurationMs, lossGraceMs: holdConfig.graceDurationMs } : {};
       motion = continuous
-        ? advanceMotionState(motion, live?.pose ?? null, live?.frame ?? null, live?.handedness ?? null, deltaMs, targetMotion, {}, gate)
-        : advanceMotionState(motion, null, null, null, DISCONTINUITY_MS, targetMotion);
+        ? advanceMotionState(motion, live?.pose ?? null, live?.frame ?? null, live?.handedness ?? null, deltaMs, targetMotion, motionConfig, gate)
+        : advanceMotionState(motion, null, null, null, DISCONTINUITY_MS, targetMotion, motionConfig);
+      const parts = Boolean(targetMotion.parts);
       // Failed tries and a slow device never switch modes by themselves (user decision, Nov 22, 2026): the learner
       // chooses Static Pose Fallback, and the movement is still checked at the slower cadence.
       return update({
         phase: motion.phase,
         handMismatch,
         failedMotionAttempts: motion.failedAttempts,
-        readyToMove: isReadyToMove(motion),
+        readyToMove: !parts && isReadyToMove(motion),
         completed: motion.phase === 'COMPLETED',
+        ...(parts && { holdProgress: Math.min(1, motion.restMs / holdConfig.holdDurationMs) }),
       });
     }
     const target = targetPose;

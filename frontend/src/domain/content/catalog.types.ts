@@ -46,6 +46,12 @@ export interface MotionTrajectorySpec {
    */
   alternateStartPoses?: readonly TargetPoseSpec[];
   alternateEndPoses?: readonly TargetPoseSpec[];
+  /**
+   * A compound sign's two words (GOOD, MORNING): the start keyframe is the first word's handshape and the end keyframe
+   * the second's. Each is held still in turn, and the first, once held, is kept while the second is made; no movement
+   * is checked between them (the displacement, direction and duration fields are not used). Not with `segments`.
+   */
+  parts?: readonly [string, string];
 }
 
 /**

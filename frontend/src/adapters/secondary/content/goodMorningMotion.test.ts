@@ -10,7 +10,8 @@ import type { HandTrackerPort, PracticeObservation } from '../../../ports/outbou
 import { createJsonCatalogRepository } from './jsonCatalogRepositoryAdapter';
 
 // Seam 8 with the shipped catalog: the team's real GOOD MORNING captures (three video takes; take 3 is the target),
-// joined by a straight-line movement, fed through PracticeSessionPort as a camera would deliver them.
+// joined by a straight-line movement, fed through PracticeSessionPort as a camera would deliver them. A compound sign
+// (user request after the HCI demo, Dec 4): GOOD (the thumbs-up) and MORNING (the open hand) are each held in turn.
 const catalog = createCatalogService(createJsonCatalogRepository());
 
 const seen = (timestampMs: number, frame: RawLandmarkFrame, handedness: HandednessMode = 'RIGHT'): PracticeObservation => ({
@@ -28,23 +29,28 @@ const blend = (a: RawLandmarkFrame, b: RawLandmarkFrame, t: number): RawLandmark
     z: p.z + (b.landmarks[i].z - p.z) * t,
   })),
 });
-/** Settle on the start (400 ms), move to the end in 480 ms (80 ms samples), then hold the end. */
-const signed = ({ start, end }: StartEndTake): PracticeObservation[] => [
-  ...[0, 80, 160, 240, 320, 400].map((t) => seen(t, start)),
-  ...Array.from({ length: 6 }, (_, k) => seen(480 + k * 80, blend(start, end, (k + 1) / 6))),
-  seen(1000, end),
-  seen(1080, end),
-];
+/** GOOD held `holdMs`, a move to MORNING in 480 ms (80 ms samples), then MORNING held `holdMs`. */
+const signed = ({ start, end }: StartEndTake, holdMs = 480): PracticeObservation[] => {
+  const n = holdMs / 80;
+  return [
+    ...Array.from({ length: n + 1 }, (_, k) => seen(k * 80, start)),
+    ...Array.from({ length: 6 }, (_, k) => seen(holdMs + 80 + k * 80, blend(start, end, (k + 1) / 6))),
+    ...Array.from({ length: n + 1 }, (_, k) => seen(holdMs + 560 + k * 80, end)),
+  ];
+};
+/** No hand seen for `ms` (80 ms samples), from `from`. */
+const away = (from: number, ms: number): PracticeObservation[] =>
+  Array.from({ length: ms / 80 }, (_, k) => ({ timestampMs: from + k * 80, inferenceMs: 20, frame: null, handedness: null, luminance: { meanLuminance: 0.6 } }));
 const held = (frame: RawLandmarkFrame, ms = 3200) => Array.from({ length: ms / 80 }, (_, k) => seen(k * 80, frame));
 
-async function practise(signId: string, observations: PracticeObservation[], options: { fallback?: boolean; hand?: HandednessMode } = {}) {
+async function practise(signId: string, observations: PracticeObservation[], options: { fallback?: boolean; hand?: HandednessMode; holdDurationMs?: number } = {}) {
   const queue = [...observations];
   const tracker: HandTrackerPort = {
     start: async () => ({ width: 480, height: 270 }),
     sampleFrame: () => queue.shift() ?? null,
     dispose: () => undefined,
   };
-  const practice = createPracticeSessionService(catalog, () => tracker);
+  const practice = createPracticeSessionService(catalog, () => tracker, { holdDurationMs: options.holdDurationMs });
   practice.open(signId);
   if (options.hand) practice.setPracticeHand(options.hand);
   await practice.enableCamera();
@@ -64,7 +70,8 @@ describe('GOOD MORNING scored by motion (shipped catalog, real team captures)', 
     expect(sign.referenceMedia[0].src).toBe('/media/prototype/greetings/good-morning.webm');
     expect(sign.creditSource).toMatchObject({ verificationStatus: 'PROTOTYPE_SEED', reviewedBy: null, reviewedOn: null });
     expect(sign.creditSource.title).toContain('camera landmarks: MonkeySign team capture');
-    expect(sign.fslUsageNote).toContain('Camera check: hold a thumbs-up still in front of your chest until the camera says Ready');
+    expect(sign.targetMotion?.parts).toEqual(['GOOD', 'MORNING']);
+    expect(sign.fslUsageNote).toContain('Camera check, in two parts: hold a thumbs-up in front of your chest (GOOD), then hold your open hand beside your face');
     expect(sign.fslUsageNote).toContain('Facial expression and head movement are not checked.');
   });
 
@@ -72,8 +79,27 @@ describe('GOOD MORNING scored by motion (shipped catalog, real team captures)', 
     expect(await practise('good-morning', signed(take))).toMatchObject({ mode: 'MOTION', phase: 'COMPLETED', completed: true });
   });
 
-  it.each(takes)('take %i held on the thumbs-up is never a match and never a failed try', async (_take, take) => {
-    expect(await practise('good-morning', held(take.start))).toMatchObject({ completed: false, failedMotionAttempts: 0 });
+  it.each(takes)('take %i held on the thumbs-up: GOOD is done and kept, never a match alone, never a failed try', async (_take, take) => {
+    expect(await practise('good-morning', held(take.start))).toMatchObject({ phase: 'TRACKING_MOTION', completed: false, failedMotionAttempts: 0, readyToMove: false });
+  });
+
+  it('GOOD stays done while the hand drops, rests or wanders for seconds before MORNING', async () => {
+    const { start, end } = GOOD_MORNING_TAKES[2];
+    const goodThenAway = [...held(start, 480), ...away(480, 3200), ...held(end, 560).map((o) => ({ ...o, timestampMs: o.timestampMs + 3680 }))];
+    expect(await practise('good-morning', goodThenAway)).toMatchObject({ completed: true, failedMotionAttempts: 0 });
+  });
+
+  it("in a lesson (1.2 s hold) each part is held 1.2 s; the hold bar shows the part's progress, with no Ready-to-move line", async () => {
+    const take = GOOD_MORNING_TAKES[2];
+    expect(await practise('good-morning', signed(take, 1200), { holdDurationMs: 1200 })).toMatchObject({ completed: true });
+    // GOOD held 1.2 s, then MORNING held 720 ms of its 1.2 s (nine 80 ms samples).
+    const halfMorning = [...Array.from({ length: 16 }, (_, k) => seen(k * 80, take.start)), ...Array.from({ length: 9 }, (_, k) => seen(1280 + k * 80, take.end))];
+    expect(await practise('good-morning', halfMorning, { holdDurationMs: 1200 })).toMatchObject({
+      phase: 'TRACKING_MOTION',
+      completed: false,
+      readyToMove: false,
+      holdProgress: 0.6,
+    });
   });
 
   it.each(takes)('take %i signed backwards (open hand closing to a thumbs-up) does not complete', async (_take, take) => {
@@ -114,8 +140,9 @@ describe('GOOD MORNING scored by motion (shipped catalog, real team captures)', 
     expect(await practise('good-morning', reference(holdAt))).toMatchObject({ mode: 'MOTION', completed: true });
   });
 
-  it('signed straight through (the thumbs-up never still), it waits for a still start: no try, no failed try', async () => {
-    expect(await practise('good-morning', reference())).toMatchObject({ completed: false, failedMotionAttempts: 0 });
+  it("signed straight through, as the reference signer signs it: done in Practice (0.4 s parts); in a lesson (1.2 s) GOOD waits", async () => {
+    expect(await practise('good-morning', reference())).toMatchObject({ completed: true });
+    expect(await practise('good-morning', reference(), { holdDurationMs: 1200 })).toMatchObject({ phase: 'ALIGNING_START', completed: false, failedMotionAttempts: 0 });
   });
 
   it("left-handed: the reference mirrored, the left hand chosen, completes", async () => {

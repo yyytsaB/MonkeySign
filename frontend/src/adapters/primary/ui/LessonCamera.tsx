@@ -4,7 +4,7 @@ import type { FslSignItem } from '../../../domain/content/catalog.types';
 import type { MascotEvent } from '../../../domain/lesson/mascotLines';
 import type { PracticeSessionPort, PracticeSnapshot } from '../../../ports/inbound/practiceSessionPort';
 import { drawGhostHand, GhostHandCanvas } from './GhostHandCanvas';
-import { MotionFallbackControls } from './MotionFallbackControls';
+import { MotionFallbackControls, partLine } from './MotionFallbackControls';
 import { guideLegend, TWO_HAND_NOTICE } from './ghostHandGeometry';
 import { CAMERA_PAUSED, CameraHelp, cameraAdvice } from './CameraHelp';
 import { CameraConsentDialog } from './CameraChoice';
@@ -84,11 +84,19 @@ const INSTRUCTION = {
   SIGN: { MOTION: 'Sign it from memory, movement included.', HOLD: 'Sign it from memory and hold it still.' },
 } as const;
 
-function cameraLine(s: PracticeSnapshot, purpose: CameraTarget['purpose']) {
+function cameraLine(s: PracticeSnapshot, purpose: CameraTarget['purpose'], parts?: readonly [string, string]) {
   if (s.completed) return purpose === 'TRY' ? TRY_DONE : 'Matched';
   if (s.handMismatch) return 'Use the selected hand, or change the practice hand.';
+  // A compound sign, its hand in view: which part to hold now (GOOD, then MORNING).
+  if (s.advice?.code === 'READY') return partLine(s, parts) ?? s.advice.tip;
   return s.advice?.tip ?? 'Show your hand to the camera.';
 }
+
+/** A compound sign's instruction: each part named, each held (the one-movement wording would mislead). */
+const partsInstruction = (purpose: CameraTarget['purpose'], [first, second]: readonly [string, string]) =>
+  purpose === 'TRY'
+    ? `Copy the sign from the reference: hold ${first}, then ${second}. Practice only — not scored.`
+    : `Sign it from memory: hold ${first}, then ${second}.`;
 
 /**
  * The lesson's one camera: opened at the first activity, asked for permission once, carried from sign to sign
@@ -161,6 +169,7 @@ export function LessonCamera(props: LessonCameraProps) {
   const showTarget = useRef(false);
   showTarget.current = target?.purpose === 'TRY' || reference !== null;
   const sign = target?.sign;
+  const parts = sign?.targetMotion?.parts;
   useEffect(() => {
     if (!checking || !sign) return;
     let frameId = 0;
@@ -242,7 +251,9 @@ export function LessonCamera(props: LessonCameraProps) {
             Camera check
           </h3>
           <p className={`camera-instruction${running && target.purpose === 'TRY' ? ' visually-hidden' : ''}`}>
-            {INSTRUCTION[target.purpose === 'TRY' ? 'TRY' : 'SIGN'][snapshot.mode === 'MOTION' ? 'MOTION' : 'HOLD']}
+            {parts && snapshot.mode === 'MOTION'
+              ? partsInstruction(target.purpose, parts)
+              : INSTRUCTION[target.purpose === 'TRY' ? 'TRY' : 'SIGN'][snapshot.mode === 'MOTION' ? 'MOTION' : 'HOLD']}
           </p>
           {!running && (
             <div className="camera-enable">
@@ -313,9 +324,9 @@ export function LessonCamera(props: LessonCameraProps) {
         <div className="camera-status-row">
           <div className="camera-status-main">
             <p id="camera-status" aria-live="polite">
-              {cameraLine(snapshot, target.purpose)}
+              {cameraLine(snapshot, target.purpose, parts)}
             </p>
-            {!snapshot.completed && snapshot.mode !== 'MOTION' && (
+            {!snapshot.completed && (snapshot.mode !== 'MOTION' || parts) && (
               <>
                 <p className="hold-text">Hold progress: {Math.round(snapshot.holdProgress * 100)}%</p>
                 <progress className="hold-bar" aria-hidden="true" value={Math.round(snapshot.holdProgress * 100)} max={100} />
@@ -333,6 +344,7 @@ export function LessonCamera(props: LessonCameraProps) {
           )}
           {target.sign.otherHand && <p>{TWO_HAND_NOTICE}</p>}
           <div className="camera-status-actions">
+            {/* A compound sign's part line is the status line above, so the controls do not repeat it. */}
             <MotionFallbackControls
               snapshot={snapshot}
               onUseStaticFallback={() => setSnapshot(practice.useStaticFallback())}
