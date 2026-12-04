@@ -91,6 +91,10 @@ describe('motionPath', () => {
     expect(loop).toHaveLength(5);
     near(loop[4], 160, 168); // the loop closes where it began
   });
+
+  it('draws no arrow for a sign brought in toward the body (depth)', () => {
+    expect(motionPath(live, { ...spec, towardBody: { shrinkTo: 0.7 } }, 'RIGHT', canvas)).toHaveLength(1);
+  });
 });
 
 describe('guideLegend', () => {

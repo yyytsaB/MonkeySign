@@ -3,7 +3,7 @@ import { advanceCadenceWatchdog, INITIAL_CADENCE_WATCHDOG, type CadenceWatchdogS
 import { advanceLetterReader, continueLetterReader, INITIAL_LETTER_READER, matchLetters, type LetterReaderState, type LetterTarget } from '../../domain/pose/letterReader';
 import { evaluateFrameQuality, requireBothHands } from '../../domain/pose/environmentCheck';
 import { checkOtherHand, pickHands, type SeenHand } from '../../domain/pose/otherHand';
-import { advanceMotionState, INITIAL_MOTION_STATE, isReadyToMove, type MotionMachineState } from '../../domain/pose/motionScorer';
+import { advanceMotionState, INITIAL_MOTION_STATE, isReadyToMove, otherHandNeeded, type MotionMachineState } from '../../domain/pose/motionScorer';
 import { advanceHoldState, INITIAL_HOLD_STATE, type HoldConfig, type HoldMachineState } from '../../domain/pose/poseHoldMachine';
 import { normalizeLandmarks, scorePoseSimilarity, type NormalizedPose, type PoseScoreResult } from '../../domain/pose/poseMath';
 import type { CatalogQueryPort } from '../../ports/inbound/catalogQueryPort';
@@ -110,7 +110,9 @@ export function createPracticeSessionService(
     const twoHand = !reader && sign?.otherHand ? sign.otherHand : null;
     const { o, other } = twoHand ? splitHands(observed) : { o: observed, other: null };
     const seenQuality = evaluateFrameQuality(o.luminance, o.frame);
-    const quality = twoHand ? requireBothHands(seenQuality, other !== null) : seenQuality;
+    // A sign brought in toward the body needs its other hand only to start (it may hide behind the main hand after).
+    const needsOther = !(current().mode === 'MOTION' && sign?.targetMotion && !otherHandNeeded(sign.targetMotion, motion));
+    const quality = twoHand && needsOther ? requireBothHands(seenQuality, other !== null) : seenQuality;
     const frame = quality.code === 'INVALID_INPUT' ? null : o.frame; // malformed data never reaches the guide
     const handMismatch = frame !== null && o.handedness !== current().practiceHand;
     const live = quality.canScore && !handMismatch && frame && o.handedness ? measure(frame, o.handedness) : null;

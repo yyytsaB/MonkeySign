@@ -60,6 +60,13 @@ export interface MotionTrajectorySpec {
    * or `parts`.
    */
   toAndFro?: { pathPalmUnits: number; pattern: 'SIDE_TO_SIDE' | 'CIRCLES' };
+  /**
+   * A sign brought in toward the signer's body (HELP ME to the chest): the camera cannot see depth, but it sees the hand
+   * get smaller. After the still start, the hand's palm shrinks to at most `shrinkTo` of its size at the start, and it
+   * completes on the end keyframe. A two-hand sign's other hand is needed only to start (at the body it may hide behind
+   * the main hand). The displacement and direction fields are not used. Not with `segments`, `parts` or `toAndFro`.
+   */
+  towardBody?: { shrinkTo: number };
 }
 
 /**

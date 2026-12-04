@@ -275,12 +275,12 @@ test.describe('Boss Fight unlock', () => {
     await expect(unlockShow(page)).toHaveCount(0);
   });
 
-  test('the last lesson straight into the Boss Fight (Go to Boss Fight): the show is not played afterwards', async ({ page }) => {
+  test('the last lesson straight into the Boss Fight (Skip to the Boss Fight): the show is not played afterwards', async ({ page }) => {
     await page.clock.install({ time: new Date('2026-11-23T08:00:00') });
     await page.goto('/?module=everyday-greetings');
     await watchCutscenesMyself(page);
     await playLesson(page, 1);
-    await button(page, 'Go to Boss Fight').click();
+    await button(page, 'Skip to the Boss Fight').click(); // its next stage (Practice) is offered first since Dec 4
     await expect(page.getByRole('heading', { level: 2, name: 'Boss Fight — Everyday Greetings' })).toBeFocused();
     await pauseClock(page); // a show would wait on its first beat
     await button(page, 'Back to lessons').click();

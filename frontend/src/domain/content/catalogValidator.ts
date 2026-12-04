@@ -172,6 +172,17 @@ function validateMotion(issues: Issues, motion: unknown, path: string) {
       }
     }
   }
+  const towardBody = motion.towardBody;
+  if (towardBody !== undefined) {
+    // Brought in toward the body: the share of its start size the palm shrinks to; on its own.
+    if (!isRecord(towardBody)) issues.push({ path: `${path}.towardBody`, code: 'INVALID_TYPE' });
+    else {
+      const shrinkOk = isFiniteNumber(towardBody.shrinkTo) && (towardBody.shrinkTo as number) > 0 && (towardBody.shrinkTo as number) < 1;
+      if (!shrinkOk || motion.segments !== undefined || motion.parts !== undefined || motion.toAndFro !== undefined) {
+        issues.push({ path: `${path}.towardBody`, code: 'INVALID_VALUE' });
+      }
+    }
+  }
   const parts = motion.parts;
   if (parts !== undefined) {
     // A compound sign's two words, each a held handshape (the start and the end keyframe); not with strokes.

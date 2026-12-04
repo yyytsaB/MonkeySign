@@ -6,7 +6,7 @@ export interface Point2D {
   y: number;
 }
 type Size = { width: number; height: number };
-type PathSpec = Pick<MotionTrajectorySpec, 'trackedPointIndex' | 'expectedDisplacement' | 'segments' | 'toAndFro'>;
+type PathSpec = Pick<MotionTrajectorySpec, 'trackedPointIndex' | 'expectedDisplacement' | 'segments' | 'toAndFro' | 'towardBody'>;
 
 /** Live 3D palm length (wrist to middle base) in common width units. */
 function livePalm(live: RawLandmarkFrame): number {
@@ -55,6 +55,8 @@ function toAndFroStrokes({ dx, dy }: { dx: number; dy: number }, pattern: 'SIDE_
  */
 export function motionPath(live: RawLandmarkFrame, spec: PathSpec, hand: HandednessMode, canvas: Size): Point2D[] {
   const tracked = live.landmarks[spec.trackedPointIndex];
+  // Toward the body is depth, which a line on the picture cannot show: no arrow (the instruction says it).
+  if (spec.towardBody) return [{ x: tracked.x * canvas.width, y: tracked.y * canvas.height }];
   const strokes = spec.toAndFro
     ? toAndFroStrokes(spec.expectedDisplacement, spec.toAndFro.pattern)
     : (spec.segments?.map((s) => s.expectedDisplacement) ?? [spec.expectedDisplacement]);
