@@ -25,8 +25,6 @@ export interface AlphabetFinaleViewProps {
 
 /** After each letter: time to read the next one and change the hand before scoring resumes (as in the team run). */
 const GET_READY_MS = 1500;
-const PROTOTYPE_BADGE = 'Prototype reference — pending FSL educator review';
-const RESULT_LABEL = 'prototype run, not a verified FSL result';
 const CAMERA_STARTING = 'Starting the camera and hand tracker… this can take a few seconds.';
 
 const photoOf = (sign: FslSignItem) => sign.referenceMedia.find((m) => m.type === 'ILLUSTRATION')?.src;
@@ -232,7 +230,6 @@ export default function AlphabetFinaleView({ finale, practice, cameraVideo, chee
         progress={playing && letter ? <progress aria-label="Alphabet progress" value={run.position - 1} max={run.total} /> : undefined}
         count={playing && letter ? `${run.position - 1} / ${run.total}` : undefined}
       />
-      {running && <p className="proto-pill finale-proto">{PROTOTYPE_BADGE}</p>}
       {!running && (
         // The games' setup (user review after the HCI demo, Dec 4: the Finale had missed the UI audits): one centred
         // column like the Speedrun and the Boss Fight — Mon beside the goal, three plain rules, the No cue cards switch,
@@ -274,10 +271,9 @@ export default function AlphabetFinaleView({ finale, practice, cameraVideo, chee
           {!playing && cueToggle}
           <div className="setup-cta-row">
             <div className="finale-captions">
-              <p className="prototype-badge">
-                <Info aria-hidden="true" size={13} /> {PROTOTYPE_BADGE}
+              <p className="finale-note">
+                <Info aria-hidden="true" size={13} /> How fast the camera reads your hand depends on your device.
               </p>
-              <p className="finale-note">How fast the camera reads your hand depends on your device.</p>
             </div>
             <button type="button" className="primary boss-start" onClick={() => (consented ? enableCamera() : setAsking(true))} disabled={starting}>
               {starting ? 'Starting camera…' : snapshot?.camera === 'FAILED' ? 'Try camera again' : 'Enable camera'}
@@ -327,7 +323,6 @@ export default function AlphabetFinaleView({ finale, practice, cameraVideo, chee
           <p className="visually-hidden">Skipped: {run.skipped.length ? glosses(run.skipped) : 'none'}</p>
           {run.result.newBest && <p>New best time with no cue cards: {clockTime(run.result.timeMs)}</p>}
           {record.bestMs > 0 && !run.result.newBest && <p>Best time with no cue cards: {clockTime(record.bestMs)}</p>}
-          <p className="finale-proto-note">({RESULT_LABEL})</p>
           {running && cueToggle}
         </div>
       )}

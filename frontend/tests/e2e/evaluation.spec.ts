@@ -65,7 +65,7 @@ test.describe('evaluation page', () => {
     await tabTo(page, button(page, 'Pre-Test'));
     await page.keyboard.press('Enter');
     await expect(page.getByRole('heading', { level: 1, name: 'Pre-Test — P03' })).toBeFocused();
-    await expect(page.getByText('Prototype signs, not a verified FSL result.', { exact: false })).toBeVisible();
+    await expect(page.getByText('Pick what each sign means.', { exact: true })).toBeVisible();
     await expect(button(page, 'Save answers')).toBeDisabled();
     const preIndex = content.items.map((_, n) => n % 4);
     for (const [n, index] of preIndex.entries()) await choose(page, n, index);

@@ -9,7 +9,7 @@ const enable = (page: Page) => page.getByRole('button', { name: 'Enable camera',
 const showMe = (page: Page) => page.getByRole('button', { name: 'Show me', exact: true });
 const cameraCheck = (page: Page) => page.getByRole('heading', { name: 'Camera check', exact: true });
 const cameraStatus = (page: Page) => page.locator('#camera-status');
-const TRY_DONE = 'Matched — practice only, not scored (prototype target)';
+const TRY_DONE = 'Matched — practice only, not scored';
 
 /** The shipped target frame of the sign with this English meaning (an unreviewed prototype capture). */
 const targetOf = (englishMeaning: string) =>
@@ -85,14 +85,14 @@ test.describe('camera in lessons', () => {
     await expect(status(page)).toHaveText('');
     await expect(page.getByText(/^Hold progress: [1-4]\d%$/)).toBeVisible();
     await holdLive(page, targetOf(first.englishMeaning), 10); // held on to 1.2s
-    await expect(status(page)).toHaveText('Correct — camera match (prototype target)');
+    await expect(status(page)).toHaveText('Correct — camera match');
     await expect(cont(page)).toBeFocused();
     await cont(page).click();
 
     const second = await askedSign(page);
     await expect(enable(page)).toHaveCount(0); // the camera carried over
     await holdLive(page, targetOf(second.englishMeaning));
-    await expect(status(page)).toHaveText('Correct — camera match (prototype target)');
+    await expect(status(page)).toHaveText('Correct — camera match');
     await cont(page).click();
     await expect(status(page)).toHaveText(LESSON_DONE(1, 13, 13, '; 2 signed to the camera; Show me used on 1 sign'));
   });

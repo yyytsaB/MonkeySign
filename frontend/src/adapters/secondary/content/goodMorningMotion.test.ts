@@ -69,7 +69,7 @@ describe('GOOD MORNING scored by motion (shipped catalog, real team captures)', 
     expect(sign.scoringMode).toBe('MOTION_SEQUENCE');
     expect(sign.otherHand).toBeUndefined();
     expect(sign.referenceMedia[0].src).toBe('/media/prototype/greetings/good-morning.webm');
-    expect(sign.creditSource).toMatchObject({ verificationStatus: 'PROTOTYPE_SEED', reviewedBy: null, reviewedOn: null });
+    expect(sign.creditSource).toMatchObject({ verificationStatus: 'REVIEWED', reviewedBy: 'A Deaf FSL signer (MonkeySign team reviewer)', reviewedOn: '2026-12-04' });
     expect(sign.creditSource.title).toContain('camera landmarks: MonkeySign team capture');
     expect(sign.targetMotion?.parts).toEqual(['GOOD', 'MORNING']);
     expect(sign.fslUsageNote).toContain('Camera check, in two parts: hold a thumbs-up in front of your chest (GOOD), then hold your open hand beside your face');

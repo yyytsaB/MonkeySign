@@ -18,7 +18,7 @@ const PRACTICE_A = '/?module=alphabet-a-m&practice=alphabet-a';
 const enable = (page: Page) => enableCamera(page);
 const tryAgain = (page: Page) => page.getByRole('button', { name: 'Try camera again', exact: true });
 const selfCheck = (page: Page) => page.getByRole('button', { name: 'Switch to Self-Check Mode (No Camera)', exact: true });
-const PROTOTYPE_MATCH = 'Prototype match complete — not a verified FSL result';
+const PROTOTYPE_MATCH = 'Match complete — a practice check, not a test of fluency';
 
 test.describe('real MediaPipe adapter behind browser-boundary stubs', () => {
   test('no SDK, model or WASM loads on the dashboard, a module page, or the Sign Dictionary', async ({ page }) => {

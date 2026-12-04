@@ -33,7 +33,7 @@ test.describe('Daily Review', () => {
       await page.keyboard.press('Enter'); // Continue has focus
     }
     await expect(page.getByRole('heading', { level: 3, name: 'Quiz result' })).toBeFocused();
-    await expect(status(page)).toHaveText('2 of 3 correct — prototype review, not a verified FSL result');
+    await expect(status(page)).toHaveText('2 of 3 correct');
     await expect(page.getByText('Signs to review:')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(button(page, 'Start Daily Review')).toBeFocused();

@@ -84,7 +84,8 @@ export interface OtherHandSpec {
 
 export type SourceCredit = { title: string } & (
   | { verificationStatus: 'PROTOTYPE_SEED'; url: string | null; reviewedBy: null; reviewedOn: null }
-  | { verificationStatus: 'REVIEWED'; url: string; reviewedBy: string; reviewedOn: string }
+  // A reviewed sign's source may be the team's own recording or capture, with no public link (url null).
+  | { verificationStatus: 'REVIEWED'; url: string | null; reviewedBy: string; reviewedOn: string }
 );
 
 export type ReferenceMedia =

@@ -11,7 +11,7 @@ import { injectLandmarks } from './support/practiceFixtures';
 // captures of Hello (numbers only) joined by a straight-line movement, 80ms apart.
 const HELLO = GREETING_SAMPLES.hello[0];
 const GOOD_MORNING = GOOD_MORNING_TAKES[0];
-const PROTOTYPE_MATCH = 'Prototype match complete — not a verified FSL result';
+const PROTOTYPE_MATCH = 'Match complete — a practice check, not a test of fluency';
 const MANUAL = 'Static Pose Fallback is active.';
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
@@ -193,7 +193,7 @@ test.describe('motion in lessons', () => {
     await expect(page.getByText(/^Hold progress/)).toHaveCount(0);
     await expect(button(page, 'Use Static Pose Fallback')).toBeVisible();
     await feed(page, moveTo(HELLO.start, HELLO.end));
-    await expect(page.locator('#camera-status')).toHaveText('Matched — practice only, not scored (prototype target)');
+    await expect(page.locator('#camera-status')).toHaveText('Matched — practice only, not scored');
     await expect(page.getByRole('status')).toHaveText(''); // the lesson score is untouched
     await expect(cont(page)).toBeVisible();
   });

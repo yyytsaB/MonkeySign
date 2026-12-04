@@ -151,7 +151,7 @@ export default function NicknameView({ letters, practice, cameraVideo, onSave, o
           {(camera === 'ASK' || camera === 'STARTING') && (
             <CameraConsentDialog
               title="Sign the letters with the camera?"
-              lead="Sign each letter and hold it still: it is added when the camera reads it. Prototype letters, pending FSL educator review."
+              lead="Sign each letter and hold it still: it is added when the camera reads it."
               confirmLabel="Use the camera"
               declineLabel="Pick the letters instead"
               starting={camera === 'STARTING'}

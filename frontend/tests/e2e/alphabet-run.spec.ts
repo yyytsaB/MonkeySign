@@ -84,7 +84,7 @@ test.describe('alphabet run (?alphabetRun=1)', () => {
     await expect(page.getByRole('banner').getByText('Filipino Sign Language (FSL)', { exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Minor & Guardian Privacy Notice' })).toBeVisible();
     await expect(page.getByText(/^Camera runs only in this browser\./)).toBeVisible();
-    await expect(page.getByText('Prototype reference — pending FSL educator review', { exact: true })).toBeVisible();
+    await expect(page.getByText('Prototype reference — pending FSL educator review', { exact: true })).toHaveCount(0); // reviewed (Dec 4, 2026)
     await expect(page.getByRole('link', { name: 'Practise the alphabet without a camera', exact: true })).toHaveAttribute(
       'href',
       '/?module=alphabet-a-m',

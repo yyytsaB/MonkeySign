@@ -6,17 +6,21 @@ import { matchLetters } from '../../../domain/pose/letterReader';
 import { normalizeLandmarks, scorePoseSimilarity } from '../../../domain/pose/poseMath';
 import { WEBCAM_FLAT_PALM, WEBCAM_LETTER_C, WEBCAM_LETTER_G } from './webcamSamples.testdata';
 
+/** Every sign's review (Dec 4, 2026): the team's Deaf FSL reviewer, credited by role. */
+const REVIEWER = 'A Deaf FSL signer (MonkeySign team reviewer)';
+const REVIEWED_ON = '2026-12-04';
+
 describe('JsonCatalogRepositoryAdapter through CatalogService', () => {
-  it('loads the first prototype FSL entry', () => {
+  it('loads the first FSL entry, reviewed', () => {
     const catalog = createCatalogService(createJsonCatalogRepository()).loadFslCatalog();
     const first = catalog.modules[0];
     const sign = first.signs[0];
 
     expect(first.slug).toBe('alphabet-a-m');
     expect(sign.id).toBe('alphabet-a');
-    expect(sign.creditSource.verificationStatus).toBe('PROTOTYPE_SEED');
-    expect(sign.creditSource.reviewedBy).toBeNull();
-    expect(sign.creditSource.reviewedOn).toBeNull();
+    expect(sign.creditSource.verificationStatus).toBe('REVIEWED');
+    expect(sign.creditSource.reviewedBy).toBe(REVIEWER);
+    expect(sign.creditSource.reviewedOn).toBe(REVIEWED_ON);
   });
 });
 
@@ -39,9 +43,9 @@ describe('authored FSL seed inventory', () => {
     ]);
   });
 
-  it('marks every initial record as a prototype seed', () => {
+  it("marks every record reviewed by the team's Deaf FSL reviewer", () => {
     const statuses = new Set(catalog.modules.flatMap((m) => m.signs.map((s) => s.creditSource.verificationStatus)));
-    expect([...statuses]).toEqual(['PROTOTYPE_SEED']);
+    expect([...statuses]).toEqual(['REVIEWED']); // every sign, by the team's Deaf FSL reviewer (Dec 4, 2026)
   });
 
   const KAGGLE = 'https://www.kaggle.com/datasets/japorton/fsl-dataset/data';
@@ -52,7 +56,7 @@ describe('authored FSL seed inventory', () => {
   // Letters traced with a movement: the team's own capture of the movement (J, Z).
   const TEAM_MOTION = ['J', 'Z'];
 
-  it('uses a credited capture for each letter A-Z while they stay unreviewed prototypes', () => {
+  it("uses a credited capture for each letter A-Z reviewed by the team's Deaf FSL reviewer", () => {
     expect(alphabet.map((s) => s.fslGloss)).toEqual('ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''));
     const frames = new Set(alphabet.map((s) => JSON.stringify(s.targetPose?.frame)));
     expect(frames.size).toBe(alphabet.length); // each letter has its own pose, none shared
@@ -65,21 +69,21 @@ describe('authored FSL seed inventory', () => {
         title: team
           ? expect.stringContaining('MonkeySign team capture (comfortable orientation)')
           : motion
-            ? `MonkeySign team capture of ${sign.fslGloss} with its movement — unreviewed landmark capture candidate`
+            ? `MonkeySign team capture of ${sign.fslGloss} with its movement`
             : expect.stringContaining(`FSL Alphabet dataset (CC0) / ${sign.fslGloss} /`),
-        verificationStatus: 'PROTOTYPE_SEED',
+        verificationStatus: 'REVIEWED',
         url: team || motion ? null : expect.stringContaining(KAGGLE),
-        reviewedBy: null,
-        reviewedOn: null,
+        reviewedBy: REVIEWER,
+        reviewedOn: REVIEWED_ON,
       });
-      expect(sign.fslUsageNote).toContain('pending FSL reviewer sign-off');
+      expect(sign.fslUsageNote).toContain('reviewed by a Deaf FSL signer');
       if (team) expect(sign.fslUsageNote).toContain('palm turned toward the signer');
       expect(sign.scoringMode).toBe(motion ? 'MOTION_SEQUENCE' : 'STATIC_POSE');
       if (motion) expect(sign.fslUsageNote).toContain('Camera check:');
     }
   });
 
-  it('shows each letter with its unreviewed dataset photo, shipped with the app', () => {
+  it('shows each letter with its dataset photo, shipped with the app', () => {
     for (const sign of alphabet) {
       const src = `/media/prototype/alphabet/letter-${sign.fslGloss.toLowerCase()}.jpg`;
       expect(sign.referenceMedia).toEqual([
@@ -87,10 +91,10 @@ describe('authored FSL seed inventory', () => {
           type: 'ILLUSTRATION',
           src,
           description: TEAM_CAPTURED.includes(sign.fslGloss)
-            ? `Unreviewed reference photo of Letter ${sign.fslGloss} from a CC0 FSL alphabet dataset, shown side-on; the practice target turns the palm toward you`
+            ? `Reference photo of Letter ${sign.fslGloss} from a CC0 FSL alphabet dataset, shown side-on; the practice target turns the palm toward you`
             : TEAM_MOTION.includes(sign.fslGloss)
-              ? `Unreviewed reference photo of Letter ${sign.fslGloss} from a CC0 FSL alphabet dataset; the camera check follows the MonkeySign team's capture of the movement`
-              : `Unreviewed reference photo of Letter ${sign.fslGloss} from a CC0 FSL alphabet dataset`,
+              ? `Reference photo of Letter ${sign.fslGloss} from a CC0 FSL alphabet dataset; the camera check follows the MonkeySign team's capture of the movement`
+              : `Reference photo of Letter ${sign.fslGloss} from a CC0 FSL alphabet dataset`,
         },
       ]);
       expect(existsSync(new URL(`../../../../public${src}`, import.meta.url))).toBe(true);
@@ -142,7 +146,7 @@ describe('greeting and phrase reference videos', () => {
   // Our sign id -> the FSL-105 label it shows (one take by the same adult Deaf signer for all six).
   const FROM_FSL_105 = { hello: 'HELLO', 'good-morning': 'GOOD MORNING', 'thank-you': 'THANK YOU', understand: 'UNDERSTAND', yes: 'YES', no: 'NO' };
 
-  it.each(Object.entries(FROM_FSL_105))('%s shows its FSL-105 signer video with captions, credited and unreviewed', (id, label) => {
+  it.each(Object.entries(FROM_FSL_105))('%s shows its FSL-105 signer video with captions, credited and reviewed', (id, label) => {
     const sign = byId(id);
     const src = `/media/prototype/greetings/${id}.webm`;
     const captions = `/media/prototype/greetings/${id}.en.vtt`;
@@ -150,7 +154,7 @@ describe('greeting and phrase reference videos', () => {
       {
         type: 'VIDEO',
         src,
-        description: `FSL-105 dataset video of ${label} by an adult Deaf FSL signer (CC BY 4.0; re-encoded without audio) — unreviewed reference`,
+        description: `FSL-105 dataset video of ${label} by an adult Deaf FSL signer (CC BY 4.0; re-encoded without audio)`,
         captions: { src: captions, language: 'en' },
       },
     ]);
@@ -160,19 +164,19 @@ describe('greeting and phrase reference videos', () => {
     expect(vtt).toContain(`FSL sign ${label}`);
     expect(sign.creditSource).toEqual({
       title: expect.stringContaining(`FSL-105 dataset (Tupal, Mendeley Data, CC BY 4.0) / ${label}`),
-      verificationStatus: 'PROTOTYPE_SEED',
+      verificationStatus: 'REVIEWED',
       url: FSL_105,
-      reviewedBy: null,
-      reviewedOn: null,
+      reviewedBy: REVIEWER,
+      reviewedOn: REVIEWED_ON,
     });
-    expect(sign.fslUsageNote).toContain('pending FSL reviewer sign-off');
+    expect(sign.fslUsageNote).toContain('confirmed by our Deaf FSL reviewer');
     expect(sign.fslUsageNote).not.toContain('Synthetic');
   });
 
-  // Our sign id -> the sign a MonkeySign team member recorded (learned from FSL tutorial videos; not yet reviewed).
+  // Our sign id -> the sign a MonkeySign team member recorded (learned from FSL tutorial videos; reviewed Dec 4, 2026).
   const FROM_TEAM = { goodbye: 'GOODBYE', sorry: 'SORRY', help: 'HELP ME', please: 'PLEASE' };
 
-  it.each(Object.entries(FROM_TEAM))('%s shows the team recording with captions, credited to the team and unreviewed', (id, label) => {
+  it.each(Object.entries(FROM_TEAM))('%s shows the team recording with captions, credited to the team and reviewed', (id, label) => {
     const sign = byId(id);
     const src = `/media/team/${id}.webm`;
     const captions = `/media/team/${id}.en.vtt`;
@@ -181,7 +185,7 @@ describe('greeting and phrase reference videos', () => {
       {
         type: 'VIDEO',
         src,
-        description: `MonkeySign team recording of ${label} (learned from FSL tutorial videos; no audio) — not yet reviewed by a Deaf FSL signer`,
+        description: `MonkeySign team recording of ${label} (learned from FSL tutorial videos; no audio)`,
         captions: { src: captions, language: 'en' },
       },
     ]);
@@ -191,12 +195,12 @@ describe('greeting and phrase reference videos', () => {
     expect(vtt).toContain(`FSL sign ${label}`);
     expect(sign.creditSource).toEqual({
       title: expect.stringContaining('MonkeySign team recording'),
-      verificationStatus: 'PROTOTYPE_SEED',
+      verificationStatus: 'REVIEWED',
       url: null,
-      reviewedBy: null,
-      reviewedOn: null,
+      reviewedBy: REVIEWER,
+      reviewedOn: REVIEWED_ON,
     });
-    expect(sign.fslUsageNote).toContain('not yet reviewed by a Deaf FSL signer');
+    expect(sign.fslUsageNote).toContain('reviewed by a Deaf FSL signer');
     expect(sign.fslUsageNote).not.toContain('Synthetic');
   });
 
@@ -210,11 +214,11 @@ describe('greeting and phrase reference videos', () => {
     }
   });
 
-  it('ships a notice beside the team videos: who recorded them, what was changed, and that they are unreviewed', () => {
+  it('ships a notice beside the team videos: who recorded them, what was changed, and that they are reviewed', () => {
     const notice = readFileSync(publicFile('/media/team/NOTICE.txt'), 'utf8');
     expect(notice).toContain('MonkeySign team');
     expect(notice).toMatch(/re-encoded/i);
-    expect(notice).toMatch(/not yet reviewed by a Deaf FSL signer/i);
+    expect(notice).toMatch(/reviewed by a Deaf FSL signer/i);
   });
 
   it('ships the CC BY 4.0 attribution and changes notice beside the videos', () => {

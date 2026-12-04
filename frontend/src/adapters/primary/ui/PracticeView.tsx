@@ -28,7 +28,7 @@ const NON_MANUAL_NOTE =
   'This sign relies on facial expressions and other non-manual grammar, which are not automatically scored. Compare yourself with the captioned reference instead.';
 const SELF_CHECK_DONE = 'Self-check attempt complete — self-reported';
 const PROTOTYPE_MATCH = 'Prototype match complete — not a verified FSL result';
-const EXPERIMENTAL_MATCH = 'Experimental pose match complete';
+const EXPERIMENTAL_MATCH = 'Match complete — a practice check, not a test of fluency';
 const FALLBACK_NOTICE: Record<PracticeSnapshot['fallbackReason'], string> = {
   NONE: '',
   UNCALIBRATED_MOTION: 'Motion for this sign is not calibrated yet, so Static Pose Fallback is active.',

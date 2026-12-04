@@ -57,14 +57,14 @@ test.describe('FSL module dashboard', () => {
     expect(await state(reference)).toEqual({ loop: true, muted: true, controls: true, playing: false });
   });
 
-  test('shows bilingual prototype cards with working captioned media', async ({ page }) => {
+  test('shows bilingual reviewed cards with working captioned media', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('button', { name: 'Open Everyday Greetings', exact: true }).click();
 
     // The module page shows each sign as a photo tile; one line says what the pictures are.
     await expect(page.getByRole('heading', { level: 2, name: 'Everyday Greetings' })).toBeFocused();
     await expect(page.getByText('Pang-araw-araw na pagbati', { exact: true })).toBeVisible();
-    await expect(page.getByText(TILES_NOTE)).toBeVisible();
+    await expect(page.getByText(TILES_NOTE)).toHaveCount(0); // every sign is reviewed (Dec 4, 2026)
     const tile = page.getByRole('article', { name: 'HELLO' });
     // No sign is on the synthetic placeholder any more: Goodbye shows the team recording.
     await expect(page.getByText(SYNTHETIC_NOTICE)).toHaveCount(0);
@@ -90,14 +90,15 @@ test.describe('FSL module dashboard', () => {
     const hello = page.getByRole('article', { name: 'HELLO' });
     await expect(hello.getByText('Kumusta', { exact: true })).toBeVisible();
     await expect(hello.getByText('Hello', { exact: true })).toBeVisible();
-    await expect(hello.getByText(PROTOTYPE_BADGE, { exact: true })).toBeVisible();
-    // A real signer video (FSL-105, unreviewed) is not labelled synthetic; it names and links its source.
+    await expect(hello.getByText(PROTOTYPE_BADGE, { exact: true })).toHaveCount(0); // reviewed (Dec 4, 2026)
+    // A real signer video (FSL-105) is not labelled synthetic; it names and links its source.
     await expect(hello.getByText(SYNTHETIC_NOTICE)).toHaveCount(0);
     await expect(hello.getByRole('link', { name: /FSL-105 dataset .* HELLO/ })).toHaveAttribute(
       'href',
       'https://data.mendeley.com/datasets/48y2y99mb9/2',
     );
-    await expect(hello.getByText(/reviewed by/i)).toHaveCount(0);
+    // Reviewed (Dec 4, 2026): the credit names the reviewer by role and the date.
+    await expect(hello.getByText(/reviewed by A Deaf FSL signer \(MonkeySign team reviewer\) on 2026-12-04/)).toBeVisible();
   });
 
   test('alphabet cards load their illustration', async ({ page }) => {
@@ -134,23 +135,15 @@ test.describe('direct module links', () => {
 });
 
 test.describe('hosted visibility', () => {
-  test('prototype cards follow the exact reviewed-only flag', async ({ page }, testInfo) => {
-    const reviewedOnly = testInfo.project.name === 'reviewed-only';
-
+  test('every module shows in every build, with no prototype labels: every sign is reviewed (Dec 4, 2026)', async ({ page }) => {
     await page.goto('/');
     for (const title of MODULES) {
-      await expect(page.getByRole('button', { name: `Open ${title}`, exact: true })).toHaveCount(reviewedOnly ? 0 : 1);
+      await expect(page.getByRole('button', { name: `Open ${title}`, exact: true })).toHaveCount(1);
     }
-
     await page.goto('/?module=everyday-greetings');
-    if (reviewedOnly) {
-      await expect(page.getByText('Reviewed teaching references are not available yet', { exact: true })).toBeVisible();
-      await expect(page.getByText(PROTOTYPE_BADGE, { exact: true })).toHaveCount(0);
-      await expect(page.getByText(TILES_NOTE)).toHaveCount(0);
-    } else {
-      await expect(page.getByRole('heading', { level: 2, name: 'Everyday Greetings' })).toBeVisible();
-      await expect(page.getByText(TILES_NOTE)).toHaveCount(1);
-    }
+    await expect(page.getByRole('heading', { level: 2, name: 'Everyday Greetings' })).toBeVisible();
+    await expect(page.getByText(PROTOTYPE_BADGE, { exact: true })).toHaveCount(0);
+    await expect(page.getByText(TILES_NOTE)).toHaveCount(0);
   });
 });
 

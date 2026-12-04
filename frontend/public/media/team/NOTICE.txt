@@ -1,7 +1,7 @@
 Team videos in this folder (goodbye, sorry, help, please)
 
 Recorded by the MonkeySign team (credit: "MonkeySign team"). The signer learned these signs from FSL tutorial
-videos on YouTube. They are not yet reviewed by a Deaf FSL signer.
+videos on YouTube. Reviewed by a Deaf FSL signer (MonkeySign team reviewer), Dec 4, 2026.
 
 Changes made by MonkeySign: each phone clip (1920x1080, front camera) was mirrored back to the signer's true
 left and right, trimmed (long holds shortened, the end of the recording removed) and re-encoded to 480x270
