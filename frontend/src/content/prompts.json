@@ -8,7 +8,7 @@
     { "signId": "sorry", "draft": true, "pinoy": "Natapakan mo paa ng katabi mo sa jeep.", "classroom": "You accidentally step on someone's foot on the jeepney. Apologize." },
     { "signId": "yes", "draft": true, "pinoy": "Tinanong ka ni Nanay kung kumain ka na. Kumain ka na nga.", "classroom": "Your mother asks if you have eaten. You have. Answer." },
     { "signId": "no", "draft": true, "pinoy": "Inalok ka ng balut pero busog ka pa.", "classroom": "Someone offers you food but you are full. Answer." },
-    { "signId": "help", "draft": true, "pinoy": "Ang bigat ng dala ni Lola galing palengke.", "classroom": "Your grandmother is carrying heavy bags from the market. Offer help." },
+    { "signId": "help", "draft": true, "pinoy": "Ang bigat ng dala mo galing palengke, hindi mo na kaya mag-isa.", "classroom": "Your bags from the market are too heavy to carry alone. Ask for help." },
     { "signId": "please", "draft": true, "pinoy": "Gusto mo pa ng extra rice sa canteen.", "classroom": "You would like another serving at the canteen. Ask politely." },
     { "signId": "understand", "draft": true, "pinoy": "Nag-explain si Sir at gets mo na.", "classroom": "Your teacher explains the lesson and you follow it. Tell them." }
   ],

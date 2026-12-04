@@ -123,6 +123,28 @@ describe('advanceMotionState keyframes and trajectory', () => {
   });
 });
 
+describe('advanceMotionState with alternate keyframe captures (other takes)', () => {
+  // The main keyframes are a hand this movement never matches; the other takes are the hand that is signed.
+  const WITH_TAKES: MotionTrajectorySpec = {
+    ...SPEC,
+    startPose: { frame: WRONG_THUMB, handedness: 'RIGHT' },
+    endPose: { frame: WRONG_THUMB, handedness: 'RIGHT' },
+    alternateStartPoses: [{ frame: FIXTURE_P, handedness: 'RIGHT' }],
+    alternateEndPoses: [{ frame: FIXTURE_P, handedness: 'RIGHT' }],
+  };
+
+  it('any capture of a keyframe counts: the start and the end each match another take', () => {
+    const settled = run([[FIXTURE_P, 66], [FIXTURE_P, 250]], INITIAL_MOTION_STATE, WITH_TAKES);
+    expect(settled.phase).toBe('TRACKING_MOTION');
+    expect(run([[shift(FIXTURE_P, 0.03), 150], [shift(FIXTURE_P, 0.0625), 150]], settled, WITH_TAKES).phase).toBe('COMPLETED');
+  });
+
+  it('without the other takes the same hand never starts', () => {
+    const onlyMain: MotionTrajectorySpec = { ...WITH_TAKES, alternateStartPoses: undefined, alternateEndPoses: undefined };
+    expect(run([[FIXTURE_P, 66], [FIXTURE_P, 250]], INITIAL_MOTION_STATE, onlyMain).phase).toBe('ALIGNING_START');
+  });
+});
+
 describe('advanceMotionState failed tries', () => {
   it('counts a timeout beyond maxDurationMs once moving and returns to ALIGNING_START', () => {
     const short = shift(FIXTURE_P, 0.03); // moving (0.24 palm), but not yet far enough (0.35)
@@ -372,5 +394,181 @@ describe('advanceMotionState with the other hand of a two-hand sign', () => {
     expect(blip).toMatchObject({ phase: 'TRACKING_MOTION', lostMs: 100 });
     expect(twoStep(blip, shift(FIXTURE_P, 0.0625), 80, both).phase).toBe('COMPLETED');
     expect(twoStep(blip, shift(FIXTURE_P, 0.05), 100, null)).toMatchObject({ phase: 'IDLE', failedAttempts: 1 });
+  });
+});
+
+// SYNTHETIC_TEST_ONLY: a compound sign (two words, like GOOD + MORNING) as two handshapes held in turn: P, then a hand
+// with its thumb flipped (P never matches it, nor it P).
+describe('advanceMotionState for a compound sign (each part held in turn)', () => {
+  const COMPOUND: MotionTrajectorySpec = {
+    ...SPEC,
+    startPose: { frame: FIXTURE_P, handedness: 'RIGHT' },
+    endPose: { frame: WRONG_THUMB, handedness: 'RIGHT' },
+    parts: ['GOOD', 'MORNING'],
+  };
+  const HOLD = { partHoldMs: 400 };
+  const go = (steps: Step[], from = INITIAL_MOTION_STATE, spec = COMPOUND) =>
+    steps.reduce(
+      (state, [frame, deltaMs, hand = 'RIGHT']) =>
+        frame === null
+          ? advanceMotionState(state, null, null, null, deltaMs, spec, HOLD)
+          : advanceMotionState(state, normalizeLandmarks(frame, hand), frame, hand, deltaMs, spec, HOLD),
+      from,
+    );
+  const held = (frame: RawLandmarkFrame, ms: number): Step[] => Array.from({ length: ms / 80 }, () => [frame, 80]);
+  /** The first part done. */
+  const firstDone = go(held(FIXTURE_P, 400));
+
+  it('holds the first part to move on to the second; the first alone never completes', () => {
+    expect(go(held(FIXTURE_P, 320))).toMatchObject({ phase: 'ALIGNING_START', restMs: 320 });
+    expect(firstDone).toMatchObject({ phase: 'TRACKING_MOTION', restMs: 0, failedAttempts: 0 });
+    expect(go(held(FIXTURE_P, 2000), firstDone)).toMatchObject({ phase: 'TRACKING_MOTION', failedAttempts: 0 });
+  });
+
+  it('keeps the first part once held: losing the hand, other handshapes and any wait never undo it', () => {
+    const later = go([[null, 3000], ...held(FIXTURE_P, 800), [null, 160], ...held(FIXTURE_P, 240)], firstDone);
+    expect(later).toMatchObject({ phase: 'TRACKING_MOTION', failedAttempts: 0 });
+  });
+
+  it('completes once the second handshape is held, wherever and however slowly the hand moved there', () => {
+    const elsewhere = shift(WRONG_THUMB, -0.2, -0.1);
+    expect(go([[null, 5000], ...held(elsewhere, 400)], firstDone)).toMatchObject({ phase: 'COMPLETED', failedAttempts: 0 });
+    expect(go(held(elsewhere, 320), firstDone)).toMatchObject({ phase: 'TRACKING_MOTION', restMs: 320 });
+  });
+
+  it('never counts the second handshape before the first', () => {
+    const secondFirst = go(held(WRONG_THUMB, 2000));
+    expect(secondFirst).toMatchObject({ phase: 'ALIGNING_START', restMs: 0 });
+    expect(go(held(FIXTURE_P, 400), secondFirst).phase).toBe('TRACKING_MOTION');
+  });
+
+  it('a brief miss only pauses the part being held; a longer one starts that part over', () => {
+    const paused = go([...held(WRONG_THUMB, 240), [null, 80], [FIXTURE_P, 70]], firstDone);
+    expect(paused).toMatchObject({ phase: 'TRACKING_MOTION', restMs: 240 });
+    expect(go(held(WRONG_THUMB, 160), paused).phase).toBe('COMPLETED');
+    const over = go([...held(WRONG_THUMB, 240), [null, 160]], firstDone);
+    expect(over).toMatchObject({ phase: 'TRACKING_MOTION', restMs: 0 });
+    expect(go([...held(FIXTURE_P, 240), [null, 160]])).toMatchObject({ phase: 'IDLE', restMs: 0 });
+  });
+
+  it('mirrors a LEFT hand like any motion sign', () => {
+    const left = go([...held(mirror(FIXTURE_P), 400).map(([f, ms]) => [f, ms, 'LEFT'] as Step), ...held(mirror(WRONG_THUMB), 400).map(([f, ms]) => [f, ms, 'LEFT'] as Step)]);
+    expect(left.phase).toBe('COMPLETED');
+  });
+
+  it('rejects part names that are not exactly two words, and parts together with strokes', () => {
+    const bad = [
+      { ...COMPOUND, parts: ['GOOD'] },
+      { ...COMPOUND, parts: ['GOOD', 'MORNING', 'PO'] },
+      { ...COMPOUND, parts: ['GOOD', ''] },
+      { ...COMPOUND, segments: [SPEC, SPEC] },
+    ] as unknown as MotionTrajectorySpec[];
+    for (const spec of bad) expect(() => go(held(FIXTURE_P, 80), INITIAL_MOTION_STATE, spec)).toThrow('INVALID_MOTION_INPUT');
+    expect(() => advanceMotionState(INITIAL_MOTION_STATE, null, null, null, 0, COMPOUND, { partHoldMs: 0 })).toThrow('INVALID_MOTION_INPUT');
+  });
+});
+
+// SYNTHETIC_TEST_ONLY: to-and-fro signs (a wave, a rub in circles): the hand travels and comes back, in a pattern.
+describe('advanceMotionState for a to-and-fro sign (a wave, circles)', () => {
+  const WAVE: MotionTrajectorySpec = { ...SPEC, maxDurationMs: 4000, toAndFro: { pathPalmUnits: 1.5, pattern: 'SIDE_TO_SIDE' } };
+  const CIRCLES: MotionTrajectorySpec = { ...WAVE, toAndFro: { pathPalmUnits: 1.5, pattern: 'CIRCLES' } };
+  /** Settled in the start pose, then through `points` (x, y shifts of the whole hand), 80 ms apart. */
+  const through = (points: [number, number][], spec: MotionTrajectorySpec, frame = FIXTURE_P) =>
+    run([[frame, 66], [frame, 250], ...points.map(([x, y]): Step => [shift(frame, x, y), 80])], INITIAL_MOTION_STATE, spec);
+  // 0.04 of the frame is about 0.32 palm: a wave of two and a half swings, and two small loops.
+  const wave: [number, number][] = [[0.04, 0], [0.08, 0], [0.04, 0], [0, 0], [-0.04, 0], [0, 0], [0.04, 0], [0.01, 0]];
+  const loops: [number, number][] = [[0.04, 0], [0.04, 0.04], [0, 0.04], [0, 0], [0.04, 0], [0.04, 0.04], [0, 0.04], [0.01, 0.005]];
+
+  it('completes once the hand has travelled the path and come back, in its pattern, on the end handshape', () => {
+    expect(through(wave, WAVE)).toMatchObject({ phase: 'COMPLETED', failedAttempts: 0 });
+    expect(through(loops, CIRCLES)).toMatchObject({ phase: 'COMPLETED', failedAttempts: 0 });
+  });
+
+  it('a straight movement never completes it: the hand must come back', () => {
+    const straight: [number, number][] = Array.from({ length: 8 }, (_, k) => [0.03 * (k + 1), 0]);
+    expect(through(straight, WAVE).phase).not.toBe('COMPLETED');
+  });
+
+  it('up and down is not a wave, and a wave is not circles', () => {
+    expect(through(wave.map(([x]) => [0, x] as [number, number]), WAVE).phase).not.toBe('COMPLETED');
+    expect(through(wave, CIRCLES).phase).not.toBe('COMPLETED');
+  });
+
+  it('a still hand never completes it, however long: landmark jitter is not travel', () => {
+    const jitter: [number, number][] = Array.from({ length: 60 }, (_, k) => [k % 2 ? 0.004 : -0.004, k % 3 ? 0.003 : -0.003]);
+    expect(through(jitter, WAVE)).toMatchObject({ phase: 'TRACKING_MOTION', failedAttempts: 0 });
+  });
+
+  it('needs the end handshape when the travel is done', () => {
+    const otherEnd: MotionTrajectorySpec = { ...WAVE, endPose: { frame: WRONG_THUMB, handedness: 'RIGHT' } };
+    expect(through(wave, otherEnd).phase).not.toBe('COMPLETED');
+  });
+
+  it('mirrors nothing it needs: a LEFT hand waves the same', () => {
+    const left = run(
+      [[mirror(FIXTURE_P), 66, 'LEFT'], [mirror(FIXTURE_P), 250, 'LEFT'], ...wave.map(([x, y]): Step => [mirror(shift(FIXTURE_P, x, y)), 80, 'LEFT'])],
+      INITIAL_MOTION_STATE,
+      WAVE,
+    );
+    expect(left.phase).toBe('COMPLETED');
+  });
+
+  it('rejects a bad to-and-fro: no path, an unknown pattern, or together with strokes or parts', () => {
+    const bad = [
+      { ...WAVE, toAndFro: { pathPalmUnits: 0, pattern: 'SIDE_TO_SIDE' } },
+      { ...WAVE, toAndFro: { pathPalmUnits: 1, pattern: 'ZIGZAG' } },
+      { ...WAVE, segments: [SPEC, SPEC] },
+      { ...WAVE, parts: ['GOOD', 'BYE'] },
+    ] as unknown as MotionTrajectorySpec[];
+    for (const spec of bad) expect(() => run([[FIXTURE_P, 66]], INITIAL_MOTION_STATE, spec)).toThrow('INVALID_MOTION_INPUT');
+  });
+});
+
+// SYNTHETIC_TEST_ONLY: a sign brought in toward the body (HELP ME to the chest): the camera sees the hand get smaller.
+describe('advanceMotionState for a sign brought in toward the body', () => {
+  const IN: MotionTrajectorySpec = { ...SPEC, maxDurationMs: 4000, towardBody: { shrinkTo: 0.7 } };
+  /** The hand `k` times its size, around its wrist (further from the camera: smaller). */
+  const sized = (frame: RawLandmarkFrame, k: number) => {
+    const w = frame.landmarks[0];
+    return mapFrame(frame, (p) => ({ x: w.x + (p.x - w.x) * k, y: w.y + (p.y - w.y) * k, z: w.z + (p.z - w.z) * k }));
+  };
+  const settled = run([[FIXTURE_P, 66], [FIXTURE_P, 250]], INITIAL_MOTION_STATE, IN);
+  const comeIn = (ks: number[], spec = IN, from = settled) => run(ks.map((k): Step => [sized(FIXTURE_P, k), 80]), from, spec);
+
+  it('completes once the hand has come in (its palm down to `shrinkTo` of its size at the start), on the end handshape', () => {
+    expect(comeIn([0.95, 0.85, 0.75])).toMatchObject({ phase: 'TRACKING_MOTION', failedAttempts: 0 });
+    expect(comeIn([0.95, 0.9, 0.85, 0.8, 0.75, 0.7, 0.68, 0.66])).toMatchObject({ phase: 'COMPLETED', failedAttempts: 0 });
+  });
+
+  it('never completes held still, or moved across or nearer the camera', () => {
+    expect(run(Array.from({ length: 40 }, (): Step => [FIXTURE_P, 80]), settled, IN).phase).toBe('TRACKING_MOTION');
+    expect(run([0.02, 0.05, 0.08].map((dx): Step => [shift(FIXTURE_P, dx), 80]), settled, IN).phase).not.toBe('COMPLETED');
+    expect(comeIn([1.1, 1.25, 1.4]).phase).not.toBe('COMPLETED');
+  });
+
+  it('needs the end handshape when it has come in', () => {
+    const otherEnd: MotionTrajectorySpec = { ...IN, endPose: { frame: WRONG_THUMB, handedness: 'RIGHT' } };
+    expect(comeIn([0.95, 0.9, 0.85, 0.8, 0.75, 0.7, 0.68, 0.66], otherEnd, run([[FIXTURE_P, 66], [FIXTURE_P, 250]], INITIAL_MOTION_STATE, otherEnd)).phase).not.toBe('COMPLETED');
+  });
+
+  it("a two-hand sign needs the other hand only to start: once Ready, it may hide behind the main hand at the body", () => {
+    const step2 = (state: MotionMachineState, frame: RawLandmarkFrame, deltaMs: number, gate: { atStart: boolean; atEnd: boolean } | null) =>
+      advanceMotionState(state, normalizeLandmarks(frame, 'RIGHT'), frame, 'RIGHT', deltaMs, IN, {}, gate);
+    const both = { atStart: true, atEnd: false };
+    expect(step2(step2(INITIAL_MOTION_STATE, FIXTURE_P, 66, null), FIXTURE_P, 250, null).phase).toBe('IDLE'); // never starts without it
+    const ready = step2(step2(INITIAL_MOTION_STATE, FIXTURE_P, 66, both), FIXTURE_P, 250, both);
+    const done = [0.95, 0.9, 0.85, 0.8, 0.75, 0.7, 0.68, 0.66].reduce((s, k) => step2(s, sized(FIXTURE_P, k), 80, null), ready);
+    expect(done).toMatchObject({ phase: 'COMPLETED', failedAttempts: 0 });
+  });
+
+  it('rejects a bad shrink, or together with strokes, parts or to-and-fro', () => {
+    const bad = [
+      { ...IN, towardBody: { shrinkTo: 0 } },
+      { ...IN, towardBody: { shrinkTo: 1 } },
+      { ...IN, segments: [SPEC, SPEC] },
+      { ...IN, parts: ['HELP', 'ME'] },
+      { ...IN, toAndFro: { pathPalmUnits: 1, pattern: 'CIRCLES' } },
+    ] as unknown as MotionTrajectorySpec[];
+    for (const spec of bad) expect(() => run([[FIXTURE_P, 66]], INITIAL_MOTION_STATE, spec)).toThrow('INVALID_MOTION_INPUT');
   });
 });

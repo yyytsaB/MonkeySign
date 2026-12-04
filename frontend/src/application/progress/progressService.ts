@@ -115,7 +115,7 @@ export function createProgressService(catalog: CatalogQueryPort, storage: Progre
     },
     alphabetFinale: () => state.alphabetRun,
     getSummary: () => getProgressSummary(state, signIds(), today()),
-    getAchievements: () => evaluateAchievements(state),
+    getAchievements: () => evaluateAchievements(state, catalog.loadFslCatalog().modules.map((m) => m.slug)),
     isSignMastered: (signId) => state.signs[signId]?.m === MAX_MASTERY,
     reviewQueue: () => getDailyReviewQueue(state, signIds(), today()),
     speedrunBest: (relaxed) => state.speedrunBest[relaxed ? 'relaxed' : 'timed'],

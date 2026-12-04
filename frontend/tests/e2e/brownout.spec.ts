@@ -44,7 +44,7 @@ test.describe('Brownout Pass across days', () => {
     await expectWallet(page, { passes: 1 });
     await doAnActivity(page);
     await expect(home(page)).toContainText('Streak: 6 days · Best: 6');
-    await expect(home(page)).not.toContainText('Brownout Passes');
+    await expect(home(page).locator('.wallet-pass')).toHaveCount(0); // no pass row
     await expect(home(page)).not.toContainText('Mascot:');
   });
 
@@ -62,7 +62,7 @@ test.describe('Brownout Pass across days', () => {
   test('a pass bought after the missed days never rescues the streak', async ({ page }) => {
     await openOn(page, '2026-11-20', 0, { barya: 100, cleared: ['alphabet-a-m'] });
     await expect(home(page)).toContainText('Streak: 0 days · Best: 5');
-    await expect(home(page)).not.toContainText('Brownout Passes');
+    await expect(home(page).locator('.wallet-pass')).toHaveCount(0); // no pass row
     await button(page, 'Open Sari-Sari Store').click();
     await button(page, 'Brownout Pass').click(); // its card in the store picture
     await button(page, 'Buy Brownout Pass for 50 Barya').click();

@@ -1,4 +1,4 @@
-import { expect, test, type Page, enableCamera } from './support/fixtures';
+import { answerCameraOfferMyself, expect, test, type Page, enableCamera, speedrunCameraOffer } from './support/fixtures';
 import { signs, tileFor, tilesOf, status } from './support/lessonSteps';
 import { letterFrames } from './support/letterSigning';
 import { injectLandmarks, type Frame } from './support/practiceFixtures';
@@ -12,16 +12,52 @@ const targetOf = (letter: string) =>
   (signs.find((s) => s.englishMeaning === `Letter ${letter}`) as unknown as { targetPose: { frame: Frame } }).targetPose.frame;
 
 async function openSpeedrun(page: Page) {
+  await answerCameraOfferMyself(page); // the camera offer before each first run is answered by startRun
   await page.clock.install({ time: new Date('2026-11-22T08:00:00') });
   await page.goto('/');
   await button(page, 'Open Fingerspell Speedrun').click();
   await expect(page.getByRole('heading', { level: 2, name: 'Fingerspell Speedrun' })).toBeFocused();
 }
 
+/** Start Speedrun, then the camera offer before the clock: the picture tiles, or the camera. */
+async function startRun(page: Page, by: 'tiles' | 'camera' = 'tiles') {
+  await button(page, 'Start Speedrun').click();
+  const offer = speedrunCameraOffer(page);
+  await offer.getByRole('button', { name: by === 'camera' ? 'Use the camera' : 'Continue without the camera', exact: true }).click();
+  await expect(offer).toHaveCount(0);
+}
+
 test.describe('Fingerspell Speedrun', () => {
-  test('spells by picture tiles: the right letter advances, a wrong one says so, words move on', async ({ page }) => {
+  test('Start asks about the camera first and the clock waits for the answer; Cancel keeps the setup; Play again asks no more', async ({ page }) => {
     await openSpeedrun(page);
     await button(page, 'Start Speedrun').click();
+    const offer = speedrunCameraOffer(page);
+    await expect(offer).toBeVisible();
+    await expect(offer.getByText('The clock starts after you choose.', { exact: false })).toBeVisible();
+    await expect(offer.getByRole('group', { name: 'Which hand do you sign with?' })).toBeVisible();
+    await expect(offer.getByRole('button', { name: 'Use the camera', exact: true })).toBeFocused();
+    await page.clock.runFor(10_000); // reading the question costs no time
+    await offer.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect(offer).toHaveCount(0);
+    await expect(button(page, 'Start Speedrun')).toBeVisible();
+    await expect(timeLeft(page)).toHaveCount(0);
+
+    await button(page, 'Start Speedrun').click();
+    await page.clock.runFor(10_000);
+    await offer.getByRole('button', { name: 'Continue without the camera', exact: true }).click();
+    await expect(timeLeft(page)).toHaveText('Time left: 60 s');
+    await expect(page.locator('#speedrun-word')).toBeFocused();
+    await expect(tilesOf(page).first()).toBeVisible();
+    await page.clock.runFor(61_000);
+    await button(page, 'Play again').click();
+    await expect(offer).toHaveCount(0);
+    await expect(timeLeft(page)).toHaveText('Time left: 60 s');
+    await expect(tilesOf(page).first()).toBeVisible();
+  });
+
+  test('spells by picture tiles: the right letter advances, a wrong one says so, words move on', async ({ page }) => {
+    await openSpeedrun(page);
+    await startRun(page);
     await expect(timeLeft(page)).toHaveText('Time left: 60 s');
     const first = await word(page);
     await tilesOf(page).filter({ hasNot: page.getByRole('img', { name: new RegExp(`of Letter ${first[0]}\\b`) }) }).first().click();
@@ -35,7 +71,7 @@ test.describe('Fingerspell Speedrun', () => {
 
   test('time-up ends the run with a rank and the prototype label; Play again and Escape work', async ({ page }) => {
     await openSpeedrun(page);
-    await button(page, 'Start Speedrun').click();
+    await startRun(page);
     const first = await word(page);
     await tileFor(page, first[0]).click();
     await page.clock.runFor(30_000);
@@ -54,30 +90,30 @@ test.describe('Fingerspell Speedrun', () => {
   test('Relaxed timing gives 2 minutes and says so in the result', async ({ page }) => {
     await openSpeedrun(page);
     await page.getByLabel('Relaxed timing (2 minutes)').check();
-    await button(page, 'Start Speedrun').click();
+    await startRun(page);
     await expect(timeLeft(page)).toHaveText('Time left: 120 s');
     await page.clock.runFor(121_000);
     await expect(status(page)).toHaveText(/ — Baguhan \(relaxed timing\) \(prototype run/);
   });
 
   /** Signs the word's first letter to the camera: held still, or with its movement for J and Z. */
-  async function signFirstLetter(page: Page, letter: string) {
-    let t = 0;
+  async function signFirstLetter(page: Page, letter: string, fromMs = 0) {
+    let t = fromMs;
     await page.evaluate(
       (records) => (window as unknown as { __HANDSON_TEST_LANDMARKS__: unknown[] }).__HANDSON_TEST_LANDMARKS__.push(...records),
       letterFrames(letter, targetOf(letter), 20).map((frame) => ({ timestampMs: (t += 80), inferenceMs: 20, frame, handedness: 'RIGHT', luminance: { meanLuminance: 0.6 } })),
     );
   }
 
-  test('by camera: the clock waits until the camera sees a ready hand, then a signed letter counts', async ({ page }) => {
+  test('by camera, chosen at the start: no tiles, the clock waits until the camera sees a ready hand, then a signed letter counts', async ({ page }) => {
     await injectLandmarks(page, []);
     await openSpeedrun(page);
-    await button(page, 'Start Speedrun').click();
+    await startRun(page, 'camera');
     const first = await word(page);
-    await button(page, 'Spell with the camera').click();
-    await page.clock.runFor(10_000); // the camera is not on yet: paused
+    await expect(tilesOf(page)).toHaveCount(0);
+    await expect(button(page, 'Enable camera')).toHaveCount(0); // already on: asked once, before the run
+    await page.clock.runFor(10_000); // no hand seen yet: paused
     await expect(timeLeft(page)).toHaveText('Time left: 60 s — paused until the camera sees your hand');
-    await enableCamera(page);
     await signFirstLetter(page, first[0]);
     await page.clock.runFor(3_000);
     await expect(status(page)).toHaveText('Correct');
@@ -88,21 +124,37 @@ test.describe('Fingerspell Speedrun', () => {
     await injectLandmarks(page, []);
     await seedMathRandom(page, 7);
     await openSpeedrun(page);
-    await button(page, 'Start Speedrun').click();
+    await startRun(page, 'camera');
     await expect(page.locator('#speedrun-word')).toHaveText('Fingerspell “JOWA”');
-    await button(page, 'Spell with the camera').click();
-    await enableCamera(page);
     await signFirstLetter(page, 'J');
     await page.clock.runFor(3_000);
     await expect(status(page)).toHaveText('Correct');
     await expect(page.getByText(/Letters signed: 1$/)).toBeVisible();
   });
 
+  test('by camera: a word that starts with the letter the last one ended on is checked afresh (seed 10: PETMALU, UMAY)', async ({ page }) => {
+    await injectLandmarks(page, []);
+    await seedMathRandom(page, 10);
+    await openSpeedrun(page);
+    await startRun(page); // the tiles first, then the camera mid-run
+    await expect(page.locator('#speedrun-word')).toHaveText('Fingerspell “PETMALU”');
+    for (const letter of 'PETMAL') await tileFor(page, letter).click();
+    await button(page, 'Spell with the camera').click();
+    await enableCamera(page);
+    await signFirstLetter(page, 'U'); // PETMALU's last letter
+    await page.clock.runFor(3_000);
+    await expect(page.locator('#speedrun-word')).toHaveText('Fingerspell “UMAY”');
+    await expect(page.getByText(/Letters signed: 7$/)).toBeVisible();
+    await signFirstLetter(page, 'U', 2_000); // UMAY's first letter: the same sign, asked again
+    await page.clock.runFor(3_000);
+    await expect(page.getByText(/Letters signed: 8$/)).toBeVisible();
+    await expect(page.getByText('Spelled so far: U ·', { exact: false })).toBeVisible();
+  });
+
   test('in camera mode the tiles are hidden (the paused clock cannot be gamed); "Use the tiles instead" brings them back', async ({ page }) => {
     await injectLandmarks(page, []);
     await openSpeedrun(page);
-    await button(page, 'Start Speedrun').click();
-    await button(page, 'Spell with the camera').click();
+    await startRun(page, 'camera');
     await expect(tilesOf(page)).toHaveCount(0);
     await expect(timeLeft(page)).toHaveText(/paused until the camera sees your hand/);
     await button(page, 'Use the tiles instead').click();
@@ -144,7 +196,7 @@ test.describe('Fingerspell Speedrun', () => {
 
   test('a timed run below the best is not a new best: the best stays, 1 Barya a letter', async ({ page }) => {
     await openWithBests(page);
-    await button(page, 'Start Speedrun').click();
+    await startRun(page);
     await spell(page, 2);
     await page.clock.runFor(61_000);
     await expect(status(page)).toHaveText(/^2 letters signed, /);
@@ -156,7 +208,7 @@ test.describe('Fingerspell Speedrun', () => {
   test('Relaxed timing keeps its own best, labelled, and pays half the Barya', async ({ page }) => {
     await openWithBests(page);
     await page.getByLabel('Relaxed timing (2 minutes)').check();
-    await button(page, 'Start Speedrun').click();
+    await startRun(page);
     await spell(page, 2); // below the relaxed best of 3
     await page.clock.runFor(121_000);
     await expect(status(page)).toHaveText(/ \(relaxed timing\) \(prototype run/);

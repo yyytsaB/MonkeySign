@@ -3,7 +3,7 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { seedMathRandom } from './seededRandom';
 import { skipIntros, start } from './lessonSteps';
-import { answerCameraOfferMyself, cameraOffer, answerBossOfferWithout } from './fixtures';
+import { answerCameraOfferMyself, cameraOffer, answerBossOfferWithout, answerSpeedrunOfferWithout } from './fixtures';
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 
@@ -60,7 +60,16 @@ export const SCREENS: Screen[] = [
   { name: 'dashboard', open: goto('/'), primary: (p) => button(p, 'High contrast') },
   { name: 'module page', open: goto('/?module=alphabet-a-m'), primary: (p) => button(p, 'Back to modules') },
   { name: 'practice page', open: goto('/?module=alphabet-a-m&practice=alphabet-a'), primary: (p) => button(p, 'Back to references') },
-  { name: 'self-check video page', open: goto('/?module=everyday-greetings&practice=good-morning'), primary: (p) => button(p, 'Back to references') },
+  {
+    // Every sign is a camera sign since Dec 4: Self-Check Mode is chosen on the practice page.
+    name: 'self-check video page',
+    open: async (p) => {
+      await p.goto('/?module=everyday-greetings&practice=goodbye');
+      await button(p, 'Switch to Self-Check Mode (No Camera)').click();
+      await expect(button(p, 'I practiced this reference')).toBeVisible();
+    },
+    primary: (p) => button(p, 'Back to references'),
+  },
   {
     name: 'lesson introduction',
     open: async (p) => {
@@ -170,11 +179,28 @@ export const SCREENS: Screen[] = [
     primary: (p) => button(p, 'Back to home'),
   },
   {
+    // Opens once both alphabet Boss Fights are won: the seed's A–M plus N–Z, added before the page reads the record.
+    name: 'Alphabet Finale start',
+    open: async (p) => {
+      await p.goto('/');
+      await p.evaluate(() => {
+        const record = JSON.parse(localStorage.getItem('handson.progress')!);
+        record.cleared = [...new Set([...record.cleared, 'alphabet-a-m', 'alphabet-n-z'])];
+        localStorage.setItem('handson.progress', JSON.stringify(record));
+      });
+      await p.reload();
+      await button(p, 'Start Alphabet Finale').click();
+      await expect(button(p, 'Enable camera')).toBeVisible();
+    },
+    primary: (p) => button(p, 'Back'),
+  },
+  {
     name: 'Speedrun (running)',
     open: async (p) => {
       await p.goto('/');
       await button(p, 'Open Fingerspell Speedrun').click();
       await button(p, 'Start Speedrun').click();
+      await answerSpeedrunOfferWithout(p);
       await expect(p.locator('#speedrun-word')).toBeVisible();
     },
     primary: (p) => button(p, 'Back to home'),

@@ -39,7 +39,7 @@ const signed = ({ start, end }: StartEndSample, fromMs = 0, moveMs = 480): Pract
   ];
 };
 
-async function practise(signId: MotionSign, observations: PracticeObservation[]) {
+async function practise(signId: MotionSign, observations: PracticeObservation[], hand: 'RIGHT' | 'LEFT' = 'RIGHT') {
   const queue = [...observations];
   const tracker: HandTrackerPort = {
     start: async () => ({ width: 320, height: 240 }),
@@ -48,6 +48,7 @@ async function practise(signId: MotionSign, observations: PracticeObservation[])
   };
   const practice = createPracticeSessionService(catalog, () => tracker);
   practice.open(signId);
+  if (hand === 'LEFT') practice.setPracticeHand('LEFT');
   await practice.enableCamera();
   let snapshot = practice.sampleFrame(0);
   while (queue.length) snapshot = practice.sampleFrame(0);
@@ -57,10 +58,10 @@ async function practise(signId: MotionSign, observations: PracticeObservation[])
 describe('greetings scored by motion (shipped catalog, real webcam samples)', () => {
   const signs = catalog.loadFslCatalog().modules.flatMap((m) => m.signs);
 
-  it('makes Hello, Understand, Yes, No and (two-hand) Thank You camera motion signs; the other greetings and phrases stay self-check', () => {
+  it('makes every greeting and phrase a camera motion sign (Dec 4); none is self-check only', () => {
     for (const sign of signs.filter((s) => s.category !== 'ALPHABET')) {
-      const motion = [...MOTION_SIGNS, 'thank-you'].includes(sign.id);
-      expect(sign.scoringMode, sign.id).toBe(motion ? 'MOTION_SEQUENCE' : 'SELF_CHECK_VIDEO');
+      expect(sign.scoringMode, sign.id).toBe('MOTION_SEQUENCE');
+      expect(sign.fslUsageNote, sign.id).toContain('Camera check');
       if (sign.scoringMode === 'MOTION_SEQUENCE') {
         expect(sign.targetMotion).toBeTruthy();
         expect(sign.creditSource.verificationStatus).toBe('PROTOTYPE_SEED');
@@ -70,10 +71,10 @@ describe('greetings scored by motion (shipped catalog, real webcam samples)', ()
   });
 
   const takes = MOTION_SIGNS.flatMap((id) => GREETING_SAMPLES[id].map((sample, take) => [id, take + 1, sample] as const));
-  // Yes takes 4 and 5 are part folds (take 4: the forearm also lifted); only a full fold, back of the hand to the
-  // camera (take 6), matches the Yes end pose. Accepted trade-off: the card tells learners to fold all the way down.
-  const partFold = (id: string, take: number) => id === 'yes' && take < 3;
-  const usable = takes.filter(([id, take]) => !partFold(id, take));
+  // Yes take 1 lifted the forearm, so the fingertips barely dropped: not a Yes. Take 2 is a part fold, which counts since
+  // the HCI demo (Dec 3, 2026: Yes was too hard to pass); take 3 is the full fold, back of the hand to the camera.
+  const notAYes = (id: string, take: number) => id === 'yes' && take === 1;
+  const usable = takes.filter(([id, take]) => !notAYes(id, take));
 
   it.each(usable)('%s take %i completes its own sign by motion', async (id, _take, sample) => {
     const { snapshot } = await practise(id, signed(sample));
@@ -87,9 +88,16 @@ describe('greetings scored by motion (shipped catalog, real webcam samples)', ()
     }
   });
 
-  it('does not complete Yes on a part fold', async () => {
-    const { snapshot } = await practise('yes', signed(GREETING_SAMPLES.yes[1]));
-    expect(snapshot.completed).toBe(false);
+  it('completes Yes on a part fold (take 2), but not when the forearm lifts instead of the fist folding (take 1)', async () => {
+    expect((await practise('yes', signed(GREETING_SAMPLES.yes[1]))).snapshot.completed).toBe(true);
+    expect((await practise('yes', signed(GREETING_SAMPLES.yes[0]))).snapshot.completed).toBe(false);
+  });
+
+  it.each(usable)('%s take %i completes its own sign signed with the left hand (the mirror image, labelled Left)', async (id, _take, sample) => {
+    const mirror = (f: RawLandmarkFrame): RawLandmarkFrame => ({ ...f, landmarks: f.landmarks.map((p) => ({ ...p, x: 1 - p.x })) });
+    const left = signed({ start: mirror(sample.start), end: mirror(sample.end) }).map((o) => ({ ...o, handedness: 'LEFT' as const }));
+    const { snapshot } = await practise(id, left, 'LEFT');
+    expect(snapshot).toMatchObject({ mode: 'MOTION', practiceHand: 'LEFT', completed: true });
   });
 
   it('counts the opposite movement and a too-slow movement as failed tries', async () => {

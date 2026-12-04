@@ -40,10 +40,14 @@ export function evaluateFrameQuality(luminanceStats: FrameLuminance, landmarks: 
     (p) => p.x <= BORDER_MARGIN || p.x >= 1 - BORDER_MARGIN || p.y <= BORDER_MARGIN || p.y >= 1 - BORDER_MARGIN,
   );
   if (clipped) return status('HAND_CLIPPED', 'Move your whole hand inside the frame.');
-  // Projected wrist-to-middle-base length in image-width units; depth is ignored on purpose.
-  const [wrist, base] = [landmarks.landmarks[0], landmarks.landmarks[9]];
-  const palm = Math.hypot(base.x - wrist.x, ((base.y - wrist.y) * landmarks.height) / landmarks.width);
-  if (palm < MIN_PALM_WIDTH_UNITS) return status('HAND_TOO_FAR', 'Move your hand closer to the camera.');
+  // The hand's size in the picture, in image-width units (depth is ignored on purpose): the longer of the palm's length
+  // (wrist to middle base) and its width across the knuckles (index base to little-finger base). A hand that folds or
+  // points toward the camera foreshortens one of them, never both: YES folding down was called too far mid-movement
+  // (user review after the HCI demo, Dec 3, 2026).
+  const p = landmarks.landmarks;
+  const span = (a: number, b: number) => Math.hypot(p[b].x - p[a].x, ((p[b].y - p[a].y) * landmarks.height) / landmarks.width);
+  const size = Math.max(span(0, 9), span(5, 17));
+  if (size < MIN_PALM_WIDTH_UNITS) return status('HAND_TOO_FAR', 'Move your hand closer to the camera.');
   return status('READY', 'Ready to practice.');
 }
 

@@ -74,15 +74,15 @@ test.describe('camera practice entry and camera-free self-check', () => {
     expect(new URL(page.url()).searchParams.get('practice')).toBeNull();
   });
 
-  test('a self-check-video sign enters self-check directly and never offers the camera', async ({ page }) => {
+  test('Self-Check Mode on a phrase (every sign is a camera sign since Dec 4): the self-rating, and the camera never asked', async ({ page }) => {
     await watchSideEffects(page);
     await page.goto('/?module=everyday-greetings');
-    await page.getByRole('button', { name: 'Practice Good morning', exact: true }).click();
+    await page.getByRole('button', { name: 'Practice Goodbye', exact: true }).click();
+    await page.getByRole('button', { name: 'Switch to Self-Check Mode (No Camera)', exact: true }).click();
 
     await expect(page.getByRole('heading', { name: 'Camera-Free Self-Check Mode' })).toBeVisible();
-    await expect(page.getByText(/facial expressions .* not automatically scored/i)).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Minor & Guardian Privacy Notice' })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: /camera/i })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Enable camera', exact: true })).toHaveCount(0);
 
     await page.getByRole('button', { name: 'I need more practice', exact: true }).click();
     await expect(page.getByRole('status')).toHaveText(SELF_CHECK_DONE);
@@ -179,6 +179,25 @@ test.describe('static camera practice through the injected fixture tracker', () 
     await enableCamera(page);
     await expect(page.getByRole('status')).toHaveText(PROTOTYPE_MATCH);
   });
+
+  test('the camera notice asks which hand: Left hand is used at once and remembered for every camera screen', async ({ page }) => {
+    await answerCameraOfferMyself(page);
+    await injectAndOpen(page, observations(6, framed(letterA, reflected), 'LEFT'));
+    await page.getByRole('button', { name: 'Enable camera', exact: true }).click();
+    const consent = page.getByRole('dialog', { name: 'Turn on the camera?' });
+    const hands = consent.getByRole('group', { name: 'Which hand do you sign with?' });
+    await expect(hands.getByRole('radio', { name: 'Right hand' })).toBeChecked();
+    await hands.getByRole('radio', { name: 'Left hand' }).check();
+    await consent.getByRole('button', { name: 'Use the camera', exact: true }).click();
+    await expect(page.getByRole('status')).toHaveText(PROTOTYPE_MATCH);
+    await expect(page.getByRole('button', { name: 'Practice with left hand', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    expect(await page.evaluate(() => localStorage.getItem('handson.hand'))).toBe('LEFT');
+    // Another screen (a lesson's camera, here after a reload) starts with the left hand too.
+    await page.reload();
+    await expect(page.getByText('Selected practice hand: Left hand', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Practice with left hand', exact: true }).click(); // back to the right hand
+    expect(await page.evaluate(() => localStorage.getItem('handson.hand'))).toBe('RIGHT');
+  });
 });
 
 test.describe('bad observations and discontinuities cannot earn hold time', () => {
@@ -193,18 +212,27 @@ test.describe('bad observations and discontinuities cannot earn hold time', () =
   const selfCheck = (page: Page) => page.getByRole('button', { name: 'Switch to Self-Check Mode (No Camera)', exact: true });
   const enable = (page: Page) => enableCamera(page);
 
-  test('low light after 320ms shows its advice and the hold starts over', async ({ page }) => {
-    // 320ms held, a dark frame, then only 320ms more: not enough after the reset.
-    await injectAndOpen(page, [...[0, 80, 160, 240, 320].map((t) => at(t)), at(400, { luminance: { meanLuminance: 0.05 } })]);
+  const dark = (t: number) => at(t, { luminance: { meanLuminance: 0.05 } });
+
+  test('one dark frame only pauses the hold (its time does not count): the match still completes', async ({ page }) => {
+    // 240ms held, one dark frame (inside the 250ms grace), then 160ms more: 400ms of matching frames.
+    await injectAndOpen(page, [...[0, 80, 160, 240].map((t) => at(t)), dark(320), at(400), at(480)]);
+    await enable(page);
+    await expect(page.getByRole('status')).toHaveText(PROTOTYPE_MATCH);
+  });
+
+  test('low light for longer than the grace shows its advice and the hold starts over', async ({ page }) => {
+    // 320ms held, 320ms dark (past the grace), then only 320ms more: not enough after the reset.
+    await injectAndOpen(page, [...[0, 80, 160, 240, 320].map((t) => at(t)), ...[400, 480, 560, 640].map(dark)]);
     await enable(page);
     await injectionDrained(page);
     await expect(page.getByText('Move to a brighter area.', { exact: true })).toBeVisible();
-    await expect(page.getByText('Phase: IDLE', { exact: true })).toBeVisible();
+    await expect(page.getByText('Phase: ALIGNING', { exact: true })).toBeVisible();
     await expect(selfCheck(page)).toBeVisible();
 
     await page.evaluate((records) => {
       (window as unknown as { __HANDSON_TEST_LANDMARKS__: unknown[] }).__HANDSON_TEST_LANDMARKS__.push(...records);
-    }, [480, 560, 640, 720, 800].map((t) => at(t)));
+    }, [720, 800, 880, 960].map((t) => at(t)));
     await injectionDrained(page);
     await expect(page.getByText('Phase: MATCHED', { exact: true })).toBeVisible();
     await expect(page.getByText(PROTOTYPE_MATCH)).toHaveCount(0);
@@ -376,8 +404,9 @@ test.describe('practice layout (Neon pass 4)', () => {
     await expect(stage.getByRole('button', { name: 'Practice with left hand', exact: true })).toBeVisible();
     expect((await stage.boundingBox())!.x).toBeLessThan((await reference.boundingBox())!.x);
 
-    await page.goto('/?module=everyday-greetings&practice=good-morning');
-    const video = page.getByRole('article', { name: 'GOOD-MORNING', exact: true });
+    await page.goto('/?module=everyday-greetings&practice=goodbye');
+    await page.getByRole('button', { name: 'Switch to Self-Check Mode (No Camera)', exact: true }).click();
+    const video = page.getByRole('article', { name: 'GOODBYE', exact: true });
     const selfCheck = page.getByRole('region', { name: 'Camera-Free Self-Check Mode' });
     await expect(selfCheck.getByRole('button', { name: 'I practiced this reference', exact: true })).toBeVisible();
     expect((await video.boundingBox())!.x).toBeLessThan((await selfCheck.boundingBox())!.x);

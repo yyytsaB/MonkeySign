@@ -1,4 +1,4 @@
-import { expect, test, type Page } from './support/fixtures';
+import { answerSpeedrunOfferWithout, expect, test, type Page } from './support/fixtures';
 import { tabTo } from './support/keyboard';
 import { lowContrast, smallTargets } from './support/a11yMeasure';
 import { prepare, SCREENS, widestOverflow } from './support/screens';
@@ -37,6 +37,18 @@ for (const { theme, normal, large } of THEMES) {
   });
 }
 
+// Phones (390 px): the header's stats lose their capsules there, so their text must hold up on the bare header too.
+for (const { theme, normal, large } of THEMES) {
+  test(`${theme} on a phone: the home page's header and banner keep their text contrast`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await prepare(page, theme);
+    await page.goto('/');
+    await expect(page.locator('.app-header')).toBeVisible();
+    const { failures } = await lowContrast(page, normal, large);
+    expect(failures, JSON.stringify(failures, null, 1)).toEqual([]);
+  });
+}
+
 // --- Zoom and keyboard (Slice 11) -----------------------------------------------------------------------------------
 // 200% browser zoom on a 1280x960 window leaves 640x480 CSS pixels, so that viewport stands in for 200% zoom
 // (WCAG 1.4.10 reflow): no sideways scrolling, and the keyboard can still reach the control that leaves each screen.
@@ -71,6 +83,7 @@ test.describe('focus in high contrast', () => {
     await page.goto('/');
     await button(page, 'Open Fingerspell Speedrun').click();
     await button(page, 'Start Speedrun').click();
+    await answerSpeedrunOfferWithout(page);
     await page.clock.runFor(61_000);
     await expect(page.getByRole('heading', { level: 3, name: 'Speedrun result' })).toBeFocused();
     await page.keyboard.press('Escape');

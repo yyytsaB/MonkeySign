@@ -32,6 +32,7 @@ import { SettingsView } from './SettingsView';
 import { WelcomeFlow } from './WelcomeFlow';
 import { useOfflineStatus } from './useOfflineStatus';
 import type { DictionarySearch } from './SignDictionaryView';
+import { nextStageName } from './lessonFlow';
 
 // Practice code loads only when a learner opens practice; the MediaPipe SDK only on Enable camera.
 const PracticeView = lazy(() => import('./PracticeView'));
@@ -167,6 +168,8 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
   const practiceOpener = useRef<string | null>(null);
   // Lesson whose Start button opened the current lesson.
   const lessonOpener = useRef<number | null>(null);
+  /** Counts lessons opened, so the lesson just finished can start again at its next stage. */
+  const [lessonRuns, setLessonRuns] = useState(0);
 
   const openModule = (slug: string) => {
     returnFocusTo.current = slug;
@@ -185,6 +188,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
   const bossWasOpen = useRef(true);
   const [bossUnlock, setBossUnlock] = useState<string | null>(null);
   const openLesson = (n: number) => {
+    setLessonRuns((r) => r + 1); // a fresh run, even of the lesson just finished (its next stage)
     lessonOpener.current = n;
     bossWasOpen.current = selectedSlug === null || boss.isBossFightAvailable(selectedSlug);
     setCelebrate(false);
@@ -207,6 +211,8 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
   const openBoss = () => {
     bossOpener.current = true;
     bossFirstClear.current = selectedSlug !== null && !progress.isModuleCleared(selectedSlug);
+    // Gone straight from the last lesson into the fight (Go to Boss Fight): its unlock show has nothing left to reveal.
+    setBossUnlock((pending) => (pending === selectedSlug ? null : pending));
     setBossOpen(true);
   };
   const closeBoss = () => setBossOpen(false);
@@ -514,7 +520,8 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
     const before = seen.current;
     const now = snapshot(summary, finaleAvailability === 'OPEN', achievements.earned);
     seen.current = now;
-    const unlocked = newlyEarnedAchievements(before.earnedIds, achievements);
+    // Module badges already play their own MilestoneSpotlight inside BossFightView on first clear.
+    const unlocked = newlyEarnedAchievements(before.earnedIds, achievements).filter((b) => b.category !== 'MODULE');
     if (unlocked.length > 0) setBadgeQueue((q) => [...q, ...unlocked]);
     if (!before.finaleOpen && now.finaleOpen) setFinaleUnlock(true);
     if (!before.activeToday && now.activeToday && now.streak > before.streak) setStreakShow({ from: before.streak, to: now.streak });
@@ -600,7 +607,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
   } else if (speedrunOpen) {
     view = (
       <Suspense fallback={<Loading label="Loading Speedrun…" />}>
-        <SpeedrunView speedrun={speedrun} practice={lessonPractice} cameraVideo={cameraVideo} onBack={closeSpeedrun} />
+        <SpeedrunView speedrun={speedrun} practice={lessonPractice} cameraVideo={cameraVideo} letters={alphabetLetters} onBack={closeSpeedrun} />
       </Suspense>
     );
   } else if (selected && practiceId) {
@@ -618,7 +625,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
   } else if (selected && lessonNumber) {
     const moduleLessons = lessons.listLessons(selected.slug);
     const nextInModule = moduleLessons.find((l) => l.number === lessonNumber + 1);
-    const nextAction = nextInModule
+    const moveOn = nextInModule
       ? {
           label: nextInModule.bonus ? 'Next: Bonus round' : `Next: Lesson ${nextInModule.number}`,
           onStart: () => openLesson(nextInModule.number),
@@ -632,10 +639,17 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
             },
           }
         : undefined;
+    // Guide, don't lock (user decision after the HCI demo, Dec 4): until a lesson is mastered its finish offers its next
+    // stage first; moving on stays one click away.
+    const thisLesson = moduleLessons.find((l) => l.number === lessonNumber);
+    const stageNext = thisLesson ? nextStageName(thisLesson) : null;
+    const nextAction = stageNext ? { label: `Next: Lesson ${lessonNumber} · ${stageNext}`, onStart: () => openLesson(lessonNumber) } : moveOn;
+    const skipAction =
+      stageNext && moveOn ? { label: moveOn.label.replace(/^Next: /, 'Skip to ').replace(/^Go to Boss Fight$/, 'Skip to the Boss Fight'), onStart: moveOn.onStart } : undefined;
     view = (
       <Suspense fallback={<Loading label="Loading lesson…" />}>
         <LessonView
-          key={`${selected.slug}-${lessonNumber}`}
+          key={`${selected.slug}-${lessonNumber}-${lessonRuns}`}
           lessons={lessons}
           practice={lessonPractice}
           cameraVideo={cameraVideo}
@@ -645,6 +659,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
           cameraOff={lessonCameraOff}
           onCameraOffChange={setLessonCameraOff}
           nextAction={nextAction}
+          skipAction={skipAction}
           onBack={closeLesson}
           onFinished={() => lessonFinished(selected.slug)}
           onChooseNickname={alphabetLetters.length > 0 ? chooseNicknameFromLesson : undefined}
@@ -783,7 +798,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
           atRisk={summary.streak > 0 && !summary.activeToday && new Date().getHours() >= EVENING_HOUR ? summary.streak : undefined}
           next={
             upNext && {
-              label: `${upNext.first ? 'Start' : 'Continue'}: Lesson ${upNext.number} · ${upNext.title}`,
+              label: `${upNext.first ? 'Start' : 'Continue'}: ${upNext.bonus ? 'Bonus round' : `Lesson ${upNext.number}${upNext.stage ? ` ${upNext.stage}` : ''}`} · ${upNext.title}`,
               onStart: () => startLessonFromPath(upNext.slug, upNext.number),
               onJump: () => jumpToCurrent.current?.(),
             }

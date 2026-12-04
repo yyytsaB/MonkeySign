@@ -199,7 +199,7 @@ test.describe('Barya coins', () => {
 });
 
 test.describe('Milestone spotlight', () => {
-  test("a module's first Boss Fight win: the module, its stats and the placeholder medal, over a sunburst; Continue shows the result; a later win shows none", async ({ page }) => {
+  test("a module's first Boss Fight win: the module, its stats and the module badge, over a sunburst; Continue shows the result; a later win shows none", async ({ page }) => {
     await seed(page);
     await page.goto('/?module=alphabet-n-z');
     await watchCutscenesMyself(page);
@@ -208,7 +208,7 @@ test.describe('Milestone spotlight', () => {
     await expect(spotlight).toBeVisible();
     await expect(spotlight.getByText('Module cleared', { exact: true })).toBeVisible();
     await expect(spotlight.getByText('Boss defeated in 10 prompts · 3 of 3 lives left', { exact: true })).toBeVisible();
-    await expect(spotlight.locator('.medal-placeholder')).toBeVisible();
+    await expect(spotlight.locator('.achievement-medal svg')).toBeVisible();
     await expect(spotlight.locator('.sunburst')).toBeVisible();
     await expect(spotlight.getByRole('button', { name: 'Continue' })).toBeFocused();
     await page.keyboard.press('Escape'); // closes the spotlight only

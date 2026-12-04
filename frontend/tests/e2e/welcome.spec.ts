@@ -1,4 +1,4 @@
-import { expect, test, type Page } from './support/fixtures';
+import { answerCameraOfferMyself, expect, test, type Page } from './support/fixtures';
 
 // The design pass (Nov 29): first-visit welcome screens, the main navigation, the Settings and Games pages and the
 // home learning path. The other specs start "already welcomed" (playwright.config.ts); this one starts fresh.
@@ -248,14 +248,16 @@ test.describe('home learning path', () => {
   });
 
   test("a new learner's hero button starts Lesson 1; leaving shows the module page, as from the path", async ({ page }) => {
+    await answerCameraOfferMyself(page); // answered before Escape: otherwise Escape can land on the offer as it opens
     await page.goto('/');
     await button(page, 'Start: Lesson 1 · FSL Alphabet: A–M').click();
     await expect(page.getByRole('progressbar', { name: 'Lesson progress' })).toBeVisible();
+    await button(page, 'Decide later').click();
     await page.keyboard.press('Escape');
     await expect(button(page, 'Start Lesson 1')).toBeFocused();
   });
 
-  test("after a lesson the hero's button continues with the path's current lesson (its START)", async ({ page }) => {
+  test("after a lesson the hero's button continues it at its next stage (guide, don't lock: Dec 4); the next lesson stays open", async ({ page }) => {
     const record = {
       v: 1,
       lessons: { 'alphabet-a-m': [1] },
@@ -272,8 +274,26 @@ test.describe('home learning path', () => {
       localStorage.setItem('handson.progress', JSON.stringify(r));
     }, record);
     await page.goto('/');
-    await expect(button(page, 'Continue: Lesson 2 · FSL Alphabet: A–M')).toBeVisible();
+    await expect(button(page, 'Continue: Lesson 1 Practice · FSL Alphabet: A–M')).toBeVisible();
     await expect(button(page, 'Lesson 2 of FSL Alphabet: A–M')).toHaveAccessibleDescription(/Ready to start/);
+  });
+
+  test("once a unit's lessons are mastered, the hero's button names its bonus round, not a Lesson 4", async ({ page }) => {
+    const record = {
+      v: 1,
+      lessons: { 'alphabet-a-m': [1, 2, 3] },
+      stages: { 'alphabet-a-m': { 1: 3, 2: 3, 3: 3 } },
+      cleared: [],
+      signs: {},
+      streak: { current: 0, best: 0, last: null },
+      speedrunBest: { timed: 0, relaxed: 0 },
+      barya: 0,
+      items: { BROWNOUT_PASS: 0, KAPE: 0, PANDESAL: 0, PAMATO: 0 },
+    };
+    await page.addInitScript((r) => localStorage.setItem('handson.progress', JSON.stringify(r)), record);
+    await page.goto('/');
+    await expect(button(page, 'Continue: Bonus round · FSL Alphabet: A–M')).toBeVisible();
+    await expect(page.getByRole('button', { name: /Lesson 4/ })).toHaveCount(0);
   });
 
   test('each unit is a dropdown: only the current one starts open, and Jump to current lesson opens it again', async ({ page }) => {

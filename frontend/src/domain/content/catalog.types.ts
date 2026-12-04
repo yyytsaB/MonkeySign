@@ -40,6 +40,33 @@ export interface MotionTrajectorySpec {
    * `expectedDisplacement` check is not used (it still drives the movement arrow). Without it: one movement, as before.
    */
   segments?: readonly MotionSegmentSpec[];
+  /**
+   * Other real captures of the start and of the end keyframe (more takes): matching any one counts, because real hands
+   * vary (a part fold of YES; a webcam fist beside the video signer's). Optional; without them, only the two poses.
+   */
+  alternateStartPoses?: readonly TargetPoseSpec[];
+  alternateEndPoses?: readonly TargetPoseSpec[];
+  /**
+   * A compound sign's two words (GOOD, MORNING): the start keyframe is the first word's handshape and the end keyframe
+   * the second's. Each is held still in turn, and the first, once held, is kept while the second is made; no movement
+   * is checked between them (the displacement, direction and duration fields are not used). Not with `segments`.
+   */
+  parts?: readonly [string, string];
+  /**
+   * A sign made by moving the hand to and fro without going anywhere (a wave, a rub in circles): after the still start,
+   * the tracked point travels at least `pathPalmUnits` (steps under landmark jitter not counted), ends no further from
+   * where it set off than half of that, and its travel is mostly across (SIDE_TO_SIDE) or both across and up and down
+   * (CIRCLES); it completes on the end keyframe. The displacement and direction fields are not used. Not with `segments`
+   * or `parts`.
+   */
+  toAndFro?: { pathPalmUnits: number; pattern: 'SIDE_TO_SIDE' | 'CIRCLES' };
+  /**
+   * A sign brought in toward the signer's body (HELP ME to the chest): the camera cannot see depth, but it sees the hand
+   * get smaller. After the still start, the hand's palm shrinks to at most `shrinkTo` of its size at the start, and it
+   * completes on the end keyframe. A two-hand sign's other hand is needed only to start (at the body it may hide behind
+   * the main hand). The displacement and direction fields are not used. Not with `segments`, `parts` or `toAndFro`.
+   */
+  towardBody?: { shrinkTo: number };
 }
 
 /**

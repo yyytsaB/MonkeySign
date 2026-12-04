@@ -3,6 +3,9 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Fetches only to this site: nothing a learner does is uploaded, and the hand tracker's own usage log to Google
+         (MediaPipe sends one every minute) is refused by the browser. -->
+    <meta http-equiv="Content-Security-Policy" content="connect-src 'self'" />
     <link rel="icon" type="image/png" href="/media/mascot/avatar.png" />
     <title>MonkeySign — Filipino Sign Language</title>
   </head>

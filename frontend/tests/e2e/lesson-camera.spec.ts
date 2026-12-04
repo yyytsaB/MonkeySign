@@ -97,17 +97,16 @@ test.describe('camera in lessons', () => {
     await expect(status(page)).toHaveText(LESSON_DONE(1, 13, 13, '; 2 signed to the camera; Show me used on 1 sign'));
   });
 
-  test('a phrase intro offers a self-check Try it that never scores and never asks for the camera', async ({ page }) => {
+  test('a phrase intro offers a camera Try it now (Sorry, rubbed in circles), and asks for the camera only on Enable', async ({ page }) => {
     await stubCamera(page, {});
     await page.goto('/?module=common-phrases');
     await start(page, 1).click();
-    await cont(page).click(); // past Thank You (a two-hand camera sign) to Sorry, a self-check phrase
+    await cont(page).click(); // past Thank You (a two-hand camera sign) to Sorry, a camera sign since Dec 4
     await expect(page.getByRole('heading', { name: 'SORRY', exact: true })).toBeVisible();
     await tryIt(page).click();
-    await expect(page.getByRole('heading', { name: 'Self-check', exact: true })).toBeFocused();
-    await page.getByRole('button', { name: 'I practiced this reference', exact: true }).click();
-    await expect(cameraStatus(page)).toHaveText('Self-check — self-reported, not scored');
-    await expect(enable(page)).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Camera check', exact: true })).toBeFocused();
+    await expect(page.getByText('Copy the sign from the reference, movement included. Practice only — not scored.', { exact: true })).toBeVisible();
+    await expect(enable(page)).toBeVisible();
     expect((await stub(page)).gumCalls).toHaveLength(0);
   });
 

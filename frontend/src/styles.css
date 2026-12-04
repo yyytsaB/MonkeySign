@@ -1239,9 +1239,11 @@ canvas {
   }
 }
 
-/* High contrast: the dark surface without the canopy art; Mon and his vines stay, the words keep full contrast. */
+/* High contrast: the dark surface with the canopy's leaves and vines but not its pale sky (canopy-strip-hc: the same
+   picture, sky made transparent), so the banner keeps its jungle while the words stay on the dark surface at full
+   contrast (user review after the HCI demo, Dec 3: the banner's background vanished in high contrast). */
 :root[data-theme='high-contrast'] .welcome-banner {
-  background: var(--surface);
+  background: var(--surface) url('/media/home/canopy-strip-hc.webp') right top / cover no-repeat;
   box-shadow: none;
 }
 
@@ -3856,6 +3858,26 @@ h4 {
   border-color: #8ec7a3;
 }
 
+/* Phones: a smaller Mon who stands inside the bar instead of over the step, so he never covers an answer (found
+   Dec 3: on a 390 px phone he hid the third of four choices). */
+@media (max-width: 599px) {
+  .step-actions .step-mon {
+    margin: -20px 12px -20px 0;
+  }
+
+  .step-actions .step-mon .mascot {
+    width: 84px;
+    height: 84px;
+  }
+
+  .step-actions .step-mon .mon-bubble {
+    bottom: 64px;
+    left: 76px;
+    max-width: min(240px, calc(100vw - 108px));
+  }
+
+}
+
 /* The bar's buttons: 48 px, 15 px / 700, 4 px edges. */
 .lesson-screen .step-actions > button {
   min-height: 48px;
@@ -5223,6 +5245,48 @@ article.sign-intro.is-compact {
   padding-top: var(--sp-3);
 }
 
+/* Which hand do you sign with? (asked with the camera notice, Dec 3): two chips side by side over the answers. */
+.camera-dialog fieldset.hand-question {
+  margin: 0 0 20px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.camera-dialog .hand-question legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font: 700 var(--fs-sm) / 1.3 var(--font-head);
+}
+
+/* Side by side, or one under the other where a chip would wrap its words (a 360 px phone). */
+.hand-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: var(--sp-2) var(--sp-3);
+}
+
+.hand-options label.hand-option {
+  gap: 10px;
+  padding: 0 14px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.hand-options label.hand-option:has(input:checked) {
+  border-color: var(--mahogany);
+  background: var(--soft);
+}
+
+.hand-options label.hand-option:has(input:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
 /* ---------- Home: each unit a dropdown; the dotted trail through its lessons (user decision, Nov 30) ---------- */
 
 .unit-list {
@@ -6197,7 +6261,8 @@ button.store-buy:disabled:hover {
     .store-item-notice,
     .ledger-balance strong,
     .wallet-balance strong,
-    .bag-meta.is-owned
+    .bag-meta.is-owned,
+    .wallet-pass dd
   ) {
   color: var(--text);
 }
@@ -6250,8 +6315,15 @@ button.store-buy:disabled:hover {
   font-size: 0.875rem;
 }
 
-.wallet-pass dd {
-  font-size: 1rem;
+/* Styled like an owned item in the store's wallet: the name in bold, "×1 owned" in mahogany (user review, Dec 4). */
+.wallet-pass dt {
+  color: var(--text);
+  font: 700 0.875rem var(--font-head);
+}
+
+.wallet-rows .wallet-pass dd {
+  color: var(--mahogany-dark);
+  font: 800 0.8125rem var(--font-head);
 }
 
 .wallet-pass-art {
@@ -8156,136 +8228,19 @@ article.sign-reference {
   font: 700 0.9375rem var(--font-head);
 }
 
-/* Alphabet Finale: a briefing card (what, three rules, the No cue cards choice), then the run and its result. */
-.finale-start {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  width: 100%;
-  max-width: 720px;
-  margin: auto;
-  padding: 28px;
-  border: 1px solid var(--border);
-  border-radius: 24px;
-  background: var(--surface);
-  box-shadow: var(--shadow);
+/* Alphabet Finale (user review after the HCI demo, Dec 4): the games' setup column (.boss-setup), then the run and its
+   result. Beside Enable camera: the prototype label, and the camera's pace said up front. */
+.finale-setup .finale-links {
+  margin-top: -6px;
 }
 
-.finale-start p {
-  margin: 0;
-}
-
-.finale-top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.finale-top > div {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 12px;
-}
-
-.finale-lead {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  font-size: 1rem;
-  line-height: 1.5;
-}
-
-.finale-trophy {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  width: 52px;
-  height: 52px;
-  border: 1.5px solid var(--sunlight-dark);
-  border-radius: 14px;
-  background: var(--sunlight);
-  color: var(--on-sunlight);
-}
-
-.finale-rules {
+.finale-captions {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 12px;
+  gap: 2px;
+}
+
+.finale-captions p {
   margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.finale-rules li {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  text-align: left;
-  margin: 0;
-  padding: 14px 16px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: var(--page);
-}
-
-.finale-rules svg {
-  color: var(--mahogany);
-}
-
-.finale-rules strong {
-  font: 800 0.90625rem var(--font-head);
-}
-
-.finale-rules span {
-  color: var(--muted);
-  font-size: 0.8125rem;
-  line-height: 1.4;
-}
-
-/* The No cue cards choice: the whole card is its label. */
-.cue-card {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-height: 64px;
-  padding: 16px 20px;
-  border: 1.5px solid var(--border);
-  border-bottom: 3px solid var(--border-strong);
-  border-radius: 16px;
-  background: var(--surface);
-  cursor: pointer;
-}
-
-.cue-card:has(input:checked) {
-  border-color: var(--mahogany) var(--mahogany) var(--mahogany-dark);
-  background: var(--sunlight);
-}
-
-.cue-card input {
-  flex-shrink: 0;
-  width: 24px;
-  height: 24px;
-  margin: 0;
-  accent-color: var(--mahogany);
-}
-
-.cue-card strong {
-  display: block;
-  font: 800 0.96875rem var(--font-head);
-}
-
-.cue-card span span {
-  display: block;
-  color: var(--muted);
-  font-size: 0.84375rem;
-}
-
-.cue-card:has(input:checked) span span {
-  color: var(--on-sunlight);
 }
 
 .finale-note {
@@ -8512,20 +8467,10 @@ main .finale-strip li,
   margin: 0;
 }
 
+/* The outcome line under the heading: plain bold text, no box (the UI audits' rule; Dec 4). */
 .finale-banner {
-  width: 100%;
-  padding: 12px 16px;
-  border: 1.5px solid var(--border-strong);
-  border-radius: 14px;
-  background: var(--soft);
-  color: var(--mahogany-dark);
+  color: var(--text);
   font: 800 0.96875rem var(--font-head);
-}
-
-.finale-banner.is-win {
-  border-color: var(--sunlight-dark);
-  background: var(--sunlight);
-  color: var(--on-sunlight);
 }
 
 .finale-proto-note {
@@ -8609,7 +8554,7 @@ main .finale-strip li,
   color: var(--text);
 }
 
-:root[data-theme='high-contrast'] :is(.review-kicker, .finale-banner.is-win, .cue-card:has(input:checked) span span) {
+:root[data-theme='high-contrast'] .review-kicker {
   color: var(--on-sunlight);
 }
 
@@ -10309,27 +10254,6 @@ dialog.spotlight > button.primary {
   animation: unlock-rise 520ms 120ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 
-/* Today's placeholder medal (the badge art is not decided yet): a gold disc with a ribbon medal. */
-.medal-placeholder {
-  display: grid;
-  place-items: center;
-  width: clamp(130px, 24vh, 170px);
-  aspect-ratio: 1;
-  border: 5px solid #8a5a14;
-  border-bottom-width: 11px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 36% 30%, #fff4b8 0, #f2c53d 45%, #c08a1e 100%);
-  color: #5c3d0c;
-  box-shadow:
-    0 0 0 6px rgba(255, 230, 150, 0.4),
-    0 0 48px rgba(255, 200, 60, 0.65);
-}
-
-.medal-placeholder svg {
-  width: 50%;
-  height: 50%;
-}
-
 .milestone-kicker {
   margin: 0;
   color: #ffd36b;
@@ -11520,6 +11444,13 @@ button.chip.chip-badges:hover:not(:disabled) {
   .header-tools .chip-barya svg {
     color: var(--mahogany);
   }
+
+  /* Without its sunlight capsule the number takes the page's text colour: in high contrast the capsule's dark ink
+     was left on the dark header, all but invisible (found Dec 3). */
+  .app-header .header-tools button.chip-barya,
+  .app-header .header-tools button.chip-barya:hover:not(:disabled) {
+    color: var(--text);
+  }
 }
 
 /* Handedness Toggle: light brown (default right-hand) vs yellow highlight (left-hand active) */
@@ -11995,6 +11926,61 @@ label.option-card:has(input:checked) .booster-icon,
   background: none;
 }
 
+/* A booster's store picture in its card, and small beside its name in the fight (the Sari-Sari Store's art). */
+.booster-icon img {
+  display: block;
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+}
+
+.boss-booster {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.boss-booster img {
+  display: block;
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}
+
+/* The store items' pictures are cut-outs: never rounded. Every img gets the radius used for photos, and on a 28 px picture
+   it made a near circle that cut off the Brownout Pass's tag (user review, Dec 4). */
+.item-art,
+.store-spot-art,
+.store-list-thumb img,
+.booster-icon img,
+.boss-booster img {
+  border-radius: 0;
+}
+
+/* Your items in the store's wallet: each picture beside its name, like the home card's pass row. */
+.bag-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.bag-art {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+
+.ledger-bag li:not([data-owned]) .bag-art {
+  opacity: 0.56;
+}
+
+/* The store wallet's Earned today bar sits under its row, as on the home card. */
+.ledger-section .wallet-track {
+  margin-top: 6px;
+}
+
 /* The Finale's unlock line, plain inside its (already dashed) locked card. */
 .lock-note {
   padding: 0;
@@ -12060,8 +12046,10 @@ main .module-tabs ul {
 
 /* ---------- M11 audit (Dec 2, 2026): layout fixes ---------- */
 
-/* A bottom bar with nothing to say yet (the Speedrun and Boss Fight before the first answer) draws no band. */
-.lesson-screen .step-actions.is-quiet {
+/* A bottom bar with nothing to say yet (the Speedrun and Boss Fight before the first answer, the Finale before the
+   camera) draws no band, in high contrast too. */
+.lesson-screen .step-actions.is-quiet,
+:root[data-theme='high-contrast'] .lesson-screen .step-actions.is-quiet {
   --bar-bg: transparent;
   --bar-line: transparent;
 }
@@ -12105,7 +12093,8 @@ main .module-tabs ul {
 /* The Speedrun and Master setups (user, Dec 2): the description in the page's own text colour and size, easy to read;
    their one Start button centred. */
 .speedrun-setup .boss-intro p,
-.master-setup .boss-intro p {
+.master-setup .boss-intro p,
+.finale-setup .boss-intro p {
   color: var(--text);
   font-size: var(--fs-md);
 }
@@ -12207,4 +12196,75 @@ main .module-tabs ul {
 
 .games-page .game-card > .game-emblem {
   align-self: center;
+}
+
+/* ---------- Results and phones (user review after the HCI demo, Dec 4) ---------- */
+
+/* The quiz, Daily Review, Speedrun and Boss Fight results take the finished lesson's layout: centred, Mon once, the
+   result as the title, the score under it. */
+.quiz-done > p:not([class]) {
+  margin: 12px 0 0;
+  color: var(--muted);
+}
+
+main .quiz-review-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.quiz-done > button {
+  margin-top: 16px;
+}
+
+.boss-setup > .lesson-done {
+  padding: 0;
+}
+
+.speedrun-done > p:not([class]) {
+  margin: 6px 0 0;
+  color: var(--muted);
+}
+
+/* Phones: a button alone on its row is centred (Start Speedrun already was), and a screen's intro stacks centred (the
+   Boss Fight's already did); buttons inside a card stretch across it, like the home and Games cards'. */
+@media (max-width: 599px) {
+  .setup-cta-row {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .setup-cta-row .prototype-badge {
+    justify-content: center;
+  }
+
+  .finale-captions {
+    justify-items: center;
+  }
+
+  .stage-actions,
+  .stage-foot {
+    justify-content: center;
+  }
+
+  .module-intro {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .module-intro > div {
+    flex-basis: auto;
+  }
+
+  .backup-buttons > button {
+    flex: 1 1 100%;
+  }
+
+  .finale-links {
+    justify-content: center;
+  }
 }

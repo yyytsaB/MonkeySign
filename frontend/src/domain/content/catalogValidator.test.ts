@@ -304,6 +304,95 @@ describe('validateFslCatalogSchema supports MOTION_SEQUENCE with a static fallba
   });
 });
 
+describe('validateFslCatalogSchema checks a sign brought in toward the body', () => {
+  it('accepts a shrink between 0 and 1', () => {
+    expect(errorsOf(motionSign((s) => (s.targetMotion.towardBody = { shrinkTo: 0.7 })))).toEqual([]);
+  });
+
+  it('rejects a non-object, a shrink of 0 or 1, and together with to-and-fro', () => {
+    const B = `${M}.towardBody`;
+    expect(errorsOf(motionSign((s) => (s.targetMotion.towardBody = 0.7)))).toEqual([{ path: B, code: 'INVALID_TYPE' }]);
+    expect(errorsOf(motionSign((s) => (s.targetMotion.towardBody = { shrinkTo: 1 })))).toEqual([{ path: B, code: 'INVALID_VALUE' }]);
+    expect(errorsOf(motionSign((s) => (s.targetMotion.towardBody = { shrinkTo: 0 })))).toEqual([{ path: B, code: 'INVALID_VALUE' }]);
+    const both = motionSign((s) => {
+      s.targetMotion.towardBody = { shrinkTo: 0.7 };
+      s.targetMotion.toAndFro = { pathPalmUnits: 1, pattern: 'CIRCLES' };
+    });
+    expect(errorsOf(both)).toContainEqual({ path: B, code: 'INVALID_VALUE' });
+  });
+});
+
+describe('validateFslCatalogSchema checks a to-and-fro sign (a wave, circles)', () => {
+  it('accepts a path and a pattern, and motion without them as before', () => {
+    expect(errorsOf(motionSign((s) => (s.targetMotion.toAndFro = { pathPalmUnits: 1.5, pattern: 'SIDE_TO_SIDE' })))).toEqual([]);
+    expect(errorsOf(motionSign((s) => (s.targetMotion.toAndFro = { pathPalmUnits: 1.5, pattern: 'CIRCLES' })))).toEqual([]);
+  });
+
+  it('rejects a non-object, no path, an unknown pattern, and together with parts', () => {
+    const T = `${M}.toAndFro`;
+    expect(errorsOf(motionSign((s) => (s.targetMotion.toAndFro = 'WAVE')))).toEqual([{ path: T, code: 'INVALID_TYPE' }]);
+    expect(errorsOf(motionSign((s) => (s.targetMotion.toAndFro = { pathPalmUnits: 0, pattern: 'CIRCLES' })))).toEqual([{ path: T, code: 'INVALID_VALUE' }]);
+    expect(errorsOf(motionSign((s) => (s.targetMotion.toAndFro = { pathPalmUnits: 1, pattern: 'ZIGZAG' })))).toEqual([{ path: T, code: 'INVALID_VALUE' }]);
+    const withParts = motionSign((s) => {
+      s.targetMotion.toAndFro = { pathPalmUnits: 1, pattern: 'CIRCLES' };
+      s.targetMotion.parts = ['GOOD', 'BYE'];
+    });
+    expect(errorsOf(withParts)).toEqual([{ path: T, code: 'INVALID_VALUE' }]);
+  });
+});
+
+describe("validateFslCatalogSchema checks a compound sign's two parts", () => {
+  it('accepts two part names, and motion without them as before', () => {
+    expect(errorsOf(motionSign((s) => (s.targetMotion.parts = ['GOOD', 'MORNING'])))).toEqual([]);
+    expect(errorsOf(motionSign())).toEqual([]);
+  });
+
+  it('rejects a non-list, a list that is not two names, an empty name, and parts together with strokes', () => {
+    const P = `${M}.parts`;
+    expect(errorsOf(motionSign((s) => (s.targetMotion.parts = 'GOOD MORNING')))).toEqual([{ path: P, code: 'INVALID_TYPE' }]);
+    expect(errorsOf(motionSign((s) => (s.targetMotion.parts = ['GOOD'])))).toEqual([{ path: P, code: 'INVALID_VALUE' }]);
+    expect(errorsOf(motionSign((s) => (s.targetMotion.parts = ['GOOD', ' '])))).toEqual([{ path: P, code: 'INVALID_VALUE' }]);
+    expect(errorsOf(motionSign((s) => (s.targetMotion.parts = ['GOOD', 7])))).toEqual([{ path: P, code: 'INVALID_VALUE' }]);
+    const withStrokes = motionSign((s) => {
+      s.targetMotion.parts = ['GOOD', 'MORNING'];
+      s.targetMotion.segments = [
+        { expectedDisplacement: { dx: 1, dy: 0, dz: 0 }, minDisplacementPalmUnits: 0.3, directionToleranceCosine: 0.7 },
+        { expectedDisplacement: { dx: 0, dy: 1, dz: 0 }, minDisplacementPalmUnits: 0.3, directionToleranceCosine: 0.7 },
+      ];
+    });
+    expect(errorsOf(withStrokes)).toEqual([{ path: P, code: 'INVALID_VALUE' }]);
+  });
+});
+
+describe('validateFslCatalogSchema checks alternate keyframe captures', () => {
+  const take = () => ({ handedness: 'RIGHT', frame: { width: 800, height: 800, landmarks: landmarks() } });
+
+  it('accepts other takes of the start and the end, and motion without them as before', () => {
+    const withTakes = motionSign((s) => {
+      s.targetMotion.alternateStartPoses = [take(), take()];
+      s.targetMotion.alternateEndPoses = [take()];
+    });
+    expect(errorsOf(withTakes)).toEqual([]);
+    expect(errorsOf(motionSign())).toEqual([]);
+  });
+
+  it('rejects an empty list or a non-list, and checks every take with deterministic paths', () => {
+    expect(errorsOf(motionSign((s) => (s.targetMotion.alternateStartPoses = [])))).toEqual([{ path: `${M}.alternateStartPoses`, code: 'INVALID_VALUE' }]);
+    expect(errorsOf(motionSign((s) => (s.targetMotion.alternateEndPoses = take())))).toEqual([{ path: `${M}.alternateEndPoses`, code: 'INVALID_TYPE' }]);
+    const bad = motionSign((s) => {
+      const broken = take() as Json;
+      broken.handedness = 'BOTH';
+      broken.frame.landmarks.length = 20;
+      s.targetMotion.alternateEndPoses = [take(), broken, null];
+    });
+    expect(errorsOf(bad)).toEqual([
+      { path: `${M}.alternateEndPoses[1].frame.landmarks`, code: 'INVALID_VALUE' },
+      { path: `${M}.alternateEndPoses[1].handedness`, code: 'INVALID_VALUE' },
+      { path: `${M}.alternateEndPoses[2]`, code: 'INVALID_TYPE' },
+    ]);
+  });
+});
+
 describe('validateFslCatalogSchema checks multi-stroke motion (segments)', () => {
   const segment = (dx: number, dy: number) => ({ expectedDisplacement: { dx, dy, dz: 0 }, minDisplacementPalmUnits: 0.35, directionToleranceCosine: 0.7 });
   const zStrokes = () => [segment(1, 0), segment(-1, 1), segment(1, 0)];

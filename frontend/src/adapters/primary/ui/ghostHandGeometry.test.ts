@@ -83,6 +83,18 @@ describe('motionPath', () => {
     const left = motionPath(live, z, 'LEFT', canvas);
     [[160, 168], [136, 168], [160, 192], [136, 192]].forEach(([x, y], i) => near(left[i], x, y));
   });
+
+  it('draws a to-and-fro sign as a wave out, back past the start and home, or as one small loop', () => {
+    const wave = motionPath(live, { ...spec, toAndFro: { pathPalmUnits: 1.5, pattern: 'SIDE_TO_SIDE' } }, 'RIGHT', canvas);
+    [[160, 168], [184, 168], [136, 168], [160, 168]].forEach(([x, y], i) => near(wave[i], x, y));
+    const loop = motionPath(live, { ...spec, toAndFro: { pathPalmUnits: 1.5, pattern: 'CIRCLES' } }, 'RIGHT', canvas);
+    expect(loop).toHaveLength(5);
+    near(loop[4], 160, 168); // the loop closes where it began
+  });
+
+  it('draws no arrow for a sign brought in toward the body (depth)', () => {
+    expect(motionPath(live, { ...spec, towardBody: { shrinkTo: 0.7 } }, 'RIGHT', canvas)).toHaveLength(1);
+  });
 });
 
 describe('guideLegend', () => {

@@ -142,6 +142,13 @@ function validateMotion(issues: Issues, motion: unknown, path: string) {
   }
   validatePose(issues, motion.startPose, `${path}.startPose`);
   validatePose(issues, motion.endPose, `${path}.endPose`);
+  for (const key of ['alternateStartPoses', 'alternateEndPoses'] as const) {
+    const poses = motion[key];
+    if (poses === undefined) continue;
+    if (!Array.isArray(poses)) issues.push({ path: `${path}.${key}`, code: 'INVALID_TYPE' });
+    else if (poses.length === 0) issues.push({ path: `${path}.${key}`, code: 'INVALID_VALUE' });
+    else poses.forEach((pose, i) => validatePose(issues, pose, `${path}.${key}[${i}]`));
+  }
   const index = motion.trackedPointIndex;
   if (!Number.isInteger(index) || (index as number) < 0 || (index as number) > 20) {
     issues.push({ path: `${path}.trackedPointIndex`, code: 'INVALID_VALUE' });
@@ -152,6 +159,37 @@ function validateMotion(issues: Issues, motion: unknown, path: string) {
   if (!minOk) issues.push({ path: `${path}.minDurationMs`, code: 'INVALID_VALUE' });
   if (!isFiniteNumber(max) || (minOk && max < (min as number)) || max <= 0) {
     issues.push({ path: `${path}.maxDurationMs`, code: 'INVALID_VALUE' });
+  }
+  const toAndFro = motion.toAndFro;
+  if (toAndFro !== undefined) {
+    // A wave or circles: a path to travel and a pattern; not with strokes or parts.
+    if (!isRecord(toAndFro)) issues.push({ path: `${path}.toAndFro`, code: 'INVALID_TYPE' });
+    else {
+      const pathOk = isFiniteNumber(toAndFro.pathPalmUnits) && (toAndFro.pathPalmUnits as number) > 0;
+      const patternOk = toAndFro.pattern === 'SIDE_TO_SIDE' || toAndFro.pattern === 'CIRCLES';
+      if (!pathOk || !patternOk || motion.segments !== undefined || motion.parts !== undefined) {
+        issues.push({ path: `${path}.toAndFro`, code: 'INVALID_VALUE' });
+      }
+    }
+  }
+  const towardBody = motion.towardBody;
+  if (towardBody !== undefined) {
+    // Brought in toward the body: the share of its start size the palm shrinks to; on its own.
+    if (!isRecord(towardBody)) issues.push({ path: `${path}.towardBody`, code: 'INVALID_TYPE' });
+    else {
+      const shrinkOk = isFiniteNumber(towardBody.shrinkTo) && (towardBody.shrinkTo as number) > 0 && (towardBody.shrinkTo as number) < 1;
+      if (!shrinkOk || motion.segments !== undefined || motion.parts !== undefined || motion.toAndFro !== undefined) {
+        issues.push({ path: `${path}.towardBody`, code: 'INVALID_VALUE' });
+      }
+    }
+  }
+  const parts = motion.parts;
+  if (parts !== undefined) {
+    // A compound sign's two words, each a held handshape (the start and the end keyframe); not with strokes.
+    if (!Array.isArray(parts)) issues.push({ path: `${path}.parts`, code: 'INVALID_TYPE' });
+    else if (parts.length !== 2 || !parts.every((p) => typeof p === 'string' && p.trim() !== '') || motion.segments !== undefined) {
+      issues.push({ path: `${path}.parts`, code: 'INVALID_VALUE' });
+    }
   }
   const segments = motion.segments;
   if (segments === undefined) return;

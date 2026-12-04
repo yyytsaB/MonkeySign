@@ -91,7 +91,7 @@ test.describe('Alphabet Finale', () => {
     await expect(button(page, 'Start Alphabet Finale')).toBeFocused();
   });
 
-  test('the start screen (Neon pass 4): three rules, a No cue cards card, Enable camera in the bar, all in 1366 × 840', async ({ page }) => {
+  test("the start screen (the games' setup, Dec 4): three rules, the No cue cards switch, Enable camera beside the prototype label, all in 1366 × 840", async ({ page }) => {
     await page.setViewportSize({ width: 1366, height: 840 });
     await openOn(page, '/');
     await button(page, 'Open Alphabet Finale').click();
@@ -107,6 +107,10 @@ test.describe('Alphabet Finale', () => {
     await expect(cue).toBeChecked();
     const enable = (await button(page, 'Enable camera').boundingBox())!;
     expect(enable.y + enable.height).toBeLessThanOrEqual(840);
+    // Like the Speedrun's and the Boss Fight's setup: Start sits in the column, beside the prototype label; the empty
+    // bottom bar draws no band.
+    await expect(page.locator('.finale-setup .setup-cta-row').getByRole('button', { name: 'Enable camera', exact: true })).toBeVisible();
+    await expect(page.locator('.step-actions')).toHaveClass(/is-quiet/);
   });
 
   test('with cue cards the reference photo shows; a held letter moves on; Skip letter lists the letter', async ({ page }) => {
@@ -151,6 +155,24 @@ test.describe('Alphabet Finale', () => {
     await expect(strip.nth(1)).toHaveClass(/is-skipped/);
     await expect(page.locator('.step-actions .mon-bubble')).toHaveText(''); // no cheer for a skip
     await expect(page.getByRole('progressbar', { name: 'Alphabet progress' })).toHaveAttribute('value', '2');
+  });
+
+  test('left-handed: the remembered hand is used, the words follow it, and the run has the hand toggle', async ({ page }) => {
+    // The left hand: Letter A's target mirrored, labelled LEFT by the detector.
+    const left = hold('A').map((o) => ({ ...o, handedness: 'LEFT', frame: { ...o.frame, landmarks: o.frame.landmarks.map((p) => ({ ...p, x: 1 - p.x })) } }));
+    await injectLandmarks(page, left);
+    await page.addInitScript(() => localStorage.setItem('handson.hand', 'LEFT'));
+    await openOn(page, '/');
+    await button(page, 'Open Alphabet Finale').click();
+    await expect(page.getByText('with your left hand.', { exact: false }).first()).toBeVisible();
+    await expect(page.getByText('Hold each letter still for 2 seconds with your left hand.', { exact: true })).toBeVisible();
+    await enableCamera(page);
+    const toggle = button(page, 'Practice with left hand');
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    await expect(position(page, 2, 'B')).toBeVisible({ timeout: 10_000 }); // the left hand signed A
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    expect(await page.evaluate(() => localStorage.getItem('handson.hand'))).toBe('RIGHT');
   });
 
   test('while the camera starts, it says so and Enable cannot be pressed again', async ({ page }) => {
@@ -202,7 +224,7 @@ test.describe('Alphabet Finale', () => {
     await expect(spotlight).toBeVisible({ timeout: 130_000 });
     await expect(spotlight.getByText('Alphabet complete', { exact: true })).toBeVisible();
     await expect(spotlight.getByText(/^26 letters in \d+:\d\d · none skipped$/)).toBeVisible();
-    await expect(spotlight.locator('.medal-placeholder')).toBeVisible();
+    await expect(spotlight.locator('.achievement-medal svg')).toBeVisible();
     await expect(spotlight.getByRole('button', { name: 'Continue' })).toBeFocused();
     await spotlight.getByRole('button', { name: 'Continue' }).click();
     await expect(page.getByRole('heading', { name: 'Finale result' })).toBeFocused();

@@ -1,10 +1,13 @@
 import { useId, useState, type ReactNode, type RefObject } from 'react';
-import { ArrowRight, Award, Check, ClipboardCheck, Crown, Info, Lock, Play, Star, Swords } from 'lucide-react';
+import { ArrowRight, Check, ClipboardCheck, Crown, Info, Lock, Play, Star, Swords } from 'lucide-react';
 import type { LessonModule } from '../../../domain/content/catalog.types';
 import type { MascotTone } from '../../../domain/lesson/mascotLines';
+import { moduleBadgeArt, moduleBadgeFor } from '../../../domain/progress/achievements';
 import type { LessonSummary } from '../../../ports/inbound/lessonQuizPort';
+import { BadgeArt } from './BadgeArt';
 import { BossMascot, Mascot } from './Mascot';
 import { BossUnlockCutscene } from './BossUnlockCutscene';
+import { unfinished } from './lessonFlow';
 import { SignCard } from './SignReference';
 import { StageRing, STAGE_NOTE } from './StageRing';
 
@@ -29,7 +32,7 @@ interface PathStopProps {
   current?: boolean;
   /** The open card's heading ("Lesson 2 · 4 signs"). */
   cardTitle?: string;
-  /** A badge under the note (placeholder art for now). */
+  /** The module's Boss Fight badge pill under the note. */
   badge?: ReactNode;
   /** Mon beside the trail with a short cheer (decoration). */
   companion?: ReactNode;
@@ -99,8 +102,9 @@ function PathStop({ state, icon, title, note, detail, label, onStart, buttonRef,
       {current ? (
         <div className="stop-card">
           <p className="stop-card-title">{cardTitle ?? title}</p>
-          <p>{detail}</p>
-          <button type="button" className="primary" ref={buttonRef} onClick={onStart}>
+          {/* The card's detail describes its button, as the tooltip does for the other stops. */}
+          <p id={tipId}>{detail}</p>
+          <button type="button" className="primary" ref={buttonRef} aria-describedby={tipId} onClick={onStart}>
             {label} <ArrowRight aria-hidden="true" size={18} />
           </button>
         </div>
@@ -114,13 +118,19 @@ function PathStop({ state, icon, title, note, detail, label, onStart, buttonRef,
   );
 }
 
-/** A badge for a milestone: placeholder art (a plain medal) until the badge illustrations are delivered. */
-function BadgePlaceholder({ earned, label }: { earned: boolean; label: string }) {
+/** The module's Boss Fight badge pill: shows the actual module badge art and name (locked until cleared). */
+function ModuleBadgePill({ slug, earned }: { slug: string; earned: boolean }) {
+  const def = moduleBadgeFor(slug);
+  const label = earned
+    ? def
+      ? `${def.title} badge earned`
+      : 'Module badge earned'
+    : def
+      ? `Win the ${def.title} badge`
+      : 'Win the module badge';
   return (
     <p className={`stop-badge${earned ? ' is-earned' : ''}`}>
-      <span className="badge-art" aria-hidden="true">
-        <Award size={16} />
-      </span>
+      <BadgeArt art={moduleBadgeArt(slug)} variant="medal" size={24} locked={!earned} />
       {label}
     </p>
   );
@@ -191,7 +201,8 @@ export function ModuleDetail(props: ModuleDetailProps) {
     setBossFx((fx) => (fx === 'sealed' ? undefined : fx));
     bossUnlock?.onDone();
   };
-  const current = lessons.find((l) => l.available && !l.completed)?.number;
+  // The current stop: the first lesson not yet mastered, at its next stage (guide, don't lock; Dec 4).
+  const current = lessons.find(unfinished)?.number;
   const alphabet = module.signs.some((s) => s.category === 'ALPHABET');
   /** "Letters F, G, H, I" for the alphabet, the signs' meanings elsewhere. */
   const taught = (l: LessonSummary) => {
@@ -286,7 +297,7 @@ export function ModuleDetail(props: ModuleDetailProps) {
                 cardTitle={l.bonus ? `Bonus · ${count}` : `Lesson ${l.number} · ${count}`}
                 detail={
                   l.number === current
-                    ? `${l.bonus ? 'Fingerspell modern Filipino slang' : taught(l)} · Ready to start`
+                    ? `${l.bonus ? 'Fingerspell modern Filipino slang' : taught(l)} · ${l.completed ? STAGE_NOTE[stage] : 'Ready to start'}`
                     : `${count} · ${l.bonus ? 'Fingerspell modern Filipino slang' : taught(l)} · ${l.completed ? STAGE_NOTE[stage] : 'Locked'}`
                 }
                 ring={l.completed && !l.bonus ? stage : undefined}
@@ -318,7 +329,7 @@ export function ModuleDetail(props: ModuleDetailProps) {
             icon={cleared ? <Check size={30} strokeWidth={3} /> : bossAvailable ? <Swords size={30} /> : <Lock size={26} />}
             title="Boss Fight"
             note={cleared ? 'Cleared — boss defeated' : bossAvailable ? 'Timed challenge' : 'Locked — finish every lesson of this module first'}
-            badge={<BadgePlaceholder earned={cleared} label={cleared ? 'Module badge earned' : 'Win the module badge'} />}
+            badge={<ModuleBadgePill slug={module.slug} earned={cleared} />}
             detail="Sign every sign of this module against the clock, with lives."
             label="Start Boss Fight"
             onStart={onStartBoss}

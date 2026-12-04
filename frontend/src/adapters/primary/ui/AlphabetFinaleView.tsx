@@ -1,7 +1,8 @@
-import { BookOpen, Pause, ShieldCheck, SkipForward, Timer, Trophy } from 'lucide-react';
+import { BookOpen, Info, Pause, ShieldCheck, SkipForward, Timer } from 'lucide-react';
 import { ActivityTopBar } from './ActivityTopBar';
 import { Mascot } from './Mascot';
-import { MilestoneSpotlight, PlaceholderMedal } from './MilestoneSpotlight';
+import { MilestoneSpotlight } from './MilestoneSpotlight';
+import { BadgeArt } from './BadgeArt';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { FslSignItem } from '../../../domain/content/catalog.types';
 import type { AlphabetFinalePort, FinaleRun } from '../../../ports/inbound/alphabetFinalePort';
@@ -39,6 +40,7 @@ const sameShown = (a: PracticeSnapshot, b: PracticeSnapshot) =>
   a.signId === b.signId &&
   a.camera === b.camera &&
   a.handMismatch === b.handMismatch &&
+  a.practiceHand === b.practiceHand &&
   a.advice?.code === b.advice?.code &&
   Math.round(a.holdProgress * 20) === Math.round(b.holdProgress * 20);
 
@@ -157,6 +159,8 @@ export default function AlphabetFinaleView({ finale, practice, cameraVideo, chee
   };
 
   const letter = run?.letter ?? null;
+  // The learner's signing hand (asked with the camera notice; changed with the toggle during the run).
+  const hand = (snapshot?.practiceHand ?? practice.preferredHand()) === 'LEFT' ? 'left' : 'right';
   const status = run?.finished
     ? `${run.signed.length} of ${run.total} letters signed, ${run.skipped.length} skipped, in ${clockTime(run.result?.timeMs ?? 0)} — ${run.cueCards ? 'with cue cards' : 'no cue cards'}`
     : starting
@@ -191,27 +195,35 @@ export default function AlphabetFinaleView({ finale, practice, cameraVideo, chee
   );
   const trail = run && `Signed: ${run.signed.length ? glosses(run.signed) : 'none'} · Skipped: ${run.skipped.length ? glosses(run.skipped) : 'none'}`;
   const record = finale.record();
-  // The No cue cards choice as a card (the Neon pass 4 design): the whole card toggles it; the line under its name
-  // is its description.
+  // The No cue cards choice as the games' switch card (Relaxed timing's): the whole card toggles it; the line under its
+  // name is its description.
   const cueToggle = (
-    <label className="cue-card">
+    <label className="option-card switch-card">
+      <span className="switch-text">
+        <span className="switch-title" id="cue-name">
+          No cue cards
+        </span>
+        <span className="option-help" id="cue-detail">
+          Sign from memory: hide the reference photo and the target hand outline.
+        </span>
+      </span>
       <input
         type="checkbox"
+        className="switch"
         checked={!cueCards}
         aria-labelledby="cue-name"
         aria-describedby="cue-detail"
         onChange={(e) => setCueCards(!e.target.checked)}
       />
-      <span>
-        <strong id="cue-name">No cue cards</strong>
-        <span id="cue-detail">Sign from memory: hide the reference photo and the target hand outline.</span>
-      </span>
     </label>
   );
 
   return (
     <section aria-labelledby="finale-heading" className="lesson-screen">
+      {/* While a run plays the bar shows only the progress, like a lesson's or a Boss Fight's (the title stays for screen
+          readers): on phones the large title squeezed the progress to a stub. */}
       <ActivityTopBar large
+        quietTitle={playing && letter !== null}
         headingId="finale-heading"
         headingRef={heading}
         title="Alphabet Finale"
@@ -222,42 +234,55 @@ export default function AlphabetFinaleView({ finale, practice, cameraVideo, chee
       />
       {running && <p className="proto-pill finale-proto">{PROTOTYPE_BADGE}</p>}
       {!running && (
-        <div className="finale-start">
-          {/* The Neon pass 4 briefing: what it is, three rules, the No cue cards choice, then help and the way round. */}
-          <div className="finale-top">
-            <div>
-              <p className="proto-pill">{PROTOTYPE_BADGE}</p>
-              <p className="finale-lead">
-                <span className="finale-trophy" aria-hidden="true">
-                  <Trophy size={24} />
-                </span>
-                You have beaten both alphabet Boss Fights. Now sign all {run?.total ?? 26} letters in a row, from A to Z, with your
-                right hand.
-              </p>
-            </div>
+        // The games' setup (user review after the HCI demo, Dec 4: the Finale had missed the UI audits): one centred
+        // column like the Speedrun and the Boss Fight — Mon beside the goal, three plain rules, the No cue cards switch,
+        // the prototype label beside Enable camera, then help and the way round.
+        <div className="boss-setup finale-setup">
+          <div className="boss-intro">
             <Mascot pose="fierce" size={96} />
+            <p>
+              You have beaten both alphabet Boss Fights. Now sign all {run?.total ?? 26} letters in a row, from A to Z, with your{' '}
+              {hand} hand.
+            </p>
           </div>
-          <ul className="finale-rules">
+          <ul className="boss-rules">
             <li>
-              <Timer aria-hidden="true" size={18} />
-              <strong>Hold each 2 seconds</strong>
-              <span>Hold each letter still for 2 seconds with your right hand.</span>
+              <span className="rule-icon" aria-hidden="true">
+                <Timer size={18} />
+              </span>
+              <span>
+                <strong>Hold each 2 seconds</strong> <span>Hold each letter still for 2 seconds with your {hand} hand.</span>
+              </span>
             </li>
             <li>
-              <Pause aria-hidden="true" size={18} />
-              <strong>Short pause between</strong>
-              <span>A short pause follows on purpose, so you can get ready. The site is not lagging.</span>
+              <span className="rule-icon" aria-hidden="true">
+                <Pause size={18} />
+              </span>
+              <span>
+                <strong>Short pause between</strong> <span>A short pause follows on purpose, so you can get ready. The site is not lagging.</span>
+              </span>
             </li>
             <li>
-              <SkipForward aria-hidden="true" size={18} />
-              <strong>Skip if stuck</strong>
-              <span>Skip any letter that will not match. Clear with 3 skips or fewer.</span>
+              <span className="rule-icon" aria-hidden="true">
+                <SkipForward size={18} />
+              </span>
+              <span>
+                <strong>Skip if stuck</strong> <span>Skip any letter that will not match. Clear with 3 skips or fewer.</span>
+              </span>
             </li>
           </ul>
           {!playing && cueToggle}
-          <p className="finale-note">
-            The letter targets are unreviewed prototypes. How fast the camera reads your hand depends on your device.
-          </p>
+          <div className="setup-cta-row">
+            <div className="finale-captions">
+              <p className="prototype-badge">
+                <Info aria-hidden="true" size={13} /> {PROTOTYPE_BADGE}
+              </p>
+              <p className="finale-note">How fast the camera reads your hand depends on your device.</p>
+            </div>
+            <button type="button" className="primary boss-start" onClick={() => (consented ? enableCamera() : setAsking(true))} disabled={starting}>
+              {starting ? 'Starting camera…' : snapshot?.camera === 'FAILED' ? 'Try camera again' : 'Enable camera'}
+            </button>
+          </div>
           <div className="finale-links">
             <CameraHelp open={snapshot?.camera === 'FAILED'} />
             <a href="/?module=alphabet-a-m">
@@ -274,6 +299,7 @@ export default function AlphabetFinaleView({ finale, practice, cameraVideo, chee
               onConfirm={enableCamera}
               onDecline={() => setAsking(false)}
               onShow={practice.prepareCamera}
+              hands={practice}
             />
           )}
         </div>
@@ -285,7 +311,7 @@ export default function AlphabetFinaleView({ finale, practice, cameraVideo, chee
           stats={`26 letters in ${clockTime(run.result.timeMs)} · ${run.skipped.length ? `${run.skipped.length} skipped` : 'none skipped'}`}
           onContinue={() => setSpotlit(true)}
         >
-          <PlaceholderMedal />
+          <BadgeArt art="alphabet-finale" variant="medal" size={168} className="badge-spotlight-art" />
         </MilestoneSpotlight>
       )}
       {run?.finished && run.result && (
@@ -297,7 +323,8 @@ export default function AlphabetFinaleView({ finale, practice, cameraVideo, chee
           {run.result.firstClear && <p className="finale-banner is-win">Alphabet complete! First clear bonus: 20 Barya.</p>}
           {!run.result.cleared && <p className="finale-banner">So close — clear it with 3 skips or fewer.</p>}
           {strip}
-          <p>Skipped: {run.skipped.length ? glosses(run.skipped) : 'none'}</p>
+          {/* The strip shows the skipped letters struck through; the same, written, for screen readers (the strip is hidden). */}
+          <p className="visually-hidden">Skipped: {run.skipped.length ? glosses(run.skipped) : 'none'}</p>
           {run.result.newBest && <p>New best time with no cue cards: {clockTime(run.result.timeMs)}</p>}
           {record.bestMs > 0 && !run.result.newBest && <p>Best time with no cue cards: {clockTime(record.bestMs)}</p>}
           <p className="finale-proto-note">({RESULT_LABEL})</p>
@@ -321,8 +348,9 @@ export default function AlphabetFinaleView({ finale, practice, cameraVideo, chee
           {!run.cueCards && <p className="finale-guide">No cue cards: sign each letter from memory. The solid line is your hand.</p>}
         </div>
       )}
-      {/* Reference and camera side by side, centred (stacked on narrow screens); both mirrored so they compare directly. */}
-      <div className="lesson-camera finale-camera">
+      {/* Reference and camera side by side, centred (stacked on narrow screens); both mirrored so they compare directly.
+          Hidden (still mounted: the camera keeps its element) until the camera runs, so the setup centres alone. */}
+      <div className="lesson-camera finale-camera" hidden={!running}>
         <div className="compare">
           {photo && letter && (
             <div className="compare-item">
@@ -369,16 +397,28 @@ export default function AlphabetFinaleView({ finale, practice, cameraVideo, chee
                 {gettingReady
                   ? 'A short pause on purpose, so you can get ready.'
                   : snapshot.handMismatch
-                    ? 'Use your right hand.'
+                    ? `Use your ${hand} hand, or change the practice hand.`
                     : (snapshot.advice?.tip ?? '')}
               </p>
               <p className="hold-text">Hold progress: {Math.round(snapshot.holdProgress * 100)}%</p>
               <progress className="hold-bar" aria-label="Hold progress" value={snapshot.holdProgress} max={1} />
             </div>
+            {/* The lessons' hand toggle (user review after the HCI demo, Dec 3): left-handed signers can play too. */}
+            <div className="camera-status-actions">
+              <button
+                type="button"
+                className="hand-toggle"
+                aria-pressed={snapshot.practiceHand === 'LEFT'}
+                onClick={() => setSnapshot(practice.setPracticeHand(snapshot.practiceHand === 'LEFT' ? 'RIGHT' : 'LEFT'))}
+              >
+                Practice with left hand
+              </button>
+            </div>
           </div>
         )}
       </div>
-      <div className="step-actions">
+      {/* Before the camera runs the bar only speaks (starting, a camera problem, paused): quiet while it has nothing. */}
+      <div className={`step-actions${!running && !status ? ' is-quiet' : ''}`}>
         {running && playing && (
           <div className="step-mon">
             <span key={`${monPose}-${run.position}`} className={`step-mon-art${monPose === 'thumbs-up' ? ' is-pop' : ''}`}>
@@ -398,11 +438,6 @@ export default function AlphabetFinaleView({ finale, practice, cameraVideo, chee
           </div>
         )}
         <p role="status">{status}</p>
-        {!running && (
-          <button type="button" className="primary" onClick={() => (consented ? enableCamera() : setAsking(true))} disabled={starting}>
-            {starting ? 'Starting camera…' : snapshot?.camera === 'FAILED' ? 'Try camera again' : 'Enable camera'}
-          </button>
-        )}
         {running && playing && (
           <>
             <button type="button" onClick={() => show(finale.skipLetter(), 'SKIPPED')}>

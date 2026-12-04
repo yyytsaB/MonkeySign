@@ -29,6 +29,8 @@ export interface LessonViewProps {
   onCameraOffChange: (off: boolean) => void;
   /** Shown on the lesson-complete screen to move directly to the next lesson or Boss Fight. */
   nextAction?: { label: string; onStart: () => void };
+  /** Beside it, while the lesson is not yet mastered: moving on without its next stage ("Skip to Lesson 2"). */
+  skipAction?: { label: string; onStart: () => void };
   onBack: () => void;
   /** The lesson reached its summary (Mon beside the trail then celebrates). */
   onFinished?: () => void;
@@ -88,7 +90,7 @@ const answerEvent = (run: LessonRun): MascotEvent | null =>
  * memory by camera (or a picture card pick without one), then a scored summary.
  */
 export default function LessonView(props: LessonViewProps) {
-  const { lessons, practice, cameraVideo, module, lessonNumber, tone, cameraOff, onCameraOffChange, onBack, onFinished, onChooseNickname, nextAction } = props;
+  const { lessons, practice, cameraVideo, module, lessonNumber, tone, cameraOff, onCameraOffChange, onBack, onFinished, onChooseNickname, nextAction, skipAction } = props;
   const heading = useRef<HTMLHeadingElement>(null);
   const backButton = useRef<HTMLButtonElement>(null);
   const prompt = useRef<HTMLHeadingElement>(null);
@@ -166,9 +168,9 @@ export default function LessonView(props: LessonViewProps) {
     (step?.kind === 'SITUATION' && !!run?.cameraAnswer && signingIndex === run.stepIndex);
   const cameraTarget: CameraTarget | null =
     run?.sign && signItLive
-      ? { sign: run.sign, purpose: 'SIGN_IT' }
+      ? { sign: run.sign, purpose: 'SIGN_IT', attempt: `${run.stepIndex}:${run.spell?.spelledCount ?? 0}` }
       : run?.sign && step?.kind === 'INTRO' && tryingIndex === run.stepIndex
-        ? { sign: run.sign, purpose: 'TRY' }
+        ? { sign: run.sign, purpose: 'TRY', attempt: run.stepIndex }
         : null;
   // Stable while the step lasts, so the camera loop is not restarted on every render.
   const matched = useCallback(() => setRun(lessons.recordCameraMatch()), [lessons]);
@@ -249,6 +251,7 @@ export default function LessonView(props: LessonViewProps) {
             onContinueWithout={camera.continueWithout}
             onDecideLater={camera.decideLater}
             onShow={camera.prepare}
+            hands={practice}
           />
         )}
       </ActivityTopBar>
@@ -491,6 +494,11 @@ export default function LessonView(props: LessonViewProps) {
           {run.outOfHearts && (
             <button type="button" className="primary" onClick={startMaster}>
               Try again
+            </button>
+          )}
+          {run.finished && !run.outOfHearts && skipAction && (
+            <button type="button" onClick={skipAction.onStart}>
+              {skipAction.label}
             </button>
           )}
           {run.finished && !run.outOfHearts && nextAction && (

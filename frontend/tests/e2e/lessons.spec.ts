@@ -13,6 +13,7 @@ import {
   leftSign,
   LESSON_DONE,
   photoOfLetter,
+  playLesson,
   prompt,
   rightOf,
   scenario,
@@ -31,6 +32,22 @@ const bonus = (page: Page) => page.getByRole('button', { name: 'Start Bonus roun
 const back = (page: Page) => page.getByRole('button', { name: 'Back', exact: true });
 
 test.describe('lesson path', () => {
+  test("guide, don't lock (Dec 4): a finished lesson offers its next stage first, moving on beside it; the path stays on it", async ({ page }) => {
+    await page.goto('/?module=alphabet-a-m');
+    await playLesson(page, 1);
+    const next = page.getByRole('button', { name: 'Next: Lesson 1 · Practice', exact: true });
+    await expect(next).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Skip to Lesson 2', exact: true })).toBeVisible();
+    await next.click();
+    await expect(page.getByText(/^Step 1 of \d+$/)).toBeVisible(); // the same lesson again, at its Practice stage
+    await page.keyboard.press('Escape');
+    // Back on the path: Lesson 1 is still the current stop (at Practice), and Lesson 2 is open.
+    await expect(page.locator('.path-stop.is-current')).toContainText('Lesson 1');
+    await expect(start(page, 2)).toBeEnabled();
+    await start(page, 2).click();
+    await expect(page.getByText(/^Step 1 of \d+$/)).toBeVisible();
+  });
+
   test('FSL Alphabet A–M is three short lessons with only Lesson 1 open', async ({ page }) => {
     await page.goto('/?module=alphabet-a-m');
     await expect(page.getByRole('heading', { level: 3, name: 'Lessons' })).toBeVisible();
@@ -164,14 +181,14 @@ test.describe('lesson path', () => {
     await expect(cont(page)).toBeFocused();
   });
 
-  test('a three-sign lesson asks the two signer videos, matches Filipino words to English, and asks three scenarios', async ({ page }) => {
+  test('a three-sign lesson asks the three signer videos, matches Filipino words to English, and asks three scenarios', async ({ page }) => {
     await page.goto('/?module=everyday-greetings');
     await start(page, 1).click();
     await skipIntros(page, 3);
-    // Hello and Good morning have FSL-105 videos; Goodbye still shares the synthetic placeholder, so it is not shown.
+    // Hello and Good morning have FSL-105 videos and Goodbye a team video: each is asked by meaning.
     const kinds: Kind[] = [];
-    for (let step = 4; step <= 9; step++) {
-      await expect(page.getByText(`Step ${step} of 9`, { exact: true })).toBeVisible();
+    for (let step = 4; step <= 10; step++) {
+      await expect(page.getByText(`Step ${step} of 10`, { exact: true })).toBeVisible();
       const kind = await kindOf(page);
       if (kind === 'MEANING') {
         await expect(page.locator('.exercise-media video')).toHaveCount(1);
@@ -185,8 +202,8 @@ test.describe('lesson path', () => {
       }
       kinds.push(await solve(page));
     }
-    expect([...kinds].sort()).toEqual(['MATCH', 'MEANING', 'MEANING', 'SITUATION', 'SITUATION', 'SITUATION']);
-    await expect(status(page)).toHaveText(LESSON_DONE(1, 6, 6));
+    expect([...kinds].sort()).toEqual(['MATCH', 'MEANING', 'MEANING', 'MEANING', 'SITUATION', 'SITUATION', 'SITUATION']);
+    await expect(status(page)).toHaveText(LESSON_DONE(1, 7, 7));
   });
 
   test('"No camera?" turns sign it into a scored picture card pick', async ({ page }) => {
@@ -212,15 +229,15 @@ test.describe('lesson path', () => {
     await skipIntros(page, 3);
     const missed = await answer(page, false); // the first exercise is a choice (a scenario)
     await cont(page).click();
-    for (let i = 0; i < 5; i++) await solve(page);
+    for (let i = 0; i < 6; i++) await solve(page);
     await expect(retryLabel(page)).toBeVisible();
-    await expect(page.getByText('Step 10 of 10', { exact: true })).toBeVisible();
+    await expect(page.getByText('Step 11 of 11', { exact: true })).toBeVisible();
     expect(await answer(page, false)).toBe(missed); // wrong again
     await cont(page).click();
-    await expect(page.getByText('Step 11 of 11', { exact: true })).toBeVisible();
+    await expect(page.getByText('Step 12 of 12', { exact: true })).toBeVisible();
     await expect(retryLabel(page)).toBeVisible();
     await solve(page);
-    await expect(status(page)).toHaveText(LESSON_DONE(1, 5, 6, '; 1 mistake fixed by retrying'));
+    await expect(status(page)).toHaveText(LESSON_DONE(1, 6, 7, '; 1 mistake fixed by retrying'));
   });
 
   test('Back shows the step before, as it was answered, without changing the lesson', async ({ page }) => {
@@ -229,20 +246,20 @@ test.describe('lesson path', () => {
     await expect(back(page)).toHaveCount(0); // nothing before the first step
     await cont(page).click();
     await back(page).click();
-    await expect(page.getByText('Step 1 of 9', { exact: true })).toBeVisible();
+    await expect(page.getByText('Step 1 of 10', { exact: true })).toBeVisible();
     await expect(cont(page)).toBeFocused(); // Back is gone on the first step
     await skipIntros(page, 3);
 
     const correct = await answer(page, false);
     await cont(page).click();
-    await expect(page.getByText('Step 5 of 10', { exact: true })).toBeVisible();
+    await expect(page.getByText('Step 5 of 11', { exact: true })).toBeVisible();
     await back(page).click();
     await expect(back(page)).toBeFocused();
-    await expect(page.getByText('Step 4 of 10', { exact: true })).toBeVisible();
+    await expect(page.getByText('Step 4 of 11', { exact: true })).toBeVisible();
     await expect(status(page)).toHaveText(`Not quite — the answer is ${correct}`);
     await expect(choicesOf(page).first()).toBeDisabled(); // answered steps stay answered
     await cont(page).click();
-    await expect(page.getByText('Step 5 of 10', { exact: true })).toBeVisible(); // no extra retry
+    await expect(page.getByText('Step 5 of 11', { exact: true })).toBeVisible(); // no extra retry
   });
 });
 
