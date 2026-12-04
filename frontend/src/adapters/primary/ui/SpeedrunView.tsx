@@ -110,13 +110,31 @@ export default function SpeedrunView({ speedrun, practice, cameraVideo, letters,
       />
       {!running && (
         <div className="boss-setup speedrun-setup">
-          <div className="boss-intro">
-            <Mascot pose="cheer" size={96} motion="settle" />
-            <p>
-              Spell as many letters as you can in {relaxed ? '2 minutes' : '60 seconds'}. Words come from a draft list of
-              Filipino slang and food words. Prototype letters, pending FSL educator review.
-            </p>
-          </div>
+          {run?.finished ? (
+            // The result first, centred like a finished lesson's (user review after the HCI demo, Dec 4: it sat under
+            // the whole setup); the bar below still announces it in words.
+            <div className="lesson-done speedrun-done">
+              <Mascot pose="cheer" size={150} motion="celebrate" />
+              <h3 ref={resultHeading} tabIndex={-1} className="lesson-done-title">
+                Speedrun result
+              </h3>
+              <p className="lesson-done-score" aria-hidden="true">
+                {run.lettersSigned} letter{run.lettersSigned === 1 ? '' : 's'} signed
+              </p>
+              <p>
+                Your best{run.relaxed ? ' (relaxed timing)' : ''} on this device: {run.best} letter{run.best === 1 ? '' : 's'}
+                {run.newBest ? ' — new best!' : ''}
+              </p>
+            </div>
+          ) : (
+            <div className="boss-intro">
+              <Mascot pose="cheer" size={96} motion="settle" />
+              <p>
+                Spell as many letters as you can in {relaxed ? '2 minutes' : '60 seconds'}. Words come from a draft list of
+                Filipino slang and food words. Prototype letters, pending FSL educator review.
+              </p>
+            </div>
+          )}
           <label className="option-card switch-card">
             <span className="switch-text">
               <span className="switch-title">Relaxed timing (2 minutes)</span>
@@ -224,17 +242,6 @@ export default function SpeedrunView({ speedrun, practice, cameraVideo, letters,
           onShow={choice.prepare}
           hands={practice}
         />
-      )}
-      {run?.finished && (
-        <>
-          <h3 ref={resultHeading} tabIndex={-1}>
-            Speedrun result
-          </h3>
-          <p>
-            Your best{run.relaxed ? ' (relaxed timing)' : ''} on this device: {run.best} letter{run.best === 1 ? '' : 's'}
-            {run.newBest ? ' — new best!' : ''}
-          </p>
-        </>
       )}
       {run && (
         <div className={`step-actions${run.finished || triedLine(run) ? '' : ' is-quiet'}`}>

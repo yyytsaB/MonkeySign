@@ -230,9 +230,19 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
           <div className="boss-setup">
           {/* After a fight the arena shows how it ended (Mon cheering or drooping); before one, the turtle waves. */}
           {arena}
+          {run && (
+            // How the fight ended, right under the arena, as a finished lesson's title (user review after the HCI demo,
+            // Dec 4: it sat under the whole setup); the bar below still says it in words.
+            <div className="lesson-done boss-done">
+              <h3 ref={endHeading} tabIndex={-1} className="lesson-done-title">
+                {run.outcome === 'CLEARED' ? 'Boss defeated' : 'Out of lives'}
+              </h3>
+            </div>
+          )}
           <div className="boss-intro">
             {!run && bossStage}
-            <div>
+            {/* After a fight the result above is the headline: the fight's name stays for screen readers. */}
+            <div className={run ? 'visually-hidden' : undefined}>
               <h2 id="boss-heading" ref={heading} tabIndex={-1}>
                 Boss Fight — {module.titleEnglish}
               </h2>
@@ -447,11 +457,6 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
         >
           <BadgeArt art={moduleBadgeArt(module.slug)} variant="medal" size={168} className="badge-spotlight-art" />
         </MilestoneSpotlight>
-      )}
-      {run && !fighting && (
-        <h3 ref={endHeading} tabIndex={-1}>
-          {run.outcome === 'CLEARED' ? 'Boss defeated' : 'Out of lives'}
-        </h3>
       )}
       {run && (
         // The lessons' bottom bar: green after a hit, red after a miss, with the lessons' ✓ or ✗ (never colour alone);

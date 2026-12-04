@@ -12197,3 +12197,74 @@ main .module-tabs ul {
 .games-page .game-card > .game-emblem {
   align-self: center;
 }
+
+/* ---------- Results and phones (user review after the HCI demo, Dec 4) ---------- */
+
+/* The quiz, Daily Review, Speedrun and Boss Fight results take the finished lesson's layout: centred, Mon once, the
+   result as the title, the score under it. */
+.quiz-done > p:not([class]) {
+  margin: 12px 0 0;
+  color: var(--muted);
+}
+
+main .quiz-review-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.quiz-done > button {
+  margin-top: 16px;
+}
+
+.boss-setup > .lesson-done {
+  padding: 0;
+}
+
+.speedrun-done > p:not([class]) {
+  margin: 6px 0 0;
+  color: var(--muted);
+}
+
+/* Phones: a button alone on its row is centred (Start Speedrun already was), and a screen's intro stacks centred (the
+   Boss Fight's already did); buttons inside a card stretch across it, like the home and Games cards'. */
+@media (max-width: 599px) {
+  .setup-cta-row {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .setup-cta-row .prototype-badge {
+    justify-content: center;
+  }
+
+  .finale-captions {
+    justify-items: center;
+  }
+
+  .stage-actions,
+  .stage-foot {
+    justify-content: center;
+  }
+
+  .module-intro {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .module-intro > div {
+    flex-basis: auto;
+  }
+
+  .backup-buttons > button {
+    flex: 1 1 100%;
+  }
+
+  .finale-links {
+    justify-content: center;
+  }
+}
