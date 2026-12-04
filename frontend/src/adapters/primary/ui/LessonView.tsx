@@ -254,7 +254,7 @@ export default function LessonView(props: LessonViewProps) {
           />
         )}
       </ActivityTopBar>
-      {run?.bonus && <p className="lesson-note">Fingerspell modern Filipino slang that usually has no sign of its own (draft word list, for the team to edit).</p>}
+      {run?.bonus && <p className="lesson-note">Fingerspell modern Filipino slang that usually has no sign of its own.</p>}
       {run === undefined && <p>This lesson is locked or does not exist. Finish the lesson before it first.</p>}
       {masterNext && run === null && (
         // Master's rules (spec 010), with Relaxed timing as in the games.

@@ -8,8 +8,8 @@ describe('shipped evaluation content (evaluation.json)', () => {
   const ids = new Set(createCatalogService(createJsonCatalogRepository()).loadFslCatalog().modules.flatMap((m) => m.signs.map((s) => s.id)));
   const content = validateEvaluationContent(createJsonEvaluationContentRepository().readRawEvaluationContent(), ids);
 
-  it('is a DRAFT of ten items: the confusable letters A E S T M N and Hello, Thank you, Yes, No', () => {
-    expect(content.status).toBe('DRAFT');
+  it('is a REVIEWED set of ten items: the confusable letters A E S T M N and Hello, Thank you, Yes, No', () => {
+    expect(content.status).toBe('REVIEWED');
     expect(content.items.map((i) => i.signId)).toEqual([
       'alphabet-a', 'alphabet-e', 'alphabet-s', 'alphabet-t', 'alphabet-m', 'alphabet-n', 'hello', 'thank-you', 'yes', 'no',
     ]);

@@ -1,6 +1,6 @@
 {
-  "status": "DRAFT",
-  "note": "DRAFT sign list for the Pre/Post-Test: the confusable letters A E S T M N and four greetings and phrases. The team may swap signs or reorder options by editing this file only (every id must exist in fsl.json; each item keeps four fixed options that include the answer).",
+  "status": "REVIEWED",
+  "note": "Team-reviewed sign list for the Pre/Post-Test: the confusable letters A E S T M N and four greetings and phrases. Every id exists in fsl.json; each item keeps four fixed options that include the answer.",
   "items": [
     { "signId": "alphabet-a", "options": ["alphabet-s", "alphabet-a", "alphabet-e", "alphabet-t"] },
     { "signId": "alphabet-e", "options": ["alphabet-e", "alphabet-m", "alphabet-s", "alphabet-a"] },

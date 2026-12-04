@@ -26,12 +26,11 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2,
 
 /** How often the countdown is redrawn; the run's clock itself is read from the injected time source. */
 const TICK_MS = 250;
-const LABEL = 'draft word list';
 
 const triedLine = (run: SpeedrunRun) => (run.lastTry === null ? '' : run.lastTry.correct ? 'Correct' : 'Not the next letter — try again');
 const resultLine = (run: SpeedrunRun) =>
   `${run.lettersSigned} letter${run.lettersSigned === 1 ? '' : 's'} signed, ${run.wordsDone} word${run.wordsDone === 1 ? '' : 's'} — ${run.rank}` +
-  `${run.relaxed ? ' (relaxed timing)' : ''} (${LABEL})`;
+  `${run.relaxed ? ' (relaxed timing)' : ''}`;
 
 /** The 60-second Fingerspell Speedrun: spell words letter by letter, by picture tiles or the camera, against a clock. */
 export default function SpeedrunView({ speedrun, practice, cameraVideo, letters, onBack }: SpeedrunViewProps) {
@@ -130,7 +129,7 @@ export default function SpeedrunView({ speedrun, practice, cameraVideo, letters,
             <div className="boss-intro">
               <Mascot pose="cheer" size={96} motion="settle" />
               <p>
-                Spell as many letters as you can in {relaxed ? '2 minutes' : '60 seconds'}. Words come from a draft list of
+                Spell as many letters as you can in {relaxed ? '2 minutes' : '60 seconds'}. Words come from a list of
                 Filipino slang and food words.
               </p>
             </div>

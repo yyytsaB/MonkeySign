@@ -178,7 +178,7 @@ test.describe('hosted visibility: isolation from development tools', () => {
     const word = /“(.+)”/.exec((await page.locator('#speedrun-word').textContent()) ?? '')![1];
     await tileFor(page, word[0]).click();
     await page.clock.runFor(61_000);
-    await expect(status(page)).toHaveText(/^1 letter signed, 0 words — Baguhan \(draft word list\)$/);
+    await expect(status(page)).toHaveText(/^1 letter signed, 0 words — Baguhan$/);
     await page.keyboard.press('Escape');
     // Boss Fight after the greetings lesson (card pick; the camera is never asked for).
     await page.getByRole('button', { name: 'Open Everyday Greetings', exact: true }).click();
