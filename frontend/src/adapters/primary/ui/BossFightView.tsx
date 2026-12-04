@@ -20,7 +20,9 @@ import { bossDisplayFor } from './bossMascot';
 import { bossMotionFor, isBossLowHp } from './characterMotion';
 import { usePrefersReducedMotion } from './useReducedMotion';
 import { VsIntro } from './VsIntro';
-import { MilestoneSpotlight, PlaceholderMedal } from './MilestoneSpotlight';
+import { MilestoneSpotlight } from './MilestoneSpotlight';
+import { BadgeArt } from './BadgeArt';
+import { moduleBadgeArt } from '../../../domain/progress/achievements';
 
 export interface BossFightViewProps {
   boss: BossFightPort;
@@ -443,7 +445,7 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
           stats={`Boss defeated in ${run.hits + run.misses} prompts · ${run.lives} of ${run.maxLives} lives left`}
           onContinue={() => setSpotlit(true)}
         >
-          <PlaceholderMedal />
+          <BadgeArt art={moduleBadgeArt(module.slug)} variant="medal" size={168} className="badge-spotlight-art" />
         </MilestoneSpotlight>
       )}
       {run && !fighting && (

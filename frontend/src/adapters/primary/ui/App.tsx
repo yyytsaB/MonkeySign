@@ -516,7 +516,8 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
     const before = seen.current;
     const now = snapshot(summary, finaleAvailability === 'OPEN', achievements.earned);
     seen.current = now;
-    const unlocked = newlyEarnedAchievements(before.earnedIds, achievements);
+    // Module badges already play their own MilestoneSpotlight inside BossFightView on first clear.
+    const unlocked = newlyEarnedAchievements(before.earnedIds, achievements).filter((b) => b.category !== 'MODULE');
     if (unlocked.length > 0) setBadgeQueue((q) => [...q, ...unlocked]);
     if (!before.finaleOpen && now.finaleOpen) setFinaleUnlock(true);
     if (!before.activeToday && now.activeToday && now.streak > before.streak) setStreakShow({ from: before.streak, to: now.streak });

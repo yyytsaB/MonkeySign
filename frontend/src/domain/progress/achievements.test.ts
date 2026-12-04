@@ -1,16 +1,35 @@
 import { describe, expect, it } from 'vitest';
-import { addXp, emptyProgress, parseProgress, recordBossOutcome, recordPowerupUsed } from './progress';
-import { evaluateAchievements, newlyEarnedAchievements } from './achievements';
+import { addXp, emptyProgress, parseProgress, recordBossOutcome, recordModuleCleared, recordPowerupUsed } from './progress';
+import {
+  ACHIEVEMENTS,
+  evaluateAchievements,
+  moduleBadgeArt,
+  moduleBadgeFor,
+  newlyEarnedAchievements,
+} from './achievements';
 
 describe('achievements domain', () => {
-  it('starts with all 16 badges not started on fresh progress', () => {
+  it('starts with all 20 badges (4 module + 16 progression) not started on fresh progress', () => {
     const overview = evaluateAchievements(emptyProgress());
-    expect(overview.all).toHaveLength(16);
+    expect(overview.all).toHaveLength(20);
     expect(overview.earned).toHaveLength(0);
     expect(overview.inProgress).toHaveLength(0);
-    expect(overview.notStarted).toHaveLength(16);
+    expect(overview.notStarted).toHaveLength(20);
     expect(overview.bananaStage.currentTitle).toBe('Seedling');
     expect(overview.bananaStage.nextTitle).toBe('Puso ng Saging');
+  });
+
+  it('unlocks each module badge when its Boss Fight is cleared and filters by visible catalog modules', () => {
+    const cleared = recordModuleCleared(recordModuleCleared(emptyProgress(), 'alphabet-a-m'), 'everyday-greetings');
+    const overview = evaluateAchievements(cleared);
+    expect(overview.earned.map((a) => a.id)).toEqual(['module-alphabet-a-m', 'module-everyday-greetings']);
+    expect(moduleBadgeFor('alphabet-n-z')?.title).toBe('Titik N–Z');
+    expect(moduleBadgeArt('common-phrases')).toBe('module-common-phrases');
+    expect(moduleBadgeArt('unknown-module')).toBe('module-alphabet-a-m');
+
+    const filtered = evaluateAchievements(cleared, ['alphabet-a-m']);
+    expect(filtered.all).toHaveLength(17); // 1 visible module badge + 16 progression badges
+    expect(filtered.earned.map((a) => a.id)).toEqual(['module-alphabet-a-m']);
   });
 
   it('progresses through all 6 banana growth stages as lifetime XP grows', () => {
@@ -50,13 +69,21 @@ describe('achievements domain', () => {
     expect(evaluateAchievements(s).earned.some((a) => a.id === 'slow-and-steady')).toBe(true);
   });
 
-  it('tracks Suki ni Mon powerup tiers at 5, 10, 15, and 25 powerups', () => {
+  it('tracks Suki ni Mon store item tiers at 5, 10, 15, and 20 items', () => {
     let s = recordPowerupUsed(emptyProgress(), 3);
     expect(evaluateAchievements(s).inProgress.find((a) => a.id === 'suki-5')?.current).toBe(3);
 
-    s = recordPowerupUsed(s, 12); // 15 total
+    s = recordPowerupUsed(s, 17); // 20 total
     const earnedStore = evaluateAchievements(s).earned.filter((a) => a.category === 'STORE').map((a) => a.id);
-    expect(earnedStore).toEqual(['suki-5', 'suki-10', 'suki-15']);
+    expect(earnedStore).toEqual(['suki-5', 'suki-10', 'suki-15', 'suki-20']);
+  });
+
+  it('carries the numeric goal in every multi-step badge description so locked rows stay self-explanatory', () => {
+    for (const def of ACHIEVEMENTS) {
+      if (def.target > 1) {
+        expect(def.description).toContain(def.target.toLocaleString());
+      }
+    }
   });
 
   it('reports newly earned badges compared to an earlier snapshot', () => {
