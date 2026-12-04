@@ -1,4 +1,4 @@
-import { expect, test, type Page } from './support/fixtures';
+import { answerCameraOfferMyself, expect, test, type Page } from './support/fixtures';
 import { tabTo } from './support/keyboard';
 import { askedSign, choicesOf, finishLesson, prompt, status, tileFor } from './support/lessonSteps';
 
@@ -15,6 +15,7 @@ async function setTheme(page: Page, theme: 'standard' | 'high-contrast') {
 for (const theme of ['standard', 'high-contrast'] as const) {
   test.describe(`keyboard-only games (${theme})`, () => {
     test('Speedrun: open, start, spell a word with the tiles, time-up result, Escape home', async ({ page }) => {
+      await answerCameraOfferMyself(page); // the camera offer before the clock is answered by keyboard here
       await page.clock.install({ time: new Date('2026-11-23T08:00:00') });
       await page.goto('/');
       await setTheme(page, theme);
@@ -23,6 +24,11 @@ for (const theme of ['standard', 'high-contrast'] as const) {
       await expect(page.getByRole('heading', { level: 2, name: 'Fingerspell Speedrun' })).toBeFocused();
       await tabTo(page, button(page, 'Start Speedrun'));
       await page.keyboard.press('Enter');
+      // The camera is asked about first (the clock waits): the tiles, by keyboard.
+      await expect(button(page, 'Use the camera')).toBeFocused();
+      await tabTo(page, button(page, 'Continue without the camera'));
+      await page.keyboard.press('Enter');
+      await expect(page.locator('#speedrun-word')).toBeFocused();
       const word = /“(.+)”/.exec((await page.locator('#speedrun-word').textContent()) ?? '')![1];
       for (const letter of word) {
         await tabTo(page, tileFor(page, letter));

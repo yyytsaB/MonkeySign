@@ -1,4 +1,4 @@
-import { expect, test, type Page } from './support/fixtures';
+import { answerSpeedrunOfferWithout, expect, test, type Page } from './support/fixtures';
 import { tabTo } from './support/keyboard';
 import { lowContrast, smallTargets } from './support/a11yMeasure';
 import { prepare, SCREENS, widestOverflow } from './support/screens';
@@ -83,6 +83,7 @@ test.describe('focus in high contrast', () => {
     await page.goto('/');
     await button(page, 'Open Fingerspell Speedrun').click();
     await button(page, 'Start Speedrun').click();
+    await answerSpeedrunOfferWithout(page);
     await page.clock.runFor(61_000);
     await expect(page.getByRole('heading', { level: 3, name: 'Speedrun result' })).toBeFocused();
     await page.keyboard.press('Escape');

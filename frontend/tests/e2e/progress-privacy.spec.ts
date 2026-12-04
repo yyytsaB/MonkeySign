@@ -1,4 +1,4 @@
-import { answerCameraOfferMyself, expect, test, type Page, answerBossOfferWithout } from './support/fixtures';
+import { answerCameraOfferMyself, expect, test, type Page, answerBossOfferWithout, answerSpeedrunOfferWithout } from './support/fixtures';
 import { tabTo } from './support/keyboard';
 import { answer, askedSign, choicesOf, cont, finishLesson, prompt, signs, status, tileFor } from './support/lessonSteps';
 
@@ -27,6 +27,7 @@ test('after lessons, a quiz, both games and a review, the record holds only allo
   await page.goto('/');
   await button(page, 'Open Fingerspell Speedrun').click();
   await button(page, 'Start Speedrun').click();
+  await answerSpeedrunOfferWithout(page);
   const word = /“(.+)”/.exec((await page.locator('#speedrun-word').textContent()) ?? '')![1];
   await tileFor(page, word[0]).click();
   await page.clock.runFor(61_000);

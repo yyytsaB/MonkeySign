@@ -1,4 +1,4 @@
-import { answerBossOfferWithout, enableCamera, expect, test, type Page, type TestInfo } from './support/fixtures';
+import { answerBossOfferWithout, answerSpeedrunOfferWithout, enableCamera, expect, test, type Page, type TestInfo } from './support/fixtures';
 import { answer, cont, LESSON_DONE, prompt, solve, start, status, tileFor } from './support/lessonSteps';
 import { framed, letterA, observations } from './support/practiceFixtures';
 
@@ -208,6 +208,7 @@ test.describe('hosted visibility: isolation from development tools', () => {
     await page.getByRole('button', { name: 'Open Fingerspell Speedrun', exact: true }).click();
     await expect(page.getByText(/Prototype letters, pending FSL educator review/)).toBeVisible();
     await page.getByRole('button', { name: 'Start Speedrun', exact: true }).click();
+    await answerSpeedrunOfferWithout(page);
     const word = /“(.+)”/.exec((await page.locator('#speedrun-word').textContent()) ?? '')![1];
     await tileFor(page, word[0]).click();
     await page.clock.runFor(61_000);

@@ -603,7 +603,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
   } else if (speedrunOpen) {
     view = (
       <Suspense fallback={<Loading label="Loading Speedrun…" />}>
-        <SpeedrunView speedrun={speedrun} practice={lessonPractice} cameraVideo={cameraVideo} onBack={closeSpeedrun} />
+        <SpeedrunView speedrun={speedrun} practice={lessonPractice} cameraVideo={cameraVideo} letters={alphabetLetters} onBack={closeSpeedrun} />
       </Suspense>
     );
   } else if (selected && practiceId) {

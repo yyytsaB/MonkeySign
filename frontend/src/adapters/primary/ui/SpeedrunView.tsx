@@ -1,7 +1,11 @@
 import { ActivityTopBar } from './ActivityTopBar';
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
+import type { FslSignItem } from '../../../domain/content/catalog.types';
+import { isCameraScorable } from '../../../domain/lesson/lessonSteps';
 import type { PracticeSessionPort } from '../../../ports/inbound/practiceSessionPort';
 import type { SpeedrunPort, SpeedrunRun } from '../../../ports/inbound/speedrunPort';
+import { CameraConsentDialog, useCameraChoice } from './CameraChoice';
+import { CameraHelp } from './CameraHelp';
 import { pictureOf } from './ChoiceExercise';
 import { LessonCamera, type CameraTarget } from './LessonCamera';
 import { balancedColumns, LetterSlots } from './LetterSlots';
@@ -12,6 +16,8 @@ export interface SpeedrunViewProps {
   /** Camera letter checks (the lessons' practice session, with its longer hold). */
   practice: PracticeSessionPort;
   cameraVideo: RefObject<HTMLVideoElement | null>;
+  /** The alphabet letters: the camera chosen before a run opens on one, so the run's clock never counts the permission prompt. */
+  letters: readonly FslSignItem[];
   onBack: () => void;
 }
 
@@ -28,7 +34,7 @@ const resultLine = (run: SpeedrunRun) =>
   `${run.relaxed ? ' (relaxed timing)' : ''} (${LABEL})`;
 
 /** The 60-second Fingerspell Speedrun: spell words letter by letter, by picture tiles or the camera, against a clock. */
-export default function SpeedrunView({ speedrun, practice, cameraVideo, onBack }: SpeedrunViewProps) {
+export default function SpeedrunView({ speedrun, practice, cameraVideo, letters, onBack }: SpeedrunViewProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   const resultHeading = useRef<HTMLHeadingElement>(null);
   const wordHeading = useRef<HTMLHeadingElement>(null);
@@ -53,9 +59,28 @@ export default function SpeedrunView({ speedrun, practice, cameraVideo, onBack }
     return () => clearInterval(timer);
   }, [running, speedrun]);
 
-  const start = () => {
-    setByCamera(false);
-    setRun(speedrun.startSpeedrun({ relaxed }) ?? null);
+  // A new run keeps the way of spelling the last one ended with (tiles or the camera).
+  const start = () => setRun(speedrun.startSpeedrun({ relaxed }) ?? null);
+  // The camera is chosen before the clock starts (user request after the HCI demo, Dec 4): from Start Speedrun, in the
+  // Boss Fight's dialog; Play again keeps the choice.
+  const [cameraOff, setCameraOff] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const cameraOffChange = useCallback((off: boolean) => {
+    setCameraOff(off);
+    setByCamera(!off);
+  }, []);
+  const choice = useCameraChoice(practice, letters.find(isCameraScorable), cameraOffChange, () => wordHeading.current?.focus());
+  const decided = choice.started || cameraOff;
+  const begin = () => (decided ? start() : setAsking(true));
+  const runWithCamera = async () => {
+    await choice.start();
+    setAsking(false);
+    start();
+  };
+  const runWithout = () => {
+    choice.continueWithout();
+    setAsking(false);
+    start();
   };
   const nextId = run?.nextLetter?.id;
   // A camera match signs the next letter. Stable while that letter is asked, so the camera loop keeps running.
@@ -65,9 +90,9 @@ export default function SpeedrunView({ speedrun, practice, cameraVideo, onBack }
   // The clock pauses while a camera run cannot see a ready hand (spec decision 5).
   const readyChanged = useCallback(
     (ready: boolean) => {
-      if (byCamera) setRun(speedrun.setPaused(!ready));
+      if (byCamera && running) setRun(speedrun.setPaused(!ready));
     },
-    [speedrun, byCamera],
+    [speedrun, byCamera, running],
   );
   // Each letter is its own ask: a word that starts with the letter the last one ended on gets a fresh check.
   const cameraTarget: CameraTarget | null =
@@ -99,7 +124,7 @@ export default function SpeedrunView({ speedrun, practice, cameraVideo, onBack }
             <input type="checkbox" className="switch" checked={relaxed} onChange={(e) => setRelaxed(e.target.checked)} />
           </label>
           <div className="setup-cta-row">
-            <button type="button" className="primary boss-start" onClick={start}>
+            <button type="button" className="primary boss-start" onClick={begin}>
               {run ? 'Play again' : 'Start Speedrun'}
             </button>
           </div>
@@ -169,14 +194,35 @@ export default function SpeedrunView({ speedrun, practice, cameraVideo, onBack }
           )}
         </div>
       )}
-      {running && (
-        <LessonCamera
-          practice={practice}
-          cameraVideo={cameraVideo}
-          target={cameraTarget}
-          reference={null}
-          onMatched={matched}
-          onReadyChange={readyChanged}
+      {/* Mounted for the whole screen: the camera chosen before a run keeps running for Play again. */}
+      <LessonCamera
+        practice={practice}
+        cameraVideo={cameraVideo}
+        target={cameraTarget}
+        reference={null}
+        onMatched={matched}
+        onReadyChange={readyChanged}
+        alreadyOpen={choice.started}
+        onRunningChange={choice.onRunningChange}
+      />
+      {choice.note && (
+        <div className="callout callout-warn">
+          <p>{choice.note}</p>
+          <CameraHelp open />
+        </div>
+      )}
+      {asking && (
+        <CameraConsentDialog
+          title="Use the camera in this Speedrun?"
+          lead="With the camera you fingerspell each letter, and the clock waits until it sees your hand. Without it, you pick picture tiles. The clock starts after you choose."
+          confirmLabel="Use the camera"
+          declineLabel="Continue without the camera"
+          starting={choice.starting}
+          onConfirm={runWithCamera}
+          onDecline={runWithout}
+          later={{ label: 'Cancel', onClick: () => setAsking(false) }}
+          onShow={choice.prepare}
+          hands={practice}
         />
       )}
       {run?.finished && (
