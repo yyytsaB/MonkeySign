@@ -29,6 +29,8 @@ export interface LessonViewProps {
   onCameraOffChange: (off: boolean) => void;
   /** Shown on the lesson-complete screen to move directly to the next lesson or Boss Fight. */
   nextAction?: { label: string; onStart: () => void };
+  /** Beside it, while the lesson is not yet mastered: moving on without its next stage ("Skip to Lesson 2"). */
+  skipAction?: { label: string; onStart: () => void };
   onBack: () => void;
   /** The lesson reached its summary (Mon beside the trail then celebrates). */
   onFinished?: () => void;
@@ -88,7 +90,7 @@ const answerEvent = (run: LessonRun): MascotEvent | null =>
  * memory by camera (or a picture card pick without one), then a scored summary.
  */
 export default function LessonView(props: LessonViewProps) {
-  const { lessons, practice, cameraVideo, module, lessonNumber, tone, cameraOff, onCameraOffChange, onBack, onFinished, onChooseNickname, nextAction } = props;
+  const { lessons, practice, cameraVideo, module, lessonNumber, tone, cameraOff, onCameraOffChange, onBack, onFinished, onChooseNickname, nextAction, skipAction } = props;
   const heading = useRef<HTMLHeadingElement>(null);
   const backButton = useRef<HTMLButtonElement>(null);
   const prompt = useRef<HTMLHeadingElement>(null);
@@ -492,6 +494,11 @@ export default function LessonView(props: LessonViewProps) {
           {run.outOfHearts && (
             <button type="button" className="primary" onClick={startMaster}>
               Try again
+            </button>
+          )}
+          {run.finished && !run.outOfHearts && skipAction && (
+            <button type="button" onClick={skipAction.onStart}>
+              {skipAction.label}
             </button>
           )}
           {run.finished && !run.outOfHearts && nextAction && (

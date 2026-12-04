@@ -13,6 +13,7 @@ import {
   leftSign,
   LESSON_DONE,
   photoOfLetter,
+  playLesson,
   prompt,
   rightOf,
   scenario,
@@ -31,6 +32,22 @@ const bonus = (page: Page) => page.getByRole('button', { name: 'Start Bonus roun
 const back = (page: Page) => page.getByRole('button', { name: 'Back', exact: true });
 
 test.describe('lesson path', () => {
+  test("guide, don't lock (Dec 4): a finished lesson offers its next stage first, moving on beside it; the path stays on it", async ({ page }) => {
+    await page.goto('/?module=alphabet-a-m');
+    await playLesson(page, 1);
+    const next = page.getByRole('button', { name: 'Next: Lesson 1 · Practice', exact: true });
+    await expect(next).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Skip to Lesson 2', exact: true })).toBeVisible();
+    await next.click();
+    await expect(page.getByText(/^Step 1 of \d+$/)).toBeVisible(); // the same lesson again, at its Practice stage
+    await page.keyboard.press('Escape');
+    // Back on the path: Lesson 1 is still the current stop (at Practice), and Lesson 2 is open.
+    await expect(page.locator('.path-stop.is-current')).toContainText('Lesson 1');
+    await expect(start(page, 2)).toBeEnabled();
+    await start(page, 2).click();
+    await expect(page.getByText(/^Step 1 of \d+$/)).toBeVisible();
+  });
+
   test('FSL Alphabet A–M is three short lessons with only Lesson 1 open', async ({ page }) => {
     await page.goto('/?module=alphabet-a-m');
     await expect(page.getByRole('heading', { level: 3, name: 'Lessons' })).toBeVisible();

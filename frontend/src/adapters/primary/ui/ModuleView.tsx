@@ -7,6 +7,7 @@ import type { LessonSummary } from '../../../ports/inbound/lessonQuizPort';
 import { BadgeArt } from './BadgeArt';
 import { BossMascot, Mascot } from './Mascot';
 import { BossUnlockCutscene } from './BossUnlockCutscene';
+import { unfinished } from './lessonFlow';
 import { SignCard } from './SignReference';
 import { StageRing, STAGE_NOTE } from './StageRing';
 
@@ -101,8 +102,9 @@ function PathStop({ state, icon, title, note, detail, label, onStart, buttonRef,
       {current ? (
         <div className="stop-card">
           <p className="stop-card-title">{cardTitle ?? title}</p>
-          <p>{detail}</p>
-          <button type="button" className="primary" ref={buttonRef} onClick={onStart}>
+          {/* The card's detail describes its button, as the tooltip does for the other stops. */}
+          <p id={tipId}>{detail}</p>
+          <button type="button" className="primary" ref={buttonRef} aria-describedby={tipId} onClick={onStart}>
             {label} <ArrowRight aria-hidden="true" size={18} />
           </button>
         </div>
@@ -199,7 +201,8 @@ export function ModuleDetail(props: ModuleDetailProps) {
     setBossFx((fx) => (fx === 'sealed' ? undefined : fx));
     bossUnlock?.onDone();
   };
-  const current = lessons.find((l) => l.available && !l.completed)?.number;
+  // The current stop: the first lesson not yet mastered, at its next stage (guide, don't lock; Dec 4).
+  const current = lessons.find(unfinished)?.number;
   const alphabet = module.signs.some((s) => s.category === 'ALPHABET');
   /** "Letters F, G, H, I" for the alphabet, the signs' meanings elsewhere. */
   const taught = (l: LessonSummary) => {
@@ -294,7 +297,7 @@ export function ModuleDetail(props: ModuleDetailProps) {
                 cardTitle={l.bonus ? `Bonus · ${count}` : `Lesson ${l.number} · ${count}`}
                 detail={
                   l.number === current
-                    ? `${l.bonus ? 'Fingerspell modern Filipino slang' : taught(l)} · Ready to start`
+                    ? `${l.bonus ? 'Fingerspell modern Filipino slang' : taught(l)} · ${l.completed ? STAGE_NOTE[stage] : 'Ready to start'}`
                     : `${count} · ${l.bonus ? 'Fingerspell modern Filipino slang' : taught(l)} · ${l.completed ? STAGE_NOTE[stage] : 'Locked'}`
                 }
                 ring={l.completed && !l.bonus ? stage : undefined}
