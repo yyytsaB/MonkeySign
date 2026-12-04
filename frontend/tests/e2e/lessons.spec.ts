@@ -8,7 +8,6 @@ import {
   cont,
   finishLesson,
   kindOf,
-  LABEL,
   leftOf,
   leftSign,
   LESSON_DONE,
@@ -311,7 +310,7 @@ test.describe('scenarios and the bonus spelling round', () => {
     await expect(cont(page)).toBeFocused();
     await cont(page).click();
     for (let i = 0; i < 5; i++) await solve(page); // four words, then the missed one again
-    await expect(status(page)).toHaveText(`Bonus round complete — 4 of 5 correct; 1 mistake fixed by retrying (${LABEL})`);
+    await expect(status(page)).toHaveText(`Bonus round complete — 4 of 5 correct; 1 mistake fixed by retrying`);
   });
 
   test('modules without a word list have no bonus round', async ({ page }) => {

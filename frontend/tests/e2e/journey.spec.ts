@@ -4,7 +4,7 @@ import { askedSign, choicesOf, cont, kindOf, leftOf, leftSign, LESSON_DONE, prom
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const startQuiz = (page: Page) => button(page, 'Start Module quiz');
-const RESULT = (correct: number, total: number) => `${correct} of ${total} correct — prototype quiz, not a verified FSL result`;
+const RESULT = (correct: number, total: number) => `${correct} of ${total} correct`;
 
 /** Answers the current choice right by keyboard only: Tab to the right option, then Enter. */
 async function chooseRight(page: Page) {

@@ -48,7 +48,7 @@ test.describe('Sign Dictionary', () => {
   test('the signs are a light grid of tiles (Neon pass 4): picture, name, meanings; the source waits behind About', async ({ page }) => {
     await page.setViewportSize({ width: 1366, height: 840 });
     await open(page);
-    await expect(page.getByText('Prototype references — pending FSL educator review', { exact: true })).toBeVisible(); // once, for all
+    await expect(page.getByText('Prototype references — pending FSL educator review', { exact: true })).toHaveCount(0); // every sign is reviewed (Dec 4, 2026)
     await expect(page.getByText('Prototype reference — pending FSL educator review', { exact: true })).toHaveCount(0); // not on every tile
     const a = page.getByRole('article', { name: 'A', exact: true });
     await expect(a.getByRole('img', { name: /Letter A/ })).toBeVisible();

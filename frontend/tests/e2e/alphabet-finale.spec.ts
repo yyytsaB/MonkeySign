@@ -83,7 +83,7 @@ test.describe('Alphabet Finale', () => {
     await expect(page.getByRole('heading', { name: 'Alphabet Finale', level: 2 })).toBeFocused();
     // The privacy notice opens with the camera: a dialog on Enable camera, before any permission request.
     await expect(page.getByRole('heading', { name: 'Minor & Guardian Privacy Notice' })).toHaveCount(0);
-    await expect(page.getByText('Prototype reference — pending FSL educator review', { exact: true })).toBeVisible();
+    await expect(page.getByText('Prototype reference — pending FSL educator review', { exact: true })).toHaveCount(0); // reviewed (Dec 4, 2026)
     await expect(button(page, 'Enable camera')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Practise the alphabet without a camera', exact: true })).toBeVisible();
     await expect(page.getByLabel('No cue cards')).not.toBeChecked();

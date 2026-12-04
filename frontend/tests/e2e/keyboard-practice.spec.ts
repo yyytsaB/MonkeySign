@@ -3,7 +3,7 @@ import { tabTo } from './support/keyboard';
 import { framed, injectLandmarks, letterA, observations } from './support/practiceFixtures';
 
 const matching = observations(6, framed(letterA));
-const PROTOTYPE_MATCH = 'Prototype match complete — not a verified FSL result';
+const PROTOTYPE_MATCH = 'Match complete — a practice check, not a test of fluency';
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 

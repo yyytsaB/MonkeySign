@@ -30,9 +30,8 @@ export const tilesOf = (page: Page) => page.getByRole('group', { name: 'Letter t
 export const scenario = (page: Page) => page.locator('.scenario');
 export const leftOf = (page: Page) => page.getByRole('group', { name: /^(Signs|Filipino words)$/ }).getByRole('button');
 export const rightOf = (page: Page) => page.getByRole('group', { name: 'English meanings' }).getByRole('button');
-export const LABEL = 'prototype references, pending FSL educator review';
-export const LESSON_DONE = (n: number, correct: number, total: number, notes = '') =>
-  `Lesson ${n} complete — ${correct} of ${total} correct${notes} (${LABEL})`;
+/** A finished lesson's status line (no prototype label since every sign was reviewed, Dec 4, 2026). */
+export const LESSON_DONE = (n: number, correct: number, total: number, notes = '') => `Lesson ${n} complete — ${correct} of ${total} correct${notes}`;
 
 export type Kind = 'MEANING' | 'PICTURE' | 'MATCH' | 'SIGN' | 'SITUATION' | 'SPELL';
 export async function kindOf(page: Page): Promise<Kind> {

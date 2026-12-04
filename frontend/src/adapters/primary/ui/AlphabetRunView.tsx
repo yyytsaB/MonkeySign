@@ -32,7 +32,6 @@ const sameShown = (a: PracticeSnapshot, b: PracticeSnapshot) =>
 /** After each match: time to read the next photo and change the hand before scoring resumes. */
 const GET_READY_MS = 1500;
 
-const PROTOTYPE_BADGE = 'Prototype reference — pending FSL educator review';
 
 const photoOf = (sign: FslSignItem) => sign.referenceMedia.find((m) => m.type === 'ILLUSTRATION')?.src;
 const handName = (hand: HandednessMode | null) => (hand === 'LEFT' ? 'Left hand' : hand === 'RIGHT' ? 'Right hand' : 'none');
@@ -158,16 +157,12 @@ export default function AlphabetRunView({ catalog, practice, cameraVideo }: Alph
         <h1 ref={heading} tabIndex={-1}>
           Alphabet run
         </h1>
-        <p>
-          <strong>{PROTOTYPE_BADGE}</strong>
-        </p>
         {/* Instructions and the notice are needed before permission; while signing, the comparison comes first. */}
         {!running && (
           <>
             <p>
               Sign each letter from A to Z in order with your right hand. Hold each letter still for 2 seconds to lock
-              it in; the next letter unlocks only after that, with a short pause to get ready. The letter targets are
-              unreviewed prototypes.
+              it in; the next letter unlocks only after that, with a short pause to get ready.
             </p>
             <PrivacyNotice heading="h2" onShow={practice.prepareCamera} cameraFailed={snapshot?.camera === 'FAILED'} />
             <p>

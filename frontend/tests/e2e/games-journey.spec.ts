@@ -38,7 +38,7 @@ for (const theme of ['standard', 'high-contrast'] as const) {
       await expect(page.getByText(`Letters signed: ${word.length}`, { exact: false })).toBeVisible();
       await page.clock.runFor(61_000);
       await expect(page.getByRole('heading', { level: 3, name: 'Speedrun result' })).toBeFocused();
-      await expect(status(page)).toHaveText(new RegExp(`^${word.length} letters signed, 1 word — .+ \\(prototype run, draft word list`));
+      await expect(status(page)).toHaveText(new RegExp(`^${word.length} letters signed, 1 word — .+ \\(draft word list`));
       await page.keyboard.press('Escape');
       await expect(button(page, 'Open Fingerspell Speedrun')).toBeFocused();
       expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe(theme);

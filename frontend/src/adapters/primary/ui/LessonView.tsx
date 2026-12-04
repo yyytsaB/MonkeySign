@@ -39,7 +39,6 @@ export interface LessonViewProps {
 }
 
 
-const LABEL = 'prototype references, pending FSL educator review';
 const STAGE_NAME: Record<LessonRun['stage'], string> = { 1: '', 2: ' · Practice', 3: ' · Master' };
 /** "Lesson 2", "Lesson 2 · Practice" (spec 010), or "Bonus round". */
 const runName = ({ bonus, lessonNumber, stage }: LessonRun) => (bonus ? 'Bonus round' : `Lesson ${lessonNumber}${STAGE_NAME[stage]}`);
@@ -49,8 +48,8 @@ const DONE_TITLE: Record<LessonRun['stage'], string> = { 1: 'Lesson complete!', 
 const lessonDone = (run: LessonRun) => {
   const { score, hearts } = run;
   const name = runName(run);
-  if (run.outOfHearts) return `Out of hearts — ${name} ended with ${score.correct} right. Nothing is lost: try again any time (${LABEL})`;
-  if (score.total === 0) return `${name} complete — ${LABEL}`;
+  if (run.outOfHearts) return `Out of hearts — ${name} ended with ${score.correct} right. Nothing is lost: try again any time`;
+  if (score.total === 0) return `${name} complete`;
   const notes = [
     hearts ? `; ${hearts.left} of ${hearts.max} hearts left` : '',
     score.cameraMatches > 0 ? `; ${score.cameraMatches} signed to the camera` : '',
@@ -58,7 +57,7 @@ const lessonDone = (run: LessonRun) => {
     score.shownReferences > 0 ? `; Show me used on ${score.shownReferences} sign${score.shownReferences === 1 ? '' : 's'}` : '',
     score.retried > 0 ? `; ${score.retried} mistake${score.retried === 1 ? '' : 's'} fixed by retrying` : '',
   ].join('');
-  return `${name} complete — ${score.correct} of ${score.total} correct${notes} (${LABEL})`;
+  return `${name} complete — ${score.correct} of ${score.total} correct${notes}`;
 };
 const englishOf = (run: LessonRun, id: string) => run.options.find((o) => o.id === id)?.englishMeaning;
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -76,7 +75,7 @@ const feedback = (run: LessonRun) => {
     return lastTry.correct ? `Matched: ${englishOf(run, lastTry.leftId)}` : 'Not a pair — try again';
   }
   if (run.timedOut) return `Time's up — the answer is ${sign?.englishMeaning}`;
-  if (answer && run.signIt && !run.signIt.cardPick) return 'Correct — camera match (prototype target)';
+  if (answer && run.signIt && !run.signIt.cardPick) return 'Correct — camera match';
   return answer ? (answer.correct ? 'Correct' : `Not quite — the answer is ${sign?.englishMeaning}`) : '';
 };
 

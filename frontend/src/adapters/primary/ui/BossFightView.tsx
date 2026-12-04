@@ -1,4 +1,4 @@
-import { ArrowRight, Check, Clock, Coffee, HeartPlus, Heart, Info, Shield, X, Zap, type LucideIcon } from 'lucide-react';
+import { ArrowRight, Check, Clock, Coffee, HeartPlus, Heart, Shield, X, Zap, type LucideIcon } from 'lucide-react';
 import { BossMascot } from './Mascot';
 import { BossArena } from './BossArena';
 import { StatusText } from './StatusText';
@@ -47,7 +47,7 @@ const lastLine = (run: BossRun) => {
 };
 const endLine = (run: BossRun) =>
   run.outcome === 'CLEARED'
-    ? `Boss defeated — module cleared in ${run.hits + run.misses} prompts (prototype)`
+    ? `Boss defeated — module cleared in ${run.hits + run.misses} prompts`
     : `Out of lives — the boss had ${run.hp} HP left. Try again!`;
 
 /** The end-of-module Boss Fight: answer prompts to bring the boss from 100 HP to 0 before losing three lives. */
@@ -321,9 +321,6 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
             </fieldset>
           )}
           <div className="setup-cta-row">
-            <p className="prototype-badge">
-              <Info aria-hidden="true" size={13} /> Prototype prompts, pending FSL educator review.
-            </p>
             <button type="button" className="primary boss-start" onClick={begin}>
               {run ? 'Retry Boss Fight' : 'Start Boss Fight'}
               <ArrowRight aria-hidden="true" size={18} />

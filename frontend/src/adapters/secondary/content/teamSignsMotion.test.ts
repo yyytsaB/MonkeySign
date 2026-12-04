@@ -58,7 +58,7 @@ describe('camera checks for the team-recorded signs (shipped catalog, the team v
       const sign = signOf(id);
       expect(sign.scoringMode, id).toBe(mode);
       expect(sign.fslUsageNote, id).toContain(note);
-      expect(sign.creditSource, id).toMatchObject({ verificationStatus: 'PROTOTYPE_SEED', reviewedBy: null, reviewedOn: null });
+      expect(sign.creditSource, id).toMatchObject({ verificationStatus: 'REVIEWED', reviewedBy: 'A Deaf FSL signer (MonkeySign team reviewer)', reviewedOn: '2026-12-04' });
       expect(sign.creditSource.title, id).toContain("camera landmarks: this team video's frames");
     }
     expect(signOf('goodbye').targetMotion?.toAndFro).toEqual({ pathPalmUnits: 3, pattern: 'SIDE_TO_SIDE' });

@@ -47,8 +47,9 @@ function validateCredit(issues: Issues, credit: unknown, path: string) {
     if (credit.reviewedBy !== null) issues.push({ path: `${path}.reviewedBy`, code: 'INVALID_VALUE' });
     if (credit.reviewedOn !== null) issues.push({ path: `${path}.reviewedOn`, code: 'INVALID_VALUE' });
   } else if (status === 'REVIEWED') {
-    if (credit.url === null || credit.url === undefined) issues.push({ path: `${path}.url`, code: 'REQUIRED' });
-    else if (!isHttps(credit.url)) issues.push({ path: `${path}.url`, code: 'INVALID_VALUE' });
+    // The team's own recordings and captures have no public link: url null; a link given must be https.
+    if (credit.url === undefined) issues.push({ path: `${path}.url`, code: 'REQUIRED' });
+    else if (credit.url !== null && !isHttps(credit.url)) issues.push({ path: `${path}.url`, code: 'INVALID_VALUE' });
     requireString(issues, credit.reviewedBy, `${path}.reviewedBy`);
     if (requireString(issues, credit.reviewedOn, `${path}.reviewedOn`) && !isCalendarDate(credit.reviewedOn)) {
       issues.push({ path: `${path}.reviewedOn`, code: 'INVALID_VALUE' });

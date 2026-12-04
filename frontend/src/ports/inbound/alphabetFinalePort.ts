@@ -3,7 +3,7 @@ import type { FslSignItem } from '../../domain/content/catalog.types';
 /** HIDDEN: no camera-scored letters in this build. LOCKED: an alphabet Boss Fight is not won yet. OPEN: playable. */
 export type FinaleAvailability = 'HIDDEN' | 'LOCKED' | 'OPEN';
 
-/** One Alphabet Finale run (prototype letter targets, not a verified FSL result). */
+/** One Alphabet Finale run. */
 export interface FinaleRun {
   /** The letter to sign now; null once finished. */
   letter: FslSignItem | null;
