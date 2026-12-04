@@ -176,7 +176,7 @@ describe('greeting and phrase reference videos', () => {
     const sign = byId(id);
     const src = `/media/team/${id}.webm`;
     const captions = `/media/team/${id}.en.vtt`;
-    expect(sign.scoringMode).toBe('SELF_CHECK_VIDEO');
+    expect(sign.scoringMode).toBe(id === 'help' ? 'STATIC_POSE' : 'MOTION_SEQUENCE'); // camera signs since Dec 4
     expect(sign.referenceMedia).toEqual([
       {
         type: 'VIDEO',

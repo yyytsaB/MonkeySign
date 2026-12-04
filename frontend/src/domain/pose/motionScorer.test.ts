@@ -467,3 +467,59 @@ describe('advanceMotionState for a compound sign (each part held in turn)', () =
     expect(() => advanceMotionState(INITIAL_MOTION_STATE, null, null, null, 0, COMPOUND, { partHoldMs: 0 })).toThrow('INVALID_MOTION_INPUT');
   });
 });
+
+// SYNTHETIC_TEST_ONLY: to-and-fro signs (a wave, a rub in circles): the hand travels and comes back, in a pattern.
+describe('advanceMotionState for a to-and-fro sign (a wave, circles)', () => {
+  const WAVE: MotionTrajectorySpec = { ...SPEC, maxDurationMs: 4000, toAndFro: { pathPalmUnits: 1.5, pattern: 'SIDE_TO_SIDE' } };
+  const CIRCLES: MotionTrajectorySpec = { ...WAVE, toAndFro: { pathPalmUnits: 1.5, pattern: 'CIRCLES' } };
+  /** Settled in the start pose, then through `points` (x, y shifts of the whole hand), 80 ms apart. */
+  const through = (points: [number, number][], spec: MotionTrajectorySpec, frame = FIXTURE_P) =>
+    run([[frame, 66], [frame, 250], ...points.map(([x, y]): Step => [shift(frame, x, y), 80])], INITIAL_MOTION_STATE, spec);
+  // 0.04 of the frame is about 0.32 palm: a wave of two and a half swings, and two small loops.
+  const wave: [number, number][] = [[0.04, 0], [0.08, 0], [0.04, 0], [0, 0], [-0.04, 0], [0, 0], [0.04, 0], [0.01, 0]];
+  const loops: [number, number][] = [[0.04, 0], [0.04, 0.04], [0, 0.04], [0, 0], [0.04, 0], [0.04, 0.04], [0, 0.04], [0.01, 0.005]];
+
+  it('completes once the hand has travelled the path and come back, in its pattern, on the end handshape', () => {
+    expect(through(wave, WAVE)).toMatchObject({ phase: 'COMPLETED', failedAttempts: 0 });
+    expect(through(loops, CIRCLES)).toMatchObject({ phase: 'COMPLETED', failedAttempts: 0 });
+  });
+
+  it('a straight movement never completes it: the hand must come back', () => {
+    const straight: [number, number][] = Array.from({ length: 8 }, (_, k) => [0.03 * (k + 1), 0]);
+    expect(through(straight, WAVE).phase).not.toBe('COMPLETED');
+  });
+
+  it('up and down is not a wave, and a wave is not circles', () => {
+    expect(through(wave.map(([x]) => [0, x] as [number, number]), WAVE).phase).not.toBe('COMPLETED');
+    expect(through(wave, CIRCLES).phase).not.toBe('COMPLETED');
+  });
+
+  it('a still hand never completes it, however long: landmark jitter is not travel', () => {
+    const jitter: [number, number][] = Array.from({ length: 60 }, (_, k) => [k % 2 ? 0.004 : -0.004, k % 3 ? 0.003 : -0.003]);
+    expect(through(jitter, WAVE)).toMatchObject({ phase: 'TRACKING_MOTION', failedAttempts: 0 });
+  });
+
+  it('needs the end handshape when the travel is done', () => {
+    const otherEnd: MotionTrajectorySpec = { ...WAVE, endPose: { frame: WRONG_THUMB, handedness: 'RIGHT' } };
+    expect(through(wave, otherEnd).phase).not.toBe('COMPLETED');
+  });
+
+  it('mirrors nothing it needs: a LEFT hand waves the same', () => {
+    const left = run(
+      [[mirror(FIXTURE_P), 66, 'LEFT'], [mirror(FIXTURE_P), 250, 'LEFT'], ...wave.map(([x, y]): Step => [mirror(shift(FIXTURE_P, x, y)), 80, 'LEFT'])],
+      INITIAL_MOTION_STATE,
+      WAVE,
+    );
+    expect(left.phase).toBe('COMPLETED');
+  });
+
+  it('rejects a bad to-and-fro: no path, an unknown pattern, or together with strokes or parts', () => {
+    const bad = [
+      { ...WAVE, toAndFro: { pathPalmUnits: 0, pattern: 'SIDE_TO_SIDE' } },
+      { ...WAVE, toAndFro: { pathPalmUnits: 1, pattern: 'ZIGZAG' } },
+      { ...WAVE, segments: [SPEC, SPEC] },
+      { ...WAVE, parts: ['GOOD', 'BYE'] },
+    ] as unknown as MotionTrajectorySpec[];
+    for (const spec of bad) expect(() => run([[FIXTURE_P, 66]], INITIAL_MOTION_STATE, spec)).toThrow('INVALID_MOTION_INPUT');
+  });
+});

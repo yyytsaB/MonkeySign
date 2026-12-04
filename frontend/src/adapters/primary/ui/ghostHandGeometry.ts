@@ -6,7 +6,7 @@ export interface Point2D {
   y: number;
 }
 type Size = { width: number; height: number };
-type PathSpec = Pick<MotionTrajectorySpec, 'trackedPointIndex' | 'expectedDisplacement' | 'segments'>;
+type PathSpec = Pick<MotionTrajectorySpec, 'trackedPointIndex' | 'expectedDisplacement' | 'segments' | 'toAndFro'>;
 
 /** Live 3D palm length (wrist to middle base) in common width units. */
 function livePalm(live: RawLandmarkFrame): number {
@@ -42,13 +42,22 @@ export function otherTargetGuide(
   return canonical.map((p) => offsetPixel(anchor, p.x, p.y, live, hand === 'LEFT' ? 'RIGHT' : 'LEFT', canvas));
 }
 
+/** A to-and-fro sign's guide: a wave out, back past the start and home again; or one small loop. */
+function toAndFroStrokes({ dx, dy }: { dx: number; dy: number }, pattern: 'SIDE_TO_SIDE' | 'CIRCLES') {
+  if (pattern === 'SIDE_TO_SIDE') return [{ dx, dy }, { dx: -2 * dx, dy: -2 * dy }, { dx, dy }];
+  return [{ dx, dy }, { dx: -dy, dy: dx }, { dx: -dx, dy: -dy }, { dx: dy, dy: -dx }];
+}
+
 /**
  * The movement to make, from the tracked live point, scaled by the live palm: one line along the expected
- * displacement, or one line per stroke of a multi-stroke movement (a Z), each starting where the last one ends.
+ * displacement, one line per stroke of a multi-stroke movement (a Z), each starting where the last one ends, or a
+ * to-and-fro sign's wave or loop.
  */
 export function motionPath(live: RawLandmarkFrame, spec: PathSpec, hand: HandednessMode, canvas: Size): Point2D[] {
   const tracked = live.landmarks[spec.trackedPointIndex];
-  const strokes = spec.segments?.map((s) => s.expectedDisplacement) ?? [spec.expectedDisplacement];
+  const strokes = spec.toAndFro
+    ? toAndFroStrokes(spec.expectedDisplacement, spec.toAndFro.pattern)
+    : (spec.segments?.map((s) => s.expectedDisplacement) ?? [spec.expectedDisplacement]);
   let px = 0;
   let py = 0;
   const corners = strokes.map(({ dx, dy }) => offsetPixel(tracked, (px += dx), (py += dy), live, hand, canvas));

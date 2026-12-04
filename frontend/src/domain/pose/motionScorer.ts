@@ -26,6 +26,17 @@ export interface MotionMachineState {
    * palm units from the start keyframe. Absent for one-movement signs and between tries.
    */
   segment?: SegmentProgress;
+  /** To-and-fro signs only (`spec.toAndFro`), once moving: how far the tracked point has travelled, and where it last was. */
+  travel?: TravelProgress;
+}
+
+export interface TravelProgress {
+  /** Palm units travelled in all, across (x) and up and down (y). */
+  path: number;
+  across: number;
+  upDown: number;
+  /** The tracked point (common units) when travel was last counted. */
+  last: Landmark;
 }
 
 export interface SegmentProgress {
@@ -94,6 +105,17 @@ function checkSpec(spec: MotionTrajectorySpec) {
   const parts = spec.parts;
   const partsOk = parts === undefined || (Array.isArray(parts) && parts.length === 2 && parts.every((p) => typeof p === 'string' && p.trim() !== '') && segments === undefined);
   if (!partsOk) throw invalid();
+  const toAndFro = spec.toAndFro;
+  const toAndFroOk =
+    toAndFro === undefined ||
+    (typeof toAndFro === 'object' &&
+      toAndFro !== null &&
+      isNum(toAndFro.pathPalmUnits) &&
+      toAndFro.pathPalmUnits > 0 &&
+      (toAndFro.pattern === 'SIDE_TO_SIDE' || toAndFro.pattern === 'CIRCLES') &&
+      segments === undefined &&
+      parts === undefined);
+  if (!toAndFroOk) throw invalid();
   const d = spec.expectedDisplacement;
   const ok =
     Number.isInteger(spec.trackedPointIndex) &&
@@ -145,12 +167,34 @@ function checkState(s: MotionMachineState) {
       Number.isInteger(p.index) && p.index >= 0 &&
       [p.origin?.x, p.origin?.y, p.origin?.z].every(isNum));
   if (!segmentOk) throw invalid();
+  const t = s.travel;
+  const travelOk =
+    t === undefined ||
+    ((s.phase === 'TRACKING_MOTION' || s.phase === 'COMPLETED') &&
+      typeof t === 'object' && t !== null &&
+      [t.path, t.across, t.upDown].every((n) => isNum(n) && n >= 0) &&
+      [t.last?.x, t.last?.y, t.last?.z].every(isNum));
+  if (!travelOk) throw invalid();
 }
 
 /** Movement of the tracked point (palm units) that counts as setting off from the start pose. */
 const MOVEMENT_ONSET_PALM_UNITS = 0.15;
 /** How long the hand rests in the start pose before a try can start (so getting into position is never a try). */
 const SETTLE_MS = 250;
+/** A to-and-fro step smaller than this (palm units) is landmark jitter, not travel. */
+const JITTER_PALM_UNITS = 0.05;
+/** Circles move both ways: the smaller of the across and up-and-down travel is at least this share of the larger. */
+const CIRCLE_SHARE = 0.35;
+
+/** Travel counted from the last counted point (2D: depth is too noisy), skipping steps under the jitter. */
+function advanceTravel(previous: TravelProgress | undefined, origin: Landmark, point: Landmark, scale: number): TravelProgress {
+  const from = previous ?? { path: 0, across: 0, upDown: 0, last: origin };
+  const across = Math.abs(point.x - from.last.x) / scale;
+  const upDown = Math.abs(point.y - from.last.y) / scale;
+  const step = Math.hypot(across, upDown);
+  if (step < JITTER_PALM_UNITS) return from;
+  return { path: from.path + step, across: from.across + across, upDown: from.upDown + upDown, last: point };
+}
 
 /** Tracked point (common units) and 3D palm length of a live frame. */
 function measure(frame: RawLandmarkFrame, index: number) {
@@ -159,7 +203,7 @@ function measure(frame: RawLandmarkFrame, index: number) {
 }
 
 /** No try in progress and no start keyframe: what every "start again" state shares. */
-const NO_TRY = { elapsedMotionMs: 0, startOriginCommonUnits: null, startPalmScale: null, lostMs: 0, restMs: 0 } as const;
+const NO_TRY = { elapsedMotionMs: 0, startOriginCommonUnits: null, startPalmScale: null, lostMs: 0, restMs: 0, travel: undefined } as const;
 
 const FIRST_STROKE: SegmentProgress = { index: 0, origin: { x: 0, y: 0, z: 0 } };
 const dot = (a: Landmark, e: MotionSegmentSpec['expectedDisplacement']) => a.x * e.dx + a.y * e.dy + a.z * e.dz;
@@ -300,6 +344,17 @@ export function advanceMotionState(
   }
   const elapsed = state.elapsedMotionMs + deltaMs;
   if (elapsed > spec.maxDurationMs) return failedAttempt('ALIGNING_START');
+  if (spec.toAndFro) {
+    // To and fro (a wave, circles): the travel replaces the net-movement check; the hand must come back.
+    const travel = advanceTravel(state.travel, origin, point, scale);
+    const { pathPalmUnits, pattern } = spec.toAndFro;
+    const shaped =
+      pattern === 'SIDE_TO_SIDE'
+        ? travel.across >= 2 * travel.upDown
+        : Math.min(travel.across, travel.upDown) >= CIRCLE_SHARE * Math.max(travel.across, travel.upDown);
+    const done = travel.path >= pathPalmUnits && magnitude <= travel.path / 2 && shaped && elapsed >= spec.minDurationMs && inEnd();
+    return { ...state, phase: done ? 'COMPLETED' : state.phase, elapsedMotionMs: elapsed, lostMs: 0, travel };
+  }
   if (spec.segments) {
     // Multi-stroke sign: every stroke in order replaces the net-movement check.
     const segment = advanceSegments(spec.segments, state.segment ?? FIRST_STROKE, d);

@@ -160,6 +160,18 @@ function validateMotion(issues: Issues, motion: unknown, path: string) {
   if (!isFiniteNumber(max) || (minOk && max < (min as number)) || max <= 0) {
     issues.push({ path: `${path}.maxDurationMs`, code: 'INVALID_VALUE' });
   }
+  const toAndFro = motion.toAndFro;
+  if (toAndFro !== undefined) {
+    // A wave or circles: a path to travel and a pattern; not with strokes or parts.
+    if (!isRecord(toAndFro)) issues.push({ path: `${path}.toAndFro`, code: 'INVALID_TYPE' });
+    else {
+      const pathOk = isFiniteNumber(toAndFro.pathPalmUnits) && (toAndFro.pathPalmUnits as number) > 0;
+      const patternOk = toAndFro.pattern === 'SIDE_TO_SIDE' || toAndFro.pattern === 'CIRCLES';
+      if (!pathOk || !patternOk || motion.segments !== undefined || motion.parts !== undefined) {
+        issues.push({ path: `${path}.toAndFro`, code: 'INVALID_VALUE' });
+      }
+    }
+  }
   const parts = motion.parts;
   if (parts !== undefined) {
     // A compound sign's two words, each a held handshape (the start and the end keyframe); not with strokes.

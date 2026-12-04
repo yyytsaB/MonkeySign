@@ -4,6 +4,7 @@ import { createPracticeSessionService } from '../../../application/practice/prac
 import type { HandednessMode, RawLandmarkFrame } from '../../../domain/content/catalog.types';
 import { GOOD_MORNING_REFERENCE } from '../../../domain/pose/goodMorningReference.testdata';
 import { GOOD_MORNING_TAKES, type StartEndTake } from '../../../domain/pose/goodMorningSamples.testdata';
+import { GOOD_WEBCAM_TAKES } from '../../../domain/pose/goodWebcamSamples.testdata';
 import { normalizeLandmarks, scorePoseSimilarity } from '../../../domain/pose/poseMath';
 import { GREETING_SAMPLES } from '../../../domain/pose/greetingSamples.testdata';
 import type { HandTrackerPort, PracticeObservation } from '../../../ports/outbound/handTrackerPort';
@@ -147,5 +148,15 @@ describe('GOOD MORNING scored by motion (shipped catalog, real team captures)', 
 
   it("left-handed: the reference mirrored, the left hand chosen, completes", async () => {
     expect(await practise('good-morning', reference(1880, 400, 'LEFT'), { hand: 'LEFT' })).toMatchObject({ completed: true });
+  });
+
+  // A team member's own GOOD from a 320 x 240 laptop webcam (knuckles toward the camera), which never opened GOOD before
+  // (user test after the HCI demo, Dec 4): its pinky agreed only 0.66–0.72 with the other takes.
+  it.each(GOOD_WEBCAM_TAKES.map((frame, i) => [i + 1, frame] as const))('webcam GOOD take %i, held, is GOOD; MORNING held then completes', async (_n, frame) => {
+    const good = Array.from({ length: 7 }, (_, k) => ({ ...seen(k * 80, frame) }));
+    expect(await practise('good-morning', good)).toMatchObject({ phase: 'TRACKING_MOTION', failedMotionAttempts: 0 });
+    const end = GOOD_MORNING_TAKES[2].end;
+    const morning = Array.from({ length: 7 }, (_, k) => seen(560 + k * 80, { ...end, width: frame.width, height: frame.height }));
+    expect(await practise('good-morning', [...good, ...morning])).toMatchObject({ completed: true });
   });
 });

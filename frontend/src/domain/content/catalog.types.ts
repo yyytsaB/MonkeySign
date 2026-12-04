@@ -52,6 +52,14 @@ export interface MotionTrajectorySpec {
    * is checked between them (the displacement, direction and duration fields are not used). Not with `segments`.
    */
   parts?: readonly [string, string];
+  /**
+   * A sign made by moving the hand to and fro without going anywhere (a wave, a rub in circles): after the still start,
+   * the tracked point travels at least `pathPalmUnits` (steps under landmark jitter not counted), ends no further from
+   * where it set off than half of that, and its travel is mostly across (SIDE_TO_SIDE) or both across and up and down
+   * (CIRCLES); it completes on the end keyframe. The displacement and direction fields are not used. Not with `segments`
+   * or `parts`.
+   */
+  toAndFro?: { pathPalmUnits: number; pattern: 'SIDE_TO_SIDE' | 'CIRCLES' };
 }
 
 /**

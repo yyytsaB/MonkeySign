@@ -304,6 +304,25 @@ describe('validateFslCatalogSchema supports MOTION_SEQUENCE with a static fallba
   });
 });
 
+describe('validateFslCatalogSchema checks a to-and-fro sign (a wave, circles)', () => {
+  it('accepts a path and a pattern, and motion without them as before', () => {
+    expect(errorsOf(motionSign((s) => (s.targetMotion.toAndFro = { pathPalmUnits: 1.5, pattern: 'SIDE_TO_SIDE' })))).toEqual([]);
+    expect(errorsOf(motionSign((s) => (s.targetMotion.toAndFro = { pathPalmUnits: 1.5, pattern: 'CIRCLES' })))).toEqual([]);
+  });
+
+  it('rejects a non-object, no path, an unknown pattern, and together with parts', () => {
+    const T = `${M}.toAndFro`;
+    expect(errorsOf(motionSign((s) => (s.targetMotion.toAndFro = 'WAVE')))).toEqual([{ path: T, code: 'INVALID_TYPE' }]);
+    expect(errorsOf(motionSign((s) => (s.targetMotion.toAndFro = { pathPalmUnits: 0, pattern: 'CIRCLES' })))).toEqual([{ path: T, code: 'INVALID_VALUE' }]);
+    expect(errorsOf(motionSign((s) => (s.targetMotion.toAndFro = { pathPalmUnits: 1, pattern: 'ZIGZAG' })))).toEqual([{ path: T, code: 'INVALID_VALUE' }]);
+    const withParts = motionSign((s) => {
+      s.targetMotion.toAndFro = { pathPalmUnits: 1, pattern: 'CIRCLES' };
+      s.targetMotion.parts = ['GOOD', 'BYE'];
+    });
+    expect(errorsOf(withParts)).toEqual([{ path: T, code: 'INVALID_VALUE' }]);
+  });
+});
+
 describe("validateFslCatalogSchema checks a compound sign's two parts", () => {
   it('accepts two part names, and motion without them as before', () => {
     expect(errorsOf(motionSign((s) => (s.targetMotion.parts = ['GOOD', 'MORNING'])))).toEqual([]);

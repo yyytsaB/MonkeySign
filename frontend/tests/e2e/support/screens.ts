@@ -60,7 +60,16 @@ export const SCREENS: Screen[] = [
   { name: 'dashboard', open: goto('/'), primary: (p) => button(p, 'High contrast') },
   { name: 'module page', open: goto('/?module=alphabet-a-m'), primary: (p) => button(p, 'Back to modules') },
   { name: 'practice page', open: goto('/?module=alphabet-a-m&practice=alphabet-a'), primary: (p) => button(p, 'Back to references') },
-  { name: 'self-check video page', open: goto('/?module=everyday-greetings&practice=goodbye'), primary: (p) => button(p, 'Back to references') },
+  {
+    // Every sign is a camera sign since Dec 4: Self-Check Mode is chosen on the practice page.
+    name: 'self-check video page',
+    open: async (p) => {
+      await p.goto('/?module=everyday-greetings&practice=goodbye');
+      await button(p, 'Switch to Self-Check Mode (No Camera)').click();
+      await expect(button(p, 'I practiced this reference')).toBeVisible();
+    },
+    primary: (p) => button(p, 'Back to references'),
+  },
   {
     name: 'lesson introduction',
     open: async (p) => {

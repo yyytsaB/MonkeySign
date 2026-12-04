@@ -356,9 +356,9 @@ describe('buildSignItSteps', () => {
     }
   });
 
-  it('never asks a self-check sign: in Everyday Greetings only Hello and Good Morning can be signed to the camera', () => {
+  it('asks every camera sign: in Everyday Greetings, Hello, Good Morning and (since Dec 4) Goodbye', () => {
     const greetings = moduleBySlug('everyday-greetings').signs;
-    expect(buildSignItSteps(greetings, seeded(1), 4).map((s) => ('signId' in s ? s.signId : '')).sort()).toEqual(['good-morning', 'hello']);
+    expect(buildSignItSteps(greetings, seeded(1), 4).map((s) => ('signId' in s ? s.signId : '')).sort()).toEqual(['good-morning', 'goodbye', 'hello']);
   });
 });
 

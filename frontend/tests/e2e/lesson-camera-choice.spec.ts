@@ -75,16 +75,17 @@ test.describe('camera choice at the start of a lesson', () => {
     expect((await stub(page)).gumCalls).toHaveLength(1);
   });
 
-  test('the camera stays on through a self-check sign: a later camera step needs no second Enable (Everyday Greetings)', async ({ page }) => {
+  test('the camera stays on from sign to sign: a later camera step needs no second Enable (Everyday Greetings)', async ({ page }) => {
     await stubCamera(page, {});
     await page.goto('/?module=everyday-greetings');
     await start(page, 1).click();
     await button(page, 'Use the camera').click();
     await cont(page).click(); // Hello -> Good Morning
-    await cont(page).click(); // Good Morning -> Goodbye (a self-check video sign)
+    await cont(page).click(); // Good Morning -> Goodbye (a camera sign since Dec 4: the wave)
     await tryIt(page).click();
-    await expect(page.getByRole('heading', { name: 'Self-check', exact: true })).toBeVisible();
-    await button(page, 'Back').click(); // back to Good Morning, a camera sign
+    await expect(page.getByRole('heading', { name: 'Camera check', exact: true })).toBeAttached();
+    await expect(button(page, 'Enable camera')).toHaveCount(0);
+    await button(page, 'Back').click(); // back to Good Morning
     await tryIt(page).click();
     await expect(page.getByRole('heading', { name: 'Camera check', exact: true })).toBeVisible();
     await expect(button(page, 'Enable camera')).toHaveCount(0);
