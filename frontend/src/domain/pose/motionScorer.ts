@@ -116,6 +116,18 @@ function checkSpec(spec: MotionTrajectorySpec) {
       segments === undefined &&
       parts === undefined);
   if (!toAndFroOk) throw invalid();
+  const towardBody = spec.towardBody;
+  const towardBodyOk =
+    towardBody === undefined ||
+    (typeof towardBody === 'object' &&
+      towardBody !== null &&
+      isNum(towardBody.shrinkTo) &&
+      towardBody.shrinkTo > 0 &&
+      towardBody.shrinkTo < 1 &&
+      segments === undefined &&
+      parts === undefined &&
+      toAndFro === undefined);
+  if (!towardBodyOk) throw invalid();
   const d = spec.expectedDisplacement;
   const ok =
     Number.isInteger(spec.trackedPointIndex) &&
@@ -181,6 +193,13 @@ function checkState(s: MotionMachineState) {
 const MOVEMENT_ONSET_PALM_UNITS = 0.15;
 /** How long the hand rests in the start pose before a try can start (so getting into position is never a try). */
 const SETTLE_MS = 250;
+/**
+ * A sign brought in toward the body has set off once its palm has grown or shrunk this much (a share of its size). The
+ * tracker's palm size wobbles by up to about 15% while a hand is held still, so less is not a movement.
+ */
+const SHRINK_ONSET = 0.2;
+/** How much of each held frame's palm size goes into the start size's running average. */
+const SIZE_AVERAGING = 0.3;
 /** A to-and-fro step smaller than this (palm units) is landmark jitter, not travel. */
 const JITTER_PALM_UNITS = 0.05;
 /** Circles move both ways: the smaller of the across and up-and-down travel is at least this share of the larger. */
@@ -262,6 +281,47 @@ function advanceParts(
   return { ...state, phase: waiting, restMs: 0, lostMs: 0 };
 }
 
+/**
+ * A sign brought in toward the body (HELP ME to the chest), once its start pose is found: the camera's view of depth is
+ * the hand getting smaller. While the hand rests in the start pose its size is averaged (the tracker's palm size wobbles
+ * by up to about 15% while held), so the start size is fair; drifting across the picture does not matter. It sets off
+ * once the palm is SHRINK_ONSET smaller than that, and completes at `shrinkTo` of it on the end handshape, within
+ * maxDurationMs (else one failed try). Once Ready the start size only rises with the average, so a slow bring-in counts.
+ */
+function advanceTowardBody(
+  state: MotionMachineState,
+  palm: number,
+  deltaMs: number,
+  spec: MotionTrajectorySpec,
+  shrinkTo: number,
+  inStart: () => boolean,
+  inEnd: () => boolean,
+): MotionMachineState {
+  const size = state.startPalmScale!;
+  const shrink = palm / size;
+  const averaged = size * (1 - SIZE_AVERAGING) + palm * SIZE_AVERAGING;
+  if (state.elapsedMotionMs === 0) {
+    if (state.restMs < SETTLE_MS) {
+      if (!inStart()) return { ...state, ...NO_TRY, phase: 'ALIGNING_START' };
+      return { ...state, startPalmScale: averaged, lostMs: 0, restMs: state.restMs + deltaMs };
+    }
+    // Ready: held, the start size only rises with the average (a slow, steady bring-in must not drag it down with it);
+    // only getting smaller sets off.
+    if (shrink > 1 - SHRINK_ONSET) return { ...state, startPalmScale: shrink < 1 + SHRINK_ONSET ? Math.max(size, averaged) : size, lostMs: 0 };
+  }
+  const elapsed = state.elapsedMotionMs + deltaMs;
+  if (elapsed > spec.maxDurationMs) return { ...NO_TRY, phase: 'ALIGNING_START', failedAttempts: state.failedAttempts + 1 };
+  const done = shrink <= shrinkTo && elapsed >= spec.minDurationMs && inEnd();
+  return { ...state, phase: done ? 'COMPLETED' : state.phase, elapsedMotionMs: elapsed, lostMs: 0 };
+}
+
+/**
+ * Whether a two-hand sign still needs its other hand: always, except a sign brought in toward the body once it has
+ * settled in its start pose (the other hand then may hide behind the main hand at the body).
+ */
+export const otherHandNeeded = (spec: Pick<MotionTrajectorySpec, 'towardBody'>, s: MotionMachineState): boolean =>
+  !(spec.towardBody && (s.phase === 'COMPLETED' || (s.phase === 'TRACKING_MOTION' && (s.elapsedMotionMs > 0 || s.restMs >= SETTLE_MS))));
+
 export const isReadyToMove = (s: MotionMachineState): boolean =>
   s.phase === 'TRACKING_MOTION' && s.elapsedMotionMs === 0 && s.restMs >= SETTLE_MS;
 
@@ -283,6 +343,7 @@ export function advanceMotionState(
   const startReferences = [spec.startPose, ...(spec.alternateStartPoses ?? [])].map(referencePose);
   const endReferences = [spec.endPose, ...(spec.alternateEndPoses ?? [])].map(referencePose);
   if (state.phase === 'COMPLETED') return state;
+  if (!otherHandNeeded(spec, state)) otherHand = undefined;
 
   const failedAttempt = (phase: MotionPhase): MotionMachineState => {
     const failedAttempts = state.failedAttempts + 1;
@@ -325,10 +386,12 @@ export function advanceMotionState(
   const origin = state.startOriginCommonUnits;
   const { point, palm } = measure(rawFrame, spec.trackedPointIndex);
   const scale = state.startPalmScale;
+  if (spec.towardBody) return advanceTowardBody(state, palm, deltaMs, spec, spec.towardBody.shrinkTo, inStart, inEnd);
   const mirror = handedness === 'LEFT' ? -1 : 1;
   const d = { x: (mirror * (point.x - origin.x)) / scale, y: (point.y - origin.y) / scale, z: (point.z - origin.z) / scale };
   const magnitude = Math.hypot(d.x, d.y, d.z);
 
+  const setOff = magnitude >= MOVEMENT_ONSET_PALM_UNITS;
   if (state.elapsedMotionMs === 0) {
     // Getting into position: until the hand has rested in the start pose for SETTLE_MS, follow it (a new origin
     // whenever it moves on) and never count a try; a hand that leaves the start shape just waits for it again.
@@ -336,11 +399,11 @@ export function advanceMotionState(
       if (!inStart()) {
         return { ...state, ...NO_TRY, phase: 'ALIGNING_START' };
       }
-      if (magnitude >= MOVEMENT_ONSET_PALM_UNITS) return { ...state, startOriginCommonUnits: point, startPalmScale: palm, lostMs: 0, restMs: 0 };
+      if (setOff) return { ...state, startOriginCommonUnits: point, startPalmScale: palm, lostMs: 0, restMs: 0 };
       return { ...state, lostMs: 0, restMs: state.restMs + deltaMs };
     }
     // Settled: the clock starts when the hand sets off; resting (with small jitter) is never a failed try.
-    if (magnitude < MOVEMENT_ONSET_PALM_UNITS) return { ...state, lostMs: 0 };
+    if (!setOff) return { ...state, lostMs: 0 };
   }
   const elapsed = state.elapsedMotionMs + deltaMs;
   if (elapsed > spec.maxDurationMs) return failedAttempt('ALIGNING_START');

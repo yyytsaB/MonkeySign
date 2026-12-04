@@ -84,9 +84,10 @@ export function drawGhostHand(canvas: HTMLCanvasElement, snapshot: PracticeSnaps
     const [pose, offset] = atEnd ? [other.endPose, other.endOffset] : [other.startPose, other.startOffset];
     drawSkeleton(ctx, otherTargetGuide(canonical(pose), offset, live, snapshot.practiceHand, canvas), style.target, DASHED, 2);
   }
-  if (motion && guiding) {
-    const [from, ...corners] = motionPath(live, motion, snapshot.practiceHand, canvas);
-    const to = corners[corners.length - 1];
+  // The movement arrow (none for a sign brought in toward the body: depth cannot be drawn).
+  const [from, ...corners] = motion && guiding ? motionPath(live, motion, snapshot.practiceHand, canvas) : [];
+  const to = corners.at(-1);
+  if (from && to) {
     ctx.setLineDash(DASHED);
     ctx.beginPath();
     ctx.moveTo(from.x, from.y);

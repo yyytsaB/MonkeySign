@@ -304,6 +304,24 @@ describe('validateFslCatalogSchema supports MOTION_SEQUENCE with a static fallba
   });
 });
 
+describe('validateFslCatalogSchema checks a sign brought in toward the body', () => {
+  it('accepts a shrink between 0 and 1', () => {
+    expect(errorsOf(motionSign((s) => (s.targetMotion.towardBody = { shrinkTo: 0.7 })))).toEqual([]);
+  });
+
+  it('rejects a non-object, a shrink of 0 or 1, and together with to-and-fro', () => {
+    const B = `${M}.towardBody`;
+    expect(errorsOf(motionSign((s) => (s.targetMotion.towardBody = 0.7)))).toEqual([{ path: B, code: 'INVALID_TYPE' }]);
+    expect(errorsOf(motionSign((s) => (s.targetMotion.towardBody = { shrinkTo: 1 })))).toEqual([{ path: B, code: 'INVALID_VALUE' }]);
+    expect(errorsOf(motionSign((s) => (s.targetMotion.towardBody = { shrinkTo: 0 })))).toEqual([{ path: B, code: 'INVALID_VALUE' }]);
+    const both = motionSign((s) => {
+      s.targetMotion.towardBody = { shrinkTo: 0.7 };
+      s.targetMotion.toAndFro = { pathPalmUnits: 1, pattern: 'CIRCLES' };
+    });
+    expect(errorsOf(both)).toContainEqual({ path: B, code: 'INVALID_VALUE' });
+  });
+});
+
 describe('validateFslCatalogSchema checks a to-and-fro sign (a wave, circles)', () => {
   it('accepts a path and a pattern, and motion without them as before', () => {
     expect(errorsOf(motionSign((s) => (s.targetMotion.toAndFro = { pathPalmUnits: 1.5, pattern: 'SIDE_TO_SIDE' })))).toEqual([]);

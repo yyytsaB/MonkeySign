@@ -16,6 +16,8 @@ const signOf = (id: string) => catalog.loadFslCatalog().modules.flatMap((m) => m
 
 const mirror = (f: RawLandmarkFrame): RawLandmarkFrame => ({ ...f, landmarks: f.landmarks.map((p) => ({ ...p, x: 1 - p.x })) });
 const raise = (f: RawLandmarkFrame, dy: number): RawLandmarkFrame => ({ ...f, landmarks: f.landmarks.map((p) => ({ ...p, y: p.y - dy })) });
+/** As a camera `k` times nearer would see it (around the hands): the team video was shot from across the room. */
+const nearer = (f: RawLandmarkFrame, k = 1.4): RawLandmarkFrame => ({ ...f, landmarks: f.landmarks.map((p) => ({ x: 0.35 + (p.x - 0.35) * k, y: 0.75 + (p.y - 0.75) * k, z: p.z * k })) });
 const seen = (timestampMs: number, frame: RawLandmarkFrame | null, handedness: HandednessMode = 'RIGHT', other?: RawLandmarkFrame): PracticeObservation => ({
   timestampMs,
   inferenceMs: 20,
@@ -25,10 +27,10 @@ const seen = (timestampMs: number, frame: RawLandmarkFrame | null, handedness: H
   ...(other && frame && { hands: [{ frame: other, handedness: handedness === 'RIGHT' ? 'LEFT' : 'RIGHT' }, { frame, handedness }] }),
 });
 /** A video series as the camera would deliver it (optionally left-handed, or raised into view). */
-const video = (samples: readonly TeamSample[], { hand = 'RIGHT', dy = 0 }: { hand?: HandednessMode; dy?: number } = {}) =>
+const video = (samples: readonly TeamSample[], { hand = 'RIGHT', dy = 0, k = 1 }: { hand?: HandednessMode; dy?: number; k?: number } = {}) =>
   samples.map(({ t, l, other }) => {
-    const f = raise(teamFrame(l), dy);
-    const o = other ? raise(teamFrame(other), dy) : undefined;
+    const f = nearer(raise(teamFrame(l), dy), k);
+    const o = other ? nearer(raise(teamFrame(other), dy), k) : undefined;
     return hand === 'LEFT' ? seen(t, mirror(f), 'LEFT', o && mirror(o)) : seen(t, f, 'RIGHT', o);
   });
 const held = (frame: RawLandmarkFrame, ms: number, from = 0) => Array.from({ length: ms / 80 + 1 }, (_, k) => seen(from + k * 80, frame));
@@ -51,7 +53,7 @@ describe('camera checks for the team-recorded signs (shipped catalog, the team v
       ['goodbye', 'MOTION_SEQUENCE', 'Camera check: hold your open hand up beside your shoulder'],
       ['sorry', 'MOTION_SEQUENCE', 'Camera check: hold your fist on your chest'],
       ['please', 'MOTION_SEQUENCE', 'Camera check: hold your flat hand on your chest'],
-      ['help', 'STATIC_POSE', 'The bringing in toward your chest is not checked'],
+      ['help', 'MOTION_SEQUENCE', 'then bring them in toward your chest'],
     ] as const) {
       const sign = signOf(id);
       expect(sign.scoringMode, id).toBe(mode);
@@ -62,6 +64,7 @@ describe('camera checks for the team-recorded signs (shipped catalog, the team v
     expect(signOf('goodbye').targetMotion?.toAndFro).toEqual({ pathPalmUnits: 3, pattern: 'SIDE_TO_SIDE' });
     expect(signOf('sorry').targetMotion?.toAndFro?.pattern).toBe('CIRCLES');
     expect(signOf('please').targetMotion?.toAndFro?.pattern).toBe('CIRCLES');
+    expect(signOf('help').targetMotion?.towardBody).toEqual({ shrinkTo: 0.7 });
   });
 
   it.each([
@@ -92,13 +95,19 @@ describe('camera checks for the team-recorded signs (shipped catalog, the team v
     expect(await practise('sorry', video(TEAM_SAMPLES.please, { dy: 0.08 }))).toMatchObject({ completed: false });
   });
 
-  it('Help me: the thumbs-up resting on the flat palm, both hands held, is a match; right and mirrored left', async () => {
-    expect(await practise('help', video(TEAM_SAMPLES.help))).toMatchObject({ completed: true });
-    expect(await practise('help', video(TEAM_SAMPLES.help, { hand: 'LEFT' }), 'LEFT')).toMatchObject({ completed: true });
+  // User test after the HCI demo, Dec 4: Help me went green as soon as both hands were held, before the bring-in.
+  it('Help me: both hands held out front is not yet a match; it waits for the bring-in, with no failed try', async () => {
+    expect(await practise('help', video(TEAM_SAMPLES.help, { k: 1.4 }))).toMatchObject({ completed: false, failedMotionAttempts: 0 });
   });
 
-  it('Help me: a thumbs-up alone (GOOD, or Help me without its palm) is never a match', async () => {
-    const alone = TEAM_SAMPLES.help.map(({ t, l }) => seen(t, teamFrame(l)));
+  it('Help me: held out front, then brought in toward the chest (the hands get smaller) completes; right and mirrored left', async () => {
+    const signed = (hand: HandednessMode) => [...video(TEAM_SAMPLES.help, { k: 1.4, hand }), ...video(TEAM_SAMPLES.helpIn, { k: 1.4, hand })];
+    expect(await practise('help', signed('RIGHT'))).toMatchObject({ mode: 'MOTION', completed: true, failedMotionAttempts: 0 });
+    expect(await practise('help', signed('LEFT'), 'LEFT')).toMatchObject({ completed: true });
+  });
+
+  it('Help me: a thumbs-up alone (GOOD, or Help me without its palm) is never a match, even brought in', async () => {
+    const alone = [...TEAM_SAMPLES.help, ...TEAM_SAMPLES.helpIn].map(({ t, l }) => seen(t, nearer(teamFrame(l))));
     expect(await practise('help', alone)).toMatchObject({ completed: false });
     for (const good of GOOD_WEBCAM_TAKES) expect(await practise('help', held(good, 800))).toMatchObject({ completed: false });
   });

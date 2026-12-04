@@ -523,3 +523,52 @@ describe('advanceMotionState for a to-and-fro sign (a wave, circles)', () => {
     for (const spec of bad) expect(() => run([[FIXTURE_P, 66]], INITIAL_MOTION_STATE, spec)).toThrow('INVALID_MOTION_INPUT');
   });
 });
+
+// SYNTHETIC_TEST_ONLY: a sign brought in toward the body (HELP ME to the chest): the camera sees the hand get smaller.
+describe('advanceMotionState for a sign brought in toward the body', () => {
+  const IN: MotionTrajectorySpec = { ...SPEC, maxDurationMs: 4000, towardBody: { shrinkTo: 0.7 } };
+  /** The hand `k` times its size, around its wrist (further from the camera: smaller). */
+  const sized = (frame: RawLandmarkFrame, k: number) => {
+    const w = frame.landmarks[0];
+    return mapFrame(frame, (p) => ({ x: w.x + (p.x - w.x) * k, y: w.y + (p.y - w.y) * k, z: w.z + (p.z - w.z) * k }));
+  };
+  const settled = run([[FIXTURE_P, 66], [FIXTURE_P, 250]], INITIAL_MOTION_STATE, IN);
+  const comeIn = (ks: number[], spec = IN, from = settled) => run(ks.map((k): Step => [sized(FIXTURE_P, k), 80]), from, spec);
+
+  it('completes once the hand has come in (its palm down to `shrinkTo` of its size at the start), on the end handshape', () => {
+    expect(comeIn([0.95, 0.85, 0.75])).toMatchObject({ phase: 'TRACKING_MOTION', failedAttempts: 0 });
+    expect(comeIn([0.95, 0.9, 0.85, 0.8, 0.75, 0.7, 0.68, 0.66])).toMatchObject({ phase: 'COMPLETED', failedAttempts: 0 });
+  });
+
+  it('never completes held still, or moved across or nearer the camera', () => {
+    expect(run(Array.from({ length: 40 }, (): Step => [FIXTURE_P, 80]), settled, IN).phase).toBe('TRACKING_MOTION');
+    expect(run([0.02, 0.05, 0.08].map((dx): Step => [shift(FIXTURE_P, dx), 80]), settled, IN).phase).not.toBe('COMPLETED');
+    expect(comeIn([1.1, 1.25, 1.4]).phase).not.toBe('COMPLETED');
+  });
+
+  it('needs the end handshape when it has come in', () => {
+    const otherEnd: MotionTrajectorySpec = { ...IN, endPose: { frame: WRONG_THUMB, handedness: 'RIGHT' } };
+    expect(comeIn([0.95, 0.9, 0.85, 0.8, 0.75, 0.7, 0.68, 0.66], otherEnd, run([[FIXTURE_P, 66], [FIXTURE_P, 250]], INITIAL_MOTION_STATE, otherEnd)).phase).not.toBe('COMPLETED');
+  });
+
+  it("a two-hand sign needs the other hand only to start: once Ready, it may hide behind the main hand at the body", () => {
+    const step2 = (state: MotionMachineState, frame: RawLandmarkFrame, deltaMs: number, gate: { atStart: boolean; atEnd: boolean } | null) =>
+      advanceMotionState(state, normalizeLandmarks(frame, 'RIGHT'), frame, 'RIGHT', deltaMs, IN, {}, gate);
+    const both = { atStart: true, atEnd: false };
+    expect(step2(step2(INITIAL_MOTION_STATE, FIXTURE_P, 66, null), FIXTURE_P, 250, null).phase).toBe('IDLE'); // never starts without it
+    const ready = step2(step2(INITIAL_MOTION_STATE, FIXTURE_P, 66, both), FIXTURE_P, 250, both);
+    const done = [0.95, 0.9, 0.85, 0.8, 0.75, 0.7, 0.68, 0.66].reduce((s, k) => step2(s, sized(FIXTURE_P, k), 80, null), ready);
+    expect(done).toMatchObject({ phase: 'COMPLETED', failedAttempts: 0 });
+  });
+
+  it('rejects a bad shrink, or together with strokes, parts or to-and-fro', () => {
+    const bad = [
+      { ...IN, towardBody: { shrinkTo: 0 } },
+      { ...IN, towardBody: { shrinkTo: 1 } },
+      { ...IN, segments: [SPEC, SPEC] },
+      { ...IN, parts: ['HELP', 'ME'] },
+      { ...IN, toAndFro: { pathPalmUnits: 1, pattern: 'CIRCLES' } },
+    ] as unknown as MotionTrajectorySpec[];
+    for (const spec of bad) expect(() => run([[FIXTURE_P, 66]], INITIAL_MOTION_STATE, spec)).toThrow('INVALID_MOTION_INPUT');
+  });
+});
