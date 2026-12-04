@@ -64,7 +64,7 @@ describe('greetings scored by motion (shipped catalog, real webcam samples)', ()
       expect(sign.fslUsageNote, sign.id).toContain('Camera check');
       if (sign.scoringMode === 'MOTION_SEQUENCE') {
         expect(sign.targetMotion).toBeTruthy();
-        expect(sign.creditSource.verificationStatus).toBe('PROTOTYPE_SEED');
+        expect(sign.creditSource.verificationStatus).toBe('REVIEWED');
         expect(sign.fslUsageNote).toContain('Facial expression and head movement are not checked.');
       }
     }

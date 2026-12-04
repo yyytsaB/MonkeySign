@@ -323,7 +323,7 @@ test.describe('Boss Fight (card pick)', () => {
     }
     await expect(page.getByRole('heading', { level: 3, name: 'Boss defeated' })).toBeFocused();
     await expect(bossSprite).toHaveAttribute('data-boss-pose', /^(fierce|thumbs-up|worried)$/);
-    await expect(status(page)).toHaveText('Boss defeated — module cleared in 10 prompts (prototype)');
+    await expect(status(page)).toHaveText('Boss defeated — module cleared in 10 prompts');
   });
 
   test('a wrong answer names the right sign and costs a life', async ({ page }) => {

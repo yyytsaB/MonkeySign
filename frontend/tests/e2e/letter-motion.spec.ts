@@ -6,7 +6,7 @@ import { injectLandmarks } from './support/practiceFixtures';
 
 // J and Z practised by movement (Seam 7) with the DEV fixture tracker, using the team's real webcam captures of each
 // held point (numbers only) joined by straight-line movements, 80ms apart.
-const PROTOTYPE_MATCH = 'Prototype match complete — not a verified FSL result';
+const PROTOTYPE_MATCH = 'Match complete — a practice check, not a test of fluency';
 const phase = (page: Page, name: string) => page.getByText(`Phase: ${name}`, { exact: true });
 
 let clock = 0;

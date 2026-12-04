@@ -594,7 +594,6 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
           unavailableText="Nothing to review yet: finish a lesson first."
           backLabel="Back to home"
           retryLabel="Review again"
-          resultLabel="prototype review, not a verified FSL result"
           practice={lessonPractice}
           cameraVideo={cameraVideo}
           tone={tone}
@@ -689,7 +688,6 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
           unavailableText="Finish a lesson of this module first."
           backLabel="Back to lessons"
           retryLabel="Retry quiz"
-          resultLabel="prototype quiz, not a verified FSL result"
           practice={lessonPractice}
           cameraVideo={cameraVideo}
           tone={tone}

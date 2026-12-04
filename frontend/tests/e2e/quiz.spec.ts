@@ -2,7 +2,7 @@ import { expect, test, type Page } from './support/fixtures';
 import { answer, askedSign, choicesOf, cont, finishLesson, prompt, status } from './support/lessonSteps';
 
 const startQuiz = (page: Page) => page.getByRole('button', { name: 'Start Module quiz', exact: true });
-const RESULT = (correct: number, total: number) => `${correct} of ${total} correct — prototype quiz, not a verified FSL result`;
+const RESULT = (correct: number, total: number) => `${correct} of ${total} correct`;
 
 test.describe('module quiz (card pick)', () => {
   test('stays locked until a lesson of the module is done', async ({ page }) => {

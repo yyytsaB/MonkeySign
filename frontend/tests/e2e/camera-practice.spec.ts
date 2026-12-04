@@ -40,7 +40,7 @@ test.describe('camera practice entry and camera-free self-check', () => {
     await page.getByRole('button', { name: 'Practice Letter A', exact: true }).click();
 
     await expect(page.getByRole('heading', { level: 2, name: 'Practice Letter A' })).toBeFocused();
-    await expect(page.getByText(PROTOTYPE_BADGE, { exact: true })).toBeVisible();
+    await expect(page.getByText(PROTOTYPE_BADGE, { exact: true })).toHaveCount(0); // every sign is reviewed (Dec 4, 2026)
     // The notice opens with the camera: a dialog on Enable camera, before any permission request.
     await expect(page.getByRole('heading', { name: 'Minor & Guardian Privacy Notice' })).toHaveCount(0);
     await page.getByRole('button', { name: 'Enable camera', exact: true }).click();
@@ -107,7 +107,7 @@ test.describe('camera practice entry and camera-free self-check', () => {
 });
 
 const reflected = (p: Point) => ({ ...p, x: 1 - p.x });
-const PROTOTYPE_MATCH = 'Prototype match complete — not a verified FSL result';
+const PROTOTYPE_MATCH = 'Match complete — a practice check, not a test of fluency';
 
 async function injectAndOpen(page: Page, records: unknown[]) {
   await injectLandmarks(page, records);

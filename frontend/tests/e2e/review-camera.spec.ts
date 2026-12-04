@@ -64,7 +64,7 @@ test.describe('Daily Review with the camera', () => {
       await answer(page, true);
       await cont(page).click();
     }
-    await expect(status(page)).toHaveText('10 of 10 correct — prototype review, not a verified FSL result');
+    await expect(status(page)).toHaveText('10 of 10 correct');
   });
 
   test('with the camera: a "sign it" question is answered by signing; "No camera? Pick instead" falls back', async ({ page }) => {
@@ -229,7 +229,7 @@ test.describe('Daily Review with the camera', () => {
       await answer(page, true);
       await cont(page).click();
     }
-    await expect(status(page)).toHaveText('10 of 10 correct — prototype review, not a verified FSL result');
+    await expect(status(page)).toHaveText('10 of 10 correct');
     await expect.poll(async () => (await stub(page)).liveTracks).toBe(0);
     await expect.poll(async () => (await stub(page)).closed).toBe(1);
   });

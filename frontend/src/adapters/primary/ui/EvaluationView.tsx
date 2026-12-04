@@ -223,7 +223,7 @@ export default function EvaluationView({ evaluation }: EvaluationViewProps) {
             </h1>
             {part !== 'SUS' ? (
               <>
-                <p>Prototype signs, not a verified FSL result. Pick what each sign means.</p>
+                <p>Pick what each sign means.</p>
                 <p>{credit}</p>
                 {setup.items.map((item, i) => {
                   const media = item.sign.referenceMedia[0];

@@ -87,12 +87,11 @@ describe('validateFslCatalogSchema rejects malformed records', () => {
     ]);
   });
 
-  it('refuses a prototype relabelled REVIEWED without real evidence', () => {
+  it('refuses a prototype relabelled REVIEWED without a reviewer and a date (a team recording may have no link)', () => {
     const c = withSign((s) => {
       s.creditSource.verificationStatus = 'REVIEWED';
     });
     expect(errorsOf(c)).toEqual([
-      { path: `${S}.creditSource.url`, code: 'REQUIRED' },
       { path: `${S}.creditSource.reviewedBy`, code: 'REQUIRED' },
       { path: `${S}.creditSource.reviewedOn`, code: 'REQUIRED' },
     ]);

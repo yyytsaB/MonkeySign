@@ -111,7 +111,7 @@ export interface QuizRun {
    */
   cameraAnswer: boolean;
   finished: boolean;
-  /** Once finished: the score and the signs missed, in question order (prototype quiz, not a verified FSL result). */
+  /** Once finished: the score and the signs missed, in question order. */
   result: { correct: number; total: number; missed: readonly FslSignItem[] } | null;
 }
 

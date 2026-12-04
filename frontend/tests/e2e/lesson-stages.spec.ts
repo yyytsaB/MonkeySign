@@ -1,5 +1,5 @@
 import { answerCameraOfferMyself, cameraOffer, expect, test, type Page } from './support/fixtures';
-import { answer, cardPick, cont, kindOf, LABEL, prompt, solve, start, status, type Kind } from './support/lessonSteps';
+import { answer, cardPick, cont, kindOf, prompt, solve, start, status, type Kind } from './support/lessonSteps';
 
 // Lesson stages (spec 010): a learned lesson goes on to Practice (no intro cards, every sign signed from memory).
 // Seeded record + fake clock; the streak is seeded as already active today so the +5 new-day bonus stays out of the sums.
@@ -48,7 +48,7 @@ test.describe('lesson stages', () => {
     const kinds: Kind[] = [];
     while (!/ complete — /.test((await status(page).textContent()) ?? '')) kinds.push(await solve(page));
     expect(kinds).toEqual([...Array(5).fill('PICTURE'), ...Array(5).fill('SIGN'), 'MATCH']);
-    await expect(status(page)).toHaveText(`Lesson 1 · Practice complete — 11 of 11 correct; 5 by card pick instead of the camera (${LABEL})`);
+    await expect(status(page)).toHaveText(`Lesson 1 · Practice complete — 11 of 11 correct; 5 by card pick instead of the camera`);
     await expect(page.getByText('Practice complete!', { exact: true })).toBeVisible();
     expect(await saved(page)).toMatchObject({ lessons: { 'alphabet-a-m': [1] }, stages: { 'alphabet-a-m': { 1: 2 } }, barya: 5 });
   });
@@ -70,7 +70,7 @@ test.describe('lesson stages', () => {
     }
     expect(kinds).toEqual([...Array(5).fill('PICTURE'), ...Array(5).fill('SIGN')]);
     await expect(status(page)).toHaveText(
-      `Lesson 1 · Master complete — 10 of 10 correct; 3 of 3 hearts left; 5 by card pick instead of the camera (${LABEL})`,
+      `Lesson 1 · Master complete — 10 of 10 correct; 3 of 3 hearts left; 5 by card pick instead of the camera`,
     );
     await expect(page.getByText('Lesson mastered!', { exact: true })).toBeVisible();
     expect(await saved(page)).toMatchObject({ stages: { 'alphabet-a-m': { 1: 3 } }, barya: 10 });
@@ -86,7 +86,7 @@ test.describe('lesson stages', () => {
       await expect(status(page)).toHaveText(/^Not quite — the answer is /);
       await cont(page).click();
     }
-    await expect(status(page)).toHaveText(`Out of hearts — Lesson 1 · Master ended with 0 right. Nothing is lost: try again any time (${LABEL})`);
+    await expect(status(page)).toHaveText(`Out of hearts — Lesson 1 · Master ended with 0 right. Nothing is lost: try again any time`);
     await expect(page.locator('.lesson-done-title')).toHaveText('Out of hearts');
     expect(await saved(page)).toMatchObject({ stages: { 'alphabet-a-m': { 1: 2 } }, barya: 0 });
     await page.getByRole('button', { name: 'Try again', exact: true }).click();

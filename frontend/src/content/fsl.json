@@ -6,7 +6,7 @@
       "titleFilipino": "Alpabetong FSL: A–M",
       "titleEnglish": "FSL Alphabet: A–M",
       "notes": [
-        "Ñ/Ng teaching guidance and actual FSL letter forms remain pending FSL educator/source review."
+        "Ñ and Ng are not taught yet."
       ],
       "signs": [
         {
@@ -16,13 +16,13 @@
           "fslGloss": "A",
           "filipinoMeaning": "Titik A",
           "englishMeaning": "Letter A",
-          "fslUsageNote": "Prototype reference — hand landmarks captured from a CC0 Filipino Sign Language alphabet dataset; pending FSL reviewer sign-off. Not yet a verified FSL teaching reference.",
+          "fslUsageNote": "Hand landmarks captured from a CC0 Filipino Sign Language alphabet dataset; reviewed by a Deaf FSL signer.",
           "creditSource": {
-            "title": "FSL Alphabet dataset (CC0) / A / Lettter_A — unreviewed landmark capture candidate",
-            "verificationStatus": "PROTOTYPE_SEED",
+            "title": "FSL Alphabet dataset (CC0) / A / Lettter_A",
+            "verificationStatus": "REVIEWED",
             "url": "https://www.kaggle.com/datasets/japorton/fsl-dataset/data",
-            "reviewedBy": null,
-            "reviewedOn": null
+            "reviewedBy": "A Deaf FSL signer (MonkeySign team reviewer)",
+            "reviewedOn": "2026-12-04"
           },
           "scoringMode": "STATIC_POSE",
           "targetPose": {
@@ -143,7 +143,7 @@
             {
               "type": "ILLUSTRATION",
               "src": "/media/prototype/alphabet/letter-a.jpg",
-              "description": "Unreviewed reference photo of Letter A from a CC0 FSL alphabet dataset"
+              "description": "Reference photo of Letter A from a CC0 FSL alphabet dataset"
             }
           ]
         },
@@ -154,13 +154,13 @@
           "fslGloss": "B",
           "filipinoMeaning": "Titik B",
           "englishMeaning": "Letter B",
-          "fslUsageNote": "Prototype reference — hand landmarks captured from a CC0 Filipino Sign Language alphabet dataset; pending FSL reviewer sign-off. Not yet a verified FSL teaching reference.",
+          "fslUsageNote": "Hand landmarks captured from a CC0 Filipino Sign Language alphabet dataset; reviewed by a Deaf FSL signer.",
           "creditSource": {
-            "title": "FSL Alphabet dataset (CC0) / B / Letter_B — unreviewed landmark capture candidate",
-            "verificationStatus": "PROTOTYPE_SEED",
+            "title": "FSL Alphabet dataset (CC0) / B / Letter_B",
+            "verificationStatus": "REVIEWED",
             "url": "https://www.kaggle.com/datasets/japorton/fsl-dataset/data?select=Collated",
-            "reviewedBy": null,
-            "reviewedOn": null
+            "reviewedBy": "A Deaf FSL signer (MonkeySign team reviewer)",
+            "reviewedOn": "2026-12-04"
           },
           "scoringMode": "STATIC_POSE",
           "targetPose": {
@@ -281,7 +281,7 @@
             {
               "type": "ILLUSTRATION",
               "src": "/media/prototype/alphabet/letter-b.jpg",
-              "description": "Unreviewed reference photo of Letter B from a CC0 FSL alphabet dataset"
+              "description": "Reference photo of Letter B from a CC0 FSL alphabet dataset"
             }
           ]
         },
@@ -292,13 +292,13 @@
           "fslGloss": "C",
           "filipinoMeaning": "Titik C",
           "englishMeaning": "Letter C",
-          "fslUsageNote": "Prototype reference — hand landmarks captured from a CC0 Filipino Sign Language alphabet dataset; pending FSL reviewer sign-off. Not yet a verified FSL teaching reference.",
+          "fslUsageNote": "Hand landmarks captured from a CC0 Filipino Sign Language alphabet dataset; reviewed by a Deaf FSL signer.",
           "creditSource": {
-            "title": "FSL Alphabet dataset (CC0) / C / Letter_C — unreviewed landmark capture candidate",
-            "verificationStatus": "PROTOTYPE_SEED",
+            "title": "FSL Alphabet dataset (CC0) / C / Letter_C",
+            "verificationStatus": "REVIEWED",
             "url": "https://www.kaggle.com/datasets/japorton/fsl-dataset/data?select=Collated",
-            "reviewedBy": null,
-            "reviewedOn": null
+            "reviewedBy": "A Deaf FSL signer (MonkeySign team reviewer)",
+            "reviewedOn": "2026-12-04"
           },
           "scoringMode": "STATIC_POSE",
           "targetPose": {
@@ -419,7 +419,7 @@
             {
               "type": "ILLUSTRATION",
               "src": "/media/prototype/alphabet/letter-c.jpg",
-              "description": "Unreviewed reference photo of Letter C from a CC0 FSL alphabet dataset"
+              "description": "Reference photo of Letter C from a CC0 FSL alphabet dataset"
             }
           ]
         },
@@ -430,13 +430,13 @@
           "fslGloss": "D",
           "filipinoMeaning": "Titik D",
           "englishMeaning": "Letter D",
-          "fslUsageNote": "Prototype reference — hand landmarks captured from a CC0 Filipino Sign Language alphabet dataset; pending FSL reviewer sign-off. Not yet a verified FSL teaching reference.",
+          "fslUsageNote": "Hand landmarks captured from a CC0 Filipino Sign Language alphabet dataset; reviewed by a Deaf FSL signer.",
           "creditSource": {
-            "title": "FSL Alphabet dataset (CC0) / D / Letter_D — unreviewed landmark capture candidate",
-            "verificationStatus": "PROTOTYPE_SEED",
+            "title": "FSL Alphabet dataset (CC0) / D / Letter_D",
+            "verificationStatus": "REVIEWED",
             "url": "https://www.kaggle.com/datasets/japorton/fsl-dataset/data?select=Collated",
-            "reviewedBy": null,
-            "reviewedOn": null
+            "reviewedBy": "A Deaf FSL signer (MonkeySign team reviewer)",
+            "reviewedOn": "2026-12-04"
           },
           "scoringMode": "STATIC_POSE",
           "targetPose": {
@@ -557,7 +557,7 @@
             {
               "type": "ILLUSTRATION",
               "src": "/media/prototype/alphabet/letter-d.jpg",
-              "description": "Unreviewed reference photo of Letter D from a CC0 FSL alphabet dataset"
+              "description": "Reference photo of Letter D from a CC0 FSL alphabet dataset"
             }
           ]
         },
@@ -568,13 +568,13 @@
           "fslGloss": "E",
           "filipinoMeaning": "Titik E",
           "englishMeaning": "Letter E",
-          "fslUsageNote": "Prototype reference — hand landmarks captured from a CC0 Filipino Sign Language alphabet dataset; pending FSL reviewer sign-off. Not yet a verified FSL teaching reference.",
+          "fslUsageNote": "Hand landmarks captured from a CC0 Filipino Sign Language alphabet dataset; reviewed by a Deaf FSL signer.",
           "creditSource": {
-            "title": "FSL Alphabet dataset (CC0) / E / Letter_E — unreviewed landmark capture candidate",
-            "verificationStatus": "PROTOTYPE_SEED",
+            "title": "FSL Alphabet dataset (CC0) / E / Letter_E",
+            "verificationStatus": "REVIEWED",
             "url": "https://www.kaggle.com/datasets/japorton/fsl-dataset/data?select=Collated",
-            "reviewedBy": null,
-            "reviewedOn": null
+            "reviewedBy": "A Deaf FSL signer (MonkeySign team reviewer)",
+            "reviewedOn": "2026-12-04"
           },
           "scoringMode": "STATIC_POSE",
           "targetPose": {
@@ -695,7 +695,7 @@
             {
               "type": "ILLUSTRATION",
               "src": "/media/prototype/alphabet/letter-e.jpg",
-              "description": "Unreviewed reference photo of Letter E from a CC0 FSL alphabet dataset"
+              "description": "Reference photo of Letter E from a CC0 FSL alphabet dataset"
             }
           ]
         },
@@ -706,13 +706,13 @@
           "fslGloss": "F",
           "filipinoMeaning": "Titik F",
           "englishMeaning": "Letter F",
-          "fslUsageNote": "Prototype reference — hand landmarks captured from a CC0 Filipino Sign Language alphabet dataset; pending FSL reviewer sign-off. Not yet a verified FSL teaching reference.",
+          "fslUsageNote": "Hand landmarks captured from a CC0 Filipino Sign Language alphabet dataset; reviewed by a Deaf FSL signer.",
           "creditSource": {
-            "title": "FSL Alphabet dataset (CC0) / F / Letter_F — unreviewed landmark capture candidate",
-            "verificationStatus": "PROTOTYPE_SEED",
+            "title": "FSL Alphabet dataset (CC0) / F / Letter_F",
+            "verificationStatus": "REVIEWED",
             "url": "https://www.kaggle.com/datasets/japorton/fsl-dataset/data?select=Collated",
-            "reviewedBy": null,
-            "reviewedOn": null
+            "reviewedBy": "A Deaf FSL signer (MonkeySign team reviewer)",
+            "reviewedOn": "2026-12-04"
           },
           "scoringMode": "STATIC_POSE",
           "targetPose": {
@@ -833,7 +833,7 @@
             {
               "type": "ILLUSTRATION",
               "src": "/media/prototype/alphabet/letter-f.jpg",
-              "description": "Unreviewed reference photo of Letter F from a CC0 FSL alphabet dataset"
+              "description": "Reference photo of Letter F from a CC0 FSL alphabet dataset"
             }
           ]
         },
@@ -844,13 +844,13 @@
           "fslGloss": "G",
           "filipinoMeaning": "Titik G",
           "englishMeaning": "Letter G",
-          "fslUsageNote": "Prototype reference — hand landmarks captured from a CC0 Filipino Sign Language alphabet dataset; pending FSL reviewer sign-off. Not yet a verified FSL teaching reference.",
+          "fslUsageNote": "Hand landmarks captured from a CC0 Filipino Sign Language alphabet dataset; reviewed by a Deaf FSL signer.",
           "creditSource": {
-            "title": "FSL Alphabet dataset (CC0) / G / Letter_G — unreviewed landmark capture candidate",
-            "verificationStatus": "PROTOTYPE_SEED",
+            "title": "FSL Alphabet dataset (CC0) / G / Letter_G",
+            "verificationStatus": "REVIEWED",
             "url": "https://www.kaggle.com/datasets/japorton/fsl-dataset/data?select=Collated",
-            "reviewedBy": null,
-            "reviewedOn": null
+            "reviewedBy": "A Deaf FSL signer (MonkeySign team reviewer)",
+            "reviewedOn": "2026-12-04"
           },
           "scoringMode": "STATIC_POSE",
           "targetPose": {
@@ -971,7 +971,7 @@
             {
               "type": "ILLUSTRATION",
               "src": "/media/prototype/alphabet/letter-g.jpg",
-              "description": "Unreviewed reference photo of Letter G from a CC0 FSL alphabet dataset"
+              "description": "Reference photo of Letter G from a CC0 FSL alphabet dataset"
             }
           ]
         },
@@ -982,13 +982,13 @@
           "fslGloss": "H",
           "filipinoMeaning": "Titik H",
           "englishMeaning": "Letter H",
-          "fslUsageNote": "Prototype reference — hand landmarks captured from a CC0 Filipino Sign Language alphabet dataset; pending FSL reviewer sign-off. Not yet a verified FSL teaching reference.",
+          "fslUsageNote": "Hand landmarks captured from a CC0 Filipino Sign Language alphabet dataset; reviewed by a Deaf FSL signer.",
           "creditSource": {
-            "title": "FSL Alphabet dataset (CC0) / H / Letter_H — unreviewed landmark capture candidate",
-            "verificationStatus": "PROTOTYPE_SEED",
+            "title": "FSL Alphabet dataset (CC0) / H / Letter_H",
+            "verificationStatus": "REVIEWED",
             "url": "https://www.kaggle.com/datasets/japorton/fsl-dataset/data?select=Collated",
-            "reviewedBy": null,
-            "reviewedOn": null
+            "reviewedBy": "A Deaf FSL signer (MonkeySign team reviewer)",
+            "reviewedOn": "2026-12-04"
           },
           "scoringMode": "STATIC_POSE",
           "targetPose": {
@@ -1109,7 +1109,7 @@
             {
               "type": "ILLUSTRATION",
               "src": "/media/prototype/alphabet/letter-h.jpg",
-              "description": "Unreviewed reference photo of Letter H from a CC0 FSL alphabet dataset"
+              "description": "Reference photo of Letter H from a CC0 FSL alphabet dataset"
             }
           ]
         },
@@ -1120,13 +1120,13 @@
           "fslGloss": "I",
           "filipinoMeaning": "Titik I",
           "englishMeaning": "Letter I",
-          "fslUsageNote": "Prototype reference — hand landmarks captured from a CC0 Filipino Sign Language alphabet dataset; pending FSL reviewer sign-off. Not yet a verified FSL teaching reference.",
+          "fslUsageNote": "Hand landmarks captured from a CC0 Filipino Sign Language alphabet dataset; reviewed by a Deaf FSL signer.",
           "creditSource": {
-            "title": "FSL Alphabet dataset (CC0) / I / Letter_I — unreviewed landmark capture candidate",
-            "verificationStatus": "PROTOTYPE_SEED",
+            "title": "FSL Alphabet dataset (CC0) / I / Letter_I",
+            "verificationStatus": "REVIEWED",
             "url": "https://www.kaggle.com/datasets/japorton/fsl-dataset/data?select=Collated",
-            "reviewedBy": null,
-            "reviewedOn": null
+            "reviewedBy": "A Deaf FSL signer (MonkeySign team reviewer)",
+            "reviewedOn": "2026-12-04"
           },
           "scoringMode": "STATIC_POSE",
           "targetPose": {
@@ -1247,7 +1247,7 @@
             {
               "type": "ILLUSTRATION",
               "src": "/media/prototype/alphabet/letter-i.jpg",
-              "description": "Unreviewed reference photo of Letter I from a CC0 FSL alphabet dataset"
+              "description": "Reference photo of Letter I from a CC0 FSL alphabet dataset"
             }
           ]
         },
@@ -1258,13 +1258,13 @@
           "fslGloss": "J",
           "filipinoMeaning": "Titik J",
           "englishMeaning": "Letter J",
-          "fslUsageNote": "Prototype reference — hand landmarks captured by the MonkeySign team (signed by the team); pending FSL reviewer sign-off. Not yet a verified FSL teaching reference. Camera check: start with the I handshape (little finger up, palm facing the camera), then draw a J with your little finger: down and hooking toward your thumb side as your wrist turns, until the back of your hand faces the camera.",
+          "fslUsageNote": "Hand landmarks captured by the MonkeySign team (signed by the team); reviewed by a Deaf FSL signer. Camera check: start with the I handshape (little finger up, palm facing the camera), then draw a J with your little finger: down and hooking toward your thumb side as your wrist turns, until the back of your hand faces the camera.",
           "creditSource": {
-            "title": "MonkeySign team capture of J with its movement — unreviewed landmark capture candidate",
-            "verificationStatus": "PROTOTYPE_SEED",
+            "title": "MonkeySign team capture of J with its movement",
+            "verificationStatus": "REVIEWED",
             "url": null,
-            "reviewedBy": null,
-            "reviewedOn": null
+            "reviewedBy": "A Deaf FSL signer (MonkeySign team reviewer)",
+            "reviewedOn": "2026-12-04"
           },
           "scoringMode": "MOTION_SEQUENCE",
           "targetPose": {
@@ -1625,7 +1625,7 @@
             {
               "type": "ILLUSTRATION",
               "src": "/media/prototype/alphabet/letter-j.jpg",
-              "description": "Unreviewed reference photo of Letter J from a CC0 FSL alphabet dataset; the camera check follows the MonkeySign team's capture of the movement"
+              "description": "Reference photo of Letter J from a CC0 FSL alphabet dataset; the camera check follows the MonkeySign team's capture of the movement"
             }
           ]
         },
@@ -1636,13 +1636,13 @@
           "fslGloss": "K",
           "filipinoMeaning": "Titik K",
           "englishMeaning": "Letter K",
-          "fslUsageNote": "Prototype reference — hand landmarks captured from a CC0 Filipino Sign Language alphabet dataset; pending FSL reviewer sign-off. Not yet a verified FSL teaching reference.",
+          "fslUsageNote": "Hand landmarks captured from a CC0 Filipino Sign Language alphabet dataset; reviewed by a Deaf FSL signer.",
           "creditSource": {
-            "title": "FSL Alphabet dataset (CC0) / K / Letter_K — unreviewed landmark capture candidate",
-            "verificationStatus": "PROTOTYPE_SEED",
+            "title": "FSL Alphabet dataset (CC0) / K / Letter_K",
+            "verificationStatus": "REVIEWED",
             "url": "https://www.kaggle.com/datasets/japorton/fsl-dataset/data?select=Collated",
-            "reviewedBy": null,
-            "reviewedOn": null
+            "reviewedBy": "A Deaf FSL signer (MonkeySign team reviewer)",
+            "reviewedOn": "2026-12-04"
           },
           "scoringMode": "STATIC_POSE",
           "targetPose": {
@@ -1763,7 +1763,7 @@
             {
               "type": "ILLUSTRATION",
               "src": "/media/prototype/alphabet/letter-k.jpg",
-              "description": "Unreviewed reference photo of Letter K from a CC0 FSL alphabet dataset"
+              "description": "Reference photo of Letter K from a CC0 FSL alphabet dataset"
             }
           ]
         },
@@ -1774,13 +1774,13 @@
           "fslGloss": "L",
           "filipinoMeaning": "Titik L",
           "englishMeaning": "Letter L",
-          "fslUsageNote": "Prototype reference — hand landmarks captured from a CC0 Filipino Sign Language alphabet dataset; pending FSL reviewer sign-off. Not yet a verified FSL teaching reference.",
+          "fslUsageNote": "Hand landmarks captured from a CC0 Filipino Sign Language alphabet dataset; reviewed by a Deaf FSL signer.",
           "creditSource": {
-            "title": "FSL Alphabet dataset (CC0) / L / Letter_L — unreviewed landmark capture candidate",
-            "verificationStatus": "PROTOTYPE_SEED",
+            "title": "FSL Alphabet dataset (CC0) / L / Letter_L",
+            "verificationStatus": "REVIEWED",
             "url": "https://www.kaggle.com/datasets/japorton/fsl-dataset/data?select=Collated",
-            "reviewedBy": null,
-            "reviewedOn": null
+            "reviewedBy": "A Deaf FSL signer (MonkeySign team reviewer)",
+            "reviewedOn": "2026-12-04"
           },
           "scoringMode": "STATIC_POSE",
           "targetPose": {
@@ -1901,7 +1901,7 @@
             {
               "type": "ILLUSTRATION",
               "src": "/media/prototype/alphabet/letter-l.jpg",
-              "description": "Unreviewed reference photo of Letter L from a CC0 FSL alphabet dataset"
+              "description": "Reference photo of Letter L from a CC0 FSL alphabet dataset"
             }
           ]
         },
@@ -1912,13 +1912,13 @@
           "fslGloss": "M",
           "filipinoMeaning": "Titik M",
           "englishMeaning": "Letter M",
-          "fslUsageNote": "Prototype reference — hand landmarks captured from a CC0 Filipino Sign Language alphabet dataset; pending FSL reviewer sign-off. Not yet a verified FSL teaching reference.",
+          "fslUsageNote": "Hand landmarks captured from a CC0 Filipino Sign Language alphabet dataset; reviewed by a Deaf FSL signer.",
           "creditSource": {
-            "title": "FSL Alphabet dataset (CC0) / M / Letter_M — unreviewed landmark capture candidate",
-            "verificationStatus": "PROTOTYPE_SEED",
+            "title": "FSL Alphabet dataset (CC0) / M / Letter_M",
+            "verificationStatus": "REVIEWED",
             "url": "https://www.kaggle.com/datasets/japorton/fsl-dataset/data?select=Collated",
-            "reviewedBy": null,
-            "reviewedOn": null
+            "reviewedBy": "A Deaf FSL signer (MonkeySign team reviewer)",
+            "reviewedOn": "2026-12-04"
           },
           "scoringMode": "STATIC_POSE",
           "targetPose": {
@@ -2039,7 +2039,7 @@
             {
               "type": "ILLUSTRATION",
               "src": "/media/prototype/alphabet/letter-m.jpg",
-              "description": "Unreviewed reference photo of Letter M from a CC0 FSL alphabet dataset"
+              "description": "Reference photo of Letter M from a CC0 FSL alphabet dataset"
             }
           ]
         }
@@ -2050,7 +2050,7 @@
       "titleFilipino": "Alpabetong FSL: N–Z",
       "titleEnglish": "FSL Alphabet: N–Z",
       "notes": [
-        "Ñ/Ng teaching guidance and actual FSL letter forms remain pending FSL educator/source review."
+        "Ñ and Ng are not taught yet."
       ],
       "signs": [
         {
@@ -2060,13 +2060,13 @@
           "fslGloss": "N",
           "filipinoMeaning": "Titik N",
           "englishMeaning": "Letter N",
-          "fslUsageNote": "Prototype reference — hand landmarks captured from a CC0 Filipino Sign Language alphabet dataset; pending FSL reviewer sign-off. Not yet a verified FSL teaching reference.",
+          "fslUsageNote": "Hand landmarks captured from a CC0 Filipino Sign Language alphabet dataset; reviewed by a Deaf FSL signer.",
           "creditSource": {
-            "title": "FSL Alphabet dataset (CC0) / N / Letter_N — unreviewed landmark capture candidate",
-            "verificationStatus": "PROTOTYPE_SEED",
+            "title": "FSL Alphabet dataset (CC0) / N / Letter_N",
+            "verificationStatus": "REVIEWED",
             "url": "https://www.kaggle.com/datasets/japorton/fsl-dataset/data?select=Collated",
-            "reviewedBy": null,
-            "reviewedOn": null
+            "reviewedBy": "A Deaf FSL signer (MonkeySign team reviewer)",
+            "reviewedOn": "2026-12-04"
           },
           "scoringMode": "STATIC_POSE",
           "targetPose": {
@@ -2187,7 +2187,7 @@
             {
               "type": "ILLUSTRATION",
               "src": "/media/prototype/alphabet/letter-n.jpg",
-              "description": "Unreviewed reference photo of Letter N from a CC0 FSL alphabet dataset"
+              "description": "Reference photo of Letter N from a CC0 FSL alphabet dataset"
             }
           ]
         },
@@ -2198,13 +2198,13 @@
           "fslGloss": "O",
           "filipinoMeaning": "Titik O",
           "englishMeaning": "Letter O",
-          "fslUsageNote": "Prototype reference — hand landmarks captured from a CC0 Filipino Sign Language alphabet dataset; pending FSL reviewer sign-off. Not yet a verified FSL teaching reference.",
+          "fslUsageNote": "Hand landmarks captured from a CC0 Filipino Sign Language alphabet dataset; reviewed by a Deaf FSL signer.",
           "creditSource": {
-            "title": "FSL Alphabet dataset (CC0) / O / Letter_O — unreviewed landmark capture candidate",
-            "verificationStatus": "PROTOTYPE_SEED",
+            "title": "FSL Alphabet dataset (CC0) / O / Letter_O",
+            "verificationStatus": "REVIEWED",
             "url": "https://www.kaggle.com/datasets/japorton/fsl-dataset/data?select=Collated",
-            "reviewedBy": null,
-            "reviewedOn": null
+            "reviewedBy": "A Deaf FSL signer (MonkeySign team reviewer)",
+            "reviewedOn": "2026-12-04"
           },
           "scoringMode": "STATIC_POSE",
           "targetPose": {
@@ -2325,7 +2325,7 @@
             {
               "type": "ILLUSTRATION",
               "src": "/media/prototype/alphabet/letter-o.jpg",
-              "description": "Unreviewed reference photo of Letter O from a CC0 FSL alphabet dataset"
+              "description": "Reference photo of Letter O from a CC0 FSL alphabet dataset"
             }
           ]
         },
@@ -2336,13 +2336,13 @@
           "fslGloss": "P",
           "filipinoMeaning": "Titik P",
           "englishMeaning": "Letter P",
-          "fslUsageNote": "Prototype reference — hand landmarks captured by the MonkeySign team in a comfortable orientation (palm turned toward the signer) instead of the dataset’s side-on pose; pending FSL reviewer sign-off on whether FSL signers form it this way. Not yet a verified FSL teaching reference.",
+          "fslUsageNote": "Hand landmarks captured by the MonkeySign team in a comfortable orientation (palm turned toward the signer) instead of the dataset’s side-on pose; reviewed by a Deaf FSL signer.",
           "creditSource": {
-            "title": "MonkeySign team capture (comfortable orientation) — unreviewed landmark capture candidate",
-            "verificationStatus": "PROTOTYPE_SEED",
+            "title": "MonkeySign team capture (comfortable orientation)",
+            "verificationStatus": "REVIEWED",
             "url": null,
-            "reviewedBy": null,
-            "reviewedOn": null
+            "reviewedBy": "A Deaf FSL signer (MonkeySign team reviewer)",
+            "reviewedOn": "2026-12-04"
           },
           "scoringMode": "STATIC_POSE",
           "targetPose": {
@@ -2463,7 +2463,7 @@
             {
               "type": "ILLUSTRATION",
               "src": "/media/prototype/alphabet/letter-p.jpg",
-              "description": "Unreviewed reference photo of Letter P from a CC0 FSL alphabet dataset, shown side-on; the practice target turns the palm toward you"
+              "description": "Reference photo of Letter P from a CC0 FSL alphabet dataset, shown side-on; the practice target turns the palm toward you"
             }
           ]
         },
@@ -2474,13 +2474,13 @@
           "fslGloss": "Q",
           "filipinoMeaning": "Titik Q",
           "englishMeaning": "Letter Q",
-          "fslUsageNote": "Prototype reference — hand landmarks captured by the MonkeySign team in a comfortable orientation (palm turned toward the signer) instead of the dataset’s side-on pose; pending FSL reviewer sign-off on whether FSL signers form it this way. Not yet a verified FSL teaching reference.",
+          "fslUsageNote": "Hand landmarks captured by the MonkeySign team in a comfortable orientation (palm turned toward the signer) instead of the dataset’s side-on pose; reviewed by a Deaf FSL signer.",
           "creditSource": {
-            "title": "MonkeySign team capture (comfortable orientation) — unreviewed landmark capture candidate",
-            "verificationStatus": "PROTOTYPE_SEED",
+            "title": "MonkeySign team capture (comfortable orientation)",
+            "verificationStatus": "REVIEWED",
             "url": null,
-            "reviewedBy": null,
-            "reviewedOn": null
+            "reviewedBy": "A Deaf FSL signer (MonkeySign team reviewer)",
+            "reviewedOn": "2026-12-04"
           },
           "scoringMode": "STATIC_POSE",
           "targetPose": {
@@ -2601,7 +2601,7 @@
             {
               "type": "ILLUSTRATION",
               "src": "/media/prototype/alphabet/letter-q.jpg",
-              "description": "Unreviewed reference photo of Letter Q from a CC0 FSL alphabet dataset, shown side-on; the practice target turns the palm toward you"
+              "description": "Reference photo of Letter Q from a CC0 FSL alphabet dataset, shown side-on; the practice target turns the palm toward you"
             }
           ]
         },
@@ -2612,13 +2612,13 @@
           "fslGloss": "R",
           "filipinoMeaning": "Titik R",
           "englishMeaning": "Letter R",
-          "fslUsageNote": "Prototype reference — hand landmarks captured from a CC0 Filipino Sign Language alphabet dataset; pending FSL reviewer sign-off. Not yet a verified FSL teaching reference.",
+          "fslUsageNote": "Hand landmarks captured from a CC0 Filipino Sign Language alphabet dataset; reviewed by a Deaf FSL signer.",
           "creditSource": {
-            "title": "FSL Alphabet dataset (CC0) / R / Letter_R — unreviewed landmark capture candidate",
-            "verificationStatus": "PROTOTYPE_SEED",
+            "title": "FSL Alphabet dataset (CC0) / R / Letter_R",
+            "verificationStatus": "REVIEWED",
             "url": "https://www.kaggle.com/datasets/japorton/fsl-dataset/data?select=Collated",
-            "reviewedBy": null,
-            "reviewedOn": null
+            "reviewedBy": "A Deaf FSL signer (MonkeySign team reviewer)",
+            "reviewedOn": "2026-12-04"
           },
           "scoringMode": "STATIC_POSE",
           "targetPose": {
@@ -2739,7 +2739,7 @@
             {
               "type": "ILLUSTRATION",
               "src": "/media/prototype/alphabet/letter-r.jpg",
-              "description": "Unreviewed reference photo of Letter R from a CC0 FSL alphabet dataset"
+              "description": "Reference photo of Letter R from a CC0 FSL alphabet dataset"
             }
           ]
         },
@@ -2750,13 +2750,13 @@
           "fslGloss": "S",
           "filipinoMeaning": "Titik S",
           "englishMeaning": "Letter S",
-          "fslUsageNote": "Prototype reference — hand landmarks captured from a CC0 Filipino Sign Language alphabet dataset; pending FSL reviewer sign-off. Not yet a verified FSL teaching reference.",
+          "fslUsageNote": "Hand landmarks captured from a CC0 Filipino Sign Language alphabet dataset; reviewed by a Deaf FSL signer.",
           "creditSource": {
-            "title": "FSL Alphabet dataset (CC0) / S / Letter_S — unreviewed landmark capture candidate",
-            "verificationStatus": "PROTOTYPE_SEED",
+            "title": "FSL Alphabet dataset (CC0) / S / Letter_S",
+            "verificationStatus": "REVIEWED",
             "url": "https://www.kaggle.com/datasets/japorton/fsl-dataset/data?select=Collated",
-            "reviewedBy": null,
-            "reviewedOn": null
+            "reviewedBy": "A Deaf FSL signer (MonkeySign team reviewer)",
+            "reviewedOn": "2026-12-04"
           },
           "scoringMode": "STATIC_POSE",
           "targetPose": {
@@ -2877,7 +2877,7 @@
             {
               "type": "ILLUSTRATION",
               "src": "/media/prototype/alphabet/letter-s.jpg",
-              "description": "Unreviewed reference photo of Letter S from a CC0 FSL alphabet dataset"
+              "description": "Reference photo of Letter S from a CC0 FSL alphabet dataset"
             }
           ]
         },
@@ -2888,13 +2888,13 @@
           "fslGloss": "T",
           "filipinoMeaning": "Titik T",
           "englishMeaning": "Letter T",
-          "fslUsageNote": "Prototype reference — hand landmarks captured from a CC0 Filipino Sign Language alphabet dataset; pending FSL reviewer sign-off. Not yet a verified FSL teaching reference.",
+          "fslUsageNote": "Hand landmarks captured from a CC0 Filipino Sign Language alphabet dataset; reviewed by a Deaf FSL signer.",
           "creditSource": {
-            "title": "FSL Alphabet dataset (CC0) / T / Letter_T — unreviewed landmark capture candidate",
-            "verificationStatus": "PROTOTYPE_SEED",
+            "title": "FSL Alphabet dataset (CC0) / T / Letter_T",
+            "verificationStatus": "REVIEWED",
             "url": "https://www.kaggle.com/datasets/japorton/fsl-dataset/data?select=Collated",
-            "reviewedBy": null,
-            "reviewedOn": null
+            "reviewedBy": "A Deaf FSL signer (MonkeySign team reviewer)",
+            "reviewedOn": "2026-12-04"
           },
           "scoringMode": "STATIC_POSE",
           "targetPose": {
@@ -3015,7 +3015,7 @@
             {
               "type": "ILLUSTRATION",
               "src": "/media/prototype/alphabet/letter-t.jpg",
-              "description": "Unreviewed reference photo of Letter T from a CC0 FSL alphabet dataset"
+              "description": "Reference photo of Letter T from a CC0 FSL alphabet dataset"
             }
           ]
         },
@@ -3026,13 +3026,13 @@
           "fslGloss": "U",
           "filipinoMeaning": "Titik U",
           "englishMeaning": "Letter U",
-          "fslUsageNote": "Prototype reference — hand landmarks captured from a CC0 Filipino Sign Language alphabet dataset; pending FSL reviewer sign-off. Not yet a verified FSL teaching reference.",
+          "fslUsageNote": "Hand landmarks captured from a CC0 Filipino Sign Language alphabet dataset; reviewed by a Deaf FSL signer.",
           "creditSource": {
-            "title": "FSL Alphabet dataset (CC0) / U / Letter_U — unreviewed landmark capture candidate",
-            "verificationStatus": "PROTOTYPE_SEED",
+            "title": "FSL Alphabet dataset (CC0) / U / Letter_U",
+            "verificationStatus": "REVIEWED",
             "url": "https://www.kaggle.com/datasets/japorton/fsl-dataset/data?select=Collated",
-            "reviewedBy": null,
-            "reviewedOn": null
+            "reviewedBy": "A Deaf FSL signer (MonkeySign team reviewer)",
+            "reviewedOn": "2026-12-04"
           },
           "scoringMode": "STATIC_POSE",
           "targetPose": {
@@ -3153,7 +3153,7 @@
             {
               "type": "ILLUSTRATION",
               "src": "/media/prototype/alphabet/letter-u.jpg",
-              "description": "Unreviewed reference photo of Letter U from a CC0 FSL alphabet dataset"
+              "description": "Reference photo of Letter U from a CC0 FSL alphabet dataset"
             }
           ]
         },
@@ -3164,13 +3164,13 @@
           "fslGloss": "V",
           "filipinoMeaning": "Titik V",
           "englishMeaning": "Letter V",
-          "fslUsageNote": "Prototype reference — hand landmarks captured from a CC0 Filipino Sign Language alphabet dataset; pending FSL reviewer sign-off. Not yet a verified FSL teaching reference.",
+          "fslUsageNote": "Hand landmarks captured from a CC0 Filipino Sign Language alphabet dataset; reviewed by a Deaf FSL signer.",
           "creditSource": {
-            "title": "FSL Alphabet dataset (CC0) / V / Letter_V — unreviewed landmark capture candidate",
-            "verificationStatus": "PROTOTYPE_SEED",
+            "title": "FSL Alphabet dataset (CC0) / V / Letter_V",
+            "verificationStatus": "REVIEWED",
             "url": "https://www.kaggle.com/datasets/japorton/fsl-dataset/data?select=Collated",
-            "reviewedBy": null,
-            "reviewedOn": null
+            "reviewedBy": "A Deaf FSL signer (MonkeySign team reviewer)",
+            "reviewedOn": "2026-12-04"
           },
           "scoringMode": "STATIC_POSE",
           "targetPose": {
@@ -3291,7 +3291,7 @@
             {
               "type": "ILLUSTRATION",
               "src": "/media/prototype/alphabet/letter-v.jpg",
-              "description": "Unreviewed reference photo of Letter V from a CC0 FSL alphabet dataset"
+              "description": "Reference photo of Letter V from a CC0 FSL alphabet dataset"
             }
           ]
         },
@@ -3302,13 +3302,13 @@
           "fslGloss": "W",
           "filipinoMeaning": "Titik W",
           "englishMeaning": "Letter W",
-          "fslUsageNote": "Prototype reference — hand landmarks captured from a CC0 Filipino Sign Language alphabet dataset; pending FSL reviewer sign-off. Not yet a verified FSL teaching reference.",
+          "fslUsageNote": "Hand landmarks captured from a CC0 Filipino Sign Language alphabet dataset; reviewed by a Deaf FSL signer.",
           "creditSource": {
-            "title": "FSL Alphabet dataset (CC0) / W / Letter_W — unreviewed landmark capture candidate",
-            "verificationStatus": "PROTOTYPE_SEED",
+            "title": "FSL Alphabet dataset (CC0) / W / Letter_W",
+            "verificationStatus": "REVIEWED",
             "url": "https://www.kaggle.com/datasets/japorton/fsl-dataset/data?select=Collated",
-            "reviewedBy": null,
-            "reviewedOn": null
+            "reviewedBy": "A Deaf FSL signer (MonkeySign team reviewer)",
+            "reviewedOn": "2026-12-04"
           },
           "scoringMode": "STATIC_POSE",
           "targetPose": {
@@ -3429,7 +3429,7 @@
             {
               "type": "ILLUSTRATION",
               "src": "/media/prototype/alphabet/letter-w.jpg",
-              "description": "Unreviewed reference photo of Letter W from a CC0 FSL alphabet dataset"
+              "description": "Reference photo of Letter W from a CC0 FSL alphabet dataset"
             }
           ]
         },
@@ -3440,13 +3440,13 @@
           "fslGloss": "X",
           "filipinoMeaning": "Titik X",
           "englishMeaning": "Letter X",
-          "fslUsageNote": "Prototype reference — hand landmarks captured by the MonkeySign team in a comfortable orientation (palm turned toward the signer) instead of the dataset’s side-on pose; pending FSL reviewer sign-off on whether FSL signers form it this way. Not yet a verified FSL teaching reference.",
+          "fslUsageNote": "Hand landmarks captured by the MonkeySign team in a comfortable orientation (palm turned toward the signer) instead of the dataset’s side-on pose; reviewed by a Deaf FSL signer.",
           "creditSource": {
-            "title": "MonkeySign team capture (comfortable orientation) — unreviewed landmark capture candidate",
-            "verificationStatus": "PROTOTYPE_SEED",
+            "title": "MonkeySign team capture (comfortable orientation)",
+            "verificationStatus": "REVIEWED",
             "url": null,
-            "reviewedBy": null,
-            "reviewedOn": null
+            "reviewedBy": "A Deaf FSL signer (MonkeySign team reviewer)",
+            "reviewedOn": "2026-12-04"
           },
           "scoringMode": "STATIC_POSE",
           "targetPose": {
@@ -3567,7 +3567,7 @@
             {
               "type": "ILLUSTRATION",
               "src": "/media/prototype/alphabet/letter-x.jpg",
-              "description": "Unreviewed reference photo of Letter X from a CC0 FSL alphabet dataset, shown side-on; the practice target turns the palm toward you"
+              "description": "Reference photo of Letter X from a CC0 FSL alphabet dataset, shown side-on; the practice target turns the palm toward you"
             }
           ]
         },
@@ -3578,13 +3578,13 @@
           "fslGloss": "Y",
           "filipinoMeaning": "Titik Y",
           "englishMeaning": "Letter Y",
-          "fslUsageNote": "Prototype reference — hand landmarks captured from a CC0 Filipino Sign Language alphabet dataset; pending FSL reviewer sign-off. Not yet a verified FSL teaching reference.",
+          "fslUsageNote": "Hand landmarks captured from a CC0 Filipino Sign Language alphabet dataset; reviewed by a Deaf FSL signer.",
           "creditSource": {
-            "title": "FSL Alphabet dataset (CC0) / Y / Letter_Y — unreviewed landmark capture candidate",
-            "verificationStatus": "PROTOTYPE_SEED",
+            "title": "FSL Alphabet dataset (CC0) / Y / Letter_Y",
+            "verificationStatus": "REVIEWED",
             "url": "https://www.kaggle.com/datasets/japorton/fsl-dataset/data?select=Collated",
-            "reviewedBy": null,
-            "reviewedOn": null
+            "reviewedBy": "A Deaf FSL signer (MonkeySign team reviewer)",
+            "reviewedOn": "2026-12-04"
           },
           "scoringMode": "STATIC_POSE",
           "targetPose": {
@@ -3705,7 +3705,7 @@
             {
               "type": "ILLUSTRATION",
               "src": "/media/prototype/alphabet/letter-y.jpg",
-              "description": "Unreviewed reference photo of Letter Y from a CC0 FSL alphabet dataset"
+              "description": "Reference photo of Letter Y from a CC0 FSL alphabet dataset"
             }
           ]
         },
@@ -3716,13 +3716,13 @@
           "fslGloss": "Z",
           "filipinoMeaning": "Titik Z",
           "englishMeaning": "Letter Z",
-          "fslUsageNote": "Prototype reference — hand landmarks captured by the MonkeySign team (signed by the team); pending FSL reviewer sign-off. Not yet a verified FSL teaching reference. Camera check: index finger up, palm facing the camera; draw a Z with your fingertip: across to your right, diagonally down and back, then across to your right again. Keep your whole hand inside the camera view.",
+          "fslUsageNote": "Hand landmarks captured by the MonkeySign team (signed by the team); reviewed by a Deaf FSL signer. Camera check: index finger up, palm facing the camera; draw a Z with your fingertip: across to your right, diagonally down and back, then across to your right again. Keep your whole hand inside the camera view.",
           "creditSource": {
-            "title": "MonkeySign team capture of Z with its movement — unreviewed landmark capture candidate",
-            "verificationStatus": "PROTOTYPE_SEED",
+            "title": "MonkeySign team capture of Z with its movement",
+            "verificationStatus": "REVIEWED",
             "url": null,
-            "reviewedBy": null,
-            "reviewedOn": null
+            "reviewedBy": "A Deaf FSL signer (MonkeySign team reviewer)",
+            "reviewedOn": "2026-12-04"
           },
           "scoringMode": "MOTION_SEQUENCE",
           "targetPose": {
@@ -4112,7 +4112,7 @@
             {
               "type": "ILLUSTRATION",
               "src": "/media/prototype/alphabet/letter-z.jpg",
-              "description": "Unreviewed reference photo of Letter Z from a CC0 FSL alphabet dataset; the camera check follows the MonkeySign team's capture of the movement"
+              "description": "Reference photo of Letter Z from a CC0 FSL alphabet dataset; the camera check follows the MonkeySign team's capture of the movement"
             }
           ]
         }
@@ -4122,9 +4122,7 @@
       "slug": "everyday-greetings",
       "titleFilipino": "Pang-araw-araw na pagbati",
       "titleEnglish": "Everyday Greetings",
-      "notes": [
-        "Provisional concept glosses and written meanings require FSL educator review."
-      ],
+      "notes": [],
       "signs": [
         {
           "id": "hello",
@@ -4133,13 +4131,13 @@
           "fslGloss": "HELLO",
           "filipinoMeaning": "Kumusta",
           "englishMeaning": "Hello",
-          "fslUsageNote": "Prototype reference — pending FSL reviewer sign-off. Video from the FSL-105 dataset, signed by an adult Deaf FSL signer per the dataset description; not yet confirmed by our reviewer. Camera check: flat hand at the forehead like a salute, then move it out to your side. Facial expression and head movement are not checked.",
+          "fslUsageNote": "Video from the FSL-105 dataset, signed by an adult Deaf FSL signer per the dataset description; confirmed by our Deaf FSL reviewer. Camera check: flat hand at the forehead like a salute, then move it out to your side. Facial expression and head movement are not checked.",
           "creditSource": {
-            "title": "FSL-105 dataset (Tupal, Mendeley Data, CC BY 4.0) / HELLO / clips/3/7.MOV — unreviewed reference video; camera landmarks: FSL-105 take 7 frames at 2.5 s and 3.3 s — unreviewed landmark capture candidate",
-            "verificationStatus": "PROTOTYPE_SEED",
+            "title": "FSL-105 dataset (Tupal, Mendeley Data, CC BY 4.0) / HELLO / clips/3/7.MOV — reference video; camera landmarks: FSL-105 take 7 frames at 2.5 s and 3.3 s",
+            "verificationStatus": "REVIEWED",
             "url": "https://data.mendeley.com/datasets/48y2y99mb9/2",
-            "reviewedBy": null,
-            "reviewedOn": null
+            "reviewedBy": "A Deaf FSL signer (MonkeySign team reviewer)",
+            "reviewedOn": "2026-12-04"
           },
           "scoringMode": "MOTION_SEQUENCE",
           "targetPose": {
@@ -4500,7 +4498,7 @@
             {
               "type": "VIDEO",
               "src": "/media/prototype/greetings/hello.webm",
-              "description": "FSL-105 dataset video of HELLO by an adult Deaf FSL signer (CC BY 4.0; re-encoded without audio) — unreviewed reference",
+              "description": "FSL-105 dataset video of HELLO by an adult Deaf FSL signer (CC BY 4.0; re-encoded without audio)",
               "captions": {
                 "src": "/media/prototype/greetings/hello.en.vtt",
                 "language": "en"
@@ -4515,13 +4513,13 @@
           "fslGloss": "GOOD-MORNING",
           "filipinoMeaning": "Magandang umaga",
           "englishMeaning": "Good morning",
-          "fslUsageNote": "Prototype reference — pending FSL reviewer sign-off. Video from the FSL-105 dataset, signed by an adult Deaf FSL signer per the dataset description; not yet confirmed by our reviewer. Camera check, in two parts: hold a thumbs-up in front of your chest (GOOD), then hold your open hand beside your face, palm toward the camera and fingers up (MORNING). Facial expression and head movement are not checked.",
+          "fslUsageNote": "Video from the FSL-105 dataset, signed by an adult Deaf FSL signer per the dataset description; confirmed by our Deaf FSL reviewer. Camera check, in two parts: hold a thumbs-up in front of your chest (GOOD), then hold your open hand beside your face, palm toward the camera and fingers up (MORNING). Facial expression and head movement are not checked.",
           "creditSource": {
-            "title": "FSL-105 dataset (Tupal, Mendeley Data, CC BY 4.0) / GOOD MORNING / clips/0/7.MOV — unreviewed reference video; camera landmarks: MonkeySign team capture (start and end, from a phone video; more starts: two more team takes, FSL-105 take 7 frames at 1.84 s and 1.96 s, and three team webcam takes of GOOD) — unreviewed landmark capture candidates",
-            "verificationStatus": "PROTOTYPE_SEED",
+            "title": "FSL-105 dataset (Tupal, Mendeley Data, CC BY 4.0) / GOOD MORNING / clips/0/7.MOV — reference video; camera landmarks: MonkeySign team capture (start and end, from a phone video; more starts: two more team takes, FSL-105 take 7 frames at 1.84 s and 1.96 s, and three team webcam takes of GOOD)",
+            "verificationStatus": "REVIEWED",
             "url": "https://data.mendeley.com/datasets/48y2y99mb9/2",
-            "reviewedBy": null,
-            "reviewedOn": null
+            "reviewedBy": "A Deaf FSL signer (MonkeySign team reviewer)",
+            "reviewedOn": "2026-12-04"
           },
           "scoringMode": "MOTION_SEQUENCE",
           "targetPose": {
@@ -5686,7 +5684,7 @@
             {
               "type": "VIDEO",
               "src": "/media/prototype/greetings/good-morning.webm",
-              "description": "FSL-105 dataset video of GOOD MORNING by an adult Deaf FSL signer (CC BY 4.0; re-encoded without audio) — unreviewed reference",
+              "description": "FSL-105 dataset video of GOOD MORNING by an adult Deaf FSL signer (CC BY 4.0; re-encoded without audio)",
               "captions": {
                 "src": "/media/prototype/greetings/good-morning.en.vtt",
                 "language": "en"
@@ -5701,13 +5699,13 @@
           "fslGloss": "GOODBYE",
           "filipinoMeaning": "Paalam",
           "englishMeaning": "Goodbye",
-          "fslUsageNote": "Prototype reference — MonkeySign team recording, learned from FSL tutorial videos; not yet reviewed by a Deaf FSL signer. How it is made: raise your right open hand beside your shoulder, fingers up and palm facing out, and wave it side to side a few times. Camera check: hold your open hand up beside your shoulder, palm out, until the camera says Ready, then wave it side to side. Facial expression and head movement are not checked.",
+          "fslUsageNote": "MonkeySign team recording, reviewed by a Deaf FSL signer. How it is made: raise your right open hand beside your shoulder, fingers up and palm facing out, and wave it side to side a few times. Camera check: hold your open hand up beside your shoulder, palm out, until the camera says Ready, then wave it side to side. Facial expression and head movement are not checked.",
           "creditSource": {
-            "title": "MonkeySign team recording / GOODBYE — learned from FSL tutorial videos; not yet reviewed by a Deaf FSL signer; camera landmarks: this team video's frames at 1.48 s (start), 2.44 s, 3.04 s and 3.64 s (waving) (read by the app's hand tracker) — unreviewed landmark capture candidates",
-            "verificationStatus": "PROTOTYPE_SEED",
+            "title": "MonkeySign team recording / GOODBYE — learned from FSL tutorial videos; camera landmarks: this team video's frames at 1.48 s (start), 2.44 s, 3.04 s and 3.64 s (waving) (read by the app's hand tracker)",
+            "verificationStatus": "REVIEWED",
             "url": null,
-            "reviewedBy": null,
-            "reviewedOn": null
+            "reviewedBy": "A Deaf FSL signer (MonkeySign team reviewer)",
+            "reviewedOn": "2026-12-04"
           },
           "scoringMode": "MOTION_SEQUENCE",
           "targetPose": {
@@ -6302,7 +6300,7 @@
             {
               "type": "VIDEO",
               "src": "/media/team/goodbye.webm",
-              "description": "MonkeySign team recording of GOODBYE (learned from FSL tutorial videos; no audio) — not yet reviewed by a Deaf FSL signer",
+              "description": "MonkeySign team recording of GOODBYE (learned from FSL tutorial videos; no audio)",
               "captions": {
                 "src": "/media/team/goodbye.en.vtt",
                 "language": "en"
@@ -6316,9 +6314,7 @@
       "slug": "common-phrases",
       "titleFilipino": "Karaniwang mga pahayag",
       "titleEnglish": "Common Phrases",
-      "notes": [
-        "Provisional concept glosses and written meanings require FSL educator review."
-      ],
+      "notes": [],
       "signs": [
         {
           "id": "thank-you",
@@ -6327,13 +6323,13 @@
           "fslGloss": "THANK-YOU",
           "filipinoMeaning": "Salamat",
           "englishMeaning": "Thank you",
-          "fslUsageNote": "Prototype reference — pending FSL reviewer sign-off. Video from the FSL-105 dataset, signed by an adult Deaf FSL signer per the dataset description; not yet confirmed by our reviewer. Camera check: both flat hands over your mouth, fingertips up and touching, then move them straight apart to beside your face, palms toward the camera. Only your hands are checked, not where they are by your face. Facial expression and head movement are not checked.",
+          "fslUsageNote": "Video from the FSL-105 dataset, signed by an adult Deaf FSL signer per the dataset description; confirmed by our Deaf FSL reviewer. Camera check: both flat hands over your mouth, fingertips up and touching, then move them straight apart to beside your face, palms toward the camera. Only your hands are checked, not where they are by your face. Facial expression and head movement are not checked.",
           "creditSource": {
-            "title": "FSL-105 dataset (Tupal, Mendeley Data, CC BY 4.0) / THANK YOU / clips/7/7.MOV — unreviewed reference video; camera landmarks: MonkeySign team capture of both hands (start and end) — unreviewed landmark capture candidate",
-            "verificationStatus": "PROTOTYPE_SEED",
+            "title": "FSL-105 dataset (Tupal, Mendeley Data, CC BY 4.0) / THANK YOU / clips/7/7.MOV — reference video; camera landmarks: MonkeySign team capture of both hands (start and end)",
+            "verificationStatus": "REVIEWED",
             "url": "https://data.mendeley.com/datasets/48y2y99mb9/2",
-            "reviewedBy": null,
-            "reviewedOn": null
+            "reviewedBy": "A Deaf FSL signer (MonkeySign team reviewer)",
+            "reviewedOn": "2026-12-04"
           },
           "scoringMode": "MOTION_SEQUENCE",
           "targetPose": {
@@ -6933,7 +6929,7 @@
             {
               "type": "VIDEO",
               "src": "/media/prototype/greetings/thank-you.webm",
-              "description": "FSL-105 dataset video of THANK YOU by an adult Deaf FSL signer (CC BY 4.0; re-encoded without audio) — unreviewed reference",
+              "description": "FSL-105 dataset video of THANK YOU by an adult Deaf FSL signer (CC BY 4.0; re-encoded without audio)",
               "captions": {
                 "src": "/media/prototype/greetings/thank-you.en.vtt",
                 "language": "en"
@@ -6948,13 +6944,13 @@
           "fslGloss": "SORRY",
           "filipinoMeaning": "Pasensya",
           "englishMeaning": "Sorry",
-          "fslUsageNote": "Prototype reference — MonkeySign team recording, learned from FSL tutorial videos; not yet reviewed by a Deaf FSL signer. How it is made: make a fist with your right hand and rub it in small circles on your chest, with a sorry face. Camera check: hold your fist on your chest until the camera says Ready, then rub it in small circles. Facial expression and head movement are not checked.",
+          "fslUsageNote": "MonkeySign team recording, reviewed by a Deaf FSL signer. How it is made: make a fist with your right hand and rub it in small circles on your chest, with a sorry face. Camera check: hold your fist on your chest until the camera says Ready, then rub it in small circles. Facial expression and head movement are not checked.",
           "creditSource": {
-            "title": "MonkeySign team recording / SORRY — learned from FSL tutorial videos; not yet reviewed by a Deaf FSL signer; camera landmarks: this team video's frames at 1.24 s (start), 2.8 s, 3.4 s and 4.0 s (rubbing) (read by the app's hand tracker) — unreviewed landmark capture candidates",
-            "verificationStatus": "PROTOTYPE_SEED",
+            "title": "MonkeySign team recording / SORRY — learned from FSL tutorial videos; camera landmarks: this team video's frames at 1.24 s (start), 2.8 s, 3.4 s and 4.0 s (rubbing) (read by the app's hand tracker)",
+            "verificationStatus": "REVIEWED",
             "url": null,
-            "reviewedBy": null,
-            "reviewedOn": null
+            "reviewedBy": "A Deaf FSL signer (MonkeySign team reviewer)",
+            "reviewedOn": "2026-12-04"
           },
           "scoringMode": "MOTION_SEQUENCE",
           "targetPose": {
@@ -7549,7 +7545,7 @@
             {
               "type": "VIDEO",
               "src": "/media/team/sorry.webm",
-              "description": "MonkeySign team recording of SORRY (learned from FSL tutorial videos; no audio) — not yet reviewed by a Deaf FSL signer",
+              "description": "MonkeySign team recording of SORRY (learned from FSL tutorial videos; no audio)",
               "captions": {
                 "src": "/media/team/sorry.en.vtt",
                 "language": "en"
@@ -7564,13 +7560,13 @@
           "fslGloss": "YES",
           "filipinoMeaning": "Oo",
           "englishMeaning": "Yes",
-          "fslUsageNote": "Prototype reference — pending FSL reviewer sign-off. Video from the FSL-105 dataset, signed by an adult Deaf FSL signer per the dataset description; not yet confirmed by our reviewer. Camera check: upright fist facing the camera; keep your elbow still and fold your fist down at the wrist, like a nod (a part fold counts). Facial expression and head movement are not checked.",
+          "fslUsageNote": "Video from the FSL-105 dataset, signed by an adult Deaf FSL signer per the dataset description; confirmed by our Deaf FSL reviewer. Camera check: upright fist facing the camera; keep your elbow still and fold your fist down at the wrist, like a nod (a part fold counts). Facial expression and head movement are not checked.",
           "creditSource": {
-            "title": "FSL-105 dataset (Tupal, Mendeley Data, CC BY 4.0) / YES / clips/15/7.MOV — unreviewed reference video; camera landmarks: FSL-105 take 7 frame at 2.0 s (start) + MonkeySign team webcam captures (folded end; more takes: three starts and a part fold) — unreviewed landmark capture candidates",
-            "verificationStatus": "PROTOTYPE_SEED",
+            "title": "FSL-105 dataset (Tupal, Mendeley Data, CC BY 4.0) / YES / clips/15/7.MOV — reference video; camera landmarks: FSL-105 take 7 frame at 2.0 s (start) + MonkeySign team webcam captures (folded end; more takes: three starts and a part fold)",
+            "verificationStatus": "REVIEWED",
             "url": "https://data.mendeley.com/datasets/48y2y99mb9/2",
-            "reviewedBy": null,
-            "reviewedOn": null
+            "reviewedBy": "A Deaf FSL signer (MonkeySign team reviewer)",
+            "reviewedOn": "2026-12-04"
           },
           "scoringMode": "MOTION_SEQUENCE",
           "targetPose": {
@@ -8391,7 +8387,7 @@
             {
               "type": "VIDEO",
               "src": "/media/prototype/greetings/yes.webm",
-              "description": "FSL-105 dataset video of YES by an adult Deaf FSL signer (CC BY 4.0; re-encoded without audio) — unreviewed reference",
+              "description": "FSL-105 dataset video of YES by an adult Deaf FSL signer (CC BY 4.0; re-encoded without audio)",
               "captions": {
                 "src": "/media/prototype/greetings/yes.en.vtt",
                 "language": "en"
@@ -8406,13 +8402,13 @@
           "fslGloss": "NO",
           "filipinoMeaning": "Hindi",
           "englishMeaning": "No",
-          "fslUsageNote": "Prototype reference — pending FSL reviewer sign-off. Video from the FSL-105 dataset, signed by an adult Deaf FSL signer per the dataset description; not yet confirmed by our reviewer. Camera check: index and middle finger up, then close them down onto the thumb. Facial expression and head movement are not checked.",
+          "fslUsageNote": "Video from the FSL-105 dataset, signed by an adult Deaf FSL signer per the dataset description; confirmed by our Deaf FSL reviewer. Camera check: index and middle finger up, then close them down onto the thumb. Facial expression and head movement are not checked.",
           "creditSource": {
-            "title": "FSL-105 dataset (Tupal, Mendeley Data, CC BY 4.0) / NO / clips/14/7.MOV — unreviewed reference video; camera landmarks: FSL-105 take 7 frames at 2.3 s and 2.8 s — unreviewed landmark capture candidate",
-            "verificationStatus": "PROTOTYPE_SEED",
+            "title": "FSL-105 dataset (Tupal, Mendeley Data, CC BY 4.0) / NO / clips/14/7.MOV — reference video; camera landmarks: FSL-105 take 7 frames at 2.3 s and 2.8 s",
+            "verificationStatus": "REVIEWED",
             "url": "https://data.mendeley.com/datasets/48y2y99mb9/2",
-            "reviewedBy": null,
-            "reviewedOn": null
+            "reviewedBy": "A Deaf FSL signer (MonkeySign team reviewer)",
+            "reviewedOn": "2026-12-04"
           },
           "scoringMode": "MOTION_SEQUENCE",
           "targetPose": {
@@ -8773,7 +8769,7 @@
             {
               "type": "VIDEO",
               "src": "/media/prototype/greetings/no.webm",
-              "description": "FSL-105 dataset video of NO by an adult Deaf FSL signer (CC BY 4.0; re-encoded without audio) — unreviewed reference",
+              "description": "FSL-105 dataset video of NO by an adult Deaf FSL signer (CC BY 4.0; re-encoded without audio)",
               "captions": {
                 "src": "/media/prototype/greetings/no.en.vtt",
                 "language": "en"
@@ -8788,13 +8784,13 @@
           "fslGloss": "HELP-ME",
           "filipinoMeaning": "Tulungan mo ako",
           "englishMeaning": "Help me",
-          "fslUsageNote": "Prototype reference — MonkeySign team recording, learned from FSL tutorial videos; not yet reviewed by a Deaf FSL signer. How it is made: make a thumbs-up with your right hand and rest it on your flat left palm (palm up). Hold both hands out in front of you, then bring them in together toward your chest. Camera check: hold your right thumbs-up resting on your flat left palm, both hands out in front of you, until the camera says Ready, then bring them in toward your chest. The camera sees that as your hands getting smaller. Facial expression and head movement are not checked.",
+          "fslUsageNote": "MonkeySign team recording, reviewed by a Deaf FSL signer. How it is made: make a thumbs-up with your right hand and rest it on your flat left palm (palm up). Hold both hands out in front of you, then bring them in together toward your chest. Camera check: hold your right thumbs-up resting on your flat left palm, both hands out in front of you, until the camera says Ready, then bring them in toward your chest. The camera sees that as your hands getting smaller. Facial expression and head movement are not checked.",
           "creditSource": {
-            "title": "MonkeySign team recording / HELP ME — learned from FSL tutorial videos; not yet reviewed by a Deaf FSL signer; camera landmarks: this team video's frames at 1.0 s, 1.24 s and 1.6 s (both hands out in front) and 3.64 s, 3.72 s and 4.32 s (at the chest), and three team webcam takes of a front-facing thumbs-up (read by the app's hand tracker) — unreviewed landmark capture candidates",
-            "verificationStatus": "PROTOTYPE_SEED",
+            "title": "MonkeySign team recording / HELP ME — learned from FSL tutorial videos; camera landmarks: this team video's frames at 1.0 s, 1.24 s and 1.6 s (both hands out in front) and 3.64 s, 3.72 s and 4.32 s (at the chest), and three team webcam takes of a front-facing thumbs-up (read by the app's hand tracker)",
+            "verificationStatus": "REVIEWED",
             "url": null,
-            "reviewedBy": null,
-            "reviewedOn": null
+            "reviewedBy": "A Deaf FSL signer (MonkeySign team reviewer)",
+            "reviewedOn": "2026-12-04"
           },
           "scoringMode": "MOTION_SEQUENCE",
           "targetPose": {
@@ -10655,7 +10651,7 @@
             {
               "type": "VIDEO",
               "src": "/media/team/help.webm",
-              "description": "MonkeySign team recording of HELP ME (learned from FSL tutorial videos; no audio) — not yet reviewed by a Deaf FSL signer",
+              "description": "MonkeySign team recording of HELP ME (learned from FSL tutorial videos; no audio)",
               "captions": {
                 "src": "/media/team/help.en.vtt",
                 "language": "en"
@@ -10670,13 +10666,13 @@
           "fslGloss": "PLEASE",
           "filipinoMeaning": "Pakiusap",
           "englishMeaning": "Please",
-          "fslUsageNote": "Prototype reference — MonkeySign team recording, learned from FSL tutorial videos; not yet reviewed by a Deaf FSL signer. How it is made: place your right flat hand on your chest, palm in, and move it in small circles. Camera check: hold your flat hand on your chest until the camera says Ready, then move it in small circles. Sit back so your hand stays in view. Facial expression and head movement are not checked.",
+          "fslUsageNote": "MonkeySign team recording, reviewed by a Deaf FSL signer. How it is made: place your right flat hand on your chest, palm in, and move it in small circles. Camera check: hold your flat hand on your chest until the camera says Ready, then move it in small circles. Sit back so your hand stays in view. Facial expression and head movement are not checked.",
           "creditSource": {
-            "title": "MonkeySign team recording / PLEASE — learned from FSL tutorial videos; not yet reviewed by a Deaf FSL signer; camera landmarks: this team video's frames at 1.0 s (start), 1.84 s, 2.32 s and 2.68 s (read by the app's hand tracker) — unreviewed landmark capture candidates",
-            "verificationStatus": "PROTOTYPE_SEED",
+            "title": "MonkeySign team recording / PLEASE — learned from FSL tutorial videos; camera landmarks: this team video's frames at 1.0 s (start), 1.84 s, 2.32 s and 2.68 s (read by the app's hand tracker)",
+            "verificationStatus": "REVIEWED",
             "url": null,
-            "reviewedBy": null,
-            "reviewedOn": null
+            "reviewedBy": "A Deaf FSL signer (MonkeySign team reviewer)",
+            "reviewedOn": "2026-12-04"
           },
           "scoringMode": "MOTION_SEQUENCE",
           "targetPose": {
@@ -11271,7 +11267,7 @@
             {
               "type": "VIDEO",
               "src": "/media/team/please.webm",
-              "description": "MonkeySign team recording of PLEASE (learned from FSL tutorial videos; no audio) — not yet reviewed by a Deaf FSL signer",
+              "description": "MonkeySign team recording of PLEASE (learned from FSL tutorial videos; no audio)",
               "captions": {
                 "src": "/media/team/please.en.vtt",
                 "language": "en"
@@ -11286,13 +11282,13 @@
           "fslGloss": "UNDERSTAND",
           "filipinoMeaning": "Nauunawaan",
           "englishMeaning": "Understand",
-          "fslUsageNote": "Prototype reference — pending FSL reviewer sign-off. Video from the FSL-105 dataset, signed by an adult Deaf FSL signer per the dataset description; not yet confirmed by our reviewer. Camera check: closed hand at the temple, then flick the index finger straight up. Facial expression and head movement are not checked.",
+          "fslUsageNote": "Video from the FSL-105 dataset, signed by an adult Deaf FSL signer per the dataset description; confirmed by our Deaf FSL reviewer. Camera check: closed hand at the temple, then flick the index finger straight up. Facial expression and head movement are not checked.",
           "creditSource": {
-            "title": "FSL-105 dataset (Tupal, Mendeley Data, CC BY 4.0) / UNDERSTAND / clips/10/7.MOV — unreviewed reference video; camera landmarks: MonkeySign team webcam capture (the FSL-105 frames did not track the closed hand) — unreviewed landmark capture candidate",
-            "verificationStatus": "PROTOTYPE_SEED",
+            "title": "FSL-105 dataset (Tupal, Mendeley Data, CC BY 4.0) / UNDERSTAND / clips/10/7.MOV — reference video; camera landmarks: MonkeySign team webcam capture (the FSL-105 frames did not track the closed hand)",
+            "verificationStatus": "REVIEWED",
             "url": "https://data.mendeley.com/datasets/48y2y99mb9/2",
-            "reviewedBy": null,
-            "reviewedOn": null
+            "reviewedBy": "A Deaf FSL signer (MonkeySign team reviewer)",
+            "reviewedOn": "2026-12-04"
           },
           "scoringMode": "MOTION_SEQUENCE",
           "targetPose": {
@@ -11653,7 +11649,7 @@
             {
               "type": "VIDEO",
               "src": "/media/prototype/greetings/understand.webm",
-              "description": "FSL-105 dataset video of UNDERSTAND by an adult Deaf FSL signer (CC BY 4.0; re-encoded without audio) — unreviewed reference",
+              "description": "FSL-105 dataset video of UNDERSTAND by an adult Deaf FSL signer (CC BY 4.0; re-encoded without audio)",
               "captions": {
                 "src": "/media/prototype/greetings/understand.en.vtt",
                 "language": "en"

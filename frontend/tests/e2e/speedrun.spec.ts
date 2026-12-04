@@ -78,7 +78,7 @@ test.describe('Fingerspell Speedrun', () => {
     await expect(timeLeft(page)).toHaveText('Time left: 30 s');
     await page.clock.runFor(31_000);
     await expect(page.getByRole('heading', { level: 3, name: 'Speedrun result' })).toBeFocused();
-    await expect(status(page)).toHaveText('1 letter signed, 0 words — Baguhan (prototype run, draft word list, not a verified FSL result)');
+    await expect(status(page)).toHaveText('1 letter signed, 0 words — Baguhan (draft word list)');
     await expect(tilesOf(page)).toHaveCount(0);
     await expect(page.getByText('Your best on this device: 1 letter — new best!', { exact: true })).toBeVisible();
     await button(page, 'Play again').click();
@@ -93,7 +93,7 @@ test.describe('Fingerspell Speedrun', () => {
     await startRun(page);
     await expect(timeLeft(page)).toHaveText('Time left: 120 s');
     await page.clock.runFor(121_000);
-    await expect(status(page)).toHaveText(/ — Baguhan \(relaxed timing\) \(prototype run/);
+    await expect(status(page)).toHaveText(/ — Baguhan \(relaxed timing\) \(draft word list\)$/);
   });
 
   /** Signs the word's first letter to the camera: held still, or with its movement for J and Z. */
@@ -211,7 +211,7 @@ test.describe('Fingerspell Speedrun', () => {
     await startRun(page);
     await spell(page, 2); // below the relaxed best of 3
     await page.clock.runFor(121_000);
-    await expect(status(page)).toHaveText(/ \(relaxed timing\) \(prototype run/);
+    await expect(status(page)).toHaveText(/ \(relaxed timing\) \(draft word list\)$/);
     await expect(page.getByText('Your best (relaxed timing) on this device: 3 letters', { exact: true })).toBeVisible();
     await expect(page.getByText(/new best/)).toHaveCount(0);
     expect(await record(page)).toMatchObject({ speedrunBest: { timed: 5, relaxed: 3 }, barya: 1 }); // 2 letters, halved

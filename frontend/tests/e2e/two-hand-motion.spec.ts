@@ -5,7 +5,7 @@ import { injectLandmarks } from './support/practiceFixtures';
 
 // Thank You practised with both hands (Seam 7) with the DEV fixture tracker, using the team's real two-hand webcam
 // captures (numbers only): a held start and a held end joined by a straight-line movement, 80ms apart.
-const PROTOTYPE_MATCH = 'Prototype match complete — not a verified FSL result';
+const PROTOTYPE_MATCH = 'Match complete — a practice check, not a test of fluency';
 const NOTICE = 'This sign uses both hands. Tracking two hands takes more work, so the camera check may lag on some devices.';
 const [START, END] = [THANK_YOU_STARTS[1], THANK_YOU_ENDS[1]];
 

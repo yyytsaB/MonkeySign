@@ -47,7 +47,7 @@ export interface LessonCameraProps {
   onMascotLine?: (line: string | null) => void;
 }
 
-export const TRY_DONE = 'Matched — practice only, not scored (prototype target)';
+export const TRY_DONE = 'Matched — practice only, not scored';
 const SELF_CHECK_DONE = 'Self-check — self-reported, not scored';
 /** The mascot waits this long before teasing a handshape that does not match: the learner may still be forming it. */
 const MISMATCH_DELAY_MS = 3000;

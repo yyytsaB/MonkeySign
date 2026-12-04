@@ -26,8 +26,8 @@ export interface QuizViewProps {
   unavailableText: string;
   backLabel: string;
   retryLabel: string;
-  /** Names the result, e.g. "prototype quiz". */
-  resultLabel: string;
+  /** An optional tail for the result line ("3 of 3 correct — …"); none since every sign was reviewed (Dec 4, 2026). */
+  resultLabel?: string;
   /** Camera checks for scenario answers the camera can score (the lessons' practice session). */
   practice: PracticeSessionPort;
   cameraVideo: RefObject<HTMLVideoElement | null>;
@@ -256,7 +256,7 @@ export default function QuizView(props: QuizViewProps) {
             </span>
           )}
           <p role="status">
-            <StatusText text={run.result ? `${run.result.correct} of ${run.result.total} correct — ${resultLabel}` : feedback(run)} />
+            <StatusText text={run.result ? `${run.result.correct} of ${run.result.total} correct${resultLabel ? ` — ${resultLabel}` : ''}` : feedback(run)} />
           </p>
           {run.answer && !run.finished && (
             <button type="button" className="primary success" ref={continueButton} onClick={() => setRun(source.next())}>

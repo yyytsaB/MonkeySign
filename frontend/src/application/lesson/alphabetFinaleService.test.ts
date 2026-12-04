@@ -26,8 +26,8 @@ describe('AlphabetFinalePort', () => {
     expect(port.availability()).toBe('OPEN');
   });
 
-  it('is hidden in a reviewed-only build (no reviewed letters)', () => {
-    expect(setup({ reviewedOnly: true }).port.availability()).toBe('HIDDEN');
+  it('is in a reviewed-only build too, now that every letter is reviewed (Dec 4, 2026): locked until both Boss Fights', () => {
+    expect(setup({ reviewedOnly: true }).port.availability()).toBe('LOCKED');
   });
 
   it('runs A to Z in catalog order and counts only the letter asked now', () => {

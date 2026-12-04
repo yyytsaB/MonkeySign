@@ -4623,6 +4623,11 @@ fieldset.booster-cards input[type='checkbox']:checked::after {
   font-weight: 500;
 }
 
+/* The Boss Fight's Start stays on the right with no label beside it (the signs are reviewed: Dec 4). */
+.boss-page .setup-cta-row {
+  justify-content: flex-end;
+}
+
 button.boss-start {
   gap: var(--sp-2);
   min-height: 52px;

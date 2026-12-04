@@ -26,7 +26,7 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2,
 
 /** How often the countdown is redrawn; the run's clock itself is read from the injected time source. */
 const TICK_MS = 250;
-const LABEL = 'prototype run, draft word list, not a verified FSL result';
+const LABEL = 'draft word list';
 
 const triedLine = (run: SpeedrunRun) => (run.lastTry === null ? '' : run.lastTry.correct ? 'Correct' : 'Not the next letter — try again');
 const resultLine = (run: SpeedrunRun) =>
@@ -131,7 +131,7 @@ export default function SpeedrunView({ speedrun, practice, cameraVideo, letters,
               <Mascot pose="cheer" size={96} motion="settle" />
               <p>
                 Spell as many letters as you can in {relaxed ? '2 minutes' : '60 seconds'}. Words come from a draft list of
-                Filipino slang and food words. Prototype letters, pending FSL educator review.
+                Filipino slang and food words.
               </p>
             </div>
           )}
