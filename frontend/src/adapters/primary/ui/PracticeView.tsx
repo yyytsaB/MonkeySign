@@ -61,6 +61,16 @@ const handName = (hand: HandednessMode) => (hand === 'LEFT' ? 'Left hand' : 'Rig
 const modeLabel = (s: PracticeSnapshot) =>
   s.mode === 'MOTION' ? 'Motion Verification' : s.fallbackReason === 'NONE' ? 'Static Pose' : 'Static Pose Fallback';
 
+/** Movement steps for a motion sign whose reference is a still photo (e.g. J and Z), surfaced directly in Self-Check. */
+const motionGuideFor = (sign: FslSignItem): string | null => {
+  if (sign.scoringMode !== 'MOTION_SEQUENCE' || sign.referenceMedia.some((m) => m.type === 'VIDEO')) return null;
+  const note = sign.fslUsageNote.trim();
+  if (!note) return null;
+  const match = /Camera check:\s*(.+)$/i.exec(note);
+  const steps = match ? match[1].trim() : note;
+  return steps ? `${steps[0].toUpperCase()}${steps.slice(1)}` : null;
+};
+
 /** Fields whose change is worth a React render; everything else stays in the loop. */
 const VISIBLE_FIELDS = ['mode', 'fallbackReason', 'camera', 'cameraFailure', 'phase', 'practiceHand', 'detectedHand', 'handMismatch', 'completed', 'slowDevice', 'failedMotionAttempts', 'readyToMove'] as const;
 /** Numeric readouts (hold progress) re-render at most 5 times a second. */
@@ -174,6 +184,8 @@ export default function PracticeView({ practice, sign, cameraVideo, devRecorder,
   }
 
   const selfCheck = snapshot?.mode === 'SELF_CHECK';
+  const hasVideo = sign.referenceMedia.some((m) => m.type === 'VIDEO');
+  const motionGuide = motionGuideFor(sign);
   const reference = <SignCard sign={sign} variant="reference" />;
   return (
     <section aria-labelledby="practice-heading" className="practice-page lesson-screen">
@@ -269,7 +281,18 @@ export default function PracticeView({ practice, sign, cameraVideo, devRecorder,
             Camera-Free Self-Check Mode
           </h3>
           {!snapshot.cameraEligible && <p>{NON_MANUAL_NOTE}</p>}
-          <p className="self-check-step">Watch the captioned reference, practice the sign, then rate your attempt.</p>
+          <p className="self-check-step">
+            {hasVideo
+              ? 'Watch the captioned reference, practice the sign, then rate your attempt.'
+              : motionGuide
+                ? 'Follow the movement steps and reference photo, practice the sign, then rate your attempt.'
+                : 'Study the reference photo, practice the sign, then rate your attempt.'}
+          </p>
+          {motionGuide && (
+            <p className="self-check-motion">
+              <strong>Movement steps:</strong> {motionGuide}
+            </p>
+          )}
           {snapshot.completed ? (
             <button type="button" ref={retryButton} onClick={retry}>
               Retry

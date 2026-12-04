@@ -1,5 +1,5 @@
 import { answerCameraOfferMyself, expect, test, type Page } from './support/fixtures';
-import { cardPick, kindOf, signs, skipIntros, solve, start, type Kind } from './support/lessonSteps';
+import { answer, cardPick, kindOf, signs, skipIntros, solve, start, type Kind } from './support/lessonSteps';
 import { prepare, SEED } from './support/screens';
 import { seedMathRandom } from './support/seededRandom';
 
@@ -104,5 +104,30 @@ test.describe('questions that need every lesson of the module done', () => {
     const pick = button(page, 'No camera? Pick instead');
     if (await pick.isVisible()) await pick.click();
     await expectNoLeak(page, 'Boss Fight');
+  });
+});
+
+test.describe('Boss Fight spelling tiles', () => {
+  test('do not name their letters in accessible alt text', async ({ page }) => {
+    await page.clock.install({ time: new Date('2026-11-23T09:00:00') });
+    await seedMathRandom(page, 1);
+    await page.addInitScript((record) => {
+      if (!sessionStorage.getItem('seeded')) {
+        sessionStorage.setItem('seeded', '1');
+        localStorage.setItem('handson.progress', JSON.stringify(record));
+      }
+    }, { ...SEED, lessons: { ...SEED.lessons, 'alphabet-a-m': [1, 2, 3] } });
+    await page.goto('/?module=alphabet-a-m');
+    await button(page, 'Start Boss Fight').click();
+    await page.getByLabel('Relaxed timing (no timer)').check();
+    await button(page, 'Start Boss Fight').click();
+    const promptHeading = page.locator('#exercise-prompt');
+    await expect(promptHeading).toBeVisible();
+    while (!/^Fingerspell /.test((await promptHeading.textContent()) ?? '')) {
+      const pick = button(page, 'No camera? Pick instead');
+      if (await pick.isVisible()) await pick.click();
+      await answer(page, true);
+    }
+    await expectNoLeak(page, 'Boss Fight spelling tiles');
   });
 });
