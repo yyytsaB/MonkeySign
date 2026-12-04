@@ -245,7 +245,8 @@ test.describe('motion in lessons', () => {
           await expect(status(page)).toHaveText('Correct');
           signed = true;
         } else {
-          if ((await kindOf(page)) === 'SITUATION') await expect(button(page, 'Or sign it to the camera')).toHaveCount(isHelloScenario ? 1 : 0);
+          // Hello and Good morning are camera signs; Goodbye is self-check.
+          if ((await kindOf(page)) === 'SITUATION') await expect(button(page, 'Or sign it to the camera')).toHaveCount(['hello', 'good-morning'].includes((await askedSign(page)).id) ? 1 : 0);
           await answer(page, true);
         }
         await cont(page).click();
