@@ -12273,3 +12273,161 @@ main .quiz-review-list {
     justify-content: center;
   }
 }
+
+/* ---------- Live QA polish (Dec 5, 2026) ---------- */
+
+/* Skip link (WCAG 2.4.1): hidden off-screen until keyboard focus, keeping a >= 44 px target and high contrast. */
+.skip-link {
+  position: fixed;
+  top: -100px;
+  left: 8px;
+  z-index: 900;
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 2px solid var(--mahogany-dark);
+  border-radius: var(--radius-small);
+  background: var(--mahogany-dark);
+  color: #ffffff;
+  font: 700 var(--fs-sm) / 1 var(--font-head);
+  text-decoration: none;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.skip-link:focus,
+.skip-link:focus-visible {
+  top: 8px;
+  opacity: 1;
+  pointer-events: auto;
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+:root[data-theme='high-contrast'] .skip-link {
+  border-color: var(--sunlight);
+  background: var(--sunlight);
+  color: var(--on-sunlight);
+}
+
+/* Motion steps surfaced directly in Self-Check Mode for photo-only motion signs (J and Z). */
+.self-check-motion {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-small);
+  background: var(--soft);
+  color: var(--text);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+}
+
+/* Signing hand preference row inside Settings. */
+.hand-options.settings-hand {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.hand-options.settings-hand label.hand-option {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  white-space: nowrap;
+}
+
+/* Narrow phones (320 px): keep populated Home header stats and both toggles on one row without shrinking button targets. */
+@media (max-width: 380px) {
+  .app-header {
+    padding-inline: 8px;
+  }
+
+  .app-header .header-tools {
+    width: 100%;
+    justify-content: space-between;
+    gap: 2px;
+  }
+
+  .app-header .header-tools .chip,
+  .app-header .header-tools .chip:hover:not(:disabled) {
+    gap: 3px;
+    padding: 0 2px;
+    font-size: 0.8125rem;
+  }
+
+  .app-header .header-tools button.chip {
+    min-width: 44px;
+  }
+}
+
+/* Narrow phones: let the Sign Dictionary teaser wrap cleanly onto a second line instead of clipping to "Look up an…". */
+@media (max-width: 480px) {
+  .dictionary-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    row-gap: 2px;
+    padding: 8px 14px 10px;
+  }
+
+  .dictionary-row button {
+    justify-self: start;
+    min-height: 44px;
+  }
+
+  .dictionary-row span {
+    grid-column: 2 / 3;
+    grid-row: 2;
+    overflow: visible;
+    white-space: normal;
+    text-overflow: clip;
+  }
+
+  .dictionary-row > svg:last-of-type {
+    grid-column: 3;
+    grid-row: 1 / 3;
+  }
+}
+
+/* Phones: keep timed Boss Fight spelling tiles above the fold (320x640 and 390x844) while keeping >= 44 px targets. */
+@media (max-width: 640px) {
+  .boss-page .lesson-topbar {
+    gap: 6px 10px;
+    padding-block: 8px;
+  }
+
+  .boss-fight-stage {
+    gap: 8px;
+    padding-block: 6px;
+  }
+
+  .boss-fight-stage .boss-arena {
+    --fighter: 64px;
+    height: 118px;
+  }
+
+  .boss-fight-stage .spell-word {
+    gap: 6px;
+  }
+
+  .boss-fight-stage .spell-word h3,
+  .boss-fight-stage .spell-word p {
+    margin: 0;
+  }
+
+  .boss-fight-stage .spell-word .choices:not(.choice-exercise .choices) {
+    grid-template-columns: repeat(3, minmax(0, 96px));
+    gap: 8px;
+    justify-content: center;
+  }
+
+  .boss-fight-stage .spell-word .choices:not(.choice-exercise .choices) button {
+    width: 100%;
+    height: auto;
+    min-height: 76px;
+    aspect-ratio: 1;
+    padding: 4px;
+  }
+}

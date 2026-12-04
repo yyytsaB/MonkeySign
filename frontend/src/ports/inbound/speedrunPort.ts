@@ -1,6 +1,6 @@
 import type { FslSignItem } from '../../domain/content/catalog.types';
 
-/** The current state of a 60-second fingerspelling Speedrun (prototype letters; a draft word list). */
+/** The current state of a 60-second fingerspelling Speedrun. */
 export interface SpeedrunRun {
   /** The word being spelled, the letters signed so far, and the next letter's sign (null once finished). */
   word: string;

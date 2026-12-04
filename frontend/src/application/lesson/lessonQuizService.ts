@@ -73,7 +73,7 @@ const NOT_SPELLED_YET: NonNullable<LessonRun['spell']> = { spelledCount: 0, mist
 
 /**
  * `random` (0 <= r < 1) orders each lesson's exercises and options; the composition root passes Math.random.
- * `content` supplies the draft scenarios and bonus spelling words (validated on first use).
+ * `content` supplies the scenarios and bonus spelling words (validated on first use).
  * `progress` holds completed lessons and takes every scored answer (saved on this device in the app).
  * `now` is the injected clock (ms) for Master's time per step.
  */

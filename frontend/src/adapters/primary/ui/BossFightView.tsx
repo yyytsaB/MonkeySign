@@ -370,11 +370,12 @@ export default function BossFightView({ boss, practice, cameraVideo, module, ton
               </h3>
               <p>Spelled so far: {run.spelled || 'nothing yet'}</p>
               <div className="choices balanced-tiles" role="group" aria-label="Letter tiles" style={{ '--cols': balancedColumns(run.options.length, 5) } as CSSProperties}>
-                {run.options.map((tile) => {
+                {run.options.map((tile, i) => {
                   const picture = pictureOf(tile);
                   return (
                     <button key={tile.id} type="button" onClick={() => setRun(boss.spellBossLetter(tile.id))}>
-                      {picture ? <img src={picture.src} alt={picture.description} width={96} /> : tile.fslGloss}
+                      {/* Fingerspell the word from the pictures: the alt must not name the letter each picture shows. */}
+                      {picture ? <img src={picture.src} alt={`Picture ${i + 1}`} width={96} /> : tile.fslGloss}
                     </button>
                   );
                 })}

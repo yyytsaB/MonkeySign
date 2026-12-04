@@ -746,6 +746,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
         onToggleClassroom={toggleTone}
         highContrast={theme === 'high-contrast'}
         onToggleContrast={toggleTheme}
+        hands={practice}
         nickname={nicknameLine}
         onOpenWelcome={() => setWelcomeOpen(true)}
         welcomeButtonRef={welcomeButton}
@@ -856,6 +857,18 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
   const unlockShowing = (shows === 'MODULE' && bossUnlock !== null && bossUnlock === selected?.slug) || (shows === 'HOME' && (finaleUnlock || finalePending) && finaleAvailability !== 'HIDDEN');
   return (
     <>
+      {!focusMode && (
+        <a
+          href="#main-content"
+          className="skip-link"
+          onClick={(e) => {
+            e.preventDefault();
+            mainRef.current?.focus();
+          }}
+        >
+          Skip to main content
+        </a>
+      )}
       {welcomeOpen ? (
         // The welcome screens' plain header (the design): the name, and High contrast from the very first screen.
         <header className="app-header">
@@ -945,7 +958,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
             earnedBadges={achievements.earned.length}
           />
         )}
-        <main ref={mainRef} tabIndex={-1} className={wide ? 'wide' : focusMode ? 'focus-main' : storeOpen ? 'activity store-main' : 'activity'}>
+        <main id="main-content" ref={mainRef} tabIndex={-1} className={wide ? 'wide' : focusMode ? 'focus-main' : storeOpen ? 'activity store-main' : 'activity'}>
           <ShellSettings.Provider
             value={{ classroom: tone === 'CLASSROOM', highContrast: theme === 'high-contrast', onToggleClassroom: toggleTone, onToggleContrast: toggleTheme }}
           >

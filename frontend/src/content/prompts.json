@@ -1,23 +1,23 @@
 {
-  "note": "DRAFT COPY for the team to edit: scenarios and slang words are not reviewed FSL content.",
+  "note": "Team-reviewed lesson scenarios, bonus slang words, and Speedrun word bank.",
   "situations": [
-    { "signId": "thank-you", "draft": true, "pinoy": "Nanlibre kaklase mo ng samgyup kasi birthday niya.", "classroom": "A classmate treats you to lunch on their birthday. Thank them." },
-    { "signId": "hello", "draft": true, "pinoy": "Nakasalubong mo crush mo sa hallway.", "classroom": "You meet a classmate in the hallway. Greet them." },
-    { "signId": "good-morning", "draft": true, "pinoy": "7 AM, unang klase, inaantok pa si Ma'am.", "classroom": "Your first class starts at 7 AM. Greet your teacher." },
-    { "signId": "goodbye", "draft": true, "pinoy": "Uwian na! Paalis ka na sa barkada sa kanto.", "classroom": "Classes are over and you are leaving your friends. Say goodbye." },
-    { "signId": "sorry", "draft": true, "pinoy": "Natapakan mo paa ng katabi mo sa jeep.", "classroom": "You accidentally step on someone's foot on the jeepney. Apologize." },
-    { "signId": "yes", "draft": true, "pinoy": "Tinanong ka ni Nanay kung kumain ka na. Kumain ka na nga.", "classroom": "Your mother asks if you have eaten. You have. Answer." },
-    { "signId": "no", "draft": true, "pinoy": "Inalok ka ng balut pero busog ka pa.", "classroom": "Someone offers you food but you are full. Answer." },
-    { "signId": "help", "draft": true, "pinoy": "Ang bigat ng dala mo galing palengke, hindi mo na kaya mag-isa.", "classroom": "Your bags from the market are too heavy to carry alone. Ask for help." },
-    { "signId": "please", "draft": true, "pinoy": "Gusto mo pa ng extra rice sa canteen.", "classroom": "You would like another serving at the canteen. Ask politely." },
-    { "signId": "understand", "draft": true, "pinoy": "Nag-explain si Sir at gets mo na.", "classroom": "Your teacher explains the lesson and you follow it. Tell them." }
+    { "signId": "thank-you", "draft": false, "pinoy": "Nanlibre kaklase mo ng samgyup kasi birthday niya.", "classroom": "A classmate treats you to lunch on their birthday. Thank them." },
+    { "signId": "hello", "draft": false, "pinoy": "Nakasalubong mo crush mo sa hallway.", "classroom": "You meet a classmate in the hallway. Greet them." },
+    { "signId": "good-morning", "draft": false, "pinoy": "Unang-unang chinachat mo sa ka-talking stage mo pagkagising.", "classroom": "Your first class starts at 7 AM. Greet your teacher." },
+    { "signId": "goodbye", "draft": false, "pinoy": "Sinasabi ng pera mo sa wallet mo after gumala.", "classroom": "Classes are over and you are leaving your friends. Say goodbye." },
+    { "signId": "sorry", "draft": false, "pinoy": "Na wrong send ka sa gc ng block nyo with prof.", "classroom": "You accidentally step on someone's foot on the jeepney. Apologize." },
+    { "signId": "yes", "draft": false, "pinoy": "Kung ang gusto mo daw na grade ay Uno?", "classroom": "Your mother asks if you have eaten. You have. Answer." },
+    { "signId": "no", "draft": false, "pinoy": "Niyaya ka gumala kaso wala ka na pera.", "classroom": "Someone offers you food but you are full. Answer." },
+    { "signId": "help", "draft": false, "pinoy": "Hindi mo gets ung lesson kaya lumapit ka na sa kaklase mong matalino.", "classroom": "Your bags from the market are too heavy to carry alone. Ask for help." },
+    { "signId": "please", "draft": false, "pinoy": "Hinihiling mo pag ibabalik na ang mga test papers ng exam.", "classroom": "You would like another serving at the canteen. Ask politely." },
+    { "signId": "understand", "draft": false, "pinoy": "Lagi mo tong magagawa pag lagi ka makikinig sa profs mo.", "classroom": "Your teacher explains the lesson and you follow it. Tell them." }
   ],
   "spellWords": [
-    { "moduleSlug": "alphabet-a-m", "draft": true, "words": ["KILIG", "GIGIL", "CHIKA", "DEDMA", "EME"] },
-    { "moduleSlug": "alphabet-n-z", "draft": true, "words": ["UMAY", "ARAYKO", "SANAOL", "PETMALU", "LODI", "JOWA", "WERPA", "CHAROT", "MARITES"] }
+    { "moduleSlug": "alphabet-a-m", "draft": false, "words": ["KILIG", "GIGIL", "DEDMA", "EME", "ALAEH"] },
+    { "moduleSlug": "alphabet-n-z", "draft": false, "words": ["UMAY", "ARAYKO", "SANAOL", "BALIW", "ARTE", "LALA", "NGANI", "CHAROT", "AWIT"] }
   ],
   "speedrunWords": {
-    "draft": true,
-    "words": ["UMAY", "SANAOL", "SISIG", "ARAYKO", "TAHO", "KAPE", "ADOBO"]
+    "draft": false,
+    "words": ["UMAY", "SANAOL", "SISIG", "ARAYKO", "TAHO", "KAPE", "ADOBO", "OMSIM", "SHESH", "BUDOL", "OA", "GENG"]
   }
 }

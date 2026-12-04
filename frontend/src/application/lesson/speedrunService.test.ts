@@ -16,7 +16,7 @@ const setup = (raw: unknown = catalogJson, content: unknown = promptsJson) => {
 const tileFor = (run: { tiles: readonly { id: string; fslGloss: string }[] }, letter: string) => run.tiles.find((t) => t.fslGloss === letter)!.id;
 
 describe('SpeedrunPort', () => {
-  it('starts a 60 s run on a word from the draft bank, with picture tiles that include its next letter', () => {
+  it('starts a 60 s run on a word from the word bank, with picture tiles that include its next letter', () => {
     const { port } = setup();
     expect(port.isSpeedrunAvailable()).toBe(true);
     const run = port.startSpeedrun({ relaxed: false })!;

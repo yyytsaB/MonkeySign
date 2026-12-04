@@ -110,4 +110,30 @@ test.describe('focus in high contrast', () => {
       if (!screen.standalone) await expect(button(page, 'High contrast')).toHaveAttribute('aria-pressed', 'true');
     }
   });
+
+  test('Skip to main content is the first keyboard stop on Home and moves focus into main', async ({ page }) => {
+    await prepare(page);
+    await page.goto('/');
+    await page.keyboard.press('Tab');
+    const skip = page.getByRole('link', { name: 'Skip to main content', exact: true });
+    await expect(skip).toBeFocused();
+    await expect(skip).toBeInViewport();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('main')).toBeFocused();
+  });
+
+  test('Signing hand preference in Settings persists across reload and applies in Practice', async ({ page }) => {
+    await prepare(page);
+    await page.goto('/');
+    await button(page, 'Settings').click();
+    const group = page.getByRole('radiogroup', { name: 'Signing hand' });
+    await expect(group.getByRole('radio', { name: 'Right hand' })).toBeChecked();
+    await group.getByRole('radio', { name: 'Left hand' }).click();
+    await expect(group.getByRole('radio', { name: 'Left hand' })).toBeChecked();
+    await page.reload();
+    await button(page, 'Settings').click();
+    await expect(page.getByRole('radiogroup', { name: 'Signing hand' }).getByRole('radio', { name: 'Left hand' })).toBeChecked();
+    await page.goto('/?module=alphabet-a-m&practice=alphabet-a');
+    await expect(button(page, 'Practice with left hand')).toHaveAttribute('aria-pressed', 'true');
+  });
 });

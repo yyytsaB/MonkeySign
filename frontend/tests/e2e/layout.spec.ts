@@ -205,4 +205,21 @@ test.describe('low-fidelity layout', () => {
     // The muted dark High contrast theme (design pass, Nov 29): charcoal page, alabaster text (16:1).
     expect(colours).toEqual({ page: 'rgb(22, 20, 19)', button: 'rgb(246, 242, 237)' });
   });
+
+  test('at 320 px: populated Home header tools stay on one row and the dictionary teaser does not clip', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await prepare(page);
+    await page.goto('/');
+    const tops = await page.locator('.app-header .header-tools > :not(.tools-divider)').evaluateAll((els) =>
+      els.filter((el) => getComputedStyle(el).display !== 'none').map((el) => Math.round(el.getBoundingClientRect().top)),
+    );
+    expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(4);
+    const teaser = await page.locator('.dictionary-row span').evaluate((el) => ({
+      scrollWidth: el.scrollWidth,
+      clientWidth: el.clientWidth,
+    }));
+    expect(teaser.scrollWidth).toBeLessThanOrEqual(teaser.clientWidth + 1);
+    await expectTallButtons(page);
+    await expectNoHorizontalScroll(page);
+  });
 });

@@ -23,7 +23,7 @@ interface ActiveRun {
 }
 
 /**
- * The 60-second fingerspelling Speedrun: the draft Speedrun words plus every bonus-round word, spelled with the
+ * The 60-second fingerspelling Speedrun: the Speedrun words plus every bonus-round word, spelled with the
  * catalog's alphabet signs (picture tiles or the camera). `now` is the injected clock (ms); a finished run is
  * reported to `progress` (best per timing mode, streak).
  */

@@ -271,7 +271,7 @@ test.describe('scenarios and the bonus spelling round', () => {
     while ((await kindOf(page)) !== 'SITUATION') await solve(page);
     await expect(prompt(page)).toBeFocused();
     await expect(scenario(page)).toHaveAttribute('lang', 'fil');
-    await expect(page.getByText('Draft scenario — the team will edit it', { exact: true })).toBeVisible();
+    await expect(page.getByText('Draft scenario — the team will edit it', { exact: true })).toHaveCount(0);
     await expect(choicesOf(page)).toHaveCount(4); // greetings alone has only three signs
     const sign = await askedSign(page);
     await answer(page, true);
@@ -292,10 +292,10 @@ test.describe('scenarios and the bonus spelling round', () => {
     await bonus(page).click();
     await expect(page.getByRole('heading', { level: 2, name: 'Bonus round — FSL Alphabet: A–M' })).toBeVisible();
     await expect(prompt(page)).toBeFocused(); // no introductions: straight to the first word
-    await expect(page.getByText(/no sign of its own/)).toBeVisible();
+    await expect(page.getByText('Fingerspell modern Filipino slang that usually has no sign of its own.', { exact: true })).toBeVisible();
     await expect(page.getByText('Step 1 of 5', { exact: true })).toBeVisible();
     const word = await askedWord(page);
-    expect(['KILIG', 'GIGIL', 'CHIKA', 'DEDMA', 'EME']).toContain(word);
+    expect(['KILIG', 'GIGIL', 'DEDMA', 'EME', 'ALAEH']).toContain(word);
     for (const img of await tilesOf(page).locator('img').all()) await expect(img).toHaveAttribute('alt', /^Picture \d+$/);
 
     // A wrong tile first, then the word letter by letter (by keyboard).

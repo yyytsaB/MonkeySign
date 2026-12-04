@@ -269,11 +269,13 @@ export function recordAlphabetFinale(
 // --- Loading a stored record: only allow-listed fields and valid values survive. ---
 
 const ID = /^[a-z0-9-]{1,64}$/;
+const FORBIDDEN_KEYS = new Set(['constructor', 'prototype', '__proto__']);
+const isSafeId = (id: unknown): id is string => typeof id === 'string' && ID.test(id) && !FORBIDDEN_KEYS.has(id);
 const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
 /** Longest plausible run time kept (a day); anything else is dropped. */
 const MAX_RUN_MS = 86_400_000;
 const isCount = (x: unknown): x is number => Number.isInteger(x) && (x as number) >= 0 && (x as number) <= 1_000_000;
-const entries = (x: Record<string, unknown>, max: number) => Object.entries(x).filter(([id]) => ID.test(id)).slice(0, max);
+const entries = (x: Record<string, unknown>, max: number) => Object.entries(x).filter(([id]) => isSafeId(id)).slice(0, max);
 
 /** A stored record (versioned). Anything unreadable gives a fresh state; unknown fields and bad entries are dropped. */
 export const parseProgress = (raw: unknown): ProgressState => readProgress(raw) ?? emptyProgress();
@@ -300,7 +302,7 @@ export function readProgress(raw: unknown): ProgressState | null {
       (out.stages[slug] ??= {})[n] = stage;
     }
   }
-  out.cleared = [...new Set(cleared.filter((s): s is string => typeof s === 'string' && ID.test(s)))].slice(0, MAX_MODULES);
+  out.cleared = [...new Set(cleared.filter(isSafeId))].slice(0, MAX_MODULES);
   for (const [id, s] of entries(signs as Record<string, unknown>, MAX_SIGNS)) {
     if (isObject(s) && Number.isInteger(s.m) && (s.m as number) >= 0 && (s.m as number) <= MAX_MASTERY && isLocalDate(s.seen) && isLocalDate(s.due)) {
       out.signs[id] = { m: s.m as number, seen: s.seen, due: s.due };
