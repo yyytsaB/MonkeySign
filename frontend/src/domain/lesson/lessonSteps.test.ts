@@ -71,17 +71,20 @@ describe('buildLessonSteps', () => {
     expect(matches(buildLessonSteps(greetings.lesson, greetings.pool, seeded(2)))[0].leftIds).toHaveLength(3);
   });
 
-  it('skips picture choices without four distinct pictures, and questions about shared placeholder media', () => {
-    const { lesson, pool } = lessonSigns('common-phrases', 1); // thank-you, sorry (placeholder), yes, no
+  it('skips picture choices without four distinct pictures; each phrase with its own video is asked by meaning', () => {
+    const { lesson, pool } = lessonSigns('common-phrases', 1); // thank-you, sorry, yes, no
     const steps = buildLessonSteps(lesson, pool, seeded(5));
     expect(kindsOf(steps, 'PICK_SIGN')).toEqual([]); // phrases have videos only, no pictures yet
-    expect([...kindsOf(steps, 'PICK_MEANING')].sort()).toEqual(['no', 'thank-you', 'yes']);
+    expect([...kindsOf(steps, 'PICK_MEANING')].sort()).toEqual(['no', 'sorry', 'thank-you', 'yes']);
   });
 
-  it('never asks about media another sign in the catalog also uses (the synthetic placeholder)', () => {
-    const { lesson, pool } = lessonSigns('everyday-greetings', 1); // goodbye shares the placeholder with phrases
+  it('never asks about media another sign in the catalog also uses (a shared placeholder)', () => {
+    const { lesson, pool } = lessonSigns('everyday-greetings', 1); // hello, good-morning, goodbye
     const everySign = catalog.modules.flatMap((m) => m.signs);
-    expect(kindsOf(buildLessonSteps(lesson, pool, seeded(4), everySign), 'PICK_MEANING').sort()).toEqual(['good-morning', 'hello']);
+    const goodbye = everySign.find((s) => s.id === 'goodbye')!;
+    expect(kindsOf(buildLessonSteps(lesson, pool, seeded(4), everySign), 'PICK_MEANING').sort()).toEqual(['good-morning', 'goodbye', 'hello']);
+    const sharing = everySign.map((s) => (s.id === 'sorry' ? { ...s, referenceMedia: goodbye.referenceMedia } : s)); // sorry reuses goodbye's video
+    expect(kindsOf(buildLessonSteps(lesson, pool, seeded(4), sharing), 'PICK_MEANING').sort()).toEqual(['good-morning', 'hello']);
   });
 
   it('ends with two "sign it" camera steps for letters, each with a picture card pick in reserve', () => {
@@ -200,9 +203,9 @@ describe("buildPracticeSteps (a learned lesson's second stage)", () => {
     expect([...kindsOf(steps, 'SITUATION')].sort()).toEqual(['good-morning', 'goodbye', 'hello']);
   });
 
-  it('without a scenario or a picture, recalls by meaning; a sign with shared placeholder media is only in the match', () => {
-    const { steps } = practice('common-phrases', 1, 5, false); // thank-you, sorry (placeholder), yes, no
-    expect([...kindsOf(steps, 'PICK_MEANING')].sort()).toEqual(['no', 'thank-you', 'yes']);
+  it('without a scenario or a picture, recalls by meaning', () => {
+    const { steps } = practice('common-phrases', 1, 5, false); // thank-you, sorry, yes, no
+    expect([...kindsOf(steps, 'PICK_MEANING')].sort()).toEqual(['no', 'sorry', 'thank-you', 'yes']);
     expect([...matches(steps)[0].leftIds].sort()).toEqual(['no', 'sorry', 'thank-you', 'yes']);
   });
 
@@ -353,9 +356,9 @@ describe('buildSignItSteps', () => {
     }
   });
 
-  it('never asks a self-check sign: in Everyday Greetings only Hello can be signed to the camera', () => {
+  it('never asks a self-check sign: in Everyday Greetings only Hello and Good Morning can be signed to the camera', () => {
     const greetings = moduleBySlug('everyday-greetings').signs;
-    expect(buildSignItSteps(greetings, seeded(1), 4).map((s) => ('signId' in s ? s.signId : ''))).toEqual(['hello']);
+    expect(buildSignItSteps(greetings, seeded(1), 4).map((s) => ('signId' in s ? s.signId : '')).sort()).toEqual(['good-morning', 'hello']);
   });
 });
 
@@ -402,18 +405,36 @@ describe('buildQuizQuestions', () => {
     }
   });
 
-  it('leaves out a sign with no fair question (no scenario, no picture, only shared placeholder media)', () => {
+  // Help and Please made to reuse Sorry's video: a shared placeholder is never shown as the question.
+  const sorryMedia = everySign.find((s) => s.id === 'sorry')!.referenceMedia;
+  const sharing = everySign.map((s) => (['help', 'please'].includes(s.id) ? { ...s, referenceMedia: sorryMedia } : s));
+  const sharingPhrases = sharing.filter((s) => s.category === 'COMMON_PHRASES');
+
+  it('without scenarios, asks every phrase with its own video by meaning', () => {
     const phrases = moduleBySlug('common-phrases').signs;
     const questions = buildQuizQuestions(phrases, phrases, seeded(2), everySign, []) as Q[]; // no scenarios at all
-    expect(questions.map((q) => q.signId).sort()).toEqual(['no', 'thank-you', 'understand', 'yes']);
+    expect(questions.map((q) => q.signId).sort()).toEqual(['help', 'no', 'please', 'sorry', 'thank-you', 'understand', 'yes']);
     expect(questions.every((q) => q.kind === 'PICK_MEANING')).toBe(true);
+  });
+
+  it('leaves out a sign with no fair question (no scenario, no picture, only shared placeholder media)', () => {
+    const questions = buildQuizQuestions(sharingPhrases, sharingPhrases, seeded(2), sharing, []) as Q[];
+    expect(questions.map((q) => q.signId).sort()).toEqual(['no', 'thank-you', 'understand', 'yes']);
   });
 
   it('never shows placeholder media as the question', () => {
     for (const seed of [1, 2, 3, 4, 5]) {
-      for (const q of quiz('common-phrases', moduleBySlug('common-phrases').signs, seed)) {
+      for (const q of buildQuizQuestions(sharingPhrases, sharingPhrases, seeded(seed), sharing, prompts) as Q[]) {
         if (['sorry', 'help', 'please'].includes(q.signId)) expect(q.kind).not.toBe('PICK_MEANING');
       }
     }
+  });
+});
+
+describe('lesson scenarios', () => {
+  it('the Help me scenario asks for help, as the recorded sign moves toward the signer', () => {
+    const help = prompts.find((p) => p.signId === 'help')!;
+    expect(help).toMatchObject({ draft: true, classroom: expect.stringMatching(/Ask for help\.$/) });
+    expect(help.classroom).not.toMatch(/Offer help/);
   });
 });

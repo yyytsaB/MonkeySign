@@ -29,11 +29,11 @@ test('a lesson one day and a quiz the next make a 2-day streak; days away reset 
   await page.goto('/');
   await expect(summary(page)).toContainText('Streak: 2 days · Best: 2');
   await expect(summary(page)).not.toContainText('Mascot:');
-  await day(page, '2026-11-27');
+  await day(page, '2026-12-01');
   await page.reload();
   await expect(summary(page)).toContainText('Streak: 0 days · Best: 2');
   await expect(summary(page)).toContainText(/Mascot: .+/);
-  await expect(summary(page)).toContainText(/Due for review today: [1-9]/); // signs answered on day 1 are due again
+  await expect(summary(page)).toContainText(/Due for review today: [1-9]/); // signs answered on days 1 and 2 are due again (a week later at most)
 });
 
 test('Barya are earned from a lesson and a quiz and shown on the home page', async ({ page }) => {

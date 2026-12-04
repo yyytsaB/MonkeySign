@@ -66,8 +66,9 @@ test.describe('FSL module dashboard', () => {
     await expect(page.getByText('Pang-araw-araw na pagbati', { exact: true })).toBeVisible();
     await expect(page.getByText(TILES_NOTE)).toBeVisible();
     const tile = page.getByRole('article', { name: 'HELLO' });
-    // Signs still on the shared placeholder say so in their caption.
-    await expect(page.getByRole('article', { name: 'GOODBYE' }).getByText(SYNTHETIC_NOTICE, { exact: true })).toBeVisible();
+    // No sign is on the synthetic placeholder any more: Goodbye shows the team recording.
+    await expect(page.getByText(SYNTHETIC_NOTICE)).toHaveCount(0);
+    await expect(page.getByRole('article', { name: 'GOODBYE' }).locator('video')).toHaveAttribute('src', '/media/team/goodbye.webm');
     const video = tile.locator('video');
     await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.readyState)).toBeGreaterThanOrEqual(1);
     await expect

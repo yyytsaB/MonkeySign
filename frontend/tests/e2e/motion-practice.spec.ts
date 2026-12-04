@@ -1,4 +1,5 @@
 import { expect, test, type Page, enableCamera } from './support/fixtures';
+import { GOOD_MORNING_TAKES } from '../../src/domain/pose/goodMorningSamples.testdata';
 import { GREETING_SAMPLES } from '../../src/domain/pose/greetingSamples.testdata';
 import { tabTo } from './support/keyboard';
 import { answer, askedSign, cont, finishLesson, kindOf, LESSON_DONE, prompt, solve, start, status } from './support/lessonSteps';
@@ -8,6 +9,7 @@ import { injectLandmarks } from './support/practiceFixtures';
 // Motion practice journeys (Seam 7) with the DEV fixture tracker, using a team developer's real webcam start/end
 // captures of Hello (numbers only) joined by a straight-line movement, 80ms apart.
 const HELLO = GREETING_SAMPLES.hello[0];
+const GOOD_MORNING = GOOD_MORNING_TAKES[0];
 const PROTOTYPE_MATCH = 'Prototype match complete — not a verified FSL result';
 const MANUAL = 'Static Pose Fallback is active.';
 
@@ -191,7 +193,7 @@ test.describe('motion in lessons', () => {
     await expect(page.getByText(/^Failed movement tries: 1\./)).toBeVisible();
   });
 
-  test('a scenario answered by Hello can be signed to the camera; self-check scenarios stay card pick', async ({ page }) => {
+  test('scenarios answered by Hello or Good morning can be signed to the camera; self-check scenarios stay card pick', async ({ page }) => {
     await injectLandmarks(page, []);
     await page.goto('/?module=everyday-greetings');
     await start(page, 1).click();
@@ -203,23 +205,25 @@ test.describe('motion in lessons', () => {
         continue;
       }
       if ((await kindOf(page)) === 'SITUATION') {
-        if ((await askedSign(page)).id === 'hello') {
+        const asked = (await askedSign(page)).id;
+        if (asked === 'hello' || asked === 'good-morning') {
+          const { start, end } = asked === 'hello' ? HELLO : GOOD_MORNING;
           await button(page, 'Or sign it to the camera').click();
-          await enableCamera(page);
-          await feed(page, [...holdStart(HELLO.start), ...moveTo(HELLO.start, HELLO.end)]);
+          if (signed === 0) await enableCamera(page);
+          await feed(page, [...holdStart(start), ...moveTo(start, end)]);
           await expect(status(page)).toHaveText('Correct');
           await expect(button(page, 'Or sign it to the camera')).toHaveCount(0);
           signed += 1;
           await cont(page).click();
           continue;
         }
-        await expect(button(page, 'Or sign it to the camera')).toHaveCount(0); // Good morning, Goodbye: self-check signs
+        await expect(button(page, 'Or sign it to the camera')).toHaveCount(0); // Goodbye: a self-check sign
         cardOnly += 1;
       }
       await solve(page);
     }
-    expect({ signed, cardOnly }).toEqual({ signed: 1, cardOnly: 2 });
-    await expect(status(page)).toHaveText(LESSON_DONE(1, 6, 6, '; 1 signed to the camera'));
+    expect({ signed, cardOnly }).toEqual({ signed: 2, cardOnly: 1 });
+    await expect(status(page)).toHaveText(LESSON_DONE(1, 7, 7, '; 2 signed to the camera'));
   });
 
   test('a module quiz scenario answered by Hello can be signed to the camera', async ({ page }) => {
@@ -241,7 +245,8 @@ test.describe('motion in lessons', () => {
           await expect(status(page)).toHaveText('Correct');
           signed = true;
         } else {
-          if ((await kindOf(page)) === 'SITUATION') await expect(button(page, 'Or sign it to the camera')).toHaveCount(isHelloScenario ? 1 : 0);
+          // Hello and Good morning are camera signs; Goodbye is self-check.
+          if ((await kindOf(page)) === 'SITUATION') await expect(button(page, 'Or sign it to the camera')).toHaveCount(['hello', 'good-morning'].includes((await askedSign(page)).id) ? 1 : 0);
           await answer(page, true);
         }
         await cont(page).click();
