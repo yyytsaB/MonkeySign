@@ -7,3 +7,6 @@ Licence: Creative Commons Attribution 4.0 International (CC BY 4.0), https://cre
 Changes made by MonkeySign: one take per sign (clips/<label id>/7.MOV) was re-encoded from 640x360 H.264
 QuickTime to 480x270 VP9 WebM with the audio track removed; no other edits. Captions (*.en.vtt) were
 written by MonkeySign. These are unreviewed prototype references pending FSL reviewer sign-off.
+
+MonkeySign also read hand landmark numbers (no images) from a few frames of the YES and GOOD MORNING clips for
+the camera check; the catalog's credit for each sign names the frames used.
