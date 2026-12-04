@@ -74,15 +74,15 @@ test.describe('camera practice entry and camera-free self-check', () => {
     expect(new URL(page.url()).searchParams.get('practice')).toBeNull();
   });
 
-  test('a self-check-video sign enters self-check directly and never offers the camera', async ({ page }) => {
+  test('Self-Check Mode on a phrase (every sign is a camera sign since Dec 4): the self-rating, and the camera never asked', async ({ page }) => {
     await watchSideEffects(page);
     await page.goto('/?module=everyday-greetings');
     await page.getByRole('button', { name: 'Practice Goodbye', exact: true }).click();
+    await page.getByRole('button', { name: 'Switch to Self-Check Mode (No Camera)', exact: true }).click();
 
     await expect(page.getByRole('heading', { name: 'Camera-Free Self-Check Mode' })).toBeVisible();
-    await expect(page.getByText(/facial expressions .* not automatically scored/i)).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Minor & Guardian Privacy Notice' })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: /camera/i })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Enable camera', exact: true })).toHaveCount(0);
 
     await page.getByRole('button', { name: 'I need more practice', exact: true }).click();
     await expect(page.getByRole('status')).toHaveText(SELF_CHECK_DONE);
@@ -405,6 +405,7 @@ test.describe('practice layout (Neon pass 4)', () => {
     expect((await stage.boundingBox())!.x).toBeLessThan((await reference.boundingBox())!.x);
 
     await page.goto('/?module=everyday-greetings&practice=goodbye');
+    await page.getByRole('button', { name: 'Switch to Self-Check Mode (No Camera)', exact: true }).click();
     const video = page.getByRole('article', { name: 'GOODBYE', exact: true });
     const selfCheck = page.getByRole('region', { name: 'Camera-Free Self-Check Mode' });
     await expect(selfCheck.getByRole('button', { name: 'I practiced this reference', exact: true })).toBeVisible();

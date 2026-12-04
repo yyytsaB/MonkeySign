@@ -21,14 +21,17 @@ const selfCheck = (page: Page) => page.getByRole('button', { name: 'Switch to Se
 const PROTOTYPE_MATCH = 'Prototype match complete — not a verified FSL result';
 
 test.describe('real MediaPipe adapter behind browser-boundary stubs', () => {
-  test('no SDK, model or WASM loads on the dashboard, a module page, or a camera-free sign', async ({ page }) => {
+  test('no SDK, model or WASM loads on the dashboard, a module page, or the Sign Dictionary', async ({ page }) => {
     await stubCamera(page, {});
     const requests = watchMediaPipeRequests(page);
     await page.goto('/');
     await page.getByRole('button', { name: 'Open FSL Alphabet: A–M', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Practice Letter A', exact: true })).toBeVisible();
-    await page.goto('/?module=common-phrases&practice=sorry'); // a self-check sign: no camera offered
-    await expect(page.getByRole('button', { name: 'I practiced this reference', exact: true })).toBeVisible();
+    // Every sign is a camera sign since Dec 4 (its practice page gets the tracker ready): the dictionary shows signs
+    // without one.
+    await page.goto('/');
+    await page.getByRole('button', { name: /Sign Dictionary/ }).first().click();
+    await expect(page.getByRole('heading', { level: 2, name: 'Sign Dictionary' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Minor & Guardian Privacy Notice' })).toHaveCount(0);
     expect(requests).toEqual([]);
     expect((await stub(page)).gumCalls).toEqual([]);

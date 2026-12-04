@@ -58,10 +58,10 @@ async function practise(signId: MotionSign, observations: PracticeObservation[],
 describe('greetings scored by motion (shipped catalog, real webcam samples)', () => {
   const signs = catalog.loadFslCatalog().modules.flatMap((m) => m.signs);
 
-  it('makes Hello, Good Morning, Understand, Yes, No and (two-hand) Thank You camera motion signs; the other greetings and phrases stay self-check', () => {
+  it('makes every greeting and phrase a camera sign (Dec 4): movements, and Help me held with both hands; none is self-check only', () => {
     for (const sign of signs.filter((s) => s.category !== 'ALPHABET')) {
-      const motion = [...MOTION_SIGNS, 'good-morning', 'thank-you'].includes(sign.id);
-      expect(sign.scoringMode, sign.id).toBe(motion ? 'MOTION_SEQUENCE' : 'SELF_CHECK_VIDEO');
+      expect(sign.scoringMode, sign.id).toBe(sign.id === 'help' ? 'STATIC_POSE' : 'MOTION_SEQUENCE');
+      expect(sign.fslUsageNote, sign.id).toContain('Camera check');
       if (sign.scoringMode === 'MOTION_SEQUENCE') {
         expect(sign.targetMotion).toBeTruthy();
         expect(sign.creditSource.verificationStatus).toBe('PROTOTYPE_SEED');
