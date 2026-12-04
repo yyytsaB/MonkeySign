@@ -260,4 +260,21 @@ describe('parseProgress', () => {
     expect(Object.keys(parsed.signs).length).toBeLessThanOrEqual(500);
     expect(parsed.lessons['alphabet-a-m'].length).toBeLessThanOrEqual(100);
   });
+
+  it('drops prototype-shadowing keys from crafted records and backups', () => {
+    const crafted = JSON.parse(
+      JSON.stringify({
+        ...valid,
+        lessons: { constructor: [1], prototype: [1], 'alphabet-a-m': [1] },
+        stages: { constructor: { 1: 2 }, prototype: { 1: 3 } },
+        signs: { constructor: { m: 1, seen: '2026-11-22', due: '2026-11-23' }, prototype: { m: 1, seen: '2026-11-22', due: '2026-11-23' } },
+        cleared: ['constructor', 'prototype', 'alphabet-a-m'],
+      }),
+    );
+    const parsed = parseProgress(crafted);
+    expect(Object.keys(parsed.lessons)).toEqual(['alphabet-a-m']);
+    expect(Object.keys(parsed.stages)).toEqual([]);
+    expect(Object.keys(parsed.signs)).toEqual([]);
+    expect(parsed.cleared).toEqual(['alphabet-a-m']);
+  });
 });

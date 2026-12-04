@@ -360,6 +360,40 @@ test.describe('Boss Fight (card pick)', () => {
     expect(new Set(tops).size).toBeLessThanOrEqual(Math.ceil(tops.length / 4));
   });
 
+  for (const viewport of [
+    { width: 390, height: 844 },
+    { width: 320, height: 640 },
+  ]) {
+    test(`an alphabet fight fits its spelling tiles above the fold at ${viewport.width}x${viewport.height}`, async ({ page }) => {
+      await seedMathRandom(page, SEED);
+      await page.addInitScript((record) => {
+        if (!sessionStorage.getItem('seeded')) {
+          sessionStorage.setItem('seeded', '1');
+          localStorage.setItem('handson.progress', JSON.stringify(record));
+        }
+      }, { ...PROGRESS, lessons: { ...PROGRESS.lessons, 'alphabet-a-m': [1, 2, 3] } });
+      await page.setViewportSize(viewport);
+      await page.goto('/?module=alphabet-a-m');
+      await startBoss(page).click();
+      await startBoss(page).click();
+      await answerBossOfferWithout(page);
+      while (!/^Fingerspell/.test((await prompt(page).textContent()) ?? '')) await pick(page, true);
+      const tiles = page.getByRole('group', { name: 'Letter tiles' }).getByRole('button');
+      await expect(tiles.first()).toBeVisible();
+      const boxes = await tiles.evaluateAll((all) =>
+        all.map((tile) => {
+          const r = tile.getBoundingClientRect();
+          return { top: Math.round(r.top), bottom: Math.round(r.bottom), width: Math.round(r.width), height: Math.round(r.height) };
+        }),
+      );
+      for (const box of boxes) {
+        expect(box.width).toBeGreaterThanOrEqual(44);
+        expect(box.height).toBeGreaterThanOrEqual(44);
+        expect(box.bottom).toBeLessThanOrEqual(viewport.height);
+      }
+    });
+  }
+
   test('the start screen shows no empty camera area before a camera is chosen', async ({ page }) => {
     await unlockGreetings(page);
     await expect(page.getByText('Your camera', { exact: false })).toBeHidden();

@@ -47,4 +47,18 @@ test.describe('J and Z by movement (Practice)', () => {
     await expect(page.getByText(/^Failed movement tries/)).toHaveCount(0);
     await expect(phase(page, 'COMPLETED')).toHaveCount(0);
   });
+
+  for (const { module, letter, snippet } of [
+    { module: 'alphabet-a-m', letter: 'j', snippet: /draw a J with your little finger/i },
+    { module: 'alphabet-n-z', letter: 'z', snippet: /draw a Z with your fingertip/i },
+  ]) {
+    test(`${letter.toUpperCase()} Self-Check Mode shows the movement steps directly without claiming a video reference`, async ({ page }) => {
+      await page.goto(`/?module=${module}&practice=alphabet-${letter}`);
+      await page.getByRole('button', { name: 'Switch to Self-Check Mode (No Camera)', exact: true }).click();
+      const card = page.getByRole('region', { name: 'Camera-Free Self-Check Mode' });
+      await expect(card.getByText(/Watch the captioned reference/)).toHaveCount(0);
+      await expect(card.getByText(/Follow the movement steps and reference photo/)).toBeVisible();
+      await expect(card.getByText(snippet)).toBeVisible();
+    });
+  }
 });

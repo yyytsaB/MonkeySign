@@ -32,9 +32,9 @@ test.describe('Sign Dictionary', () => {
     await page.getByRole('button', { name: 'Sign Dictionary', exact: true }).click();
     await page.getByRole('searchbox', { name: 'Search signs' }).fill('letter a');
     await expect(card('A').getByText('Mastered', { exact: true })).toBeVisible();
-    await expect(card('A').getByText(/hand landmarks captured/)).toBeHidden(); // the long note, closed
+    await expect(card('A').getByText(/hand landmarks captured/i)).toBeHidden(); // the long note, closed
     await card('A').getByText('About this reference', { exact: true }).click();
-    await expect(card('A').getByText(/hand landmarks captured/)).toBeVisible();
+    await expect(card('A').getByText(/hand landmarks captured/i)).toBeVisible();
     await expect(card('A').getByRole('link', { name: /FSL Alphabet dataset/ })).toBeVisible(); // the source stays visible
   });
 
