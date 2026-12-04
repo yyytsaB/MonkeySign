@@ -25,8 +25,8 @@ export type MascotEvent =
 type Key = EnvironmentCode | Exclude<MascotEvent['kind'], 'ENVIRONMENT'>;
 
 /**
- * DRAFT COPY (spec Appendix A) for the team to edit. Humor teases setup and clumsiness only, never FSL or the
- * Deaf community; the written advice and the prototype labels are always shown separately.
+ * Mascot copy (team-reviewed). Humor teases setup and clumsiness only, never FSL or the Deaf community;
+ * written advice is always shown separately.
  */
 const LINES: Record<Key, Record<MascotTone, string>> = {
   NO_HAND: { PINOY: 'Asan na kamay mo? Ipakita mo naman sa camera.', CLASSROOM: 'Please place one hand in view of the camera.' },

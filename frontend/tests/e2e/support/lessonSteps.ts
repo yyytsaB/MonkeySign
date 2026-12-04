@@ -12,7 +12,7 @@ export interface Sign {
 export const signs: Sign[] = JSON.parse(readFileSync(new URL('../../../src/content/fsl.json', import.meta.url), 'utf8')).modules.flatMap(
   (m: { signs: Sign[] }) => m.signs,
 );
-/** Draft scenarios (Pinoy line -> sign id), read the way the learner sees them. */
+/** Lesson scenarios (Pinoy/Classroom line -> sign id), read the way the learner sees them. */
 export const scenarios: { signId: string; pinoy: string; classroom: string }[] = JSON.parse(
   readFileSync(new URL('../../../src/content/prompts.json', import.meta.url), 'utf8'),
 ).situations;

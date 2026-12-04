@@ -294,7 +294,7 @@ describe('buildSpellSteps', () => {
 
   it('skips a word whose letters are not all available', () => {
     const aToM = catalog.modules[0].signs;
-    expect(build(1, aToM)).toEqual([]); // every N–Z word needs a letter after M
+    expect((buildSpellSteps(['UMAY', 'LALA'], aToM, seeded(1)) as Spell[]).map((s) => s.word)).toEqual(['LALA']);
   });
 
   it('checks the next letter only', () => {
@@ -434,7 +434,7 @@ describe('buildQuizQuestions', () => {
 describe('lesson scenarios', () => {
   it('the Help me scenario asks for help, as the recorded sign moves toward the signer', () => {
     const help = prompts.find((p) => p.signId === 'help')!;
-    expect(help).toMatchObject({ draft: true, classroom: expect.stringMatching(/Ask for help\.$/) });
+    expect(help).toMatchObject({ draft: false, classroom: expect.stringMatching(/Ask for help\.$/) });
     expect(help.classroom).not.toMatch(/Offer help/);
   });
 });

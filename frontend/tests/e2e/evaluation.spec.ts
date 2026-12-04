@@ -54,6 +54,7 @@ test.describe('evaluation page', () => {
     await page.goto('/?evaluation=1');
     await expect(page.getByRole('heading', { level: 1, name: 'Evaluation' })).toBeFocused();
     await expect(page.getByText(/Answers are kept only on this page until you press Export CSV\. Closing the tab loses them\./)).toBeVisible();
+    await expect(page.getByText(/Draft sign list/)).toHaveCount(0);
     await expect(button(page, 'Pre-Test')).toBeDisabled(); // a participant code first
     await expect(button(page, 'Export CSV')).toBeDisabled();
 

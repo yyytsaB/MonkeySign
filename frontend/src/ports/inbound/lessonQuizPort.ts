@@ -156,7 +156,7 @@ export interface LessonQuizPort {
   answerQuiz(choiceId: string, byCamera?: boolean): QuizRun;
   /** Moves to the next question (answer first: ANSWER_REQUIRED). */
   continueQuiz(): QuizRun;
-  /** The mascot's line (draft copy) for an event, in Pinoy or Classroom tone. */
+  /** The mascot's line for an event, in Pinoy or Classroom tone. */
   mascotLine(event: MascotEvent, tone: MascotTone): string;
   /** Shows the step before this one, as it was answered (answered exercises stay locked). */
   backLesson(): LessonRun;

@@ -108,7 +108,7 @@ export interface ArenaState {
   damage: string | null;
 }
 
-/** The turtle's waiting taunts (Pinoy tone only; draft copy for the team to edit). */
+/** The turtle's waiting taunts (Pinoy tone only). */
 export const BOSS_IDLE_TAUNTS_PINOY: Record<'SMIRK' | 'LAUGH', string> = {
   SMIRK: 'Hehe… kinakabahan ka na ba?',
   LAUGH: 'Bwahaha! Ang tagal mo namang sumagot!',

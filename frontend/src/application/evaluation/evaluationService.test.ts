@@ -10,7 +10,7 @@ const setup = () =>
 describe('evaluation service', () => {
   it('offers ten items with their sign and four fixed options, the participant codes and the ten SUS statements', () => {
     const evaluation = setup().loadEvaluation();
-    expect(evaluation.status).toBe('DRAFT');
+    expect(evaluation.status).toBe('REVIEWED');
     expect(evaluation.participants).toEqual(['P01', 'P02', 'P03', 'P04', 'P05', 'P06', 'P07', 'P08']);
     expect(evaluation.items).toHaveLength(10);
     expect(evaluation.items[0].sign.id).toBe('alphabet-a');

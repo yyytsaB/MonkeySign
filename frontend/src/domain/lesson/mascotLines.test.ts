@@ -34,7 +34,7 @@ describe('mascotLine', () => {
     }
   });
 
-  it('uses the draft copy (Appendix A)', () => {
+  it('returns the expected Pinoy and Classroom copy', () => {
     expect(mascotLine({ kind: 'ENVIRONMENT', code: 'LOW_LIGHT' }, 'PINOY')).toBe('Pabuksan naman ng ilaw mo.');
     expect(mascotLine({ kind: 'ENVIRONMENT', code: 'LOW_LIGHT' }, 'CLASSROOM')).toBe(
       'The room is too dark. Please move to a brighter area.',

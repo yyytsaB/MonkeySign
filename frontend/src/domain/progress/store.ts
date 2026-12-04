@@ -39,7 +39,7 @@ export interface StoreItem {
   price: number;
 }
 
-/** DRAFT names and copy. Every item is used up once; nothing is random and nothing costs real money. */
+/** Sari-Sari Store items. Every item is used up once; nothing is random and nothing costs real money. */
 export const STORE_ITEMS: readonly StoreItem[] = [
   { id: 'BROWNOUT_PASS', name: 'Brownout Pass', effect: 'Keeps your streak if you miss a day (used by itself).', shelf: 1, price: 50 },
   { id: 'KAPE', name: '3-in-1 Kape', effect: '+5 seconds on every prompt of one Boss Fight.', shelf: 2, price: 40 },
