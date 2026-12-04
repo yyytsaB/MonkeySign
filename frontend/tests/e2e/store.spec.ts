@@ -1,4 +1,4 @@
-import { expect, test, type Page } from './support/fixtures';
+import { expect, test, type Locator, type Page } from './support/fixtures';
 import { tabTo } from './support/keyboard';
 import { answer, finishLesson, prompt } from './support/lessonSteps';
 import { expectWallet } from './support/wallet';
@@ -158,6 +158,23 @@ test.describe('Sari-Sari Store', () => {
     const pass = home.locator('img.wallet-pass-art');
     expect(await pass.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBeGreaterThan(0);
   });
+});
+
+test("the two wallets match: the store's lists each item with its picture, like the home card's pass row; pictures are never rounded", async ({ page }) => {
+  // User review, Dec 4: the rounding every picture gets made the 28 px Brownout Pass a near circle that cut off its tag.
+  await seed(page, { ...base, cleared: ['alphabet-a-m'], barya: 100, items: { BROWNOUT_PASS: 1, KAPE: 0, PANDESAL: 0, PAMATO: 0 } });
+  await page.goto('/');
+  const radius = (img: Locator) => img.evaluate((el) => getComputedStyle(el).borderRadius);
+  expect(await radius(page.locator('img.wallet-pass-art'))).toBe('0px');
+  await button(page, 'Open Sari-Sari Store').click();
+  const pictures = page.locator('.ledger-bag img.bag-art');
+  await expect(pictures).toHaveCount(4);
+  for (const img of await pictures.all()) {
+    expect(await radius(img)).toBe('0px');
+    expect(await img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth)).toBeGreaterThan(0);
+  }
+  await expect(page.getByText('Brownout Pass ×1 owned', { exact: true })).toBeVisible();
+  expect(await radius(page.locator('.store-list-thumb img').first())).toBe('0px');
 });
 
 test('a Pandesal bought earlier gives the next Boss Fight a fourth life, and is used up', async ({ page }) => {

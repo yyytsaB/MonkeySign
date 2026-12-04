@@ -6261,7 +6261,8 @@ button.store-buy:disabled:hover {
     .store-item-notice,
     .ledger-balance strong,
     .wallet-balance strong,
-    .bag-meta.is-owned
+    .bag-meta.is-owned,
+    .wallet-pass dd
   ) {
   color: var(--text);
 }
@@ -6314,8 +6315,15 @@ button.store-buy:disabled:hover {
   font-size: 0.875rem;
 }
 
-.wallet-pass dd {
-  font-size: 1rem;
+/* Styled like an owned item in the store's wallet: the name in bold, "×1 owned" in mahogany (user review, Dec 4). */
+.wallet-pass dt {
+  color: var(--text);
+  font: 700 0.875rem var(--font-head);
+}
+
+.wallet-rows .wallet-pass dd {
+  color: var(--mahogany-dark);
+  font: 800 0.8125rem var(--font-head);
 }
 
 .wallet-pass-art {
@@ -11938,6 +11946,39 @@ label.option-card:has(input:checked) .booster-icon,
   width: 20px;
   height: 20px;
   object-fit: contain;
+}
+
+/* The store items' pictures are cut-outs: never rounded. Every img gets the radius used for photos, and on a 28 px picture
+   it made a near circle that cut off the Brownout Pass's tag (user review, Dec 4). */
+.item-art,
+.store-spot-art,
+.store-list-thumb img,
+.booster-icon img,
+.boss-booster img {
+  border-radius: 0;
+}
+
+/* Your items in the store's wallet: each picture beside its name, like the home card's pass row. */
+.bag-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.bag-art {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+
+.ledger-bag li:not([data-owned]) .bag-art {
+  opacity: 0.56;
+}
+
+/* The store wallet's Earned today bar sits under its row, as on the home card. */
+.ledger-section .wallet-track {
+  margin-top: 6px;
 }
 
 /* The Finale's unlock line, plain inside its (already dashed) locked card. */
