@@ -231,8 +231,8 @@ export default function PracticeView({ practice, sign, cameraVideo, devRecorder,
               <p>Detected hand: {snapshot.detectedHand ? handName(snapshot.detectedHand) : 'none'}</p>
               {snapshot.advice && <p aria-live="polite">{snapshot.advice.tip}</p>}
               {snapshot.slowDevice && <p aria-live="polite">{slowNotice(snapshot)}</p>}
-              {snapshot.mode !== 'MOTION' && <p>Hold progress: {Math.round(snapshot.holdProgress * 100)}%</p>}
-              <MotionFallbackControls snapshot={snapshot} onUseStaticFallback={useStaticFallback} onBackToMotion={retry} />
+              {(snapshot.mode !== 'MOTION' || sign.targetMotion?.parts) && <p>Hold progress: {Math.round(snapshot.holdProgress * 100)}%</p>}
+              <MotionFallbackControls snapshot={snapshot} onUseStaticFallback={useStaticFallback} onBackToMotion={retry} parts={sign.targetMotion?.parts} />
               {snapshot.completed && (
                 <button type="button" ref={retryButton} onClick={retry}>
                   Retry

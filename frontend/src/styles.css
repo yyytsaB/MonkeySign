@@ -6261,7 +6261,8 @@ button.store-buy:disabled:hover {
     .store-item-notice,
     .ledger-balance strong,
     .wallet-balance strong,
-    .bag-meta.is-owned
+    .bag-meta.is-owned,
+    .wallet-pass dd
   ) {
   color: var(--text);
 }
@@ -6314,8 +6315,15 @@ button.store-buy:disabled:hover {
   font-size: 0.875rem;
 }
 
-.wallet-pass dd {
-  font-size: 1rem;
+/* Styled like an owned item in the store's wallet: the name in bold, "×1 owned" in mahogany (user review, Dec 4). */
+.wallet-pass dt {
+  color: var(--text);
+  font: 700 0.875rem var(--font-head);
+}
+
+.wallet-rows .wallet-pass dd {
+  color: var(--mahogany-dark);
+  font: 800 0.8125rem var(--font-head);
 }
 
 .wallet-pass-art {
@@ -11940,6 +11948,39 @@ label.option-card:has(input:checked) .booster-icon,
   object-fit: contain;
 }
 
+/* The store items' pictures are cut-outs: never rounded. Every img gets the radius used for photos, and on a 28 px picture
+   it made a near circle that cut off the Brownout Pass's tag (user review, Dec 4). */
+.item-art,
+.store-spot-art,
+.store-list-thumb img,
+.booster-icon img,
+.boss-booster img {
+  border-radius: 0;
+}
+
+/* Your items in the store's wallet: each picture beside its name, like the home card's pass row. */
+.bag-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.bag-art {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+
+.ledger-bag li:not([data-owned]) .bag-art {
+  opacity: 0.56;
+}
+
+/* The store wallet's Earned today bar sits under its row, as on the home card. */
+.ledger-section .wallet-track {
+  margin-top: 6px;
+}
+
 /* The Finale's unlock line, plain inside its (already dashed) locked card. */
 .lock-note {
   padding: 0;
@@ -12155,4 +12196,75 @@ main .module-tabs ul {
 
 .games-page .game-card > .game-emblem {
   align-self: center;
+}
+
+/* ---------- Results and phones (user review after the HCI demo, Dec 4) ---------- */
+
+/* The quiz, Daily Review, Speedrun and Boss Fight results take the finished lesson's layout: centred, Mon once, the
+   result as the title, the score under it. */
+.quiz-done > p:not([class]) {
+  margin: 12px 0 0;
+  color: var(--muted);
+}
+
+main .quiz-review-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.quiz-done > button {
+  margin-top: 16px;
+}
+
+.boss-setup > .lesson-done {
+  padding: 0;
+}
+
+.speedrun-done > p:not([class]) {
+  margin: 6px 0 0;
+  color: var(--muted);
+}
+
+/* Phones: a button alone on its row is centred (Start Speedrun already was), and a screen's intro stacks centred (the
+   Boss Fight's already did); buttons inside a card stretch across it, like the home and Games cards'. */
+@media (max-width: 599px) {
+  .setup-cta-row {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .setup-cta-row .prototype-badge {
+    justify-content: center;
+  }
+
+  .finale-captions {
+    justify-items: center;
+  }
+
+  .stage-actions,
+  .stage-foot {
+    justify-content: center;
+  }
+
+  .module-intro {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .module-intro > div {
+    flex-basis: auto;
+  }
+
+  .backup-buttons > button {
+    flex: 1 1 100%;
+  }
+
+  .finale-links {
+    justify-content: center;
+  }
 }

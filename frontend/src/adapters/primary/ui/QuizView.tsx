@@ -196,14 +196,21 @@ export default function QuizView(props: QuizViewProps) {
         />
       )}
       {run?.result && (
-        <>
-          <h3 ref={resultHeading} tabIndex={-1}>
+        // The result in the middle of the screen, like a finished lesson's (user review after the HCI demo, Dec 4: on
+        // phones it sat at the top with the screen empty under it): Mon once, the heading, the score, the signs to
+        // review, then the retry, all centred. The bar below still announces the result in words.
+        <div className="lesson-done quiz-done">
+          <Mascot pose="cheer" size={150} motion="celebrate" />
+          <h3 ref={resultHeading} tabIndex={-1} className="lesson-done-title">
             Quiz result
           </h3>
+          <p className="lesson-done-score" aria-hidden="true">
+            {run.result.correct} of {run.result.total} correct
+          </p>
           {run.result.missed.length > 0 && (
             <>
               <p>Signs to review:</p>
-              <ul>
+              <ul className="quiz-review-list">
                 {run.result.missed.map((sign) => (
                   <li key={sign.id}>
                     {onReview ? (
@@ -221,12 +228,12 @@ export default function QuizView(props: QuizViewProps) {
           <button type="button" onClick={restart}>
             {retryLabel}
           </button>
-        </>
+        </div>
       )}
       {run && (
         // The lessons' bottom bar (the design): green after a right answer, red after a wrong one, Mon on the left; the
         // icon and the words say it too (never colour alone).
-        <div className={`step-actions${run.answer && !run.finished ? (run.answer.correct ? ' is-correct' : ' is-wrong') : ''}`}>
+        <div className={`step-actions${run.answer && !run.finished ? (run.answer.correct ? ' is-correct' : ' is-wrong') : run.result ? ' is-summary' : ''}`}>
           <div className="step-mon">
             {/* A spring pop for a right answer or the result, a shiver for a wrong one; still while the camera checks. */}
             <span key={`${quizMonPose}-${run.index}`} className={`step-mon-art${quizMonMotion}`}>

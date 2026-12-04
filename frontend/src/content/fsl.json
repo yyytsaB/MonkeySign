@@ -4515,7 +4515,7 @@
           "fslGloss": "GOOD-MORNING",
           "filipinoMeaning": "Magandang umaga",
           "englishMeaning": "Good morning",
-          "fslUsageNote": "Prototype reference — pending FSL reviewer sign-off. Video from the FSL-105 dataset, signed by an adult Deaf FSL signer per the dataset description; not yet confirmed by our reviewer. Camera check: hold a thumbs-up still in front of your chest until the camera says Ready, then open your hand beside your face, palm toward the camera and fingers up. Facial expression and head movement are not checked.",
+          "fslUsageNote": "Prototype reference — pending FSL reviewer sign-off. Video from the FSL-105 dataset, signed by an adult Deaf FSL signer per the dataset description; not yet confirmed by our reviewer. Camera check, in two parts: hold a thumbs-up in front of your chest (GOOD), then hold your open hand beside your face, palm toward the camera and fingers up (MORNING). Facial expression and head movement are not checked.",
           "creditSource": {
             "title": "FSL-105 dataset (Tupal, Mendeley Data, CC BY 4.0) / GOOD MORNING / clips/0/7.MOV — unreviewed reference video; camera landmarks: MonkeySign team capture (start and end, from a phone video; more starts: two more team takes and FSL-105 take 7 frames at 1.84 s and 1.96 s) — unreviewed landmark capture candidates",
             "verificationStatus": "PROTOTYPE_SEED",
@@ -5334,6 +5334,10 @@
                   ]
                 }
               }
+            ],
+            "parts": [
+              "GOOD",
+              "MORNING"
             ]
           },
           "referenceMedia": [

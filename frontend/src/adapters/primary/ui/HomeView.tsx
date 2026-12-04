@@ -458,12 +458,16 @@ export function ProgressRail({ summary, saved, awayLine, reviewAvailable, onStar
           <p className="wallet-sub">Play coins, no real money.</p>
         </div>
         <dl className="wallet-rows">
+          {/* The store wallet's item row (user review, Dec 4): its picture, its name, "×1 owned". */}
           {summary.brownoutPasses > 0 && (
             <div className="wallet-pass">
               <dt>
-                <img className="wallet-pass-art" src="/media/store/item-brownout-pass.webp" alt="" width={28} height={28} /> Brownout Passes
+                <img className="wallet-pass-art item-art" src="/media/store/item-brownout-pass.webp" alt="" width={28} height={28} /> Brownout Pass
               </dt>{' '}
-              <dd>{summary.brownoutPasses}</dd>
+              <dd>
+                <span aria-hidden="true">×</span>
+                {summary.brownoutPasses} owned
+              </dd>
             </div>
           )}
           <div>

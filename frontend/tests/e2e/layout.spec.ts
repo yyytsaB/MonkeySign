@@ -45,6 +45,53 @@ test.describe('low-fidelity layout', () => {
     expect(Math.abs(done - between)).toBeLessThan(6); // the top bar keeps its 8 px margin below it
   });
 
+  test("a phone: the quiz result sits in the middle, like a finished lesson's, its retry centred (user review, Dec 4)", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/?module=everyday-greetings');
+    await finishLesson(page, 1);
+    await page.getByRole('button', { name: 'Start Module quiz', exact: true }).click();
+    while (!(await page.getByRole('heading', { level: 3, name: 'Quiz result' }).isVisible())) {
+      await solve(page);
+    }
+    const { done, between, retry, column } = await page.evaluate(() => {
+      const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+      const d = box('.quiz-done');
+      const r = [...document.querySelectorAll('.quiz-done > button')].at(-1)!.getBoundingClientRect();
+      return {
+        done: (d.top + d.bottom) / 2,
+        between: (box('.lesson-topbar').bottom + box('.lesson-screen .step-actions').top) / 2,
+        retry: (r.left + r.right) / 2,
+        column: (d.left + d.right) / 2,
+      };
+    });
+    expect(Math.abs(done - between)).toBeLessThan(6);
+    expect(Math.abs(retry - column)).toBeLessThan(2);
+  });
+
+  test('a phone: a button alone on its row is centred, and a screen intro stacks centred (user review, Dec 4)', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await prepare(page);
+    const offCentre = (name: string) =>
+      page.getByRole('button', { name, exact: true }).evaluate((b) => {
+        const p = b.parentElement!;
+        const s = getComputedStyle(p);
+        const r = p.getBoundingClientRect();
+        const left = r.left + parseFloat(s.paddingLeft);
+        const right = r.right - parseFloat(s.paddingRight);
+        const own = b.getBoundingClientRect();
+        return Math.abs((own.left + own.right) / 2 - (left + right) / 2);
+      });
+    const open = (name: string) => SCREENS.find((s) => s.name === name)!.open(page);
+    await open('Boss Fight start (with boosters)');
+    expect(await offCentre('Start Boss Fight')).toBeLessThan(2);
+    await open('Alphabet Finale start');
+    expect(await offCentre('Enable camera')).toBeLessThan(2);
+    await open('practice page');
+    for (const name of ['Enable camera', 'Practice with left hand', 'Switch to Self-Check Mode (No Camera)']) expect(await offCentre(name), name).toBeLessThan(2);
+    await open('module page');
+    expect(await offCentre('Back to modules')).toBeLessThan(2);
+  });
+
   test('a phone: Mon on the bottom bar never stands over an answer, scrolled or not (found Dec 3)', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/?module=common-phrases');

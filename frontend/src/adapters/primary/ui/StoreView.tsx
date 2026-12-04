@@ -221,6 +221,12 @@ export default function StoreView({ store, earnedToday, greeting, thanks, onBoug
               <div>
                 <dt>Earned today</dt> <dd>{`${earnedToday} of ${DAILY_BARYA_CAP}`}</dd>
               </div>
+            </dl>
+            {/* The home card's bar (user review, Dec 4: the two wallets alike); the words above say it. */}
+            <span className="wallet-track" aria-hidden="true">
+              <span style={{ width: `${Math.min(100, (earnedToday / DAILY_BARYA_CAP) * 100)}%` }} />
+            </span>
+            <dl className="ledger-rows">
               <div>
                 <dt>Modules cleared</dt> <dd>{`${state.modulesCleared} of ${state.moduleCount}`}</dd>
               </div>
@@ -231,7 +237,11 @@ export default function StoreView({ store, earnedToday, greeting, thanks, onBoug
             <ul className="ledger-bag">
               {state.items.map((item) => (
                 <li key={item.id} data-owned={item.owned > 0 || undefined}>
-                  <span className="bag-name">{item.name}</span>{' '}
+                  {/* Each item's picture beside its name (user review, Dec 4), as on the home card. */}
+                  <span className="bag-name">
+                    <img className="bag-art item-art" src={artUrl(item.id)} alt="" width={28} height={28} />
+                    {item.name}
+                  </span>{' '}
                   {item.owned > 0 ? (
                     <span className="bag-meta is-owned">
                       <span aria-hidden="true">×</span>

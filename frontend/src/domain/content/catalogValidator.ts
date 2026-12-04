@@ -160,6 +160,14 @@ function validateMotion(issues: Issues, motion: unknown, path: string) {
   if (!isFiniteNumber(max) || (minOk && max < (min as number)) || max <= 0) {
     issues.push({ path: `${path}.maxDurationMs`, code: 'INVALID_VALUE' });
   }
+  const parts = motion.parts;
+  if (parts !== undefined) {
+    // A compound sign's two words, each a held handshape (the start and the end keyframe); not with strokes.
+    if (!Array.isArray(parts)) issues.push({ path: `${path}.parts`, code: 'INVALID_TYPE' });
+    else if (parts.length !== 2 || !parts.every((p) => typeof p === 'string' && p.trim() !== '') || motion.segments !== undefined) {
+      issues.push({ path: `${path}.parts`, code: 'INVALID_VALUE' });
+    }
+  }
   const segments = motion.segments;
   if (segments === undefined) return;
   if (!Array.isArray(segments)) issues.push({ path: `${path}.segments`, code: 'INVALID_TYPE' });
