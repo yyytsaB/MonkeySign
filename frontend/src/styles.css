@@ -8220,136 +8220,19 @@ article.sign-reference {
   font: 700 0.9375rem var(--font-head);
 }
 
-/* Alphabet Finale: a briefing card (what, three rules, the No cue cards choice), then the run and its result. */
-.finale-start {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  width: 100%;
-  max-width: 720px;
-  margin: auto;
-  padding: 28px;
-  border: 1px solid var(--border);
-  border-radius: 24px;
-  background: var(--surface);
-  box-shadow: var(--shadow);
+/* Alphabet Finale (user review after the HCI demo, Dec 4): the games' setup column (.boss-setup), then the run and its
+   result. Beside Enable camera: the prototype label, and the camera's pace said up front. */
+.finale-setup .finale-links {
+  margin-top: -6px;
 }
 
-.finale-start p {
-  margin: 0;
-}
-
-.finale-top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.finale-top > div {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 12px;
-}
-
-.finale-lead {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  font-size: 1rem;
-  line-height: 1.5;
-}
-
-.finale-trophy {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  width: 52px;
-  height: 52px;
-  border: 1.5px solid var(--sunlight-dark);
-  border-radius: 14px;
-  background: var(--sunlight);
-  color: var(--on-sunlight);
-}
-
-.finale-rules {
+.finale-captions {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 12px;
+  gap: 2px;
+}
+
+.finale-captions p {
   margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.finale-rules li {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  text-align: left;
-  margin: 0;
-  padding: 14px 16px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: var(--page);
-}
-
-.finale-rules svg {
-  color: var(--mahogany);
-}
-
-.finale-rules strong {
-  font: 800 0.90625rem var(--font-head);
-}
-
-.finale-rules span {
-  color: var(--muted);
-  font-size: 0.8125rem;
-  line-height: 1.4;
-}
-
-/* The No cue cards choice: the whole card is its label. */
-.cue-card {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-height: 64px;
-  padding: 16px 20px;
-  border: 1.5px solid var(--border);
-  border-bottom: 3px solid var(--border-strong);
-  border-radius: 16px;
-  background: var(--surface);
-  cursor: pointer;
-}
-
-.cue-card:has(input:checked) {
-  border-color: var(--mahogany) var(--mahogany) var(--mahogany-dark);
-  background: var(--sunlight);
-}
-
-.cue-card input {
-  flex-shrink: 0;
-  width: 24px;
-  height: 24px;
-  margin: 0;
-  accent-color: var(--mahogany);
-}
-
-.cue-card strong {
-  display: block;
-  font: 800 0.96875rem var(--font-head);
-}
-
-.cue-card span span {
-  display: block;
-  color: var(--muted);
-  font-size: 0.84375rem;
-}
-
-.cue-card:has(input:checked) span span {
-  color: var(--on-sunlight);
 }
 
 .finale-note {
@@ -8576,20 +8459,10 @@ main .finale-strip li,
   margin: 0;
 }
 
+/* The outcome line under the heading: plain bold text, no box (the UI audits' rule; Dec 4). */
 .finale-banner {
-  width: 100%;
-  padding: 12px 16px;
-  border: 1.5px solid var(--border-strong);
-  border-radius: 14px;
-  background: var(--soft);
-  color: var(--mahogany-dark);
+  color: var(--text);
   font: 800 0.96875rem var(--font-head);
-}
-
-.finale-banner.is-win {
-  border-color: var(--sunlight-dark);
-  background: var(--sunlight);
-  color: var(--on-sunlight);
 }
 
 .finale-proto-note {
@@ -8673,7 +8546,7 @@ main .finale-strip li,
   color: var(--text);
 }
 
-:root[data-theme='high-contrast'] :is(.review-kicker, .finale-banner.is-win, .cue-card:has(input:checked) span span) {
+:root[data-theme='high-contrast'] .review-kicker {
   color: var(--on-sunlight);
 }
 
@@ -12132,8 +12005,10 @@ main .module-tabs ul {
 
 /* ---------- M11 audit (Dec 2, 2026): layout fixes ---------- */
 
-/* A bottom bar with nothing to say yet (the Speedrun and Boss Fight before the first answer) draws no band. */
-.lesson-screen .step-actions.is-quiet {
+/* A bottom bar with nothing to say yet (the Speedrun and Boss Fight before the first answer, the Finale before the
+   camera) draws no band, in high contrast too. */
+.lesson-screen .step-actions.is-quiet,
+:root[data-theme='high-contrast'] .lesson-screen .step-actions.is-quiet {
   --bar-bg: transparent;
   --bar-line: transparent;
 }
@@ -12177,7 +12052,8 @@ main .module-tabs ul {
 /* The Speedrun and Master setups (user, Dec 2): the description in the page's own text colour and size, easy to read;
    their one Start button centred. */
 .speedrun-setup .boss-intro p,
-.master-setup .boss-intro p {
+.master-setup .boss-intro p,
+.finale-setup .boss-intro p {
   color: var(--text);
   font-size: var(--fs-md);
 }

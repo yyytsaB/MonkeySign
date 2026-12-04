@@ -91,7 +91,7 @@ test.describe('Alphabet Finale', () => {
     await expect(button(page, 'Start Alphabet Finale')).toBeFocused();
   });
 
-  test('the start screen (Neon pass 4): three rules, a No cue cards card, Enable camera in the bar, all in 1366 × 840', async ({ page }) => {
+  test("the start screen (the games' setup, Dec 4): three rules, the No cue cards switch, Enable camera beside the prototype label, all in 1366 × 840", async ({ page }) => {
     await page.setViewportSize({ width: 1366, height: 840 });
     await openOn(page, '/');
     await button(page, 'Open Alphabet Finale').click();
@@ -107,6 +107,10 @@ test.describe('Alphabet Finale', () => {
     await expect(cue).toBeChecked();
     const enable = (await button(page, 'Enable camera').boundingBox())!;
     expect(enable.y + enable.height).toBeLessThanOrEqual(840);
+    // Like the Speedrun's and the Boss Fight's setup: Start sits in the column, beside the prototype label; the empty
+    // bottom bar draws no band.
+    await expect(page.locator('.finale-setup .setup-cta-row').getByRole('button', { name: 'Enable camera', exact: true })).toBeVisible();
+    await expect(page.locator('.step-actions')).toHaveClass(/is-quiet/);
   });
 
   test('with cue cards the reference photo shows; a held letter moves on; Skip letter lists the letter', async ({ page }) => {

@@ -170,6 +170,22 @@ export const SCREENS: Screen[] = [
     primary: (p) => button(p, 'Back to home'),
   },
   {
+    // Opens once both alphabet Boss Fights are won: the seed's A–M plus N–Z, added before the page reads the record.
+    name: 'Alphabet Finale start',
+    open: async (p) => {
+      await p.goto('/');
+      await p.evaluate(() => {
+        const record = JSON.parse(localStorage.getItem('handson.progress')!);
+        record.cleared = [...new Set([...record.cleared, 'alphabet-a-m', 'alphabet-n-z'])];
+        localStorage.setItem('handson.progress', JSON.stringify(record));
+      });
+      await p.reload();
+      await button(p, 'Start Alphabet Finale').click();
+      await expect(button(p, 'Enable camera')).toBeVisible();
+    },
+    primary: (p) => button(p, 'Back'),
+  },
+  {
     name: 'Speedrun (running)',
     open: async (p) => {
       await p.goto('/');
