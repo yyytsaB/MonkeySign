@@ -207,6 +207,8 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
   const openBoss = () => {
     bossOpener.current = true;
     bossFirstClear.current = selectedSlug !== null && !progress.isModuleCleared(selectedSlug);
+    // Gone straight from the last lesson into the fight (Go to Boss Fight): its unlock show has nothing left to reveal.
+    setBossUnlock((pending) => (pending === selectedSlug ? null : pending));
     setBossOpen(true);
   };
   const closeBoss = () => setBossOpen(false);
@@ -783,7 +785,7 @@ export function App({ catalog, practice, lessonPractice, lessons, speedrun, boss
           atRisk={summary.streak > 0 && !summary.activeToday && new Date().getHours() >= EVENING_HOUR ? summary.streak : undefined}
           next={
             upNext && {
-              label: `${upNext.first ? 'Start' : 'Continue'}: Lesson ${upNext.number} · ${upNext.title}`,
+              label: `${upNext.first ? 'Start' : 'Continue'}: ${upNext.bonus ? 'Bonus round' : `Lesson ${upNext.number}`} · ${upNext.title}`,
               onStart: () => startLessonFromPath(upNext.slug, upNext.number),
               onJump: () => jumpToCurrent.current?.(),
             }

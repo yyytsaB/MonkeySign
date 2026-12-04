@@ -123,6 +123,28 @@ describe('advanceMotionState keyframes and trajectory', () => {
   });
 });
 
+describe('advanceMotionState with alternate keyframe captures (other takes)', () => {
+  // The main keyframes are a hand this movement never matches; the other takes are the hand that is signed.
+  const WITH_TAKES: MotionTrajectorySpec = {
+    ...SPEC,
+    startPose: { frame: WRONG_THUMB, handedness: 'RIGHT' },
+    endPose: { frame: WRONG_THUMB, handedness: 'RIGHT' },
+    alternateStartPoses: [{ frame: FIXTURE_P, handedness: 'RIGHT' }],
+    alternateEndPoses: [{ frame: FIXTURE_P, handedness: 'RIGHT' }],
+  };
+
+  it('any capture of a keyframe counts: the start and the end each match another take', () => {
+    const settled = run([[FIXTURE_P, 66], [FIXTURE_P, 250]], INITIAL_MOTION_STATE, WITH_TAKES);
+    expect(settled.phase).toBe('TRACKING_MOTION');
+    expect(run([[shift(FIXTURE_P, 0.03), 150], [shift(FIXTURE_P, 0.0625), 150]], settled, WITH_TAKES).phase).toBe('COMPLETED');
+  });
+
+  it('without the other takes the same hand never starts', () => {
+    const onlyMain: MotionTrajectorySpec = { ...WITH_TAKES, alternateStartPoses: undefined, alternateEndPoses: undefined };
+    expect(run([[FIXTURE_P, 66], [FIXTURE_P, 250]], INITIAL_MOTION_STATE, onlyMain).phase).toBe('ALIGNING_START');
+  });
+});
+
 describe('advanceMotionState failed tries', () => {
   it('counts a timeout beyond maxDurationMs once moving and returns to ALIGNING_START', () => {
     const short = shift(FIXTURE_P, 0.03); // moving (0.24 palm), but not yet far enough (0.35)

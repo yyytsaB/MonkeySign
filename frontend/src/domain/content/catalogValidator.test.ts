@@ -304,6 +304,35 @@ describe('validateFslCatalogSchema supports MOTION_SEQUENCE with a static fallba
   });
 });
 
+describe('validateFslCatalogSchema checks alternate keyframe captures', () => {
+  const take = () => ({ handedness: 'RIGHT', frame: { width: 800, height: 800, landmarks: landmarks() } });
+
+  it('accepts other takes of the start and the end, and motion without them as before', () => {
+    const withTakes = motionSign((s) => {
+      s.targetMotion.alternateStartPoses = [take(), take()];
+      s.targetMotion.alternateEndPoses = [take()];
+    });
+    expect(errorsOf(withTakes)).toEqual([]);
+    expect(errorsOf(motionSign())).toEqual([]);
+  });
+
+  it('rejects an empty list or a non-list, and checks every take with deterministic paths', () => {
+    expect(errorsOf(motionSign((s) => (s.targetMotion.alternateStartPoses = [])))).toEqual([{ path: `${M}.alternateStartPoses`, code: 'INVALID_VALUE' }]);
+    expect(errorsOf(motionSign((s) => (s.targetMotion.alternateEndPoses = take())))).toEqual([{ path: `${M}.alternateEndPoses`, code: 'INVALID_TYPE' }]);
+    const bad = motionSign((s) => {
+      const broken = take() as Json;
+      broken.handedness = 'BOTH';
+      broken.frame.landmarks.length = 20;
+      s.targetMotion.alternateEndPoses = [take(), broken, null];
+    });
+    expect(errorsOf(bad)).toEqual([
+      { path: `${M}.alternateEndPoses[1].frame.landmarks`, code: 'INVALID_VALUE' },
+      { path: `${M}.alternateEndPoses[1].handedness`, code: 'INVALID_VALUE' },
+      { path: `${M}.alternateEndPoses[2]`, code: 'INVALID_TYPE' },
+    ]);
+  });
+});
+
 describe('validateFslCatalogSchema checks multi-stroke motion (segments)', () => {
   const segment = (dx: number, dy: number) => ({ expectedDisplacement: { dx, dy, dz: 0 }, minDisplacementPalmUnits: 0.35, directionToleranceCosine: 0.7 });
   const zStrokes = () => [segment(1, 0), segment(-1, 1), segment(1, 0)];

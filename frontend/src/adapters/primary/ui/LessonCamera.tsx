@@ -13,6 +13,11 @@ import { CameraConsentDialog } from './CameraChoice';
 export interface CameraTarget {
   sign: FslSignItem;
   purpose: 'TRY' | 'SIGN_IT';
+  /**
+   * Which ask this is (a prompt, a step, a letter of a word). A new value starts a fresh check even for the same sign:
+   * a repeated letter (SANAOL then LODI) or the same sign asked twice in a row would otherwise stay matched.
+   */
+  attempt?: string | number;
 }
 
 export interface LessonCameraProps {
@@ -120,6 +125,7 @@ export function LessonCamera(props: LessonCameraProps) {
   // A new activity: a fresh attempt for its sign, keeping a running camera. Try it moves focus to the check.
   const signId = target?.sign.id;
   const purpose = target?.purpose;
+  const attempt = target?.attempt;
   if (alreadyOpen) opened.current = true;
   useEffect(() => {
     if (!signId) return;
@@ -128,7 +134,7 @@ export function LessonCamera(props: LessonCameraProps) {
     opened.current = opened.current || next !== undefined;
     setSnapshot(next);
     focusHeading.current = purpose === 'TRY';
-  }, [practice, signId, purpose]);
+  }, [practice, signId, purpose, attempt]);
 
   // A hidden or unloading page stops the camera; coming back needs Enable camera (never auto-restarts).
   useEffect(() => {
@@ -256,6 +262,7 @@ export function LessonCamera(props: LessonCameraProps) {
                   onConfirm={enableCamera}
                   onDecline={() => setAsking(false)}
                   onShow={practice.prepareCamera}
+                  hands={practice}
                 />
               )}
             </div>

@@ -68,8 +68,12 @@ export interface PracticeSessionPort {
   enableCamera(): Promise<PracticeSnapshot>;
   /** Called by the UI loop: pulls at most one new observation from the tracker and scores it. */
   sampleFrame(nowMs: number): PracticeSnapshot;
-  /** Changes the intended hand and resets the attempt. */
+  /** Changes the intended hand and resets the attempt; the hand is remembered for the next screens too. */
   setPracticeHand(hand: HandednessMode): PracticeSnapshot;
+  /** The hand the learner signs with (remembered on this device): every new attempt starts with it. */
+  preferredHand(): HandednessMode;
+  /** Remembers the signing hand (the camera notice's question); an open attempt switches to it and starts over. */
+  preferHand(hand: HandednessMode): void;
   /** MANUAL_TOGGLE: static pose fallback with the camera kept running. */
   useStaticFallback(): PracticeSnapshot;
   switchToSelfCheck(): PracticeSnapshot;

@@ -275,6 +275,22 @@ test.describe('Boss Fight unlock', () => {
     await expect(unlockShow(page)).toHaveCount(0);
   });
 
+  test('the last lesson straight into the Boss Fight (Go to Boss Fight): the show is not played afterwards', async ({ page }) => {
+    await page.clock.install({ time: new Date('2026-11-23T08:00:00') });
+    await page.goto('/?module=everyday-greetings');
+    await watchCutscenesMyself(page);
+    await playLesson(page, 1);
+    await button(page, 'Go to Boss Fight').click();
+    await expect(page.getByRole('heading', { level: 2, name: 'Boss Fight — Everyday Greetings' })).toBeFocused();
+    await pauseClock(page); // a show would wait on its first beat
+    await button(page, 'Back to lessons').click();
+    await continueStreak(page);
+    await expect(page.getByRole('heading', { level: 2, name: 'Everyday Greetings' })).toBeVisible();
+    await expect(unlockShow(page)).toHaveCount(0);
+    await expect(bossStop(page).locator('.stop-seal')).toHaveCount(0);
+    await expect(bossStop(page).locator('button.stop-node')).toBeEnabled();
+  });
+
   test('with reduced motion it cuts from beat to beat: no flight, no glow flare', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await lastLessonThenBack(page);

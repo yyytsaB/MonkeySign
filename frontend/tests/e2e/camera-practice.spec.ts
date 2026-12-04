@@ -179,6 +179,25 @@ test.describe('static camera practice through the injected fixture tracker', () 
     await enableCamera(page);
     await expect(page.getByRole('status')).toHaveText(PROTOTYPE_MATCH);
   });
+
+  test('the camera notice asks which hand: Left hand is used at once and remembered for every camera screen', async ({ page }) => {
+    await answerCameraOfferMyself(page);
+    await injectAndOpen(page, observations(6, framed(letterA, reflected), 'LEFT'));
+    await page.getByRole('button', { name: 'Enable camera', exact: true }).click();
+    const consent = page.getByRole('dialog', { name: 'Turn on the camera?' });
+    const hands = consent.getByRole('group', { name: 'Which hand do you sign with?' });
+    await expect(hands.getByRole('radio', { name: 'Right hand' })).toBeChecked();
+    await hands.getByRole('radio', { name: 'Left hand' }).check();
+    await consent.getByRole('button', { name: 'Use the camera', exact: true }).click();
+    await expect(page.getByRole('status')).toHaveText(PROTOTYPE_MATCH);
+    await expect(page.getByRole('button', { name: 'Practice with left hand', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    expect(await page.evaluate(() => localStorage.getItem('handson.hand'))).toBe('LEFT');
+    // Another screen (a lesson's camera, here after a reload) starts with the left hand too.
+    await page.reload();
+    await expect(page.getByText('Selected practice hand: Left hand', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Practice with left hand', exact: true }).click(); // back to the right hand
+    expect(await page.evaluate(() => localStorage.getItem('handson.hand'))).toBe('RIGHT');
+  });
 });
 
 test.describe('bad observations and discontinuities cannot earn hold time', () => {
@@ -193,18 +212,27 @@ test.describe('bad observations and discontinuities cannot earn hold time', () =
   const selfCheck = (page: Page) => page.getByRole('button', { name: 'Switch to Self-Check Mode (No Camera)', exact: true });
   const enable = (page: Page) => enableCamera(page);
 
-  test('low light after 320ms shows its advice and the hold starts over', async ({ page }) => {
-    // 320ms held, a dark frame, then only 320ms more: not enough after the reset.
-    await injectAndOpen(page, [...[0, 80, 160, 240, 320].map((t) => at(t)), at(400, { luminance: { meanLuminance: 0.05 } })]);
+  const dark = (t: number) => at(t, { luminance: { meanLuminance: 0.05 } });
+
+  test('one dark frame only pauses the hold (its time does not count): the match still completes', async ({ page }) => {
+    // 240ms held, one dark frame (inside the 250ms grace), then 160ms more: 400ms of matching frames.
+    await injectAndOpen(page, [...[0, 80, 160, 240].map((t) => at(t)), dark(320), at(400), at(480)]);
+    await enable(page);
+    await expect(page.getByRole('status')).toHaveText(PROTOTYPE_MATCH);
+  });
+
+  test('low light for longer than the grace shows its advice and the hold starts over', async ({ page }) => {
+    // 320ms held, 320ms dark (past the grace), then only 320ms more: not enough after the reset.
+    await injectAndOpen(page, [...[0, 80, 160, 240, 320].map((t) => at(t)), ...[400, 480, 560, 640].map(dark)]);
     await enable(page);
     await injectionDrained(page);
     await expect(page.getByText('Move to a brighter area.', { exact: true })).toBeVisible();
-    await expect(page.getByText('Phase: IDLE', { exact: true })).toBeVisible();
+    await expect(page.getByText('Phase: ALIGNING', { exact: true })).toBeVisible();
     await expect(selfCheck(page)).toBeVisible();
 
     await page.evaluate((records) => {
       (window as unknown as { __HANDSON_TEST_LANDMARKS__: unknown[] }).__HANDSON_TEST_LANDMARKS__.push(...records);
-    }, [480, 560, 640, 720, 800].map((t) => at(t)));
+    }, [720, 800, 880, 960].map((t) => at(t)));
     await injectionDrained(page);
     await expect(page.getByText('Phase: MATCHED', { exact: true })).toBeVisible();
     await expect(page.getByText(PROTOTYPE_MATCH)).toHaveCount(0);

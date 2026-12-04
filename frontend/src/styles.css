@@ -1239,9 +1239,11 @@ canvas {
   }
 }
 
-/* High contrast: the dark surface without the canopy art; Mon and his vines stay, the words keep full contrast. */
+/* High contrast: the dark surface with the canopy's leaves and vines but not its pale sky (canopy-strip-hc: the same
+   picture, sky made transparent), so the banner keeps its jungle while the words stay on the dark surface at full
+   contrast (user review after the HCI demo, Dec 3: the banner's background vanished in high contrast). */
 :root[data-theme='high-contrast'] .welcome-banner {
-  background: var(--surface);
+  background: var(--surface) url('/media/home/canopy-strip-hc.webp') right top / cover no-repeat;
   box-shadow: none;
 }
 
@@ -3856,6 +3858,26 @@ h4 {
   border-color: #8ec7a3;
 }
 
+/* Phones: a smaller Mon who stands inside the bar instead of over the step, so he never covers an answer (found
+   Dec 3: on a 390 px phone he hid the third of four choices). */
+@media (max-width: 599px) {
+  .step-actions .step-mon {
+    margin: -20px 12px -20px 0;
+  }
+
+  .step-actions .step-mon .mascot {
+    width: 84px;
+    height: 84px;
+  }
+
+  .step-actions .step-mon .mon-bubble {
+    bottom: 64px;
+    left: 76px;
+    max-width: min(240px, calc(100vw - 108px));
+  }
+
+}
+
 /* The bar's buttons: 48 px, 15 px / 700, 4 px edges. */
 .lesson-screen .step-actions > button {
   min-height: 48px;
@@ -5221,6 +5243,48 @@ article.sign-intro.is-compact {
 .camera-dialog .dialog-foot {
   margin-top: 20px;
   padding-top: var(--sp-3);
+}
+
+/* Which hand do you sign with? (asked with the camera notice, Dec 3): two chips side by side over the answers. */
+.camera-dialog fieldset.hand-question {
+  margin: 0 0 20px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.camera-dialog .hand-question legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font: 700 var(--fs-sm) / 1.3 var(--font-head);
+}
+
+/* Side by side, or one under the other where a chip would wrap its words (a 360 px phone). */
+.hand-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: var(--sp-2) var(--sp-3);
+}
+
+.hand-options label.hand-option {
+  gap: 10px;
+  padding: 0 14px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.hand-options label.hand-option:has(input:checked) {
+  border-color: var(--mahogany);
+  background: var(--soft);
+}
+
+.hand-options label.hand-option:has(input:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
 }
 
 /* ---------- Home: each unit a dropdown; the dotted trail through its lessons (user decision, Nov 30) ---------- */
@@ -11520,6 +11584,13 @@ button.chip.chip-badges:hover:not(:disabled) {
   .header-tools .chip-barya svg {
     color: var(--mahogany);
   }
+
+  /* Without its sunlight capsule the number takes the page's text colour: in high contrast the capsule's dark ink
+     was left on the dark header, all but invisible (found Dec 3). */
+  .app-header .header-tools button.chip-barya,
+  .app-header .header-tools button.chip-barya:hover:not(:disabled) {
+    color: var(--text);
+  }
 }
 
 /* Handedness Toggle: light brown (default right-hand) vs yellow highlight (left-hand active) */
@@ -11993,6 +12064,28 @@ label.option-card:has(input:checked) .booster-icon,
   border: 0;
   border-radius: 0;
   background: none;
+}
+
+/* A booster's store picture in its card, and small beside its name in the fight (the Sari-Sari Store's art). */
+.booster-icon img {
+  display: block;
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+}
+
+.boss-booster {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.boss-booster img {
+  display: block;
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
 }
 
 /* The Finale's unlock line, plain inside its (already dashed) locked card. */

@@ -40,6 +40,12 @@ export interface MotionTrajectorySpec {
    * `expectedDisplacement` check is not used (it still drives the movement arrow). Without it: one movement, as before.
    */
   segments?: readonly MotionSegmentSpec[];
+  /**
+   * Other real captures of the start and of the end keyframe (more takes): matching any one counts, because real hands
+   * vary (a part fold of YES; a webcam fist beside the video signer's). Optional; without them, only the two poses.
+   */
+  alternateStartPoses?: readonly TargetPoseSpec[];
+  alternateEndPoses?: readonly TargetPoseSpec[];
 }
 
 /**

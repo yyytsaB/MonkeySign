@@ -276,6 +276,23 @@ test.describe('home learning path', () => {
     await expect(button(page, 'Lesson 2 of FSL Alphabet: A–M')).toHaveAccessibleDescription(/Ready to start/);
   });
 
+  test("once a unit's lessons are done, the hero's button names its bonus round, not a Lesson 4", async ({ page }) => {
+    const record = {
+      v: 1,
+      lessons: { 'alphabet-a-m': [1, 2, 3] },
+      cleared: [],
+      signs: {},
+      streak: { current: 0, best: 0, last: null },
+      speedrunBest: { timed: 0, relaxed: 0 },
+      barya: 0,
+      items: { BROWNOUT_PASS: 0, KAPE: 0, PANDESAL: 0, PAMATO: 0 },
+    };
+    await page.addInitScript((r) => localStorage.setItem('handson.progress', JSON.stringify(r)), record);
+    await page.goto('/');
+    await expect(button(page, 'Continue: Bonus round · FSL Alphabet: A–M')).toBeVisible();
+    await expect(page.getByRole('button', { name: /Lesson 4/ })).toHaveCount(0);
+  });
+
   test('each unit is a dropdown: only the current one starts open, and Jump to current lesson opens it again', async ({ page }) => {
     await page.goto('/');
     const am = button(page, 'FSL Alphabet: A–M');

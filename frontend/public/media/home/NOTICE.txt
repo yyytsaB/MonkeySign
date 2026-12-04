@@ -2,5 +2,6 @@ The home page's hero: a jungle canopy strip (canopy-strip; decoration only)
 
 Source: the MonkeySign team's hero design (Dec 3, 2026), made with an AI image tool (Google Gemini) from the team's
 own design brief: a sunlit sky with banana leaves, a banana bunch and vines along the right edge, no characters and
-no text. Changes made by MonkeySign: converted from PNG to WEBP (2400 x 540). Mon and his vine on top of it are the
+no text. Changes made by MonkeySign: converted from PNG to WEBP (2400 x 540); canopy-strip-hc is the same picture with its sky
+made transparent (the leaves, bananas and vines only), for the high contrast theme's dark banner. Mon and his vine on top of it are the
 team's mascot art (../mascot/). Interim art: replace the file with the final export of the same name.

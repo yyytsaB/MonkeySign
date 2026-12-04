@@ -4,6 +4,7 @@ import type { FslSignItem } from '../../../domain/content/catalog.types';
 import type { SituationalPrompt } from '../../../domain/lesson/lessonContent';
 import type { LessonStep } from '../../../domain/lesson/lessonSteps';
 import type { MascotTone } from '../../../domain/lesson/mascotLines';
+import { SignVideo } from './SignReference';
 
 export const pictureOf = (sign: FslSignItem) => sign.referenceMedia.find((m) => m.type === 'ILLUSTRATION');
 
@@ -77,7 +78,7 @@ export function ChoiceExercise({ step, sign, options, answer, situation, tone, p
         <div className="exercise-media">
           {shown.type === 'VIDEO' ? (
             // The reference videos have no audio; their captions name the sign, so they stay on the intro card.
-            <video controls muted preload="metadata" width={320} src={shown.src} />
+            <SignVideo src={shown.src} width={320} />
           ) : (
             // The picture is the question: a neutral alt, because the catalog description names the answer.
             <img src={shown.src} alt="FSL sign picture" width={160} />

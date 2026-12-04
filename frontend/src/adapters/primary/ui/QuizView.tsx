@@ -68,7 +68,7 @@ export default function QuizView(props: QuizViewProps) {
   const choosing = Boolean(camera && run && !run.finished && run.cameraSign && !cameraOff && !choice.on && choice.asking);
   const signItByCamera = run?.question?.kind === 'SIGN_IT' && !run.answer && cardPickAt !== run.index && !cameraOff;
   const cameraTarget: CameraTarget | null =
-    run?.sign && (signItByCamera || (run.cameraAnswer && signingIndex === run.index)) ? { sign: run.sign, purpose: 'SIGN_IT' } : null;
+    run?.sign && (signItByCamera || (run.cameraAnswer && signingIndex === run.index)) ? { sign: run.sign, purpose: 'SIGN_IT', attempt: run.index } : null;
   const askedId = run?.sign?.id;
   // Signing the asked sign (a scenario's answer, or "sign it") is the correct answer. Stable while the question lasts.
   const matched = useCallback(() => {
@@ -122,6 +122,7 @@ export default function QuizView(props: QuizViewProps) {
           onContinueWithout={choice.continueWithout}
           onDecideLater={choice.decideLater}
           onShow={choice.prepare}
+          hands={practice}
         />
       )}
       </ActivityTopBar>

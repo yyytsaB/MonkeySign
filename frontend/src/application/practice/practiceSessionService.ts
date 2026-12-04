@@ -5,13 +5,19 @@ import { evaluateFrameQuality, requireBothHands } from '../../domain/pose/enviro
 import { checkOtherHand, pickHands, type SeenHand } from '../../domain/pose/otherHand';
 import { advanceMotionState, INITIAL_MOTION_STATE, isReadyToMove, type MotionMachineState } from '../../domain/pose/motionScorer';
 import { advanceHoldState, INITIAL_HOLD_STATE, type HoldConfig, type HoldMachineState } from '../../domain/pose/poseHoldMachine';
-import { normalizeLandmarks, scorePoseSimilarity, type NormalizedPose } from '../../domain/pose/poseMath';
+import { normalizeLandmarks, scorePoseSimilarity, type NormalizedPose, type PoseScoreResult } from '../../domain/pose/poseMath';
 import type { CatalogQueryPort } from '../../ports/inbound/catalogQueryPort';
 import type { FallbackReason, PracticeSessionPort, PracticeSnapshot } from '../../ports/inbound/practiceSessionPort';
 import type { HandTrackerPort, PracticeObservation, TrackerStartFailure } from '../../ports/outbound/handTrackerPort';
+import type { HandPreferencePort } from '../../ports/outbound/handPreferencePort';
 
-/** Approved F2 hold defaults. */
-const HOLD_CONFIG: HoldConfig = { passThreshold: 0.85, minimumFingerAgreement: 0.75, holdDurationMs: 400, graceDurationMs: 150 };
+/**
+ * Approved F2 hold defaults; the jitter grace widened from 150 to 250 ms after the HCI demo (Dec 3, 2026: letters were
+ * hard to hold on a busy laptop). The grace only pauses a hold, it never adds time, so it is no easier to pass.
+ */
+const HOLD_CONFIG: HoldConfig = { passThreshold: 0.85, minimumFingerAgreement: 0.75, holdDurationMs: 400, graceDurationMs: 250 };
+/** A frame without a scoreable hand (lost for a moment, low light, the other hand): a miss, never a match. */
+const NO_SCORE: PoseScoreResult = { score: 0, perFinger: { thumb: 0, index: 0, middle: 0, ring: 0, pinky: 0 }, passes: false };
 
 /** Continuity limits relative to the current cadence: 160/200ms normally, 250/312.5ms on a slow device. */
 const MAX_INFERENCE_INTERVALS = 2;
@@ -63,10 +69,11 @@ export function createPracticeSessionService(
   catalog: CatalogQueryPort,
   createTracker: () => HandTrackerPort,
   /**
-   * Composition-root tuning, e.g. a longer lock-in hold for the DEV alphabet run, and `warmUp`: gets the real hand
-   * tracker ready while a camera offer shows (prepareCamera).
+   * Composition-root tuning, e.g. a longer lock-in hold for the DEV alphabet run, `warmUp`: gets the real hand
+   * tracker ready while a camera offer shows (prepareCamera), and `hand`: the learner's remembered signing hand, which
+   * every attempt starts with (without it, the right hand).
    */
-  options: { holdDurationMs?: number; warmUp?: () => void } = {},
+  options: { holdDurationMs?: number; warmUp?: () => void; hand?: HandPreferencePort } = {},
 ): PracticeSessionPort {
   const holdConfig: HoldConfig = { ...HOLD_CONFIG, holdDurationMs: options.holdDurationMs ?? HOLD_CONFIG.holdDurationMs };
   let sign: FslSignItem | undefined;
@@ -92,6 +99,7 @@ export function createPracticeSessionService(
     return sign;
   };
   const update = (changes: Partial<PracticeSnapshot>) => (snapshot = { ...current(), ...changes });
+  const preferredHand = (): HandednessMode => options.hand?.readHand() ?? 'RIGHT';
 
   /**
    * Quality, handedness and continuity shared by every tier. Only a READY frame of the selected hand is scoreable;
@@ -116,8 +124,10 @@ export function createPracticeSessionService(
     update({ slowDevice: cadence.slowDevice, intervalMs: cadence.intervalMs });
     const deltaMs = continuous && lastTimestampMs !== null ? o.timestampMs - lastTimestampMs : 0;
     const motionMode = current().mode === 'MOTION';
-    // Static modes restart timing after any refused sample; motion keeps it so the M1 loss grace can apply.
-    lastTimestampMs = continuous && (live || motionMode) ? o.timestampMs : null;
+    // Motion, and a held pose in progress, keep timing through a refused sample so their loss grace can apply; otherwise
+    // (and for the letter reader) a refused sample restarts it, as does a timing discontinuity.
+    const holding = !reader && !motionMode && hold.matchingMs > 0;
+    lastTimestampMs = continuous && (live || motionMode || holding) ? o.timestampMs : null;
 
     if (reader) {
       const letters = reader.letters;
@@ -142,7 +152,10 @@ export function createPracticeSessionService(
       });
     }
     const target = targetPose;
-    const scored = continuous && live && target ? safely(() => scorePoseSimilarity(live.pose, target)) : null;
+    // A timing discontinuity or a scoring error starts the hold over (null). During a hold, a frame without a scoreable
+    // hand is a miss: inside the jitter grace it only pauses the hold (no time is earned), past it the hold starts over.
+    // Before, one dropped frame reset a 1.2 s or 2 s hold (user review after the HCI demo, Dec 3, 2026).
+    const scored = !continuous ? null : live && target ? safely(() => scorePoseSimilarity(live.pose, target)) : holding ? NO_SCORE : null;
     // A two-hand held pose also needs the other hand in its end shape and place.
     const result = scored && gate !== undefined && !gate?.atEnd ? { ...scored, passes: false } : scored;
     hold = advanceHoldState(hold, result, deltaMs, holdConfig);
@@ -200,6 +213,16 @@ export function createPracticeSessionService(
     return (snapshot = { ...initialSnapshot(activeSign()), camera: 'STOPPED', practiceHand, sourceSize, reading });
   }
 
+  /** A new intended hand: the attempt starts over, and the next screens start with this hand too. */
+  function setPracticeHand(practiceHand: HandednessMode): PracticeSnapshot {
+    current(); // throws NO_ACTIVE_PRACTICE before anything changes
+    options.hand?.writeHand(practiceHand);
+    resetAttempt();
+    const { slowDevice, intervalMs, holdProgress } = INITIAL_ATTEMPT;
+    const reading = reader ? { read: null } : null;
+    return update({ practiceHand, phase: 'IDLE', detectedHand: null, handMismatch: false, failedMotionAttempts: 0, readyToMove: false, completed: false, slowDevice, intervalMs, holdProgress, reading });
+  }
+
   // The filtered catalog is the only lookup, so reviewed-only builds cannot reach prototypes.
   const findSign = (signId: string) => catalog.loadFslCatalog().modules.flatMap((m) => m.signs).find((s) => s.id === signId);
 
@@ -215,7 +238,7 @@ export function createPracticeSessionService(
   return {
     open(signId) {
       select(findSign(signId));
-      snapshot = sign && initialSnapshot(sign);
+      snapshot = sign && { ...initialSnapshot(sign), practiceHand: preferredHand() };
       return snapshot;
     },
     prepareCamera() {
@@ -261,11 +284,11 @@ export function createPracticeSessionService(
       }
       return observation ? observe(observation) : current();
     },
-    setPracticeHand(practiceHand) {
-      resetAttempt();
-      const { slowDevice, intervalMs, holdProgress } = INITIAL_ATTEMPT;
-      const reading = reader ? { read: null } : null;
-      return update({ practiceHand, phase: 'IDLE', detectedHand: null, handMismatch: false, failedMotionAttempts: 0, readyToMove: false, completed: false, slowDevice, intervalMs, holdProgress, reading });
+    setPracticeHand,
+    preferredHand,
+    preferHand(hand) {
+      if (snapshot) setPracticeHand(hand);
+      else options.hand?.writeHand(hand);
     },
     useStaticFallback() {
       if (current().mode !== 'MOTION') throw new Error('NOT_IN_MOTION');

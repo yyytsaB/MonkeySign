@@ -1,5 +1,6 @@
 import { Check, ChevronRight, CircleCheck, Plus } from 'lucide-react';
 import type { FslSignItem, ReferenceMedia } from '../../../domain/content/catalog.types';
+import { usePrefersReducedMotion } from './useReducedMotion';
 
 const PROTOTYPE_BADGE = 'Prototype reference — pending FSL educator review';
 
@@ -62,9 +63,7 @@ export function SignCard({ sign, onPractice, practiceButtonRef, variant = 'card'
     </button>
   );
   const video = (m: Extract<ReferenceMedia, { type: 'VIDEO' }>, label?: string) => (
-    <video controls preload="metadata" src={m.src} aria-label={label}>
-      <track default kind="captions" src={m.captions.src} srcLang={m.captions.language} label="Captions" />
-    </video>
+    <SignVideo src={m.src} captions={m.captions} label={label} inGrid={variant === 'dictionary'} />
   );
   if (variant === 'dictionary')
     // The Sign Dictionary (Neon pass 4): a light tile. The page says once that the references are prototypes; each
@@ -175,7 +174,7 @@ export function SignCard({ sign, onPractice, practiceButtonRef, variant = 'card'
       <article aria-labelledby={headingId} className={`sign-tile${onPractice ? ' has-link' : ''}`}>
         <div className="sign-media">
           {sign.referenceMedia.map((m) =>
-            m.type === 'VIDEO' ? <MediaFigure key={m.src} media={m} /> : <img key={m.src} src={m.src} alt={m.description} width={120} />,
+            m.type === 'VIDEO' ? <MediaFigure key={m.src} media={m} inGrid /> : <img key={m.src} src={m.src} alt={m.description} width={120} />,
           )}
         </div>
         <div className="sign-tile-foot">
@@ -237,13 +236,55 @@ export function SignCard({ sign, onPractice, practiceButtonRef, variant = 'card'
   );
 }
 
-export function MediaFigure({ media }: { media: ReferenceMedia }) {
+/**
+ * A sign's video (user request after the HCI demo, Dec 3): it plays by itself and loops, so the movement can be watched
+ * again and again without reaching for Play. Muted (the videos have no sound), with its controls to pause it. In a
+ * grid of signs (a module's tiles, the dictionary) a video plays only while pointed at or focused, so a page never
+ * fills with moving videos; with reduced motion nothing plays until Play is pressed.
+ */
+export function SignVideo({
+  src,
+  captions,
+  label,
+  width,
+  inGrid = false,
+}: {
+  src: string;
+  captions?: { src: string; language: string };
+  label?: string;
+  width?: number;
+  inGrid?: boolean;
+}) {
+  const reduce = usePrefersReducedMotion();
+  const preview = inGrid && !reduce;
+  const play = (e: { currentTarget: HTMLVideoElement }) => void e.currentTarget.play().catch(() => undefined);
+  const pause = (e: { currentTarget: HTMLVideoElement }) => e.currentTarget.pause();
+  return (
+    <video
+      controls
+      muted
+      loop
+      playsInline
+      autoPlay={!inGrid && !reduce}
+      preload={inGrid || reduce ? 'metadata' : 'auto'}
+      width={width}
+      src={src}
+      aria-label={label}
+      onMouseEnter={preview ? play : undefined}
+      onMouseLeave={preview ? pause : undefined}
+      onFocus={preview ? play : undefined}
+      onBlur={preview ? pause : undefined}
+    >
+      {captions && <track default kind="captions" src={captions.src} srcLang={captions.language} label="Captions" />}
+    </video>
+  );
+}
+
+export function MediaFigure({ media, inGrid = false }: { media: ReferenceMedia; inGrid?: boolean }) {
   return (
     <figure>
       {media.type === 'VIDEO' ? (
-        <video controls preload="metadata" width={320} src={media.src}>
-          <track default kind="captions" src={media.captions.src} srcLang={media.captions.language} label="Captions" />
-        </video>
+        <SignVideo src={media.src} captions={media.captions} width={320} inGrid={inGrid} />
       ) : (
         <img src={media.src} alt={media.description} width={160} />
       )}
